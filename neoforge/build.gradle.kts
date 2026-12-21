@@ -19,6 +19,7 @@ repositories {
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
     maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
+    maven("https://maven.latvian.dev/releases") { content { includeGroupByRegex("dev\\.latvian.*") } }
 }
 
 val optionalMods = (findProperty("optionalMods") as String?)?.toBoolean() ?: true
@@ -34,12 +35,15 @@ dependencies {
     compileOnly(libs.emi)
     compileOnly(libs.cc.tweaked.core.api)
     compileOnly(libs.cc.tweaked.api)
+    // KubeJS carries this library inside its jar; its published metadata names it again from a repository it does not list.
+    compileOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
     if (optionalMods) {
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
         runtimeOnly(libs.emi)
         runtimeOnly(libs.cc.tweaked)
+        runtimeOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
     }
 }
 

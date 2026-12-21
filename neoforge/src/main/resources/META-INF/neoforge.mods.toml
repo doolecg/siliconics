@@ -63,3 +63,10 @@ type = "optional"
 versionRange = "[1.122.0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "kubejs"
+type = "optional"
+versionRange = "[2101.7.2,)"
+ordering = "AFTER"
+side = "BOTH"

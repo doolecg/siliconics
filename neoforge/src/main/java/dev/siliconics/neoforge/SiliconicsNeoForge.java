@@ -59,17 +59,18 @@ public final class SiliconicsNeoForge {
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
             // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios and Jade are there because they write to every player who joins.
+            // Those of Curios, Jade and KubeJS are there because they write to every player who joins.
             var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
                     "curios:sync_modifiers", "curios:sync_render", "curios:sync_active", "curios:set_icons", "curios:break", "curios:grabbed_item",
                     "curios:page", "curios:server_page", "curios:quick_move",
-                    "jade:receive_data", "jade:server_ping_v1", "jade:show_overlay").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
+                    "jade:receive_data", "jade:server_ping_v1", "jade:show_overlay", "kubejs:sync_server_data", "kubejs:sync_stages").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
             LyingHandlerTests.register();
             if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
+            if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
             String pack = System.getProperty("siliconics.testPack");
             if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
                 if (e.getPackType() != PackType.SERVER_DATA) return;
