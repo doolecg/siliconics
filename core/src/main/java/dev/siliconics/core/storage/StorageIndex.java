@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -19,6 +20,7 @@ public final class StorageIndex {
     private final Predicate<ResKey> marks;
     private final Set<ResKey> marked = new LinkedHashSet<>();
     private long markedRevision;
+    private List<ResKey> ordered;
 
     public StorageIndex() { this(key -> false); }
 
@@ -37,12 +39,19 @@ public final class StorageIndex {
     /** Everything held, for filling a terminal as it opens. */
     public void each(BiConsumer<ResKey, Long> seen) { counts.forEach(seen); }
 
+    /** Reads just the requested rows in key order, sharing the ordering while the set of keys stays the same. */
+    public void page(Predicate<ResKey> filter, int offset, int limit, BiConsumer<ResKey, Long> seen) {
+        if (ordered == null) ordered = counts.keySet().stream().sorted().toList();
+        ordered.stream().filter(filter).skip(offset).limit(limit).forEach(k -> seen.accept(k, counts.get(k)));
+    }
+
     public void apply(ResKey k, long delta) {
         if (delta == 0) return;
         long next = Math.addExact(count(k), delta);
         if (next < 0) throw new IllegalStateException("Index of " + k + " would fall to " + next);
         if (next == 0) counts.remove(k);
         else counts.put(k, next);
+        if (next == 0 || next == delta) ordered = null;
         changed.add(k);
         if ((next == 0 || next == delta) && marks.test(k)) {
             if (next == 0) marked.remove(k);

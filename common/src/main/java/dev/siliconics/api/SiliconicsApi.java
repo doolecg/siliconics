@@ -7,6 +7,9 @@ import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.RunInfo;
+import dev.siliconics.rack.RackEntity;
+import dev.siliconics.rack.RackTopEntity;
+import dev.siliconics.network.Owned;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +31,7 @@ public final class SiliconicsApi {
      * The version of this API, as major.minor.patch. The major number goes up when something here changes in a way that
      * breaks callers, the minor number when something is added.
      */
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
 
     private SiliconicsApi() {}
 
@@ -47,19 +50,48 @@ public final class SiliconicsApi {
         serverThread(level.getServer());
         if (!level.isLoaded(pos)) return Optional.empty();
         Networks networks = Networks.of(level.getServer());
-        long device = device(networks, level.getBlockEntity(pos));
+        long device = device(networks, level.getBlockEntity(pos), false);
         if (device == 0 || !networks.allows(player, device, Right.VIEW)) return Optional.empty();
         return Optional.of(new NetworkAccess(networks, device, player));
     }
 
+    private static BlockEntity portHost(BlockEntity block) {
+        if (block instanceof RackTopEntity && block.getLevel() != null
+                && block.getLevel().getBlockEntity(block.getBlockPos().below()) instanceof RackEntity rack) return rack;
+        return block;
+    }
+
+    /** Whether a block owned by its placer has a data port or carries data cable. */
+    public static boolean hasNetworkPort(BlockEntity block) {
+        block = portHost(block);
+        if (!(block instanceof Owned) || !(block instanceof DeviceHost host)) return false;
+        if (block instanceof CableEntity cable && cable.strands().stream().anyMatch(s -> s.type().carriesData())) return true;
+        boolean[] port = {false};
+        host.devices(d -> port[0] |= d.ports() > 0);
+        return port[0];
+    }
+
+    /** Looks up a network with the rights of the placer, including while the placer is offline. */
+    public static Optional<NetworkAccess> findForPlacer(ServerLevel level, BlockEntity block) {
+        serverThread(level.getServer());
+        if (!level.isLoaded(block.getBlockPos()) || level.getBlockEntity(block.getBlockPos()) != block) return Optional.empty();
+        block = portHost(block);
+        if (!(block instanceof Owned owned) || !hasNetworkPort(block)) return Optional.empty();
+        Networks networks = Networks.of(level.getServer());
+        long device = device(networks, block, true);
+        if (device == 0 || !networks.allows(owned.owner(), device, Right.VIEW)) return Optional.empty();
+        return Optional.of(new NetworkAccess(networks, device, owned.owner()));
+    }
+
     /** A device of the block, one in a running network if there is one, else 0. A cable with nothing on it leads to the device its first run plugs into. */
-    private static long device(Networks networks, BlockEntity be) {
+    private static long device(Networks networks, BlockEntity be, boolean dataOnly) {
         List<NetDevice> devices = new ArrayList<>();
-        if (be instanceof DeviceHost host) host.devices(devices::add);
+        if (be instanceof DeviceHost host) host.devices(d -> { if (!dataOnly || d.ports() > 0) devices.add(d); });
         for (NetDevice d : devices) if (d.id() != 0 && d.network() != null) return d.id();
         for (NetDevice d : devices) if (d.id() != 0) return d.id();
         if (be instanceof CableEntity cable) {
             for (Strand s : cable.strands()) {
+                if (dataOnly && !s.type().carriesData()) continue;
                 RunInfo run = networks.run(s.run());
                 if (run != null && !run.plugs().isEmpty()) return run.plugs().getFirst().device();
             }

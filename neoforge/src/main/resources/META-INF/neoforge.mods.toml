@@ -47,3 +47,10 @@ type = "optional"
 versionRange = "[16.0.1,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "computercraft"
+type = "optional"
+versionRange = "[${cc_version},)"
+ordering = "AFTER"
+side = "BOTH"

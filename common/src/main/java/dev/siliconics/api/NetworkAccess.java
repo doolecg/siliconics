@@ -1,14 +1,19 @@
 package dev.siliconics.api;
 
 import dev.siliconics.core.craft.Job;
+import dev.siliconics.core.storage.Store;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
 import dev.siliconics.terminal.Terminals;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import net.minecraft.world.entity.player.Player;
@@ -31,12 +36,21 @@ import org.jspecify.annotations.Nullable;
 public final class NetworkAccess {
     private final Networks networks;
     private final long device;
-    private final Player player;
+    private final @Nullable Player player;
+    private final @Nullable UUID owner;
 
     NetworkAccess(Networks networks, long device, Player player) {
         this.networks = networks;
         this.device = device;
         this.player = player;
+        owner = null;
+    }
+
+    NetworkAccess(Networks networks, long device, @Nullable UUID owner) {
+        this.networks = networks;
+        this.device = device;
+        this.owner = owner;
+        player = null;
     }
 
     private @Nullable NetDevice device() {
@@ -55,8 +69,8 @@ public final class NetworkAccess {
         return n != null && may(needed) ? n : null;
     }
 
-    /** The player this acts for. Any thread. */
-    public Player player() { return player; }
+    /** The player entity this acts for, if opened with a player entity. Any thread. */
+    public @Nullable Player player() { return player; }
 
     /** Whether the device is in a running network now. */
     public boolean online() { return network() != null; }
@@ -70,7 +84,52 @@ public final class NetworkAccess {
     /** Whether the player has this right on the network now. Rights do not depend on whether it is online. */
     public boolean may(Permission permission) {
         device();
-        return networks.allows(player, device, permission.right);
+        return player == null ? networks.allows(owner, device, permission.right) : networks.allows(player, device, permission.right);
+    }
+
+    /** A device on this network, with its registry-style kind and role. */
+    public record Device(long id, String kind, String role) {}
+
+    /** Recent utilisation (0 to 1) of a run connected to the device. */
+    public record Link(int id, double load) {}
+
+    /** Online storage capacity and use, in KB, and distinct indexed resources. */
+    public record Capacity(long usedKb, long capacityKb, int types) {}
+
+    /** Number of devices. Needs VIEW. */
+    public int deviceCount() {
+        Network n = network(Permission.VIEW);
+        return n == null ? 0 : n.devices().size();
+    }
+
+    /** A page of devices. Needs VIEW. */
+    public List<Device> devices(int offset, int limit) {
+        Network n = network(Permission.VIEW);
+        if (n == null) return List.of();
+        return n.devices().stream().skip(offset).limit(limit)
+                .map(d -> new Device(d.id(), d.kind(), d.role().name().toLowerCase(Locale.ROOT))).toList();
+    }
+
+    /** A page of data links attached to the device. Needs VIEW. */
+    public List<Link> links(int offset, int limit) {
+        Network n = network(Permission.VIEW);
+        if (n == null) return List.of();
+        return networks.graph().runsOf(device).stream().filter(r -> r.type().carriesData())
+                .skip(offset).limit(limit).map(r -> new Link(r.id(), networks.meter().load(r.id(), n.now()))).toList();
+    }
+
+    /** Online storage figures. Needs VIEW. */
+    public Capacity capacity() {
+        Network n = network(Permission.VIEW);
+        if (n == null) return new Capacity(0, 0, 0);
+        long used = 0, capacity = 0;
+        Set<Store> counted = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (var m : n.mounts()) {
+            if (!m.self() || !m.store().online() || !counted.add(m.store())) continue;
+            used += m.store().usedKb();
+            capacity += m.store().capacityKb();
+        }
+        return new Capacity(used, capacity, n.index().types());
     }
 
     // ------------------------------------------------------------------ storage
@@ -80,6 +139,15 @@ public final class NetworkAccess {
         if (n == null) return List.of();
         List<Stored> out = new ArrayList<>(n.index().types());
         n.index().each((key, amount) -> out.add(new Stored(Resource.of(key), amount)));
+        return out;
+    }
+
+    /** One page from the existing storage index, filtering by registry ID. Needs VIEW. */
+    public List<Stored> storedPage(String filter, int offset, int limit) {
+        Network n = network(Permission.VIEW);
+        if (n == null) return List.of();
+        List<Stored> out = new ArrayList<>();
+        n.index().page(key -> key.id().contains(filter), offset, limit, (key, amount) -> out.add(new Stored(Resource.of(key), amount)));
         return out;
     }
 
@@ -132,9 +200,19 @@ public final class NetworkAccess {
      * @return a plan, or empty at once if the network is offline or the player may not craft
      */
     public CompletableFuture<Optional<CraftPlan>> plan(Resource resource, long amount) {
+        return plan(resource, amount, false);
+    }
+
+    /** Plans on the background executor even if the network has a quick quantum planner. */
+    public CompletableFuture<Optional<CraftPlan>> planAsync(Resource resource, long amount) {
+        return plan(resource, amount, true);
+    }
+
+    private CompletableFuture<Optional<CraftPlan>> plan(Resource resource, long amount, boolean background) {
         Network n = network(Permission.CRAFT);
         if (n == null || amount <= 0) return CompletableFuture.completedFuture(Optional.empty());
-        return n.networks.craft().plan(n, resource.key(), Math.min(amount, Terminals.MAX_CRAFT.get())).thenApply(p -> Optional.of(new CraftPlan(p)));
+        return n.networks.craft().plan(n, resource.key(), Math.min(amount, Terminals.MAX_CRAFT.get()), background)
+                .thenApply(p -> Optional.of(new CraftPlan(p)));
     }
 
     /**
@@ -184,5 +262,5 @@ public final class NetworkAccess {
         return false;
     }
 
-    @Override public String toString() { return "NetworkAccess[device " + device + ", " + player.getScoreboardName() + "]"; }
+    @Override public String toString() { return "NetworkAccess[device " + device + ", " + (player == null ? owner : player.getScoreboardName()) + "]"; }
 }

@@ -50,6 +50,14 @@ public final class SiliconicsNeoForge {
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
         }
+        if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) {
+            try {
+                Class.forName("dev.siliconics.neoforge.compat.SiliconicsComputerCraft")
+                        .getMethod("install", IEventBus.class, boolean.class).invoke(null, bus, tests);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Could not register the CC: Tweaked integration", e);
+            }
+        }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SERVER, config.server);
         container.registerConfig(ModConfig.Type.CLIENT, config.client);
