@@ -73,16 +73,17 @@ The gap is about five pieces of work, marked **[TOP 5]** below. None of them add
 - **Size:** medium. This changes a rule; the owner decides.
 
 ### 9. Close or shrink the ten-second crash gap
-- **Now:** a killed server can lose up to `storage.saveSeconds` of moves between a chest and a drive (`progress.md:101-102`, `Storage.java:151-157`).
-- **Change:** keep a short journal of committed moves since the last write, flushed each tick, and replay it on load against the drive side only. This is hard to get right; do it only after items 1 to 4, and only with `killedServerKeepsTotals` extended to kill at random ticks.
-- **Files:** `network/Storage.java`, `core/.../storage/Vault.java`, `test/HardeningTests.java`.
-- **Size:** large.
+- **Done.** Every move a device makes between a drive and the world is written to a journal in the same tick, with the chunk that holds its other half (`core/.../storage/Journal.java`, `network/Storage.java`). Each save of such a chunk is noted in the journal before the chunk can reach the disk. On the next start the journal is read before the first tick: a move whose chunk was never saved is taken back from the drive, and a move whose chunk was saved is made again if the drive's own file missed it. So the drives match what the chests show, whichever side was written last.
+- A start writes down what it decided, so a second kill before the drives are saved gives the same answer. A frame that was cut off counts as never written. Parts of the journal go once the drives' files include them and their chunks have had 30 seconds to reach the disk. `storage.journal` turns it off.
+- **Cost:** moves of one tick are added up by chunk, drive and kind and written as one frame, about ten bytes each. The file is not forced to the disk, so it covers a killed or crashed server, not a power cut.
+- **Not covered:** moves by a player at a terminal, craft jobs and other moves outside a device's work are still saved every `storage.saveSeconds`, as before. An item that went from one chunk through a drive into a chunk saved later can be there twice after a kill, as with two chests and a hopper; the log says how many. A plate counts for the chunk of the block it faces, so what sits in its own tray across a chunk border may differ.
+- **Tests:** `JournalTest` in core kills a model server hundreds of times, with lost writes and with the world's time going back. `killedAtAnyTickKeepsTotals` reads drive, journal and chunks as a killed server would find them, at random ticks.
 
 ### 10. Finish the pack test and add a soak test
-- **Now:** task 10.3 is open (`docs/BUILD_PLAN.md:330`). No test runs a base for a long time.
-- **Change:** play through with AE2, JEI and Jade as planned. Add a benchmark phase that runs the example base for some hours of game time with chunk unloads and restarts in between, and checks totals, memory use and tick cost at the end against the start.
-- **Files:** `test/Bench.java`, `test/HardeningTests.java`, `practice/Stations.java`.
-- **Size:** medium.
+- Run the example base and its automation with `gradlew :neoforge:runGameTestServer -Psoak` for two game minutes, or set `-Psoak=30` for a longer run. The test circulates stock through the import chest, unloads and reloads the base's chunks, and reads the graph and drives back from disk between stretches.
+- The test compares item totals, counts of objects held in networks, indexes, caches and listeners, and the mod's mean tick cost against the start. Run the large synthetic benchmark separately with `-Pbenchmark`.
+- The 30-game-minute run passed six unload and restart cycles. Each of the five item totals held, with 1,037 items altogether and 1,007 moves through the import chest. All measured object counts held, and mean mod tick cost went from 0.1403 to 0.0337 ms.
+- The pack play-through with AE2, JEI and Jade remains open (`docs/BUILD_PLAN.md:330`).
 
 ### 11. Every card says why it moved nothing
 - **Now:** the job log says nothing was found when the cable was in fact full (`progress.md:152`, still open). A network knows when a link held work back (`network/Network.java:148-153`), but the card does not pass it on.

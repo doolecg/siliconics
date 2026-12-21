@@ -49,13 +49,88 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 .title-band { position: absolute; left: 0; right: 0; top: 0; height: 290px; background: var(--board); }
 .title-logo { position: absolute; left: 96px; top: 20px; width: 850px; height: 250px; image-rendering: pixelated; }
 .title-line { position: absolute; left: 1042px; top: 67px; margin: 0; width: 782px; font-size: 42px; line-height: 52px; font-weight: 600; }
+
+/* Flagship hero promo shot (?shot=hero): shader DOF + optical bloom + targeted glows + clean logo stage. */
+.hero { background: #07080c; }
+.hero-base {
+  position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover;
+  filter: contrast(1.06) saturate(1.13) brightness(1.03);
+}
+/* Colour-matched bright-pass HDR bloom extracted directly from the screenshot's own lights, screens and core. */
+.hero-bloom {
+  position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover;
+  filter: brightness(0.60) contrast(2.75) saturate(1.45) blur(18px);
+  mix-blend-mode: screen; opacity: 0.62; pointer-events: none;
+}
+.hero-bloom-tight {
+  position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover;
+  filter: brightness(0.66) contrast(2.55) saturate(1.35) blur(6px);
+  mix-blend-mode: screen; opacity: 0.34; pointer-events: none;
+}
+/* Depth-staged soft atmospheric blur strictly on the deep back-left corridor behind the logo, zero on the focal plane. */
+.hero-dof-left {
+  position: absolute; inset: 0; pointer-events: none;
+  backdrop-filter: blur(2.2px);
+  -webkit-mask-image: radial-gradient(ellipse 46% 68% at 22% 40%, #000 0%, rgba(0,0,0,0.65) 56%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 68% at 22% 40%, #000 0%, rgba(0,0,0,0.65) 56%, transparent 100%);
+}
+/* Asymmetric cinematic scrim + corner vignette: deepens the left backdrop for effortless logo contrast without any hard box. */
+.hero-scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(96deg, rgba(6, 8, 13, 0.72) 0%, rgba(7, 9, 15, 0.46) 34%, rgba(7, 9, 15, 0.10) 54%, transparent 68%),
+    radial-gradient(ellipse 88% 84% at 62% 52%, transparent 52%, rgba(4, 5, 9, 0.56) 100%);
+}
+/* Surgical emissive light pools matching the golden cryostat, purple quantum glass, dark-glass monitors and copper ports. */
+.hero-glows {
+  position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    /* Golden cryostat chandelier core glow */
+    radial-gradient(circle 195px at 1212px 468px, rgba(255, 206, 98, 0.42) 0%, rgba(255, 168, 56, 0.16) 44%, transparent 76%),
+    /* Wide violet quantum glass field aura */
+    radial-gradient(ellipse 290px 320px at 1218px 440px, rgba(168, 102, 255, 0.28) 0%, rgba(124, 68, 224, 0.10) 54%, transparent 80%),
+    /* Copper & purple cable port junction glow + faint floor bounce under the core */
+    radial-gradient(ellipse 235px 125px at 1218px 684px, rgba(255, 162, 78, 0.27) 0%, rgba(168, 96, 255, 0.14) 50%, transparent 78%),
+    radial-gradient(ellipse 260px 95px at 1220px 778px, rgba(255, 178, 86, 0.14) 0%, rgba(146, 92, 232, 0.08) 54%, transparent 80%),
+    /* Left console amber crafting + cyan/gold job monitor screen glow */
+    radial-gradient(ellipse 115px 85px at 872px 506px, rgba(255, 186, 88, 0.28) 0%, rgba(112, 212, 240, 0.10) 52%, transparent 80%),
+    /* Right console crafting (amber) + pattern (ice blue) + job monitor (gold/cyan) screen glow */
+    radial-gradient(ellipse 130px 95px at 1565px 512px, rgba(255, 182, 82, 0.26) 0%, transparent 76%),
+    radial-gradient(ellipse 140px 100px at 1702px 528px, rgba(116, 198, 255, 0.30) 0%, transparent 78%),
+    radial-gradient(ellipse 125px 95px at 1825px 544px, rgba(242, 204, 102, 0.24) 0%, transparent 76%),
+    /* Subtle cool cyan atmosphere over the distant coolant tower */
+    radial-gradient(ellipse 180px 240px at 785px 345px, rgba(72, 170, 232, 0.14) 0%, transparent 76%);
+}
+/* Subtle ambient halo tying the logo's purple chip die and gold ICS lettering into the room's lighting. */
+.hero-logo-aura {
+  position: absolute; left: 28px; top: 92px; width: 980px; height: 420px; pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle 195px at 186px 176px, rgba(168, 104, 252, 0.26) 0%, transparent 72%),
+    radial-gradient(ellipse 260px 160px at 780px 206px, rgba(238, 186, 78, 0.17) 0%, transparent 74%),
+    radial-gradient(ellipse 360px 150px at 490px 200px, rgba(120, 178, 224, 0.10) 0%, transparent 76%);
+}
+.hero-lockup { position: absolute; left: 84px; top: 166px; width: 850px; }
+.hero-logo {
+  display: block; width: 850px; height: 250px; image-rendering: pixelated;
+  filter:
+    drop-shadow(0 10px 24px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 20px rgba(154, 104, 240, 0.24));
+}
+.hero-tagline {
+  margin: 22px 0 0 8px;
+  font-size: 36px; line-height: 44px; font-weight: 600; letter-spacing: 0.015em;
+  color: #e6ecf1;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.92), 0 1px 3px rgba(0, 0, 0, 0.95);
+}
 </style>
 </head>
 <body>
 
 <!-- 1. Title -->
 <section class="shot" id="shot1">
-  <div class="pic" style="left:0;top:290px;width:1920px;height:790px"><img src="raw/ex_base.png" alt="" style="left:0;top:-195px"></div>
+  <div class="pic" style="left:0;top:290px;width:1920px;height:790px"><img src="../../docs/store/source/shots/ex_base.png" alt="" style="left:0;top:-195px"></div>
   <div class="title-band">
     <img class="title-logo" src="../../textures/gui/logo.png" alt="Siliconics">
     <p class="title-line">Build computers from parts and wire them into the network that runs your base.</p>
@@ -65,7 +140,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 <!-- 2. The machines -->
 <section class="shot" id="shot2">
   <div class="pic" style="left:0;top:0;width:1920px;height:462px">
-    <img src="raw/blocks_row_a.png" alt="" style="left:0;top:-343px">
+    <img src="../../docs/store/source/shots/blocks_row_a.png" alt="" style="left:0;top:-343px">
     <span class="tag mid" style="left:310px;top:244px">24-Port Switch</span>
     <span class="tag mid" style="left:553px;top:268px">Router</span>
     <span class="tag mid" style="left:809px;top:293px">8-Bay NAS</span>
@@ -74,7 +149,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
     <span class="tag mid" style="left:1660px;top:378px">Terminal</span>
   </div>
   <div class="pic" style="left:0;top:468px;width:1920px;height:462px">
-    <img src="raw/blocks_row_b.png" alt="" style="left:0;top:-343px">
+    <img src="../../docs/store/source/shots/blocks_row_b.png" alt="" style="left:0;top:-343px">
     <span class="tag mid" style="left:310px;top:244px">Fuel Generator</span>
     <span class="tag mid" style="left:553px;top:268px">Lithography Machine</span>
     <span class="tag mid" style="left:809px;top:293px">Fabricator</span>
@@ -91,7 +166,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 3. Cables -->
 <section class="shot" id="shot3">
-  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="raw/net_whole.png" alt="" style="left:0;top:-140px"></div>
+  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="../../docs/store/source/shots/net_whole.png" alt="" style="left:0;top:-140px"></div>
   <div class="band">
     <h2>Each cable joins two ports. Dye the runs to tell them apart.</h2>
     <p>Up to nine cables share one block. Cat5e, Cat6a and fibre each have their own speed and reach.</p>
@@ -101,8 +176,8 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 4. The computer -->
 <section class="shot" id="shot4">
-  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="raw/first_set.png" alt="" style="left:-478px;top:-95px"></div>
-  <div class="win" style="left:1090px;top:81px;width:755px;height:767px;clip-path:polygon(112px 8px,748px 8px,748px 759px,112px 759px,112px 290px,4px 290px,4px 79px,112px 79px)"><img src="raw/scr_computer.png" alt="" style="left:-530px;top:-155px"></div>
+  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="../../docs/store/source/shots/first_set.png" alt="" style="left:-478px;top:-95px"></div>
+  <div class="win" style="left:1090px;top:81px;width:755px;height:767px;clip-path:polygon(112px 8px,748px 8px,748px 759px,112px 759px,112px 290px,4px 290px,4px 79px,112px 79px)"><img src="../../docs/store/source/shots/scr_computer.png" alt="" style="left:-530px;top:-155px"></div>
   <div class="band">
     <h2>A computer is a case you fill with parts.</h2>
     <p>Board, processor, memory, drives, power supply and cooling each have a slot.</p>
@@ -112,8 +187,8 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 5. The terminal -->
 <section class="shot" id="shot5">
-  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="raw/net_screens.png" alt="" style="left:-455px;top:-15px"></div>
-  <div class="win" style="left:1110px;top:25px;width:715px;height:880px;clip-path:polygon(70px 3px,710px 3px,710px 877px,70px 877px,70px 573px,2px 573px,2px 74px,70px 74px)"><img src="raw/scr_terminal.png" alt="" style="left:-570px;top:-100px"></div>
+  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="../../docs/store/source/shots/net_screens.png" alt="" style="left:-455px;top:-15px"></div>
+  <div class="win" style="left:1110px;top:25px;width:715px;height:880px;clip-path:polygon(70px 3px,710px 3px,710px 877px,70px 877px,70px 573px,2px 573px,2px 74px,70px 74px)"><img src="../../docs/store/source/shots/scr_terminal.png" alt="" style="left:-570px;top:-100px"></div>
   <div class="band">
     <h2>Everything on the network, in one grid.</h2>
     <p>Search by name, mod or tag. The crafting terminal adds a 3 x 3 grid fed from storage.</p>
@@ -123,9 +198,9 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 6. Storage -->
 <section class="shot" id="shot6">
-  <div class="pic" style="left:0;top:0;width:506px;height:930px"><img src="raw/nas_close.png" alt="" style="left:-703px;top:-83px"></div>
-  <div class="win" style="left:533px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="raw/scr_nas_bays.png" alt="" style="left:-570px;top:-177px"></div>
-  <div class="win" style="left:1227px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="raw/scr_nas_array.png" alt="" style="left:-570px;top:-177px"></div>
+  <div class="pic" style="left:0;top:0;width:506px;height:930px"><img src="../../docs/store/source/shots/nas_close.png" alt="" style="left:-703px;top:-83px"></div>
+  <div class="win" style="left:533px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="../../docs/store/source/shots/scr_nas_bays.png" alt="" style="left:-570px;top:-177px"></div>
+  <div class="win" style="left:1227px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="../../docs/store/source/shots/scr_nas_array.png" alt="" style="left:-570px;top:-177px"></div>
   <div class="band">
     <h2>Items live on drives, and drives sit in RAID arrays.</h2>
     <p>This 8-bay NAS runs RAID 6 with a hot spare, so two drives can fail at once.</p>
@@ -136,7 +211,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 <!-- 7. Automation -->
 <section class="shot" id="shot7">
   <div class="pic" style="left:0;top:0;width:1920px;height:930px">
-    <img src="raw/ex_auto.png" alt="" style="left:0;top:-40px">
+    <img src="../../docs/store/source/shots/ex_auto.png" alt="" style="left:0;top:-40px">
     <span class="tag mid" style="left:305px;top:583px">8-Port Switch</span>
     <span class="tag mid" style="left:541px;top:616px">Fabricator</span>
     <span class="tag mid" style="left:792px;top:651px">Chest, emptied</span>
@@ -154,7 +229,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 <!-- 8. The rack -->
 <section class="shot" id="shot8">
   <div class="pic" style="left:0;top:0;width:957px;height:930px">
-    <img src="raw/rack_front.png" alt="" style="left:-325px;top:-75px">
+    <img src="../../docs/store/source/shots/rack_front.png" alt="" style="left:-325px;top:-75px">
     <svg class="lines" width="957" height="930" viewBox="0 0 957 930">
       <g class="under"><line x1="366" y1="262" x2="412" y2="262"/><line x1="366" y1="375" x2="417" y2="375"/><line x1="366" y1="430" x2="421" y2="439"/><line x1="366" y1="472" x2="422" y2="479"/><line x1="366" y1="514" x2="425" y2="521"/><line x1="366" y1="556" x2="427" y2="561"/><line x1="366" y1="598" x2="428" y2="600"/><line x1="366" y1="659" x2="431" y2="659"/></g>
       <g class="over"><line x1="366" y1="262" x2="412" y2="262"/><line x1="366" y1="375" x2="417" y2="375"/><line x1="366" y1="430" x2="421" y2="439"/><line x1="366" y1="472" x2="422" y2="479"/><line x1="366" y1="514" x2="425" y2="521"/><line x1="366" y1="556" x2="427" y2="561"/><line x1="366" y1="598" x2="428" y2="600"/><line x1="366" y1="659" x2="431" y2="659"/></g>
@@ -169,7 +244,7 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
     <span class="tag end" style="left:356px;top:584px">Patch Panel</span>
     <span class="tag end" style="left:356px;top:645px">Battery Backup</span>
   </div>
-  <div class="pic" style="left:963px;top:0;width:957px;height:930px"><img src="raw/rack_back.png" alt="" style="left:-475px;top:-75px"></div>
+  <div class="pic" style="left:963px;top:0;width:957px;height:930px"><img src="../../docs/store/source/shots/rack_back.png" alt="" style="left:-475px;top:-75px"></div>
   <div class="band">
     <h2>A server rack holds a whole base in two blocks.</h2>
     <p>Servers, NAS units, switches, a router, patch panel, power strip and battery slide into one frame.</p>
@@ -179,8 +254,8 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 9. Quantum -->
 <section class="shot" id="shot9">
-  <div class="pic" style="left:0;top:0;width:1410px;height:930px"><img src="raw/ex_clean.png" alt="" style="left:-277px;top:-111px"></div>
-  <div class="pic" style="left:1416px;top:0;width:504px;height:930px"><img src="raw/cryostat_close.png" alt="" style="left:-705px;top:-81px"></div>
+  <div class="pic" style="left:0;top:0;width:1410px;height:930px"><img src="../../docs/store/source/shots/ex_clean.png" alt="" style="left:-277px;top:-111px"></div>
+  <div class="pic" style="left:1416px;top:0;width:504px;height:930px"><img src="../../docs/store/source/shots/cryostat_close.png" alt="" style="left:-705px;top:-81px"></div>
   <div class="band">
     <h2>Quantum hardware runs inside a sealed clean room.</h2>
     <p>The cryostat keeps the quantum processor cold. Lose the seal, power or cooling and the work stops.</p>
@@ -190,11 +265,26 @@ svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
 
 <!-- 10. The guide -->
 <section class="shot" id="shot10">
-  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="raw/guide_scene_tower_case.png" alt="" style="left:0;top:0"></div>
+  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="../../docs/store/source/shots/guide_scene_tower_case.png" alt="" style="left:0;top:0"></div>
   <div class="band">
     <h2>The guidebook shows each machine in a moving demonstration.</h2>
     <p>Every demonstration has a page behind it, with the recipes and the detail.</p>
     <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- Hero. Flagship CurseForge promo shot with logo, DOF and glows (?shot=hero) -->
+<section class="shot hero" id="shothero">
+  <img class="hero-base" src="../../docs/store/source/shots/hero_room.png" alt="">
+  <img class="hero-bloom" src="../../docs/store/source/shots/hero_room.png" alt="">
+  <img class="hero-bloom-tight" src="../../docs/store/source/shots/hero_room.png" alt="">
+  <div class="hero-dof-left"></div>
+  <div class="hero-scrim"></div>
+  <div class="hero-glows"></div>
+  <div class="hero-logo-aura"></div>
+  <div class="hero-lockup">
+    <img class="hero-logo" src="../../textures/gui/logo.png" alt="Siliconics">
+    <p class="hero-tagline">The network is built from computers.</p>
   </div>
 </section>
 

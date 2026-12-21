@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import dev.siliconics.automation.TrayDrops;
 import dev.siliconics.block.HandTool;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,7 @@ public final class PartItem extends HandTool {
         String problem = Laying.place(server, pos, side, kind.get(), stack, run);
         if (problem != null) Laying.warn(server, problem);
         else if (!player.isCreative()) stack.shrink(1);
+        else TrayDrops.clear(stack);
         return InteractionResult.SUCCESS;
     }
 }

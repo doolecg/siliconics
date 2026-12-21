@@ -110,6 +110,9 @@ public final class Networks extends Saves.Data {
 
     public static void register() {
         Balance.register();
+        Storage.register();
+        // Before the first tick, so that the journal is read before any chunk is saved again.
+        Hooks.SERVER_STARTED.add(Networks::of);
         Hooks.SERVER_TICK.add(server -> of(server).tick());
         Hooks.SERVER_CONFIG_RELOADED.add(server -> of(server).reloadConfig());
         Hooks.SERVER_STOPPING.add(server -> { currentServer = null; current = null; });
@@ -597,15 +600,14 @@ public final class Networks extends Saves.Data {
         synchronized (arriving) { if (!arriving.isEmpty()) { in = List.copyOf(new LinkedHashSet<>(arriving)); arriving.clear(); } }
         if (!in.isEmpty()) join(in);
         if (!stale.isEmpty()) rebuild();
-        storage.tick(now);
         power.tick(now);
         tickNetworks(now);
         if (!stale.isEmpty()) rebuild();
+        storage.tick(now);
         nanos += (System.nanoTime() - began - nanos) / 32;
     }
 
     private final Set<Long> failed = new java.util.HashSet<>();
-
     /** The first network that had work last tick and got no time for any of it, or null. */
     private Network passed;
 

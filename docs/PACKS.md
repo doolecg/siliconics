@@ -238,6 +238,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `sound.loops` | Hums heard at once | Client | `6` | Most humming blocks that are heard at once. The nearest are chosen. |
 | `sound.machines` | Machine volume | Client | `1.0` | Volume of generators, factory machines and dishes. |
 | `storage.driveFailure` | Drive failure | Server | `RECOVERABLE` | OFF: drives never fail. RECOVERABLE: a failed drive keeps its items until it is repaired. PERMANENT: the items are lost, apart from a part the recovery bench can save. |
+| `storage.journal` | Journal of moves | Server | `true` | Write every move between a drive and a block of the world to a journal in the same tick, so that a server that is killed comes back with drives that match its chests. |
 | `storage.rebuildStress` | Rebuild wear | Server | `1` | Extra wear on the other RAID 5 drives during a rebuild. |
 | `storage.salvageFraction` | Salvage share | Server | `0.5` | Part of each lost item type the recovery bench can save when failure is permanent. |
 | `storage.saveSeconds` | Seconds between saves | Server | `10` | Seconds between writes of drives that changed, so that a crash loses no more than it does of chests. |

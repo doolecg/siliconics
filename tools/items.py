@@ -193,8 +193,9 @@ def cable_tester():
     s = Sprite().rect(4, 0, 8, 13, S + 4).rect(5, 1, 6, 1, S + 6).outline().rect(5, 2, 6, 4, S + 1).rect(5, 3, 6, 3, N + 4).rect(6, 4, 3, 1, N + 2)
     return s.rect(6, 7, 4, 4, C + 3).rect(6, 7, 3, 1, C + 4).rect(7, 10, 3, 1, C + 1).dots(S + 4, (6, 7), (9, 7), (6, 10), (9, 10)).dots(S + 9, (8, 8)).rect(5, 13, 1, 3, R + 1).rect(10, 13, 1, 3, S + 1)
 def portable_terminal():
-    s = Sprite().rect(3, 0, 10, 16, S + 4).rect(4, 1, 8, 1, S + 6).outline().rect(4, 2, 8, 9, S).rect(5, 3, 6, 7, T)
-    for y in (4, 7): s.rect(5, y, 2, 2, T + 2).rect(8, y, 2, 2, T + 1)
+    s = Sprite().rect(3, 0, 10, 16, S + 4).rect(4, 1, 8, 1, S + 6).outline().rect(4, 2, 8, 9, INK).rect(5, 3, 6, 7, S)
+    s.rect(5, 3, 6, 1, T + 1).rect(5, 3, 2, 1, T + 2)
+    s.rect(5, 5, 2, 2, T + 2).rect(8, 5, 2, 2, S + 9).rect(5, 8, 2, 2, B + 4).rect(8, 8, 2, 2, T + 2)
     return s.rect(7, 12, 2, 2, C + 3).rect(7, 12, 2, 1, C + 4).dots(N + 4, (5, 13))
 def cable_cover(): return Sprite().rect(1, 1, 14, 14, S + 4).outline().rect(3, 3, 10, 10, S + 7).rect(3, 3, 10, 1, S + 8).rect(3, 12, 10, 1, S + 5).dots(S + 6, (6, 6), (9, 8), (5, 10), (10, 5)).dots(S + 9, (2, 2), (13, 2), (2, 13), (13, 13))
 def card_holder():

@@ -368,6 +368,7 @@ public final class Network {
             d.due = Long.MAX_VALUE;
             runs++;
             int next;
+            networks.storage().working(d);
             try {
                 next = d.work(this, now);
                 if (d.stopped) {
@@ -378,6 +379,8 @@ public final class Network {
                 // One device that throws must not stop the others, or the server.
                 d.stopped("Work", e);
                 next = NetDevice.RETRY;
+            } finally {
+                networks.storage().working(null);
             }
             d.spent += System.nanoTime() - began;
             if (next > 0 && d.network == this) schedule(d, now + next);
