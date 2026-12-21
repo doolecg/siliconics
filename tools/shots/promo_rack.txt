@@ -1,0 +1,42 @@
+world Siliconics Promo Rack
+# Store pictures: the server rack from the front and from the back, on a wide floor of smooth stone,
+# seen from far away with a narrow field of view. The rack and its cables are those of racks.txt.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd fill -50 -61 -50 50 -61 50 smooth_stone
+
+place 0 -60 0 south server_rack
+cmd data merge block 0 -60 0 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_octo",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_gold",count:1},{Slot:4b,id:"siliconics:ram_16",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:hdd",count:1},{Slot:1b,id:"siliconics:hdd",count:1},{Slot:2b,id:"siliconics:hdd",count:1}]},device10:{energy:500000L}}
+lead 0 -60 0 0 5
+lead 0 -60 0 3 5
+lead 0 -60 0 7 5
+lead 0 -60 0 5 6
+lead 0 -60 0 5 12
+place 0 -60 -4 south tower_case
+feed 0 -60 -4
+lay power -1 0 -60 -4 east 0 -60 0 east
+place 3 -60 -4 south tower_case
+put 3 -60 -4 0 motherboard_server
+put 3 -60 -4 1 cpu_octo
+put 3 -60 -4 2 cooler_liquid
+put 3 -60 -4 3 psu_gold
+put 3 -60 -4 4 ram_16
+feed 3 -60 -4
+lay cat5e -1 3 -60 -4 west 0 -59 0 west
+hold minecraft:air
+cmd kill @e[type=slime]
+wait 80
+hud off
+fov 30
+look 3.31 -56.38 5.37 150 25
+wait 30
+shot rack_front
+look -2.31 -56.38 -4.37 -30 25
+wait 30
+shot rack_back
+fov off

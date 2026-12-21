@@ -43,7 +43,8 @@ shapeless("machine_card", ["blank_card", "minecraft:crafting_table", "chip_advan
 shaped("fabricator", ["igi", "ctc", "igi"], {"i": "minecraft:iron_ingot", "g": "minecraft:gold_ingot", "c": "chip_advanced", "t": "minecraft:crafting_table"})
 
 for mode, words in {"import": "Import", "export": "Export", "stock": "Stock", "store": "Store", "sense": "Sense",
-                    "send": "Send", "receive": "Receive", "break": "Break", "place": "Place", "use": "Use"}.items():
+                    "send": "Send", "receive": "Receive", "break": "Break", "place": "Place", "use": "Use",
+                    "access": "Access"}.items():
     text(f"siliconics.mode.{mode}", words)
 
 for key, value in {
@@ -150,6 +151,9 @@ for key, value in {
     "plate.light.waiting": "Waiting for something to move",
     "plate.light.cut": "No cable reaches this plate",
     "light.card": "Card",
+    "notice.drive": "While you were away, a drive failed in %s at %s %s %s (%s).",
+    "notice.bay": "While you were away, the drive in bay %s of %s at %s %s %s (%s) failed.",
+    "notice.array": "While you were away, an array of %s at %s %s %s (%s) went offline.",
     "plate.line.why": "%s: %s",
     "plate.why.worked": "Working",
     "plate.why.nothing": "Nothing to move",

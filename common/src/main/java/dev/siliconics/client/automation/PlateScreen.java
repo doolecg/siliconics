@@ -53,7 +53,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
 
     private boolean onPlate() { return menu.hand == null; }
     /** Whether the order among cards changes anything for this one. */
-    private boolean ranked() { return main() && (is(CardKind.ITEM) || is(CardKind.FLUID) || is(CardKind.POWER)); }
+    private boolean ranked() { return main() && (is(CardKind.ITEM) || is(CardKind.FLUID) || is(CardKind.POWER)) && menu.settings.mode() != Mode.ACCESS; }
     /** Where a row of the full window lies in this one. */
     private int y(int row) { return row - menu.up; }
 
@@ -201,7 +201,8 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
 
     private boolean machine() { return main() && is(CardKind.MACHINE); }
     /** Whether the card reaches into one side of its block. */
-    private boolean sided() { return second() && (is(CardKind.ITEM) || is(CardKind.FLUID) || is(CardKind.POWER)); }
+    // A card in access mode reaches into no block: pipes come to the face of the plate.
+    private boolean sided() { return second() && (is(CardKind.ITEM) || is(CardKind.FLUID) || is(CardKind.POWER)) && menu.settings.mode() != Mode.ACCESS; }
     private static String lower(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
 
     /** A machine card gives each side a use. Any other card picks one side, and a second click goes back to the side of the plate. */

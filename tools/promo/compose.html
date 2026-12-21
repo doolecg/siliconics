@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Siliconics gallery pictures</title>
+<style>
+/* Ten pictures of 1920 x 1080. Open with ?shot=1 to ?shot=10 to show one alone at the top left, for the render.
+   Raw screenshots are 1920 x 1080 and are placed at their own size; each crop is the left and top of its img. */
+:root {
+  --ink: #0a0b0d;       /* the outline of the logo */
+  --board: #16181c;     /* the mod's darkest steel */
+  --steel: #a3aab1;
+  --light: #e4e8ea;
+  --gold: #dcb754;
+}
+html, body { margin: 0; background: #000; }
+.shot {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--board);
+  font-family: Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif; color: var(--light);
+}
+.shot + .shot { margin-top: 40px; }
+body.one .shot { display: none; margin: 0; }
+body.one .shot.on { display: block; }
+
+.pic { position: absolute; overflow: hidden; background: var(--board); }
+.pic img { position: absolute; max-width: none; }
+/* A screen cut out of its screenshot. The clip-path follows the window and the tabs on its left. */
+.win { position: absolute; overflow: hidden; }
+.win img { position: absolute; max-width: none; image-rendering: pixelated; }
+
+.band { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: var(--board); }
+.band h2 { position: absolute; left: 96px; top: 28px; margin: 0; font-size: 42px; line-height: 50px; font-weight: 600; }
+.band p { position: absolute; left: 96px; top: 88px; margin: 0; font-size: 25px; line-height: 32px; font-weight: 400; color: var(--steel); }
+.band .logo { position: absolute; right: 96px; top: 25px; width: 340px; height: 100px; image-rendering: pixelated; }
+
+/* Names written on a picture carry the logo's ink outline, so they read on any ground. */
+.tag {
+  position: absolute; font-size: 24px; line-height: 28px; font-weight: 600; white-space: nowrap;
+  -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
+}
+.tag.mid { transform: translateX(-50%); }
+.tag.end { transform: translateX(-100%); }
+svg.lines { position: absolute; left: 0; top: 0; }
+svg.lines .under { stroke: var(--ink); stroke-width: 7; }
+svg.lines .over { stroke: var(--gold); stroke-width: 3; }
+svg.lines rect { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
+
+/* The title picture carries its band at the top: the logo at five times its size and the one sentence beside it. */
+.title-band { position: absolute; left: 0; right: 0; top: 0; height: 290px; background: var(--board); }
+.title-logo { position: absolute; left: 96px; top: 20px; width: 850px; height: 250px; image-rendering: pixelated; }
+.title-line { position: absolute; left: 1042px; top: 67px; margin: 0; width: 782px; font-size: 42px; line-height: 52px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="shot" id="shot1">
+  <div class="pic" style="left:0;top:290px;width:1920px;height:790px"><img src="raw/ex_base.png" alt="" style="left:0;top:-195px"></div>
+  <div class="title-band">
+    <img class="title-logo" src="../../textures/gui/logo.png" alt="Siliconics">
+    <p class="title-line">Build computers from parts and wire them into the network that runs your base.</p>
+  </div>
+</section>
+
+<!-- 2. The machines -->
+<section class="shot" id="shot2">
+  <div class="pic" style="left:0;top:0;width:1920px;height:462px">
+    <img src="raw/blocks_row_a.png" alt="" style="left:0;top:-343px">
+    <span class="tag mid" style="left:310px;top:244px">24-Port Switch</span>
+    <span class="tag mid" style="left:553px;top:268px">Router</span>
+    <span class="tag mid" style="left:809px;top:293px">8-Bay NAS</span>
+    <span class="tag mid" style="left:1078px;top:320px">Tape Library</span>
+    <span class="tag mid" style="left:1361px;top:348px">Tower Case</span>
+    <span class="tag mid" style="left:1660px;top:378px">Terminal</span>
+  </div>
+  <div class="pic" style="left:0;top:468px;width:1920px;height:462px">
+    <img src="raw/blocks_row_b.png" alt="" style="left:0;top:-343px">
+    <span class="tag mid" style="left:310px;top:244px">Fuel Generator</span>
+    <span class="tag mid" style="left:553px;top:268px">Lithography Machine</span>
+    <span class="tag mid" style="left:809px;top:293px">Fabricator</span>
+    <span class="tag mid" style="left:1078px;top:320px">Scanner</span>
+    <span class="tag mid" style="left:1361px;top:348px">Replicator</span>
+    <span class="tag mid" style="left:1660px;top:378px">Cryostat</span>
+  </div>
+  <div class="band">
+    <h2>Twelve of the machines you build, from the first generator to the cryostat.</h2>
+    <p>Each one is a block you place, power and cable.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 3. Cables -->
+<section class="shot" id="shot3">
+  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="raw/net_whole.png" alt="" style="left:0;top:-140px"></div>
+  <div class="band">
+    <h2>Each cable joins two ports. Dye the runs to tell them apart.</h2>
+    <p>Up to nine cables share one block. Cat5e, Cat6a and fibre each have their own speed and reach.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 4. The computer -->
+<section class="shot" id="shot4">
+  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="raw/first_set.png" alt="" style="left:-478px;top:-95px"></div>
+  <div class="win" style="left:1090px;top:81px;width:755px;height:767px;clip-path:polygon(112px 8px,748px 8px,748px 759px,112px 759px,112px 290px,4px 290px,4px 79px,112px 79px)"><img src="raw/scr_computer.png" alt="" style="left:-530px;top:-155px"></div>
+  <div class="band">
+    <h2>A computer is a case you fill with parts.</h2>
+    <p>Board, processor, memory, drives, power supply and cooling each have a slot.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 5. The terminal -->
+<section class="shot" id="shot5">
+  <div class="pic" style="left:0;top:0;width:1010px;height:930px"><img src="raw/net_screens.png" alt="" style="left:-455px;top:-15px"></div>
+  <div class="win" style="left:1110px;top:25px;width:715px;height:880px;clip-path:polygon(70px 3px,710px 3px,710px 877px,70px 877px,70px 573px,2px 573px,2px 74px,70px 74px)"><img src="raw/scr_terminal.png" alt="" style="left:-570px;top:-100px"></div>
+  <div class="band">
+    <h2>Everything on the network, in one grid.</h2>
+    <p>Search by name, mod or tag. The crafting terminal adds a 3 x 3 grid fed from storage.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 6. Storage -->
+<section class="shot" id="shot6">
+  <div class="pic" style="left:0;top:0;width:506px;height:930px"><img src="raw/nas_close.png" alt="" style="left:-703px;top:-83px"></div>
+  <div class="win" style="left:533px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="raw/scr_nas_bays.png" alt="" style="left:-570px;top:-177px"></div>
+  <div class="win" style="left:1227px;top:102px;width:672px;height:725px;clip-path:polygon(112px 3px,669px 3px,669px 722px,112px 722px,112px 286px,2px 286px,2px 75px,112px 75px)"><img src="raw/scr_nas_array.png" alt="" style="left:-570px;top:-177px"></div>
+  <div class="band">
+    <h2>Items live on drives, and drives sit in RAID arrays.</h2>
+    <p>This 8-bay NAS runs RAID 6 with a hot spare, so two drives can fail at once.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 7. Automation -->
+<section class="shot" id="shot7">
+  <div class="pic" style="left:0;top:0;width:1920px;height:930px">
+    <img src="raw/ex_auto.png" alt="" style="left:0;top:-40px">
+    <span class="tag mid" style="left:305px;top:583px">8-Port Switch</span>
+    <span class="tag mid" style="left:541px;top:616px">Fabricator</span>
+    <span class="tag mid" style="left:792px;top:651px">Chest, emptied</span>
+    <span class="tag mid" style="left:1060px;top:689px">Furnace, run by a card</span>
+    <span class="tag mid" style="left:1345px;top:729px">Chest, kept stocked</span>
+    <span class="tag mid" style="left:1650px;top:773px">Barrel, as storage</span>
+  </div>
+  <div class="band">
+    <h2>Port plates and cards move items for you.</h2>
+    <p>One switch here feeds a fabricator, runs a furnace, keeps a chest stocked and adds a barrel to storage.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 8. The rack -->
+<section class="shot" id="shot8">
+  <div class="pic" style="left:0;top:0;width:957px;height:930px">
+    <img src="raw/rack_front.png" alt="" style="left:-325px;top:-75px">
+    <svg class="lines" width="957" height="930" viewBox="0 0 957 930">
+      <g class="under"><line x1="366" y1="262" x2="412" y2="262"/><line x1="366" y1="375" x2="417" y2="375"/><line x1="366" y1="430" x2="421" y2="439"/><line x1="366" y1="472" x2="422" y2="479"/><line x1="366" y1="514" x2="425" y2="521"/><line x1="366" y1="556" x2="427" y2="561"/><line x1="366" y1="598" x2="428" y2="600"/><line x1="366" y1="659" x2="431" y2="659"/></g>
+      <g class="over"><line x1="366" y1="262" x2="412" y2="262"/><line x1="366" y1="375" x2="417" y2="375"/><line x1="366" y1="430" x2="421" y2="439"/><line x1="366" y1="472" x2="422" y2="479"/><line x1="366" y1="514" x2="425" y2="521"/><line x1="366" y1="556" x2="427" y2="561"/><line x1="366" y1="598" x2="428" y2="600"/><line x1="366" y1="659" x2="431" y2="659"/></g>
+      <rect x="407" y="257" width="10" height="10"/><rect x="412" y="370" width="10" height="10"/><rect x="416" y="434" width="10" height="10"/><rect x="417" y="474" width="10" height="10"/><rect x="420" y="516" width="10" height="10"/><rect x="422" y="556" width="10" height="10"/><rect x="423" y="595" width="10" height="10"/><rect x="426" y="654" width="10" height="10"/>
+    </svg>
+    <span class="tag end" style="left:356px;top:248px">Server</span>
+    <span class="tag end" style="left:356px;top:361px">4-Bay NAS</span>
+    <span class="tag end" style="left:356px;top:416px">48-Port Switch</span>
+    <span class="tag end" style="left:356px;top:458px">24-Port Switch</span>
+    <span class="tag end" style="left:356px;top:500px">Router</span>
+    <span class="tag end" style="left:356px;top:542px">Power Strip</span>
+    <span class="tag end" style="left:356px;top:584px">Patch Panel</span>
+    <span class="tag end" style="left:356px;top:645px">Battery Backup</span>
+  </div>
+  <div class="pic" style="left:963px;top:0;width:957px;height:930px"><img src="raw/rack_back.png" alt="" style="left:-475px;top:-75px"></div>
+  <div class="band">
+    <h2>A server rack holds a whole base in two blocks.</h2>
+    <p>Servers, NAS units, switches, a router, patch panel, power strip and battery slide into one frame.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 9. Quantum -->
+<section class="shot" id="shot9">
+  <div class="pic" style="left:0;top:0;width:1410px;height:930px"><img src="raw/ex_clean.png" alt="" style="left:-277px;top:-111px"></div>
+  <div class="pic" style="left:1416px;top:0;width:504px;height:930px"><img src="raw/cryostat_close.png" alt="" style="left:-705px;top:-81px"></div>
+  <div class="band">
+    <h2>Quantum hardware runs inside a sealed clean room.</h2>
+    <p>The cryostat keeps the quantum processor cold. Lose the seal, power or cooling and the work stops.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<!-- 10. The guide -->
+<section class="shot" id="shot10">
+  <div class="pic" style="left:0;top:0;width:1920px;height:930px"><img src="raw/guide_scene_tower_case.png" alt="" style="left:0;top:0"></div>
+  <div class="band">
+    <h2>The guidebook shows each machine in a moving demonstration.</h2>
+    <p>Every demonstration has a page behind it, with the recipes and the detail.</p>
+    <img class="logo" src="../../textures/gui/logo.png" alt="Siliconics">
+  </div>
+</section>
+
+<script>
+// ?shot=N leaves only that picture, at the top left, for a 1920 x 1080 capture.
+var n = new URLSearchParams(location.search).get("shot");
+if (n) { document.body.className = "one"; document.getElementById("shot" + n).classList.add("on"); }
+</script>
+</body>
+</html>

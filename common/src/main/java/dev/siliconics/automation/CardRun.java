@@ -8,6 +8,7 @@ import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Ingredient;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.CardClock;
 import dev.siliconics.core.sim.SimSettings;
 import dev.siliconics.network.Mount;
@@ -18,6 +19,7 @@ import dev.siliconics.platform.Platform;
 import dev.siliconics.platform.ResourcePort;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -165,6 +167,10 @@ final class CardRun {
                 switch (settings().mode()) {
                     case SENSE -> { sense(); working = true; }
                     case STORE -> moved = rescan(network);
+                    case ACCESS -> {
+                        working = true;
+                        if (!ownerMay(Right.TAKE) && !ownerMay(Right.INSERT)) why = Why.NO_RIGHT;
+                    }
                     default -> {
                         if (!spend(network)) busy = true;
                         else moved = settings().mode() == Mode.IMPORT ? take(network) : settings().mode() == Mode.EXPORT ? give(network) : stock(network);
@@ -479,6 +485,93 @@ final class CardRun {
         working = store.online();
         if (!working) why = Why.NO_BLOCK;
         return store.rescan(network);
+    }
+
+    // ------------------------------------------------------------------ access
+    /** A pipe that goes through every slot of a chest of ten thousand kinds would hold up the tick. */
+    private static final int OFFERED = 512;
+    /** What was moved in this tick and what is held for a pipe, which share the rate of the card. */
+    private long usedAt = -1, used, held, offeredAt = -1;
+    private List<ResKey> offered = List.of();
+
+    /** What pipes have been promised and not yet taken or put, for all cards of a network. */
+    private static final class Held {
+        final Map<ResKey, Long> in = new HashMap<>(), out = new HashMap<>();
+        Map<ResKey, Long> of(boolean put) { return put ? in : out; }
+    }
+    private static Held held(Network network) { return network.memo(Held.class, n -> new Held()); }
+
+    private boolean ownerMay(Right right) { return device().networks().allows(plate.cable.owner(), device().id(), right); }
+
+    /** The network, if this card may serve a pipe on it now. */
+    private @Nullable Network serves(Right right) {
+        Network network = device().network();
+        return network != null && ownerMay(right) ? network : null;
+    }
+
+    private long allowance(Network network) {
+        if (usedAt != network.now()) {
+            usedAt = network.now();
+            used = 0;
+        }
+        return Math.max(0, (long) Math.ceil(rate() * network.speed()) - used - held);
+    }
+
+    List<ResKey> offered() {
+        Network network = serves(Right.TAKE);
+        if (network == null) return List.of();
+        if (offeredAt != network.now()) {
+            offeredAt = network.now();
+            Set<ResKey> samples = samples();
+            offered = (samples != null ? samples.stream() : network.kinds().stream())
+                    .filter(key -> passes(key) && network.count(key) > 0).limit(OFFERED).toList();
+        }
+        return offered;
+    }
+
+    long stored(ResKey key) {
+        Network network = serves(Right.TAKE);
+        return network == null || !passes(key) ? 0 : Math.max(0, network.count(key) - held(network).out.getOrDefault(key, 0L));
+    }
+
+    long can(ResKey key, long amount, boolean in) {
+        Network network = serves(in ? Right.INSERT : Right.TAKE);
+        if (network == null || amount <= 0 || !passes(key)) return 0;
+        long promised = held(network).of(in).getOrDefault(key, 0L);
+        int vlan = settings().vlan();
+        long can = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false)
+                : network.extract(device(), port(), vlan, key, promised + amount, false));
+        return Math.max(0, Math.min(Math.min(amount, can - promised), allowance(network)));
+    }
+
+    void hold(ResKey key, long amount, boolean in) {
+        held = Math.max(0, held + amount);
+        Network network = device().network();
+        if (network != null) held(network).of(in).compute(key, (k, had) -> {
+            long now = (had == null ? 0 : had) + amount;
+            return now <= 0 ? null : now;
+        });
+    }
+
+    void move(ResKey key, long amount, boolean in) {
+        hold(key, -amount, in);
+        Network network = device().network();
+        if (network == null) {
+            if (in) plate.keep(key, amount);
+            return;
+        }
+        allowance(network);
+        used += amount;
+        int vlan = settings().vlan();
+        long done = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true)
+                : network.extract(device(), port(), vlan, key, amount, true));
+        // The pipe has acted on the promise, so the rest moves whatever the links carry: it was counted when it was held.
+        if (done < amount) {
+            long rest = amount - done;
+            done += PlateStore.closed(plate, () -> in ? network.insert(null, 0, vlan, key, rest, true) : network.extract(null, 0, vlan, key, rest, true));
+        }
+        if (in && done < amount) plate.keep(key, amount - done);
+        network.worked((done + unit() - 1) / unit());
     }
 
     // ------------------------------------------------------------------ power

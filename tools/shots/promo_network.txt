@@ -1,0 +1,60 @@
+world Siliconics Promo Network
+# Store pictures: a small network whole, with every cable in its own colour, and its three screens from the front.
+# The build is the one of net.txt, on a wide floor of smooth stone, seen from far away with a narrow field of view.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd fill -40 -61 -40 50 -61 24 smooth_stone
+
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 13 ssd
+put 0 -60 0 14 ssd
+put 0 -60 0 8 nic_10g
+feed 0 -60 0
+place 3 -60 0 south switch_24
+place 6 -60 0 south terminal
+place 8 -60 0 south crafting_terminal
+place 10 -60 0 south job_monitor
+place 3 -60 -4 south nas_8
+place 9 -60 -4 south minecraft:chest
+cmd item replace block 9 -60 -4 container.0 with minecraft:stone 64
+cmd item replace block 9 -60 -4 container.1 with minecraft:oak_log 64
+cmd item replace block 9 -60 -4 container.2 with minecraft:iron_ingot 64
+cmd item replace block 9 -60 -4 container.3 with minecraft:diamond 12
+cmd item replace block 9 -60 -4 container.4 with minecraft:redstone 64
+put 3 -60 -4 0 hdd
+put 3 -60 -4 1 hdd
+put 3 -60 -4 2 hdd
+put 3 -60 -4 3 hdd
+put 3 -60 -4 4 hdd
+feed 3 -60 0
+lay power -1 0 -60 0 east 3 -60 0 west
+lay cat6a 11 0 -60 0 north 3 -60 0 north
+lay cat6a 14 3 -60 0 up 6 -60 0 north
+lay cat6a 5 3 -60 0 up 8 -60 0 north
+lay cat6a 4 3 -60 0 up 10 -60 0 north
+lay cat6a 3 3 -60 0 north 3 -60 -4 south
+lay cat6a 9 3 -60 0 north 9 -60 -4 south
+hold item_card
+use 9 -60 -3 south
+hold minecraft:air
+cmd kill @e[type=slime]
+wait 80
+hud off
+fov 30
+look 10.54 -50.70 12.43 160 30
+wait 30
+shot net_whole
+look 8.50 -54.52 11.26 180 24
+wait 30
+shot net_screens
+fov off

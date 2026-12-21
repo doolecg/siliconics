@@ -25,6 +25,7 @@ import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.network.Network;
+import dev.siliconics.platform.Platform;
 import dev.siliconics.network.Networks;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +81,7 @@ final class CardsTests {
         SharedGameTests.add("storeMountFedAndEmptiedLosesNothing", 500, CardsTests::storeMountFedAndEmptiedLosesNothing);
         SharedGameTests.add("removedModItemsStayInTray", 100, CardsTests::removedModItemsStayInTray);
         SharedGameTests.add("cardsSayWhyTheyMovedNothing", 700, CardsTests::cardsSayWhyTheyMovedNothing);
+        SharedGameTests.add("accessCardServesPipes", 200, CardsTests::accessCardServesPipes);
         SharedGameTests.add("senseGivesRedstone", 200, CardsTests::senseGivesRedstone);
         SharedGameTests.add("redstoneStopsCard", 300, CardsTests::redstoneStopsCard);
         SharedGameTests.add("redstoneChannelSettles", 300, CardsTests::redstoneChannelSettles);
@@ -385,6 +387,37 @@ final class CardsTests {
         });
         h.runAfterDelay(500, () -> {
             b.check(l.plate.why(0) == Why.FILTER, "a filter that matched nothing was put down as " + l.plate.why(0));
+            h.succeed();
+        });
+    }
+
+    /** A pipe at the face of an access card takes and puts through the network, within the filter, and nothing is lost. */
+    private static void accessCardServesPipes(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Line l = line(b);
+        h.onEachTick(() -> b.energy(A));
+        ResKey stone = b.key("minecraft:stone"), dirt = b.key("minecraft:dirt");
+        fit(b, l.plate, card("item_card", mode(Mode.ACCESS).withFilter(List.of(stone)), "stack_module", "stack_module"));
+        h.runAfterDelay(5, () -> {
+            b.same(b.network(l.computer).insert(null, 0, stone, 100, true), 100, "stone stored");
+            b.same(b.network(l.computer).insert(null, 0, dirt, 50, true), 50, "dirt stored");
+        });
+        h.runAfterDelay(20, () -> {
+            var pipe = Platform.GET.neighbour(h.getLevel(), l.plate.cable.getBlockPos(), l.plate.direction()).items();
+            b.check(pipe != null, "no inventory at the face of the plate");
+            b.same(pipe.count(stone), 100, "stone on offer");
+            b.same(pipe.count(dirt), 0, "dirt on offer past the filter");
+            b.same(pipe.extract(stone, 3, false), 3, "stone that could be taken");
+            b.same(b.network(l.computer).count(stone), 100, "stone after only asking");
+            b.same(pipe.extract(stone, 3, true), 3, "stone taken");
+            b.same(b.network(l.computer).count(stone), 97, "stone left");
+            b.same(pipe.extract(dirt, 1, true), 0, "dirt taken past the filter");
+            b.same(pipe.insert(stone, 2, true), 2, "stone put back");
+            b.same(pipe.insert(dirt, 2, true), 0, "dirt put in past the filter");
+            b.same(b.network(l.computer).count(stone), 99, "stone at the end");
+            b.same(b.network(l.computer).count(dirt), 50, "dirt at the end");
+            l.plate.cards().setItem(0, ItemStack.EMPTY);
+            b.same(pipe.extract(stone, 1, true), 0, "stone taken after the card left");
             h.succeed();
         });
     }

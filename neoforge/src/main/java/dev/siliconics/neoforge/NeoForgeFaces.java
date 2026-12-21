@@ -35,7 +35,9 @@ final class NeoForgeFaces {
                 if (be instanceof Faces.Proxy p) return StandIn.fluids(Capabilities.Fluid.BLOCK, p, side);
                 if (be instanceof Faces.Tank tank && be.getLevel() != null && !be.getLevel().isClientSide()) return new TankHandler(tank, be.getLevel().registryAccess());
                 Faces.Intake in = intake(be, side);
-                return in == null ? null : IntakeHandler.fluids(in, be.getLevel().registryAccess());
+                if (in != null) return IntakeHandler.fluids(in, be.getLevel().registryAccess());
+                Faces.Access access = access(be, side, true);
+                return access == null ? null : AccessHandler.fluids(access, be.getLevel().registryAccess());
             });
         }
     }
@@ -44,12 +46,18 @@ final class NeoForgeFaces {
         if (be instanceof Faces.Proxy p) return StandIn.items(Capabilities.Item.BLOCK, p, side);
         Faces.Intake in = intake(be, side);
         if (in != null) return IntakeHandler.items(in, be.getLevel().registryAccess());
+        Faces.Access access = access(be, side, false);
+        if (access != null) return AccessHandler.items(access, be.getLevel().registryAccess());
         Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
         return c == null ? null : c instanceof WorldlyContainer w ? new WorldlyContainerWrapper(w, side) : VanillaContainerWrapper.of(c);
     }
 
     private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) {
         return be instanceof Faces.Intakes i && be.getLevel() != null && !be.getLevel().isClientSide() ? i.intakeAt(side) : null;
+    }
+
+    private static Faces.@Nullable Access access(BlockEntity be, @Nullable Direction side, boolean fluid) {
+        return be instanceof Faces.Accesses a && be.getLevel() != null && !be.getLevel().isClientSide() ? a.accessAt(side, fluid) : null;
     }
 
     private static @Nullable EnergyHandler energy(BlockEntity be, @Nullable Direction side) {

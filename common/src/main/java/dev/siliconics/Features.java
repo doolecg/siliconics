@@ -11,6 +11,7 @@ import dev.siliconics.guide.Guide;
 import dev.siliconics.guide.GuideCards;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.NasFeature;
+import dev.siliconics.nas.Notices;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Profile;
 import dev.siliconics.platform.Platform;
@@ -56,6 +57,7 @@ final class Features {
         Guide.register();
         GuideCards.register();
         Practice.register();
+        Notices.register();
         Rack.register();
         dev.siliconics.wifi.Wifi.register();
     }

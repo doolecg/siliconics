@@ -1,6 +1,7 @@
 package dev.siliconics.platform;
 
 import dev.siliconics.core.ResKey;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +18,23 @@ public final class Faces {
     /** Takes things in and gives nothing back. On commit it must take what it said it would, even if it has less room by then. */
     public interface Intake { long insert(ResKey key, long amount, boolean commit); }
     public interface Intakes { @Nullable Intake intakeAt(@Nullable Direction side); }
+
+    /**
+     * Network storage as a plate offers it to the pipes of other mods, taking and giving. A change that a pipe has not yet
+     * committed is held, so that nothing is promised twice, and moved by {@link #move} when it commits.
+     */
+    public interface Access {
+        /** What can be asked for now, items or fluids. */
+        List<ResKey> offered();
+        long stored(ResKey key);
+        /** How much more could go in ({@code in}) or come out, besides what is held. */
+        long can(ResKey key, long amount, boolean in);
+        /** Holds that much for a transaction. Below zero lets go of it again. */
+        void hold(ResKey key, long amount, boolean in);
+        /** Lets go of what was held and moves it. */
+        void move(ResKey key, long amount, boolean in);
+    }
+    public interface Accesses { @Nullable Access accessAt(@Nullable Direction side, boolean fluid); }
 
     /** One kind of fluid, in thousandths of a bucket, that can be put in and taken out. */
     public interface Tank {

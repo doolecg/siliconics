@@ -1,0 +1,126 @@
+world Siliconics Promo Blocks
+# Store pictures: two rows of machines, close views of the NAS and the cryostat, the first computer with its screen,
+# and the guide's demonstrations. The set is a wide floor of smooth stone under the noon sky. Every world picture is
+# taken from far away with a narrow field of view and looks down, so that only the floor is behind the machines.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd fill -40 -61 -30 75 -61 30 smooth_stone
+
+# Row A: computing and the network. The tower stands beside the terminal and is cabled to it, so the screen is lit.
+place -5 -60 0 south switch_24
+feed -5 -60 0
+place -3 -60 0 south router
+feed -3 -60 0
+place -1 -60 0 south nas_8
+put -1 -60 0 0 hdd
+put -1 -60 0 1 hdd
+put -1 -60 0 2 hdd
+put -1 -60 0 3 hdd
+put -1 -60 0 4 hdd
+put -1 -60 0 5 hdd
+feed -1 -60 0
+place 1 -60 0 south tape_library
+place 3 -60 0 south tower_case
+put 3 -60 0 0 motherboard_server
+put 3 -60 0 1 cpu_octo
+put 3 -60 0 2 cooler_liquid
+put 3 -60 0 3 psu_gold
+put 3 -60 0 4 ram_16
+put 3 -60 0 8 nic_10g
+put 3 -60 0 13 ssd
+put 3 -60 0 14 hdd
+feed 3 -60 0
+place 5 -60 0 south terminal
+lay cat5e -1 3 -60 0 east 5 -60 0 north
+
+# A NAS on its own, for the close view.
+place 15 -60 0 south nas_8
+put 15 -60 0 0 hdd
+put 15 -60 0 1 hdd
+put 15 -60 0 2 hdd
+put 15 -60 0 3 hdd
+put 15 -60 0 4 hdd
+put 15 -60 0 5 hdd
+feed 15 -60 0
+
+# Row B: making parts, crafting and the quantum machines.
+place 25 -60 0 south generator
+put 25 -60 0 0 minecraft:coal 4
+place 27 -60 0 south lithography
+place 29 -60 0 south fabricator
+place 31 -60 0 south scanner
+place 33 -60 0 south replicator
+place 35 -60 0 south cryostat
+# A second cryostat on its own, for the close view.
+place 45 -60 0 south cryostat
+
+# The first computer: generator, tower and terminal on two cables.
+place -18 -60 0 south generator
+put -18 -60 0 0 minecraft:coal_block 64
+place -16 -60 0 south tower_case
+put -16 -60 0 0 motherboard_server
+put -16 -60 0 1 cpu_octo
+put -16 -60 0 2 cooler_liquid
+put -16 -60 0 3 psu_gold
+put -16 -60 0 4 ram_16
+put -16 -60 0 5 ram_16
+put -16 -60 0 8 nic_10g
+put -16 -60 0 9 gpu
+put -16 -60 0 13 ssd
+put -16 -60 0 14 hdd
+feed -16 -60 0
+place -14 -60 0 south terminal
+lay power -1 -18 -60 0 east -16 -60 0 west
+lay cat5e -1 -16 -60 0 east -14 -60 0 north
+
+hold minecraft:air
+cmd kill @e[type=slime]
+wait 80
+hud off
+fov 30
+look 3.33 -53.16 13.80 168 25
+wait 30
+shot blocks_row_a
+look 33.33 -53.16 13.80 168 25
+wait 30
+shot blocks_row_b
+look 19.03 -55.74 6.62 150 28
+wait 30
+shot nas_close
+look 49.84 -55.14 8.02 150 24
+wait 30
+shot cryostat_close
+look -10.09 -53.25 9.88 150 30
+wait 30
+shot first_set
+fov off
+hud on
+look -15.5 -58.4 3 180 25
+wait 10
+use -16 -60 0 south
+wait 30
+shot scr_computer
+close
+wait 5
+
+# The guide's demonstrations, each caught part of the way through.
+scene tower_case
+wait 290
+shot guide_scene_tower_case
+close
+wait 5
+scene server_rack
+wait 160
+shot guide_scene_server_rack
+close
+wait 5
+scene switch_8
+wait 160
+shot guide_scene_switch_8
+close
+wait 5

@@ -37,7 +37,6 @@ import dev.siliconics.world.Milestones;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
@@ -485,9 +484,14 @@ public class Nas extends NetDevice implements Container, BackupTarget {
     private void tell() {
         if (unsaid.isEmpty()) return;
         UUID owner = host instanceof Owned o ? o.owner() : null;
-        ServerPlayer player = owner == null ? null : level().getServer().getPlayerList().getPlayer(owner);
-        if (player == null) return;
-        for (int which : unsaid) player.sendSystemMessage(which == 0 ? Text.of("nas.warn_array", name()) : Text.of("nas.warn_drive", which, name()));
+        if (owner == null) return;
+        // An owner who is away reads it when they join, and by then wants to know where.
+        boolean here = level().getServer().getPlayerList().getPlayer(owner) != null;
+        for (int which : unsaid) {
+            Component line = !here ? which == 0 ? Notices.array(name(), level(), pos()) : Notices.bay(name(), which, level(), pos())
+                    : which == 0 ? Text.of("nas.warn_array", name()) : Text.of("nas.warn_drive", which, name());
+            Notices.tell(level().getServer(), owner, line);
+        }
         unsaid.clear();
         host.setChanged();
     }

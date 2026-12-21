@@ -59,7 +59,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /** Up to nine strands and one part on each side. It stores what it shows and does no work of its own. */
-public final class CableEntity extends BlockEntity implements DeviceHost, BoxSource, Owned, Faces.Energy, Faces.Intakes {
+public final class CableEntity extends BlockEntity implements DeviceHost, BoxSource, Owned, Faces.Energy, Faces.Intakes, Faces.Accesses {
     /** What a player points at inside the block: one strand, one part, or the cover. */
     public record Target(@Nullable Strand strand, @Nullable CablePart part, double distance, VoxelShape shape) {}
 
@@ -288,6 +288,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { CablePart p = side == null ? null : part(side); return p == null ? null : p.energy(); }
 
     @Override public Faces.@Nullable Intake intakeAt(@Nullable Direction side) { CablePart p = side == null ? null : part(side); return p == null ? null : p.intake(); }
+    @Override public Faces.@Nullable Access accessAt(@Nullable Direction side, boolean fluid) { CablePart p = side == null ? null : part(side); return p == null ? null : p.access(fluid); }
 
     // ------------------------------------------------------------------ look and shape
     void occupy(Occupancy into) {

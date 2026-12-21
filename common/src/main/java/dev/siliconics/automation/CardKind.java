@@ -5,8 +5,8 @@ import java.util.Locale;
 
 /** The six cards and the modes each of them understands. */
 public enum CardKind {
-    ITEM(Mode.IMPORT, Mode.EXPORT, Mode.STOCK, Mode.STORE, Mode.SENSE),
-    FLUID(Mode.IMPORT, Mode.EXPORT, Mode.STOCK, Mode.STORE, Mode.SENSE),
+    ITEM(Mode.IMPORT, Mode.EXPORT, Mode.STOCK, Mode.STORE, Mode.SENSE, Mode.ACCESS),
+    FLUID(Mode.IMPORT, Mode.EXPORT, Mode.STOCK, Mode.STORE, Mode.SENSE, Mode.ACCESS),
     POWER(Mode.IMPORT, Mode.EXPORT, Mode.STOCK, Mode.SENSE),
     REDSTONE(Mode.IMPORT, Mode.EXPORT),
     MACHINE(),

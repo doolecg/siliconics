@@ -1,0 +1,103 @@
+world Siliconics Promo Example
+# Store pictures from the example stations: the base, automation, the clean room, and the screens of a stocked base.
+# The stations are built as in example.txt. Their signs, books and wall are then taken away, so that only the
+# machines stand on the floor. World pictures are taken from far away with a narrow field of view.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+look 10 -56 8 180 10
+wait 40
+example ground
+wait 10
+example chips
+example starter
+example base
+example automation
+example rack
+example quantum
+example relay
+example worlds
+wait 60
+example fill
+wait 20
+wait 40
+example stock
+example wall
+wait 10
+example show
+wait 300
+example load
+wait 1000
+
+# The set. Signs go before the wall they hang on, then the wall, and the floor becomes one kind of stone that
+# reaches far enough north for every picture. All of it lies in chunks the stations keep loaded until "done".
+cmd fill -44 -60 -14 112 -55 10 air replace #minecraft:all_signs
+cmd fill -44 -60 -14 112 -60 10 air replace minecraft:lectern
+cmd fill -44 -60 -3 66 -57 -3 air replace minecraft:gray_concrete
+cmd fill -44 -61 -14 112 -61 10 smooth_stone replace minecraft:polished_andesite
+cmd fill -44 -61 -60 112 -61 -15 smooth_stone
+cmd fill -44 -61 11 112 -61 30 smooth_stone
+cmd kill @e[type=item]
+example done
+wait 10
+example check
+hold minecraft:air
+
+# The screens first, while every station still stands.
+look 0.5 -58.4 3 180 25
+wait 20
+use 0 -60 0 south
+wait 40
+shot scr_terminal
+close
+wait 5
+look -5.5 -58.4 3 180 25
+wait 10
+use -6 -60 0 south
+wait 40
+shot scr_nas_bays
+click -20 50
+wait 10
+shot scr_nas_array
+close
+wait 5
+
+# Each world picture shows one station, so its neighbours are cleared before it. Taking a block of a cable away
+# cuts the whole cable, and what drops is removed. The player stays near, which keeps these blocks loaded.
+hud off
+fov 30
+
+# Automation: the screens on the wall cable beside it go.
+look 16.96 -52.39 13.11 165 27
+wait 20
+cmd fill 3 -59 -1 7 -58 -1 air
+wait 10
+cmd kill @e[type=item]
+wait 40
+shot ex_auto
+
+# The base: the first computer to its west and the automation to its east go. The small switch at x 8 stays:
+# the base's power cable and two of its screens end there.
+look 9.62 -45.30 20.70 150 30
+wait 20
+cmd fill -27 -60 -2 -17 -55 3 air
+cmd fill 9 -60 -2 20 -55 3 air
+wait 10
+cmd kill @e[type=item]
+wait 40
+shot ex_base
+
+# The clean room: the rack station to its west and the relay to its east go.
+look 24.67 -43.98 18.40 215 27
+wait 20
+cmd fill 21 -60 -2 32 -55 3 air
+cmd fill 51 -60 -2 66 -55 3 air
+wait 10
+cmd kill @e[type=item]
+wait 40
+shot ex_clean
+fov off

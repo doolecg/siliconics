@@ -17,6 +17,8 @@ import dev.siliconics.core.sim.MachineStats;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
 import dev.siliconics.core.storage.Drive;
+import dev.siliconics.nas.Notices;
+import dev.siliconics.network.Owned;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
@@ -279,6 +281,12 @@ public class Computer extends NetDevice implements Container {
         return gap == 0 ? left : Math.min(gap, left);
     }
 
+    /** An owner who is here hears and sees it; one who is away is told when they join. */
+    private void noticeFailure() {
+        if (!(host instanceof Owned o) || o.owner() == null || level().getServer().getPlayerList().getPlayer(o.owner()) != null) return;
+        Notices.of(level().getServer()).keep(o.owner(), Notices.drive(name(), level(), pos()));
+    }
+
     /** Heat, drive wear and how busy it is. */
     private void tend(Network network, long now) {
         double seconds = lastWork == 0 || now <= lastWork ? 1 : Math.min(600, (now - lastWork) / 20.0);
@@ -291,6 +299,7 @@ public class Computer extends NetDevice implements Container {
         int failed = (int) bay.drives().stream().filter(d -> d.state() == Drive.State.FAILED).count();
         // The first look after loading only counts, so that an old fault does not beep again.
         if (broken >= 0 && failed > broken) {
+            noticeFailure();
             Sounds.driveFailed(level(), pos());
             dev.siliconics.api.Fire.driveFailed(this);
         }

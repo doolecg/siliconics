@@ -54,6 +54,8 @@ public abstract class CablePart {
     public int signal() { return 0; }
     /** Where the block it lies on may put things, or null. */
     public Faces.@Nullable Intake intake() { return null; }
+    /** Storage that other mods may reach through this part, for items or fluids. */
+    public Faces.@Nullable Access access(boolean fluid) { return null; }
     /** Energy that the block this part touches may push in or pull out. */
     public @Nullable EnergyPort energy() { return null; }
 

@@ -11,6 +11,7 @@ import dev.siliconics.core.storage.StorageSettings;
 import dev.siliconics.core.storage.Vault;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasEntity;
+import dev.siliconics.nas.Notices;
 import dev.siliconics.nas.NasMenu;
 import dev.siliconics.nas.RecoveryBenchEntity;
 import dev.siliconics.nas.TapeLibraryEntity;
@@ -44,6 +45,7 @@ final class NasTests {
         SharedGameTests.add("repairedDriveKeepsContents", 400, NasTests::repairedDriveKeepsContents);
         SharedGameTests.add("permanentModeGivesPartialReturn", 400, NasTests::permanentModeGivesPartialReturn);
         SharedGameTests.add("failedDriveDegradesArray", 100, NasTests::failedDriveDegradesArray);
+        SharedGameTests.add("awayOwnerIsToldOnJoinOnce", 200, NasTests::awayOwnerIsToldOnJoinOnce);
         SharedGameTests.add("hotSpareTakesOver", 800, NasTests::hotSpareTakesOver);
         SharedGameTests.add("replacementDriveRebuilds", 120, NasTests::replacementDriveRebuilds);
         SharedGameTests.add("snapshotRestoresOnlyMissing", 160, NasTests::snapshotRestoresOnlyMissing);
@@ -539,8 +541,10 @@ final class NasTests {
             if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("siliconics.")) heard.add(t.getKey());
         }
 
-        static Listener join(GameTestHelper h) {
-            var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "listener"), false);
+        static Listener join(GameTestHelper h) { return join(h, UUID.randomUUID()); }
+
+        static Listener join(GameTestHelper h, UUID id) {
+            var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "listener"), false);
             Listener p = new Listener(h, cookie);
             net.minecraft.network.Connection connection = new net.minecraft.network.Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
@@ -563,6 +567,28 @@ final class NasTests {
                 r.after(60, () -> {
                     // The failed drive and the array it took offline, one message each.
                     r.b.same(owner.heard.size() - before, 2, "messages about one failure: " + owner.heard);
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void awayOwnerIsToldOnJoinOnce(GameTestHelper h) {
+        Rig r = new Rig(h);
+        Nas nas = r.nas(A, "nas_4", "hdd", "hdd");
+        UUID owner = UUID.randomUUID();
+        ((NasEntity) nas.host).owner(owner);
+        r.after(5, () -> {
+            r.b.fine(nas.makeArray(RaidLevel.RAID0, 0, 1));
+            r.after(25, () -> {
+                r.drive(nas, 0).fail();
+                r.after(60, () -> {
+                    Notices notices = Notices.of(h.getLevel().getServer());
+                    r.b.same(notices.waiting(owner).size(), 2, "notices kept for the absent owner: " + notices.waiting(owner));
+                    Listener back = Listener.join(h, owner);
+                    long told = back.heard.stream().filter(k -> k.startsWith("siliconics.notice.")).count();
+                    r.b.same(told, 2, "notices on joining: " + back.heard);
+                    r.b.check(notices.waiting(owner).isEmpty(), "the notices would be said again");
                     h.succeed();
                 });
             });

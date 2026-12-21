@@ -221,6 +221,27 @@ public final class PortPlate extends CablePart implements MenuProvider {
         giveSignal();
     }
 
+    // ------------------------------------------------------------------ storage for the pipes of other mods
+    @Override public Faces.@Nullable Access access(boolean fluid) {
+        CardKind kind = fluid ? CardKind.FLUID : CardKind.ITEM;
+        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS)) return new PlateAccess(this, kind);
+        return null;
+    }
+
+    /** The card that serves pipes just now, or null if the plate is gone or no card does. */
+    @Nullable CardRun serving(CardKind kind) {
+        if (cable.isRemoved() || cable.getLevel() == null || cable.part(direction()) != this) return null;
+        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS) && r.enabled()) return r;
+        return null;
+    }
+
+    /** Keeps what a pipe put in and storage had no room for after all, until it has. */
+    void keep(ResKey key, long amount) {
+        tray.merge(key, amount, Long::sum);
+        cable.setChanged();
+        device.wake(1);
+    }
+
     // ------------------------------------------------------------------ results handed over
     @Override public Faces.@Nullable Intake intake() {
         for (CardRun r : runs) if (r.kind() == CardKind.MACHINE) return this::arrive;

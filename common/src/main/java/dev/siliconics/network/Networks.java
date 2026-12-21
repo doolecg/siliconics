@@ -537,6 +537,17 @@ public final class Networks extends Saves.Data {
         return a.allows(player.getUUID(), team == null ? null : team.getName(), right);
     }
 
+    /** For what acts with no player at hand, such as a pipe at a plate: the rights of whoever owns it. */
+    public boolean allows(@Nullable UUID player, long device, Right right) {
+        if (device == 0) return true;
+        Access a = access(device);
+        if (Access.NOBODY.equals(a.owner())) return true;
+        if (player == null) return false;
+        ServerPlayer here = server.getPlayerList().getPlayer(player);
+        var team = here == null ? null : here.getTeam();
+        return a.allows(player, team == null ? null : team.getName(), right);
+    }
+
     public JobBoard jobs(long device) { return jobs.computeIfAbsent(graph.networkId(device), k -> new JobBoard()); }
 
     // ------------------------------------------------------------------ time
