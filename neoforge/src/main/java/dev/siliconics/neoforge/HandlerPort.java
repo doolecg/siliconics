@@ -18,7 +18,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jspecify.annotations.Nullable;
 
 /** Another block's items or fluids, seen as a {@link ResourcePort}. Every real move happens inside one transaction. */
-final class HandlerPort<T extends Resource> implements ResourcePort {
+public final class HandlerPort<T extends Resource> implements ResourcePort {
     private final ResourceHandler<T> handler;
     private final Function<T, @Nullable ResKey> toKey;
     private final Function<ResKey, @Nullable T> fromKey;
@@ -27,7 +27,7 @@ final class HandlerPort<T extends Resource> implements ResourcePort {
         this.handler = handler; this.toKey = toKey; this.fromKey = fromKey;
     }
 
-    static HandlerPort<ItemResource> items(ResourceHandler<ItemResource> handler, RegistryAccess registries) {
+    public static HandlerPort<ItemResource> items(ResourceHandler<ItemResource> handler, RegistryAccess registries) {
         Keys keys = Keys.in(registries);
         return new HandlerPort<>(handler, r -> keys.of(r.getItem(), r.getComponentsPatch()), k -> {
             var item = Keys.item(k);
@@ -36,7 +36,7 @@ final class HandlerPort<T extends Resource> implements ResourcePort {
         });
     }
 
-    static HandlerPort<FluidResource> fluids(ResourceHandler<FluidResource> handler, RegistryAccess registries) {
+    public static HandlerPort<FluidResource> fluids(ResourceHandler<FluidResource> handler, RegistryAccess registries) {
         Keys keys = Keys.in(registries);
         return new HandlerPort<>(handler, r -> keys.of(r.getFluid(), r.getComponentsPatch()), k -> {
             var fluid = Keys.fluid(k);

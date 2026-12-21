@@ -15,6 +15,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 base.archivesName = "$modId-neoforge-${libs.versions.minecraft.get()}"
 
 repositories {
+    maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 }
@@ -28,7 +29,9 @@ dependencies {
     compileOnly(libs.jei.neoforge.api)
     compileOnly(libs.jade)
     compileOnly(libs.curios)
+    compileOnly(libs.cc.tweaked.api)
     if (optionalMods) {
+        runtimeOnly(libs.cc.tweaked.runtime)
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jei.config)
         runtimeOnly(libs.jade)
@@ -90,6 +93,7 @@ tasks.processResources {
         "mod_version" to project.property("mod_version"),
         "neoforge_version" to libs.versions.neoforge.get(),
         "minecraft_version" to libs.versions.minecraft.get(),
+        "cc_version" to libs.versions.cc.tweaked.get(),
     )
     inputs.properties(values)
     filesMatching("META-INF/neoforge.mods.toml") { expand(values) }

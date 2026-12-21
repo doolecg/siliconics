@@ -8,7 +8,11 @@ jei = "31.25.0.136"
 jade = "dVB8U7Td"
 curios = "bSnCUKKF"
 
+cc-tweaked = "1.122.0"
+
 [libraries]
+cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.3-forge-api", version.ref = "cc-tweaked" }
+cc-tweaked-runtime = { module = "cc.tweaked:cc-tweaked-26.3-forge", version.ref = "cc-tweaked" }
 # JEI 31.25.0.136 asks for 0.7.1; 0.7.5 is the release the main line runs.
 jei-config = { module = "net.mezzdev.config:mezz_config-26.3-neoforge", version = "0.7.5" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
