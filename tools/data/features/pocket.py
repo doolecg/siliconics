@@ -50,7 +50,7 @@ raw(f"data/{MOD}/dimension_type/pocket.json", {
     "ambient_light": 0.1, "coordinate_scale": 1.0, "has_ceiling": False, "has_ender_dragon_fight": False, "has_fixed_time": True, "has_skylight": False,
     "height": 256, "logical_height": 256, "min_y": 0, "infiniburn": "#minecraft:infiniburn_overworld", "skybox": "none",
     "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0,
-    "attributes": {"minecraft:gameplay/bed_rule": never, "minecraft:gameplay/straw_bed_rule": never, "minecraft:gameplay/respawn_anchor_works": False,
+    "attributes": {"minecraft:gameplay/bed_rule": never, "minecraft:gameplay/respawn_anchor_works": False,
                    "minecraft:visual/ambient_light_color": "#141414", "minecraft:visual/fog_color": "#0b0a10", "minecraft:visual/sky_color": "#000000"}})
 raw(f"data/{MOD}/dimension/pocket.json", {"type": rid("pocket"), "generator": {"type": "minecraft:flat", "settings": {
     "biome": "minecraft:the_void", "features": False, "lakes": False, "layers": [], "structure_overrides": []}}})

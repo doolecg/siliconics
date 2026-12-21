@@ -15,10 +15,12 @@
     "tower": {
       "trigger": "minecraft:placed_block",
       "conditions": {
-        "location": {
-          "type": "minecraft:match_block",
-          "blocks": "siliconics:tower_case"
-        }
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "siliconics:tower_case"
+          }
+        ]
       }
     }
   }

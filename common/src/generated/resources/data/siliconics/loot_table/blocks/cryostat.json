@@ -3,20 +3,24 @@
   "pools": [
     {
       "rolls": 1,
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
           "name": "siliconics:cryostat",
-          "condition": {
-            "type": "minecraft:match_block",
-            "blocks": "siliconics:cryostat",
-            "state": {
-              "half": "lower"
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "siliconics:cryostat",
+              "properties": {
+                "half": "lower"
+              }
             }
-          }
+          ]
         }
       ]
     }

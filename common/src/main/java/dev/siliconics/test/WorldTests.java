@@ -164,10 +164,10 @@ final class WorldTests {
         h.assertTrue(!palette.isEmpty(), template + " has no blocks");
         for (int i = 0; i < palette.size(); i++) {
             CompoundTag entry = palette.getCompoundOrEmpty(i);
-            String name = entry.getStringOr("id", "");
+            String name = entry.getStringOr("Name", "");
             var block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name));
             h.assertTrue(!name.isEmpty() && block.isPresent(), template + " holds an unknown block: " + entry);
-            CompoundTag properties = entry.getCompoundOrEmpty("properties");
+            CompoundTag properties = entry.getCompoundOrEmpty("Properties");
             for (String key : properties.keySet()) {
                 var property = block.get().getStateDefinition().getProperty(key);
                 h.assertTrue(property != null && property.getValue(properties.getStringOr(key, "")).isPresent(), template + " gives " + name + " a property it does not have: " + key);

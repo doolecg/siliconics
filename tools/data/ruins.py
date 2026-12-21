@@ -77,9 +77,9 @@ class Ruin:
         entries = []
         for state in palette:
             block, _, rest = state.partition("[")
-            body = tag(8, "id", name(block if ":" in block else f"minecraft:{block}"))
+            body = tag(8, "Name", name(block if ":" in block else f"minecraft:{block}"))
             if rest:
-                body += tag(10, "properties", b"".join(tag(8, k, name(v)) for k, v in (p.split("=") for p in rest[:-1].split(","))) + b"\0")
+                body += tag(10, "Properties", b"".join(tag(8, k, name(v)) for k, v in (p.split("=") for p in rest[:-1].split(","))) + b"\0")
             entries.append(body)
         root = (tag(3, "DataVersion", struct.pack(">i", DATA_VERSION)) + tag(9, "size", ints(self.size)) + tag(9, "palette", compounds(entries))
                 + tag(9, "blocks", compounds(blocks)) + tag(9, "entities", compounds([])))

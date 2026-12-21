@@ -158,6 +158,45 @@ def smelt(out, source, xp=0.2, time=200, blast=True):
         recipe(f"{local(out)}_from_{kind}", {"type": f"minecraft:{kind}", "category": "misc", "ingredient": what(source), "result": result(out, 1), "experience": xp, "cookingtime": t})
 
 
+# ---------------------------------------------------------------- formats
+# The features write loot and criteria as 26.3 reads them. 26.2 names the parts of a condition and a function differently.
+SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+
+
+def condition(c):
+    if c == "minecraft:tool/can_silk_touch": return SILK_TOUCH
+    kind, rest = c["type"], {k: v for k, v in c.items() if k != "type"}
+    if kind == "minecraft:match_block":
+        return {"condition": "minecraft:block_state_property", "block": rest["blocks"], **({"properties": rest["state"]} if "state" in rest else {})}
+    if "term" in rest: rest["term"] = condition(rest["term"])
+    if "terms" in rest: rest["terms"] = [condition(t) for t in rest["terms"]]
+    return {"condition": kind, **rest}
+
+
+def loot(node):
+    if isinstance(node, list): return [loot(x) for x in node]
+    if not isinstance(node, dict): return node
+    out = {}
+    for k, v in node.items():
+        if k == "condition": out["conditions"] = [condition(v)]
+        elif k == "modifier": out["functions"] = [{"function": v["type"], **{n: x for n, x in v.items() if n != "type"}}]
+        else: out[k] = loot(v)
+    return out
+
+
+def criteria(value):
+    for c in value["criteria"].values():
+        for k in ("location", "player"):
+            if k in c.get("conditions", {}): c["conditions"] = {**c["conditions"], k: [condition(c["conditions"][k])]}
+    return value
+
+
+def for_this_version(path, value):
+    if "/loot_table/" in path: return loot(value)
+    if "/advancement/" in path: return criteria(value)
+    return value
+
+
 # ---------------------------------------------------------------- output
 def write():
     for (kind, name), values in TAGS.items():
@@ -165,7 +204,7 @@ def write():
         raw(f"data/{space}/tags/{kind}/{path}.json", {"values": sorted(set(values))})
     raw(f"assets/{MOD}/lang/en_us.json", dict(sorted(LANG.items())))
     raw(f"assets/{MOD}/lang/en_gb.json", dict(sorted(LANG.items())))
-    want = {OUT / p: (json.dumps(v, indent=2, ensure_ascii=False) + "\n") if not isinstance(v, str) else v for p, v in FILES.items()}
+    want = {OUT / p: (json.dumps(for_this_version(p, v), indent=2, ensure_ascii=False) + "\n") if not isinstance(v, str) else v for p, v in FILES.items()}
     old = {p for p in OUT.rglob("*") if p.is_file()} if OUT.exists() else set()
     for p in old - set(want): p.unlink()
     changed = 0

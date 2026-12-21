@@ -12,7 +12,7 @@ def compounds(items): return bytes([10 if items else 0]) + struct.pack(">i", len
 
 
 def platform(file, w, h, d, version):
-    palette = [tag(8, "id", name("minecraft:smooth_stone"))]
+    palette = [tag(8, "Name", name("minecraft:smooth_stone"))]
     blocks = [tag(9, "pos", ints((x, 0, z))) + tag(3, "state", struct.pack(">i", 0)) for x in range(w) for z in range(d)]
     root = tag(3, "DataVersion", struct.pack(">i", version)) + tag(9, "size", ints((w, h, d))) + tag(9, "palette", compounds(palette)) + tag(9, "blocks", compounds(blocks)) + tag(9, "entities", compounds([]))
     OUT.mkdir(parents=True, exist_ok=True)

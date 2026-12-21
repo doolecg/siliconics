@@ -17,10 +17,6 @@
       "can_set_spawn": "never",
       "can_sleep": "never"
     },
-    "minecraft:gameplay/straw_bed_rule": {
-      "can_set_spawn": "never",
-      "can_sleep": "never"
-    },
     "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/ambient_light_color": "#141414",
     "minecraft:visual/fog_color": "#0b0a10",
