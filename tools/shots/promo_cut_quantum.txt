@@ -1,0 +1,170 @@
+world Siliconics Promo Cut Quantum
+# Late-game quantum clean room cut-out: sealed clean room with the south wall removed for the
+# picture so the formed quantum computer and gleaming golden cryostat read clearly inside,
+# flanked by unobstructed server racks, switch & lit terminals on the left and blue coolant
+# tank + heavy power on the right. Two-pass black/white backdrop (shaders OFF).
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd kill @e[type=slime]
+
+# Backdrop floor far below, uniformly lit at level 15 (split into two fills < 32768 blocks).
+cmd fill -80 -61 -105 55 -61 -25 minecraft:black_concrete
+cmd fill -80 -61 -24 55 -61 55 minecraft:black_concrete
+cmd fill -80 -60 -105 55 -60 -25 minecraft:light[level=15]
+cmd fill -80 -60 -24 55 -60 55 minecraft:light[level=15]
+
+# Invisible barrier platform at y = -49 supporting the build at y = -48.
+cmd fill -7 -49 -5 10 -49 5 minecraft:barrier
+
+# --- Clean room shell (7x7x7: x = -1..5, y = -48..-42, z = -3..3) ---
+cmd fill -1 -48 -3 5 -42 3 siliconics:clean_wall hollow
+cmd fill 0 -42 -2 4 -42 2 siliconics:clean_filter
+# Clean glass windows on north wall and east wall
+cmd fill 1 -47 -3 3 -44 -3 siliconics:clean_glass
+cmd fill 5 -46 -2 5 -44 1 siliconics:clean_glass
+# Clean door on the east wall (front-east corner)
+cmd setblock 5 -47 2 air
+cmd setblock 5 -46 2 air
+hold clean_door 1
+look 8 -46 2 90 10
+use 5 -48 2 up
+hold minecraft:air
+
+# Clean room controller in the ceiling center, powered by two roof generators
+place 2 -42 0 south clean_controller
+feed 2 -42 0
+cmd data merge block 2 -42 0 {cleanliness:100.0d}
+place 0 -41 0 south generator
+put 0 -41 0 0 minecraft:coal_block 64
+place 4 -41 0 south generator
+put 4 -41 0 0 minecraft:coal_block 64
+lay power -1 0 -41 0 east 2 -42 0 up
+lay power -1 4 -41 0 west 2 -42 0 up
+
+# Wall sockets on west (racks/data) and east (coolant & heavy power) clean room walls
+place -1 -47 0 west wall_socket
+place -1 -47 1 west wall_socket
+place 5 -47 -1 east wall_socket
+place 5 -47 1 east wall_socket
+
+# --- Quantum computer (3x3x5 shell: x = 1..3, y = -47..-43, z = -1..1) ---
+cmd fill 1 -47 -1 3 -43 1 siliconics:quantum_casing
+cmd fill 2 -46 0 2 -44 0 air
+# Panoramic wrap-around quantum glass on south & east faces so the golden chandelier cryostat shines clearly!
+cmd fill 1 -46 1 3 -45 1 siliconics:quantum_glass
+cmd fill 3 -46 -1 3 -45 1 siliconics:quantum_glass
+cmd setblock 2 -44 1 siliconics:quantum_glass
+cmd setblock 3 -44 0 siliconics:quantum_glass
+# Quantum ports at the west & east base of the shell
+place 1 -47 0 south quantum_port
+place 1 -47 1 south quantum_port
+place 3 -47 -1 south quantum_port
+place 3 -47 1 south quantum_port
+# Cryostat in the center
+place 2 -46 0 south cryostat
+put 2 -46 0 0 qpu
+put 2 -46 0 1 quantum_drive
+put 2 -46 0 2 quantum_drive
+feed 2 -46 0
+cmd data merge block 2 -46 0 {temperature:0.1d,coolant:8000.0d,started:1b}
+# Capacitor directly above the cryostat
+place 2 -44 0 south capacitor
+feed 2 -44 0
+
+# --- Left exterior (x = -5..-3): unobstructed server racks, switch hub & lit terminals ---
+place -5 -48 1 south server_rack
+cmd data merge block -5 -48 1 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -5 -48 1
+lead -5 -48 1 0 5
+lead -5 -48 1 3 5
+lead -5 -48 1 7 5
+lead -5 -48 1 5 6
+lead -5 -48 1 5 12
+
+place -4 -48 1 south server_rack
+cmd data merge block -4 -48 1 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -4 -48 1
+lead -4 -48 1 0 4
+lead -4 -48 1 6 4
+lead -4 -48 1 4 12
+
+place -3 -48 1 south switch_24
+feed -3 -48 1
+# Local UPS battery bank feeding PoE power directly into the switch so all 3 terminals light up
+place -4 -48 0 south battery_bank
+feed -4 -48 0
+lay power -1 -4 -48 0 east -3 -48 1 north
+
+# Lit terminals cleanly in front of the racks & switch (z = 3)
+place -5 -48 3 south crafting_terminal
+place -4 -48 3 south pattern_terminal
+place -3 -48 3 south job_monitor
+
+# --- Right exterior (x = 7..8): shimmering blue coolant tank & heavy power ---
+cmd fill 7 -48 -2 8 -46 -1 siliconics:fluid_tank
+cmd fill 7 -48 -2 8 -48 -1 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+cmd fill 7 -47 -2 8 -47 -1 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+
+place 7 -48 1 south battery_bank
+feed 7 -48 1
+place 7 -48 2 south battery_bank
+feed 7 -48 2
+place 8 -48 1 south generator
+put 8 -48 1 0 minecraft:coal_block 64
+place 8 -48 2 south generator
+put 8 -48 2 0 minecraft:coal_block 64
+
+# --- Cables ---
+# Left: both racks plug straight into the 24-port switch so all 3 terminal screens light up!
+lay cat6a 11 -5 -47 1 up -3 -48 1 up
+lay cat6a 3 -4 -47 1 up -3 -48 1 up
+lay cat6a 10 -3 -48 1 east -1 -47 0 west
+lay cat6a 10 -1 -47 0 east 1 -47 0 west
+lay cat6a 3 -3 -48 1 east -1 -47 1 west
+lay cat6a 3 -1 -47 1 east 1 -47 1 west
+lay cat6a 14 -3 -48 1 south -5 -48 3 north
+lay cat6a 4 -3 -48 1 south -4 -48 3 north
+lay cat6a 5 -3 -48 1 south -3 -48 3 north
+
+# Right: generators -> battery banks on top, thick copper heavy cable through east wall socket -> quantum port
+lay power -1 8 -48 1 up 7 -48 1 up
+lay power -1 8 -48 2 up 7 -48 2 up
+lay power -1 7 -48 2 up 7 -48 1 up
+lay heavy -1 7 -48 1 west 5 -47 1 east
+lay heavy -1 5 -47 1 west 3 -47 1 east
+# Cyan coolant tank link through east wall socket -> quantum port
+lay cat6a 9 7 -48 -1 west 5 -47 -1 east
+lay cat6a 9 5 -47 -1 west 3 -47 -1 east
+
+# Wait for clean room & quantum multiblock to form and glow
+wait 140
+
+# Remove the south clean room wall (z = 3, y = -47..-43) for the cutaway view,
+# and place invisible light inside so the golden cryostat and purple seams glow brightly!
+cmd fill 0 -47 3 4 -43 3 air
+cmd setblock 2 -45 2 minecraft:light[level=15]
+cmd setblock 3 -45 2 minecraft:light[level=15]
+cmd setblock 4 -45 0 minecraft:light[level=15]
+cmd setblock 0 -45 2 minecraft:light[level=15]
+cmd setblock 2 -46 2 minecraft:light[level=15]
+
+cmd kill @e[type=item]
+cmd kill @e[type=slime]
+hold minecraft:air
+
+hud off
+fov 12
+look 24.72 -22.02 45.88 153 24
+wait 25
+shot cut_quantum_black
+
+cmd fill -80 -61 -105 55 -61 -25 minecraft:white_concrete replace minecraft:black_concrete
+cmd fill -80 -61 -24 55 -61 55 minecraft:white_concrete replace minecraft:black_concrete
+wait 25
+shot cut_quantum_white
+fov off

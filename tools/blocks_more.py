@@ -73,7 +73,7 @@ def clean_filter():
 def clean_controller(c=S + 1, bar=S + 3, lamp=S + 4): return frame(strip(bay(_clean_panel(), c=c), lamp), 4, 4, 8, 6, bar).rect(6, 6, 4, 2, bar)
 
 
-def clean_controller_on(): return clean_controller(T, T + 1, N + 4).rect(6, 6, 4, 2, N + 4)
+def clean_controller_on(): return clean_controller(S, T + 1, N + 4).rect(6, 6, 4, 2, N + 5)
 
 
 def clean_door_bottom():

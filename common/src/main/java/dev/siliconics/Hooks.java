@@ -7,8 +7,10 @@ import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import java.util.function.BiConsumer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 
 /** Game events the loader passes on. Features add themselves during registration. */
 public final class Hooks {
@@ -18,6 +20,10 @@ public final class Hooks {
     public static final List<Consumer<MinecraftServer>> SERVER_CONFIG_RELOADED = new ArrayList<>();
     /** The last chance to write state before the world saves and closes. */
     public static final List<Consumer<MinecraftServer>> SERVER_STOPPING = new ArrayList<>();
+    /** After the world has saved and closed. */
+    public static final List<Consumer<MinecraftServer>> SERVER_STOPPED = new ArrayList<>();
+    /** A chunk has been made ready to save and is about to be written, on the server thread. */
+    public static final List<BiConsumer<ServerLevel, ChunkPos>> CHUNK_SAVED = new ArrayList<>();
     public static final List<Consumer<ServerPlayer>> PLAYER_JOINED = new ArrayList<>();
     public static final List<Consumer<ServerPlayer>> PLAYER_LEFT = new ArrayList<>();
     public static final List<Consumer<CommandDispatcher<CommandSourceStack>>> COMMANDS = new ArrayList<>();

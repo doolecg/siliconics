@@ -66,11 +66,13 @@ public final class SiliconicsNeoForge {
                     "jade:receive_data", "jade:server_ping_v1", "jade:show_overlay", "kubejs:sync_server_data", "kubejs:sync_stages").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
-            LoaderCardsTests.register(bus);
-            LoaderWifiTests.register();
-            LyingHandlerTests.register();
-            if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
-            if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
+            if (System.getProperty("siliconicsSoakMinutes") == null) {
+                LoaderCardsTests.register(bus);
+                LoaderWifiTests.register();
+                LyingHandlerTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
+            }
             String pack = System.getProperty("siliconics.testPack");
             if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
                 if (e.getPackType() != PackType.SERVER_DATA) return;
@@ -103,6 +105,10 @@ public final class SiliconicsNeoForge {
         });
         game.addListener((ServerStartedEvent e) -> Hooks.run(Hooks.SERVER_STARTED, e.getServer()));
         game.addListener((ServerStoppingEvent e) -> Hooks.run(Hooks.SERVER_STOPPING, e.getServer()));
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Hooks.run(Hooks.SERVER_STOPPED, e.getServer()));
+        game.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) Hooks.CHUNK_SAVED.forEach(hook -> hook.accept(level, e.getChunk().getPos()));
+        });
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) Hooks.run(Hooks.PLAYER_JOINED, p); });
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) Hooks.run(Hooks.PLAYER_LEFT, p); });
         game.addListener((PlayerEvent.ItemCraftedEvent e) -> {

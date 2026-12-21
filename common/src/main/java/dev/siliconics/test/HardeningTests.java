@@ -58,6 +58,8 @@ final class HardeningTests {
     static void register() {
         SharedGameTests.add("totalsNeverChange", 1_400, HardeningTests::totalsNeverChange);
         SharedGameTests.add("killedServerKeepsTotals", 600, HardeningTests::killedServerKeepsTotals);
+        // This version of the game saves a chunk again only after ten real seconds, which are far more ticks than usual on a test server.
+        SharedGameTests.add("killedAtAnyTickKeepsTotals", 12_000, HardeningTests::killedAtAnyTickKeepsTotals);
         SharedGameTests.add("throwingDeviceIsFaultedNotFatal", 130, HardeningTests::throwingDeviceIsFaultedNotFatal);
         SharedGameTests.alone("wholeModBudgetHoldsAcrossNetworks", 140, HardeningTests::wholeModBudgetHoldsAcrossNetworks);
     }
@@ -218,6 +220,90 @@ final class HardeningTests {
             var drive = Storage.of(new DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key), 300, "items in the files");
+        }));
+    }
+
+    /** The data folder of the world, where a server that starts again finds the drives. */
+    private static java.nio.file.Path dataFolder(GameTestHelper h) { return dev.siliconics.Saves.folder(h.getLevel().getServer()); }
+
+    /** How many of an item a barrel holds in the copy of its chunk that would be read after a kill, or -1 if the barrel is not in it. */
+    private static long onDisk(GameTestHelper h, Bench b, BlockPos barrel, ResKey key) {
+        BlockPos at = h.absolutePos(barrel);
+        var chunk = h.getLevel().getChunkSource().chunkMap.read(new net.minecraft.world.level.ChunkPos(at)).join().orElse(null);
+        if (chunk == null) return -1;
+        for (var entry : chunk.getList("block_entities", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var block = (net.minecraft.nbt.CompoundTag) entry;
+            if (block.getInt("x") != at.getX() || block.getInt("y") != at.getY() || block.getInt("z") != at.getZ()) continue;
+            long n = 0;
+            var ops = h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            for (var item : block.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                ItemStack stack = ItemStack.CODEC.parse(ops, item).getOrThrow();
+                if (b.key(stack).equals(key)) n += stack.getCount();
+            }
+            return n;
+        }
+        return -1;
+    }
+
+    private static long held(Container c, Bench b, ResKey key) {
+        long n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty() && b.key(c.getItem(i)).equals(key)) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    /**
+     * Cobblestone goes from one barrel into a drive and from there into another barrel, a little in every second, and
+     * nothing asks for a save. At ticks picked at random the drive, the journal and the chunks are read as a server would
+     * find them that was killed in that tick: the chunks as they were last saved, each at a moment of its own, and the
+     * drive some seconds old. Whatever the moment, every item must be there once.
+     */
+    private static void killedAtAnyTickKeepsTotals(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Random random = new Random(9);
+        ItemStack stone = named(Items.COBBLESTONE, "killed at any tick", 1);
+        ResKey key = b.key(stone);
+        Arm tower = Arm.of(Direction.WEST), from = Arm.of(Direction.EAST), to = Arm.of(Direction.UP);
+        Switch hub = ((SwitchEntity) b.machine("switch_8", HUB, Direction.NORTH)).unit();
+        supply(b, HUB.offset(5, 0, 5), hub);
+        Computer c = b.computer(tower.at, "ssd");
+        for (Arm a : List.of(from, to)) h.setBlock(a.at, Blocks.BARREL.defaultBlockState());
+        for (Arm a : List.of(tower, from, to)) b.fine(b.cable(a.at, a.side.getOpposite(), HUB, a.side));
+        Container left = barrel(h, from.at), right = barrel(h, to.at);
+        for (int i = 0; i < 10; i++) left.setItem(i, named(Items.COBBLESTONE, "killed at any tick", 64));
+        long total = 640;
+        UUID id = DriveItem.id(c.getItem(Computer.SATA));
+        var server = h.getLevel().getServer();
+
+        // 0: the barrels and the drive are not on disk yet, so a kill would lose them with all they hold. Then the tick the cards went in.
+        long[] began = {0};
+        int[] checks = new int[1], behind = new int[1];
+        h.onEachTick(() -> {
+            b.energy(tower.at);
+            b.energy(HUB.offset(5, 0, 5));
+            if (began[0] == 0) {
+                if (onDisk(h, b, from.at, key) != total || onDisk(h, b, to.at, key) != 0) return;
+                if (Storage.of(new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
+                plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
+                plate(b, to).fit(card(only(Mode.STOCK, key).withAmount(400), 0));
+                began[0] = h.getTick();
+                return;
+            }
+            if (h.getTick() > began[0] + 600 || random.nextInt(12) != 0) return;
+            long inDrive = b.networks().storage().vault().drive(id).count(key), inBarrels = held(left, b, key) + held(right, b, key);
+            b.same(inDrive + inBarrels, total, "items in the running world at tick " + h.getTick());
+            long barrels = onDisk(h, b, from.at, key) + onDisk(h, b, to.at, key);
+            var files = new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+            var drive = Storage.of(files, dataFolder(h), Storage.savedAt(server)).vault().drive(id);
+            b.check(drive != null, "the drive is not in the files");
+            b.same(drive.count(key) + barrels, total, "items after a kill at tick " + h.getTick() + ", " + barrels + " of them in the barrels");
+            checks[0]++;
+            if (barrels != inBarrels) behind[0]++;
+        });
+        h.runAfterDelay(20, () -> h.succeedWhen(() -> {
+            b.check(began[0] > 0 && h.getTick() > began[0] + 600, "still running");
+            b.check(b.networks().storage().vault().drive(id).count(key) + held(right, b, key) > 30, "hardly anything moved");
+            b.check(checks[0] > 20, "only " + checks[0] + " kills were tried");
+            b.check(behind[0] > 5, "the chunks on disk were behind the world only " + behind[0] + " times");
         }));
     }
 

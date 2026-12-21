@@ -98,6 +98,7 @@ neoForge {
             gameDirectory = rootProject.file("run/gametest")
             // The test server takes its dimensions from the flat preset alone, so a data pack adds ours to it.
             systemProperty("siliconics.testPack", file("gametest/packs/pocket_dimension").absolutePath)
+            if (hasProperty("soak")) systemProperty("siliconicsSoakMinutes", (findProperty("soak") as String).ifBlank { "2" })
             if (hasProperty("benchmark")) systemProperty("siliconics.benchmark", "true")
         }
     }

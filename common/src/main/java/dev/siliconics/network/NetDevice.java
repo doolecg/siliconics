@@ -103,6 +103,11 @@ public abstract class NetDevice {
     /** Call before the device joins, for one made anew in another slot because its block was turned round. It keeps its id. */
     public final void turnedFrom(int slot) { formerSlot = slot; }
 
+    /**
+     * The block that holds the other half of what this device moves to and from storage in {@link #work}. The storage
+     * journal goes by its chunk to tell, after a server was killed, which moves were saved on both sides.
+     */
+    public BlockPos touches() { return host.getBlockPos(); }
     /** Runs when {@link #wake} said so. Returns the number of ticks until the next run, or {@link #SLEEP}. */
     public int work(Network network, long now) { return SLEEP; }
     /** The device has its id and is known to the network list. Runs once each time it loads, before it joins a network. */
