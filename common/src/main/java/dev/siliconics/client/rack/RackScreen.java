@@ -1,5 +1,6 @@
 package dev.siliconics.client.rack;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -78,7 +79,7 @@ final class RackScreen extends SyncedScreen<RackMenu> {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int place = event.isLeftMouse() ? placeAt(event.x() - leftPos, event.y() - topPos) : -1;
+        int place = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? placeAt(event.x() - leftPos, event.y() - topPos) : -1;
         RackMenu.View v = place < 0 ? null : at(place);
         if (v != null && hasScreen(v.type())) {
             menu.send(RackMenu.OPEN, buf -> buf.writeVarInt(v.at()));

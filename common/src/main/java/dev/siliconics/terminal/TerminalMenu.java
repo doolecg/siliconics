@@ -196,8 +196,8 @@ public final class TerminalMenu extends SyncedMenu {
         List<Slot> fresh = layout();
         int top = inventoryTop();
         for (int i = 0; i < 36; i++) {
-            fresh.add(i < 27 ? new Slot(inventory, 9 + i, INVENTORY_LEFT + i % 9 * 18, top + i / 9 * 18, Slot.Section.INVENTORY)
-                    : new Slot(inventory, i - 27, INVENTORY_LEFT + (i - 27) * 18, top + 58, Slot.Section.HOTBAR));
+            fresh.add(i < 27 ? new Slot(inventory, 9 + i, INVENTORY_LEFT + i % 9 * 18, top + i / 9 * 18)
+                    : new Slot(inventory, i - 27, INVENTORY_LEFT + (i - 27) * 18, top + 58));
         }
         for (int i = 0; i < fresh.size(); i++) {
             fresh.get(i).index = i;
@@ -207,7 +207,7 @@ public final class TerminalMenu extends SyncedMenu {
 
     /** A slot that keeps what is put in it, with the rights of the network in front. */
     private class Stored extends Slot {
-        Stored(Container container, int slot, int x, int y) { super(container, slot, x, y, Slot.Section.CONTAINER); }
+        Stored(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return isActive() && permits(Right.INSERT) && (access == null || access.accepts(stack)); }
         @Override public boolean mayPickup(Player player) { return isActive() && permits(Right.TAKE); }
     }
@@ -219,7 +219,7 @@ public final class TerminalMenu extends SyncedMenu {
     private class Shown extends Slot {
         private final BooleanSupplier active;
         Shown(Container container, int slot, int x, int y, BooleanSupplier active) {
-            super(container, slot, x, y, container == result ? Slot.Section.RESULT : Slot.Section.CONTAINER);
+            super(container, slot, x, y);
             this.active = active;
         }
         @Override public boolean mayPlace(ItemStack stack) { return false; }

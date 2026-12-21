@@ -26,7 +26,7 @@ import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 
@@ -105,13 +105,13 @@ public final class Quantum {
 
     public static final Reg.Entry<RoomBlocks.Wall> CLEAN_WALL = Reg.block("clean_wall", RoomBlocks.Wall::new, Quantum::panel);
     public static final Reg.Entry<RoomBlocks.Glass> CLEAN_GLASS = Reg.block("clean_glass", RoomBlocks.Glass::new,
-            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(BlockSoundSets.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false));
     public static final Reg.Entry<RoomBlocks.Wall> CLEAN_FILTER = Reg.block("clean_filter", RoomBlocks.Wall::new, Quantum::panel);
     /** A door set that makes no sound of its own when it opens or closes, because the clean door has one. */
     private static BlockSetType silent(BlockSetType of) {
         SoundEvent none = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("intentionally_empty"));
-        return new BlockSetType(of.canOpenByHand(), of.canOpenByWindCharge(), of.canButtonBeActivatedByArrows(), of.pressurePlateSensitivity(), of.blockSoundSet(),
+        return new BlockSetType(of.name(), of.canOpenByHand(), of.canOpenByWindCharge(), of.canButtonBeActivatedByArrows(), of.pressurePlateSensitivity(), of.soundType(),
                 none, none, of.trapdoorClose(), of.trapdoorOpen(), of.pressurePlateClickOff(), of.pressurePlateClickOn(), of.buttonClickOff(), of.buttonClickOn());
     }
 
@@ -142,7 +142,7 @@ public final class Quantum {
     // ------------------------------------------------------------------ the quantum computer
     public static final Reg.Entry<ShellBlocks.Casing> CASING = Reg.block("quantum_casing", ShellBlocks.Casing::new, Quantum::panel);
     public static final Reg.Entry<ShellBlocks.Glass> GLASS = Reg.block("quantum_glass", ShellBlocks.Glass::new,
-            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(BlockSoundSets.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false));
     public static final Reg.Entry<ShellBlocks.Port> PORT = Reg.block("quantum_port", p -> new ShellBlocks.Port(p, Quantum::portType), Quantum::panel);
     public static final Reg.Entry<BlockEntityType<QuantumPort>> PORT_TYPE = Reg.entity("quantum_port", QuantumPort::new, PORT);

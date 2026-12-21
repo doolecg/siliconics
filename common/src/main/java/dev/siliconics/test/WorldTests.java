@@ -290,7 +290,7 @@ final class WorldTests {
         var generator = new NoiseBasedChunkGenerator(biomes, access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
         LevelHeightAccessor height = LevelHeightAccessor.create(-64, 384);
         for (long seed : new long[] {1L, 8675309L}) {
-            RandomState random = RandomState.createForGenerator(access.lookupOrThrow(Registries.NOISE), seed, generator, height);
+            RandomState random = RandomState.create(access.lookupOrThrow(Registries.NOISE), seed, generator.generatorSettings().value());
             for (String ruin : RUINS) {
                 Structure structure = structure(h, ruin);
                 RandomSpreadStructurePlacement spread = placement(h, ruin);
@@ -312,8 +312,8 @@ final class WorldTests {
                     ChunkPos chunk = spread.getPotentialStructureChunk(seed, x * spacing, z * spacing);
                     var start = structure.generate(registry(h, Registries.STRUCTURE).wrapAsHolder(structure), net.minecraft.world.level.Level.OVERWORLD,
                             h.getLevel().registryAccess(), generator, biomes, random.createClimateSampler(SamplerContext.EMPTY_UNCACHED), random,
-                            h.getLevel().getStructureTemplateManager(), seed, chunk, height, structure.biomes()::contains);
-                    if (start != null) return start.getBoundingBox().getCenter();
+                            h.getLevel().getStructureTemplateManager(), seed, chunk, 0, height, structure.biomes()::contains);
+                    if (start.isValid()) return start.getBoundingBox().getCenter();
                 }
             }
         }

@@ -68,8 +68,9 @@ final class SceneScreen extends Screen {
     @Override public void onClose() { minecraft.gui.setScreen(parent); }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
+    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(g, mouseX, mouseY, partialTick);
+        Hit.point(mouseX, mouseY);
         partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         g.fill(0, 0, width, height, SHADE);
         double[] mark = player.view(g, font, 0, HEAD, width, height - HEAD - FOOT, partial);

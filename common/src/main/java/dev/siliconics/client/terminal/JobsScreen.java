@@ -1,5 +1,6 @@
 package dev.siliconics.client.terminal;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.terminal.JobsMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,7 +24,7 @@ final class JobsScreen extends SyncedScreen<JobsMenu> {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        return event.isLeftMouse() && pane.click(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event, doubleClick);
+        return event.button() == InputConstants.MOUSE_BUTTON_LEFT && pane.click(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event, doubleClick);
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {

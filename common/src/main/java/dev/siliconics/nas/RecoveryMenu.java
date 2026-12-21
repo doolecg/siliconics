@@ -40,7 +40,7 @@ public final class RecoveryMenu extends SyncedMenu {
         this.entity = entity;
         for (int i = 0; i < RecoveryBenchEntity.SLOTS; i++) {
             boolean output = i == RecoveryBenchEntity.OUTPUT;
-            addSlot(new Slot(bench, i, AT[i][0] + 1, AT[i][1] + 1, output ? Slot.Section.RESULT : Slot.Section.CONTAINER) {
+            addSlot(new Slot(bench, i, AT[i][0] + 1, AT[i][1] + 1) {
                 @Override public boolean mayPlace(ItemStack stack) { return !output && mayChange(); }
                 @Override public boolean mayPickup(Player who) { return mayChange(); }
             });

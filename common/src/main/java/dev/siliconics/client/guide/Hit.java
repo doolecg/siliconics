@@ -1,6 +1,5 @@
 package dev.siliconics.client.guide;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -8,5 +7,8 @@ import org.jspecify.annotations.Nullable;
 record Hit(int x, int y, int w, int h, @Nullable Runnable press, @Nullable ItemStack tip) {
     boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
 
-    static boolean over(GuiGraphicsExtractor g, int x, int y, int w, int h) { return g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h; }
+    /** Where the pointer was when the screen being drawn was asked to draw. */
+    private static int pointerX, pointerY;
+    static void point(int x, int y) { pointerX = x; pointerY = y; }
+    static boolean over(int x, int y, int w, int h) { return pointerX >= x && pointerX < x + w && pointerY >= y && pointerY < y + h; }
 }

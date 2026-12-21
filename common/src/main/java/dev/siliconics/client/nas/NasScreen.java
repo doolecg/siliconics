@@ -13,9 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -41,10 +38,10 @@ final class NasScreen extends SyncedScreen<NasMenu> {
 
     @Override protected Component heading() { return Component.literal(menu.name); }
 
-    @Override protected void slotClicked(@Nullable SlotWidget widget, int slot, int button, ContainerInput input) {
+    @Override protected void slotClicked(Slot slot, int slotId, int button, ContainerInput input) {
         // The bays are hidden on the other tabs, so a shift-click there must not fill one.
         if (menu.tab != BAYS && input == ContainerInput.QUICK_MOVE) return;
-        super.slotClicked(widget, slot, button, input);
+        super.slotClicked(slot, slotId, button, input);
     }
 
     @Override protected void build() {
@@ -118,20 +115,17 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
     }
 
-    /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
-    @Override protected void updateSlotWidgets() {
-        SlotWidget.TooltipProvider other = SlotWidget.defaultTooltip(minecraft);
-        SlotWidget.TooltipProvider inBay = new SlotWidget.TooltipProvider() {
-            @Override public Tooltip forFilledSlot(Slot slot, ItemStack contents) {
-                List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, contents));
-                lines.add(Text.of("nas.eject"));
-                return Tooltip.createForItem(lines, contents);
-            }
-            @Override public Tooltip forEmptySlot(Slot slot) { return Tooltip.create(Text.of("nas.empty_bay")); }
-        };
-        List<SlotWidget> widgets = new ArrayList<>();
-        for (Slot slot : menu.slots) widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, slot.index < menu.bays ? inBay : other));
-        setSlotWidgets(widgets);
+    /** Puts "Click to eject" on the drives in the bays. */
+    @Override protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        if (hoveredSlot != null && hoveredSlot.index < menu.bays) lines.add(Text.of("nas.eject"));
+        return lines;
+    }
+
+    /** Says what an empty bay takes. */
+    @Override protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        super.extractTooltip(g, mouseX, mouseY);
+        if (hoveredSlot != null && hoveredSlot.index < menu.bays && !hoveredSlot.hasItem()) g.setTooltipForNextFrame(font, Text.of("nas.empty_bay"), mouseX, mouseY);
     }
 
     // ------------------------------------------------------------------ what the view says

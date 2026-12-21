@@ -72,7 +72,7 @@ final class Suggest {
         if (next.slot() == Typing.Slot.FLUID) {
             // Flowing water is no fluid of its own to a player.
             things(typed, BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                    .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), BuiltInRegistries.ITEM.getOptional(f.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY), f.defaultFluidState().createLegacyBlock().getBlock().getName())), out);
+                    .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), new ItemStack(f.getBucket()), f.defaultFluidState().createLegacyBlock().getBlock().getName())), out);
         }
         // A word that is finished needs no list.
         if (out.isEmpty() || out.size() == 1 && out.getFirst().word.equals(typed)) return null;

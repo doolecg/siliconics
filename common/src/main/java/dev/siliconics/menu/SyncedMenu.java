@@ -99,14 +99,14 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
 
     /** A slot that takes only what its container allows. */
     public static class Only extends Slot {
-        public Only(Container container, int slot, int x, int y, Section section) { super(container, slot, x, y, section); }
+        public Only(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return container.canPlaceItem(getContainerSlot(), stack); }
         @Override public int getMaxStackSize(ItemStack stack) { return Math.min(container.getMaxStackSize(stack), stack.getMaxStackSize()); }
     }
 
     /** A slot the player can only take from. */
     public static class Output extends Slot {
-        public Output(Container container, int slot, int x, int y) { super(container, slot, x, y, Section.RESULT); }
+        public Output(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return false; }
     }
 }

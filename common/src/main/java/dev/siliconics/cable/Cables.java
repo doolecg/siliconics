@@ -16,13 +16,13 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Registers cables and the tools that work on them. */
 public final class Cables {
     public static final Reg.Entry<CableBlock> BLOCK = Reg.bareBlock("cable", CableBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(0.3f, 1).sound(BlockSoundSets.WOOL).noOcclusion().dynamicShape().noLootTable());
+            () -> BlockBehaviour.Properties.of().strength(0.3f, 1).sound(SoundType.WOOL).noOcclusion().dynamicShape().noLootTable());
     public static final Reg.Entry<BlockEntityType<CableEntity>> ENTITY = Reg.entity("cable", CableEntity::new, BLOCK);
     /** Colour of the jacket. A plain cable has none. */
     public static final Reg.Entry<DataComponentType<DyeColor>> JACKET = Reg.component("jacket", DyeColor.CODEC, DyeColor.STREAM_CODEC);

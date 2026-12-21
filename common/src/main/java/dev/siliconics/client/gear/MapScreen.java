@@ -1,5 +1,6 @@
 package dev.siliconics.client.gear;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -211,7 +212,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.isLeftMouse() && onMap(event.x() - leftPos, event.y() - topPos)) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && onMap(event.x() - leftPos, event.y() - topPos)) {
             pressed = true;
             dragged = false;
             return true;

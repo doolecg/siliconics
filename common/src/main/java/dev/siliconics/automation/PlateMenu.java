@@ -163,7 +163,7 @@ public final class PlateMenu extends SyncedMenu {
     private boolean single() { return server ? card().getCount() == 1 : count == 1; }
 
     private abstract class Guarded extends Slot {
-        Guarded(Container container, int slot, int x, int y) { super(container, slot, x, y, Section.CONTAINER); }
+        Guarded(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         abstract boolean takes(ItemStack stack);
         @Override public boolean mayPlace(ItemStack stack) { return mayChange() && takes(stack); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }

@@ -32,7 +32,7 @@ final class Entries {
     static ItemStack icon(ResKey key) {
         Fluid fluid = Keys.fluid(key);
         if (fluid == null) return keys().stack(key, 1);
-        return BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return new ItemStack(fluid.getBucket());
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, ResKey key, int x, int y) {

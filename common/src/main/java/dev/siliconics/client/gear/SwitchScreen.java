@@ -1,5 +1,6 @@
 package dev.siliconics.client.gear;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.client.ui.SyncedScreen;
@@ -145,7 +146,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int port = event.isLeftMouse() && menu.model.managed() ? portAt(event.x() - leftPos, event.y() - topPos) : -1;
+        int port = event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.model.managed() ? portAt(event.x() - leftPos, event.y() - topPos) : -1;
         if (port >= 0) {
             select(port);
             return true;

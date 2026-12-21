@@ -18,7 +18,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -55,6 +55,7 @@ final class GuideScreen extends Screen {
     private int scroll, contentHeight, listScroll;
     private int left, top, wide, tall, listWide;
     private float partial;
+    private int mouseX, mouseY;
     private int age;
     private UiButton back;
     private @Nullable ScenePlayer turning;
@@ -137,8 +138,11 @@ final class GuideScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
+    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(g, mouseX, mouseY, partialTick);
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+        Hit.point(mouseX, mouseY);
         partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         hits.clear();
         back.active = !history.isEmpty();
@@ -149,9 +153,9 @@ final class GuideScreen extends Screen {
         drawList(g);
         drawPage(g);
         for (Hit hit : hits) {
-            if (hit.tip() != null && hit.contains(g.mouseX(), g.mouseY())) {
+            if (hit.tip() != null && hit.contains(mouseX, mouseY)) {
                 if (hit.tip().isEmpty()) continue;
-                g.setTooltipForNextFrame(font, hit.tip(), g.mouseX(), g.mouseY());
+                g.setTooltipForNextFrame(font, hit.tip(), mouseX, mouseY);
             }
         }
     }
@@ -173,7 +177,7 @@ final class GuideScreen extends Screen {
                 Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR), x, y + 1, Theme.WARN);
                 continue;
             }
-            boolean chosen = entry.page().equals(page), over = Hit.over(g, x, y, w - BAR, 11);
+            boolean chosen = entry.page().equals(page), over = Hit.over(x, y, w - BAR, 11);
             if (chosen || over) g.fill(x, y, x + w - BAR, y + 11, chosen ? Theme.EDGE : Theme.SLOT);
             Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR - 4), x + 4, y + 2, chosen ? Theme.TEXT : Theme.DIM);
             String id = entry.page();
@@ -260,7 +264,7 @@ final class GuideScreen extends Screen {
                     case PAGE, ITEM -> {
                         String to = span.kind() == Span.Kind.PAGE ? span.target() : book.page(span.target());
                         ItemStack tip = span.kind() == Span.Kind.ITEM ? stack(span.target()) : null;
-                        boolean over = Hit.over(g, px, at - 1, piece.width(), LINE);
+                        boolean over = Hit.over(px, at - 1, piece.width(), LINE);
                         g.text(font, styled(piece.text(), span.bold()), px, at, Theme.LINK, false);
                         if (over) g.fill(px, at + 8, px + piece.width(), at + 9, Theme.LINK);
                         hits.add(new Hit(px, at - 1, piece.width(), LINE, to == null ? null : () -> go(to), tip));
@@ -278,8 +282,8 @@ final class GuideScreen extends Screen {
         Draw.item(g, stack, x, y);
         String to = book.page(id);
         hits.add(new Hit(x, y, 16, 16, to == null ? null : () -> go(to), stack));
-        if (stack.isEmpty() && Hit.over(g, x, y, 16, 16)) {
-            g.setTooltipForNextFrame(font, Component.translatable("siliconics.guide.missing", id), g.mouseX(), g.mouseY());
+        if (stack.isEmpty() && Hit.over(x, y, 16, 16)) {
+            g.setTooltipForNextFrame(font, Component.translatable("siliconics.guide.missing", id), mouseX, mouseY);
         }
     }
 
@@ -359,7 +363,7 @@ final class GuideScreen extends Screen {
 
     private int picture(GuiGraphicsExtractor g, GuideBlock.Picture picture, int x, int y, int width) {
         int w = Math.min(width, picture.width()), h = picture.height() * w / picture.width();
-        g.blit(GuiPipeline.TEXTURED, Identifier.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
+        g.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
         return y + h;
     }
 

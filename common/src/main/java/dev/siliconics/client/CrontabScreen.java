@@ -406,11 +406,11 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             suggest = null;
         }
         for (int i = 0; i < jobs.length; i++) {
-            if (!event.isLeftMouse() || !over(8, LIST_Y + i * ROW, LIST_W, ROW)) continue;
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !over(8, LIST_Y + i * ROW, LIST_W, ROW)) continue;
             if (i != chosen) { flush(); open(i); }
             return true;
         }
-        if (!event.isLeftMouse() || !onView(event.x(), event.y())) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !onView(event.x(), event.y())) {
             boolean done = super.mouseClicked(event, doubleClick);
             if (written && box != null) setFocused(box);
             written = false;

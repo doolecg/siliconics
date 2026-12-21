@@ -2,7 +2,7 @@ package dev.siliconics.client.ui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -45,7 +45,7 @@ public record Diagram(String name, Part... parts) {
         int high = share <= 0 || fluid == null ? 0 : Math.clamp(Math.round(48 * share), 1, 48), foot = y + 51;
         if (high > 0) {
             g.enableScissor(x + 1, foot - high, x + 11, foot);
-            for (int top = foot - 16; top > foot - high - 16; top -= 16) g.blitSprite(GuiPipeline.TEXTURED, sprite(fluid), x + 1, top, 16, 16, colour(fluid, null, null));
+            for (int top = foot - 16; top > foot - high - 16; top -= 16) g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite(fluid), x + 1, top, 16, 16, colour(fluid, null, null));
             g.disableScissor();
         }
         Theme.draw(g, "water_tank_full", x, y);

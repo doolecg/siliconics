@@ -29,7 +29,7 @@ public final class ViewCardMenu extends SyncedMenu {
         NonNullList<ItemStack> items = samples.getItems();
         card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
         for (int i = 0; i < ViewFilterCard.SAMPLES; i++) {
-            addSlot(new Slot(samples, i, 8 + i % 9 * 18, 22 + i / 9 * 18, Slot.Section.CONTAINER) {
+            addSlot(new Slot(samples, i, 8 + i % 9 * 18, 22 + i / 9 * 18) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
                 @Override public boolean mayPickup(Player player) { return false; }
             });

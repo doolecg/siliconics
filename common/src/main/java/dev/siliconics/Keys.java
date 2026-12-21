@@ -147,7 +147,7 @@ public final class Keys {
     /** An item that stands for this in a filter: the thing itself, or a bucket of the fluid. */
     public ItemStack shown(ResKey key) {
         Fluid fluid = fluid(key);
-        return fluid == null ? stack(key, 1) : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return fluid == null ? stack(key, 1) : new ItemStack(fluid.getBucket());
     }
 
     public Component name(ResKey key) {

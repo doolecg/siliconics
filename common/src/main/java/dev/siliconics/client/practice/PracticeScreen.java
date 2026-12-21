@@ -36,8 +36,8 @@ final class PracticeScreen extends Screen {
 
     private static boolean current(int chapter) { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
+    @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(g, mouseX, mouseY, partialTick);
         Theme.draw(g, "panel", left, top, WIDTH, tall);
         Theme.text(g, font, title, left + 8, top + 7, Theme.DARK);
         Theme.draw(g, "inset", left + 8, top + 20, WIDTH - 16, Course.CHAPTERS.size() * ROW + 6);

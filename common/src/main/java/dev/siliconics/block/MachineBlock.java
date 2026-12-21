@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -54,7 +54,7 @@ public class MachineBlock extends Block implements EntityBlock {
     }
 
     /** Steel casing: pickaxe, quick to break, resists explosions like iron. */
-    public static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(BlockSoundSets.METAL); }
+    public static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(SoundType.METAL); }
 
     /** Turns a shape that faces north to face {@code to}. */
     public static VoxelShape turn(VoxelShape north, Direction to) {

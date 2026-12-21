@@ -276,8 +276,8 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         return out;
     }
     /** Without this a click in the holder would throw what is held into the world. */
-    @Override protected boolean hasClickedOutside(double x, double y) {
-        return super.hasClickedOutside(x, y) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
+        return super.hasClickedOutside(x, y, left, top) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {

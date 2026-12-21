@@ -8,36 +8,45 @@ import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.nas.RecoveryRecipe;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.minecraft.core.Registry;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
-import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(value = Siliconics.ID, dist = Dist.CLIENT)
 public final class SiliconicsNeoForgeClient {
     public SiliconicsNeoForgeClient(IEventBus bus, ModContainer container) {
         SiliconicsClient.init();
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        bus.addListener(SiliconicsNeoForgeClient::register);
+        bus.addListener((RegisterBlockStateModels e) -> {
+            e.registerModel(Siliconics.id("boxes"), BoxStateModel.Unbaked.CODEC);
+            e.registerModel(Siliconics.id("connected"), ConnectedModel.Unbaked.CODEC);
+        });
+        bus.addListener((RegisterMenuScreensEvent e) -> ClientReg.screens().forEach(view -> screen(e, view)));
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> ClientReg.renderers().forEach(r -> renderer(e, r)));
         bus.addListener((RegisterKeyMappingsEvent e) -> {
             ClientReg.KEYS.stream().map(KeyMapping::getCategory).distinct().forEach(e::registerCategory);
             ClientReg.KEYS.forEach(e::register);
@@ -50,7 +59,7 @@ public final class SiliconicsNeoForgeClient {
             LithographyRecipe.received(e.getRecipeMap());
             RecoveryRecipe.received(e.getRecipeMap());
         });
-        bus.addListener((RegisterHudLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), g -> {
+        bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {
             if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) ClientReg.HUD.forEach(h -> h.accept(g));
         }));
         // With a chest or machine open it is drawn after the screen, which would darken it.
@@ -71,13 +80,12 @@ public final class SiliconicsNeoForgeClient {
         event.register(picture.state(), picture.renderer());
     }
 
+    private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(RegisterMenuScreensEvent event, ClientReg.MenuView<M, S> view) {
+        event.register(view.menu().get(), view.screen()::create);
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void register(RegisterEvent e) {
-        if (e.getRegistryKey().equals(ClientRegistries.MENU_SCREEN)) ClientReg.screens().forEach((id, screen) -> Registry.register((Registry) e.getRegistry(), id, screen));
-        if (e.getRegistryKey().equals(ClientRegistries.BLOCK_ENTITY_RENDERER)) ClientReg.renderers().forEach((id, r) -> Registry.register((Registry) e.getRegistry(), id, r));
-        if (e.getRegistryKey().equals(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE)) {
-            Registry.register((Registry) e.getRegistry(), Siliconics.id("boxes"), BoxStateModel.Unbaked.CODEC);
-            Registry.register((Registry) e.getRegistry(), Siliconics.id("connected"), ConnectedModel.Unbaked.CODEC);
-        }
+    private static void renderer(EntityRenderersEvent.RegisterRenderers event, ClientReg.Renderer renderer) {
+        event.registerBlockEntityRenderer((BlockEntityType) renderer.type().get(), (BlockEntityRendererProvider) renderer.provider());
     }
 }

@@ -91,7 +91,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
             ItemStack item = display.item();
             if (c.icon == null || c.fluid != fluid || !ItemStack.matches(c.item, item)) {
                 ItemStack stack = fluid == null ? item
-                        : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+                        : new ItemStack(fluid.getBucket());
                 ItemStackRenderState icon = new ItemStackRenderState();
                 items.updateForTopItem(icon, stack, ItemDisplayContext.GUI, cable.getLevel(), null, (int) cable.getBlockPos().asLong());
                 c.item = item.copy();

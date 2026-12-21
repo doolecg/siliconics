@@ -1,5 +1,6 @@
 package dev.siliconics.client.rack;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -74,7 +75,7 @@ final class PatchScreen extends SyncedScreen<PatchMenu> {
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int port = portAt(event.x() - leftPos, event.y() - topPos);
         if (port >= 0) {
-            int unit = next(menu.ports.get(port).unit(), event.isLeftMouse() ? 1 : -1);
+            int unit = next(menu.ports.get(port).unit(), event.button() == InputConstants.MOUSE_BUTTON_LEFT ? 1 : -1);
             menu.send(PatchMenu.LINK, buf -> { buf.writeVarInt(port); buf.writeVarInt(unit + 1); });
             return true;
         }

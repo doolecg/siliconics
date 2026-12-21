@@ -2,9 +2,7 @@ package dev.siliconics.client;
 
 import dev.siliconics.Reg;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -19,25 +17,24 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Client-only registrations, collected by features and handed to the loader. */
 public final class ClientReg {
-    private static final Map<Identifier, MenuScreens.ScreenConstructor<?, ?>> SCREENS = new LinkedHashMap<>();
-    private static final Map<Identifier, BlockEntityRendererProvider<?, ?>> RENDERERS = new LinkedHashMap<>();
+    private static final List<MenuView<?, ?>> SCREENS = new ArrayList<>();
+    private static final List<Renderer> RENDERERS = new ArrayList<>();
     /** Runs after every client tick, also when no world is open. */
     public static final List<Runnable> TICK = new ArrayList<>();
     /** Adds lines to an item's tooltip. */
@@ -64,14 +61,22 @@ public final class ClientReg {
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();
 
+    /** What makes a menu's screen. The game's own interface for this is private, so the loader adapts ours. */
+    @FunctionalInterface
+    public interface ScreenMaker<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> {
+        S create(M menu, Inventory inventory, Component title);
+    }
+    public record MenuView<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>>(Supplier<MenuType<M>> menu, ScreenMaker<M, S> screen) {}
+    public record Renderer(Supplier<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?, ?> provider) {}
+
     private ClientReg() {}
 
-    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, MenuScreens.ScreenConstructor<M, S> screen) { SCREENS.put(menu.id, screen); }
-    public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?, ?> renderer) { RENDERERS.put(type.id, renderer); }
+    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, ScreenMaker<M, S> screen) { SCREENS.add(new MenuView<>(menu, screen)); }
+    public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?, ?> renderer) { RENDERERS.add(new Renderer(type, renderer)); }
 
     public static <T extends PictureInPictureRenderState> void picture(Class<T> state, Supplier<PictureInPictureRenderer<T>> renderer) { PICTURES.add(new Picture<>(state, renderer)); }
 
     public static List<Picture<?>> pictures() { return PICTURES; }
-    public static Map<Identifier, MenuScreens.ScreenConstructor<?, ?>> screens() { return SCREENS; }
-    public static Map<Identifier, BlockEntityRendererProvider<?, ?>> renderers() { return RENDERERS; }
+    public static List<MenuView<?, ?>> screens() { return SCREENS; }
+    public static List<Renderer> renderers() { return RENDERERS; }
 }

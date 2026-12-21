@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -64,7 +64,7 @@ public final class RackTopEntity extends BlockEntity implements DeviceHost, BoxS
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         RackEntity rack = below();
         out.store("units", RackLook.CODEC.listOf(), rack == null ? List.of() : rack.looks());

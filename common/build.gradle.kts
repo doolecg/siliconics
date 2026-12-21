@@ -7,6 +7,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     neoFormVersion = libs.versions.neoform.get()
+    accessTransformers.from(rootProject.file("neoforge/src/main/resources/META-INF/accesstransformer.cfg"))
 }
 
 repositories {

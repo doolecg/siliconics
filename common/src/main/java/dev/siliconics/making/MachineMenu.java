@@ -30,8 +30,8 @@ public abstract class MachineMenu extends SyncedMenu {
 
     protected final boolean may(Right right) { return machine == null || player instanceof ServerPlayer p && machine.allows(p, right); }
 
-    protected final void machineSlot(int index, int x, int y, Slot.Section section, Predicate<ItemStack> takes) {
-        addSlot(new Slot(inside, index, x, y, section) {
+    protected final void machineSlot(int index, int x, int y, Predicate<ItemStack> takes) {
+        addSlot(new Slot(inside, index, x, y) {
             @Override public boolean mayPlace(ItemStack stack) { return takes.test(stack) && may(Right.INSERT); }
             @Override public boolean mayPickup(Player who) { return may(Right.TAKE); }
         });

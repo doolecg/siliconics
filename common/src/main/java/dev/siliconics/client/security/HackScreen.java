@@ -1,5 +1,6 @@
 package dev.siliconics.client.security;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -57,7 +58,7 @@ final class HackScreen extends SyncedScreen<HackMenu> {
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int at = pointed();
-        if (at >= 0 && event.isLeftMouse() && menu.goal == Hack.Goal.TAKE) {
+        if (at >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.goal == Hack.Goal.TAKE) {
             int hash = menu.entries.get(at).hash();
             menu.send(HackMenu.TAKE, buf -> { buf.writeVarInt(at); buf.writeInt(hash); });
             return true;

@@ -80,7 +80,7 @@ final class ScenePlayer {
     private static int button(GuiGraphicsExtractor g, Font font, String name, int x, int y, List<Hit> hits, Runnable press) {
         Component label = Component.translatable("siliconics.guide." + name);
         int w = font.width(label) + 10;
-        Theme.draw(g, Hit.over(g, x, y, w, BUTTON) ? "button_hover" : "button_normal", x, y, w, BUTTON);
+        Theme.draw(g, Hit.over(x, y, w, BUTTON) ? "button_hover" : "button_normal", x, y, w, BUTTON);
         Theme.text(g, font, label, x + 5, y + 4, Theme.TEXT);
         hits.add(new Hit(x, y, w, BUTTON, press, null));
         return x + w;

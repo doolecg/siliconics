@@ -97,7 +97,7 @@ final class ScriptBox extends AbstractWidget {
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    @Override public boolean capturesInput() { return isVisible() && isFocused(); }
+    @Override public boolean capturesInput() { return visible && isFocused(); }
     @Override public boolean charTyped(CharacterEvent event) {
         if (!capturesInput() || !event.isAllowedChatCharacter()) return false;
         field.insertText(event.codepointAsString());
@@ -134,7 +134,7 @@ final class ScriptBox extends AbstractWidget {
     @Override public void playDownSound(SoundManager sounds) {}
 
     // ------------------------------------------------------------------ drawing
-    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         boolean empty = text().isEmpty() && !isFocused();
         String[] lines = (empty ? hint.getString() : text()).split("\n", -1);
         int from = field.from(), to = field.to(), start = 0;

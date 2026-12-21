@@ -99,7 +99,7 @@ final class Mover {
         List<Rider> travellers = new ArrayList<>();
         Map<UUID, Entity> arrivedEntities = new HashMap<>();
         if (from != to && things.stream().flatMap(Entity::getSelfAndPassengers)
-                .map(Entity::getUUID).anyMatch(to.getEntityManager()::isLoaded)) return false;
+                .map(Entity::getUUID).anyMatch(to.entityManager::isLoaded)) return false;
         boolean complete = false;
         try {
             for (Arrival arrival : arrivals) {
@@ -125,7 +125,7 @@ final class Mover {
                 moved.add(arrived);
                 // A loaded plot can accept entities before its chunks start tracking them.
                 for (int i = first; i < travellers.size(); i++) {
-                    if (!to.getEntityManager().isLoaded(travellers.get(i).id())) return false;
+                    if (!to.entityManager.isLoaded(travellers.get(i).id())) return false;
                 }
             }
             complete = true;

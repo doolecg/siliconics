@@ -6,7 +6,6 @@ import dev.siliconics.Text;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -20,7 +19,7 @@ public final class Profile {
     public static void register() { Hooks.COMMANDS.add(Profile::commands); }
 
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("siliconics").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("siliconics").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("profile").executes(c -> show(c.getSource()))));
     }
 

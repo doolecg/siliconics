@@ -53,7 +53,7 @@ public final class LoaderMenu extends SyncedMenu {
     private LoaderMenu(int id, Inventory inventory, Container held, @Nullable WorldLoader loader) {
         super(Pockets.LOADER_MENU.get(), id, inventory);
         this.loader = loader;
-        addSlot(new Slot(held, 0, SLOT_X, SLOT_Y, Slot.Section.CONTAINER) {
+        addSlot(new Slot(held, 0, SLOT_X, SLOT_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (loader == null || loader.canPlaceItem(0, stack)); }
             @Override public boolean mayPickup(Player who) { return mayChange(); }
             @Override public int getMaxStackSize() { return 1; }

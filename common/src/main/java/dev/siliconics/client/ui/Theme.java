@@ -10,7 +10,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -72,7 +72,7 @@ public final class Theme {
         }
     }
     private static void blit(GuiGraphicsExtractor g, int x, int y, int w, int h, int u, int v, int uw, int vh) {
-        if (w > 0 && h > 0 && uw > 0 && vh > 0) g.blit(GuiPipeline.TEXTURED, SHEET, x, y, u, v, w, h, uw, vh, sheetW, sheetH);
+        if (w > 0 && h > 0 && uw > 0 && vh > 0) g.blit(RenderPipelines.GUI_TEXTURED, SHEET, x, y, u, v, w, h, uw, vh, sheetW, sheetH);
     }
 
     private static final int[] DYES = {0xFFE9ECEC, 0xFFF07613, 0xFFBD44B3, 0xFF3AAFD9, 0xFFF8C627, 0xFF70B919, 0xFFED8DAC, 0xFF5A6166,

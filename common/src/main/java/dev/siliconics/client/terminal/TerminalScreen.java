@@ -1,5 +1,6 @@
 package dev.siliconics.client.terminal;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.RecipeStick;
 import dev.siliconics.client.ui.SyncedScreen;
@@ -286,9 +287,9 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         }
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
-        int mouseX = g.mouseX() - leftPos, mouseY = g.mouseY() - topPos;
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int screenX, int screenY, float partialTick) {
+        super.extractRenderState(g, screenX, screenY, partialTick);
+        int mouseX = screenX - leftPos, mouseY = screenY - topPos;
         if (page == Page.GRID) {
             Entries.Entry e = at(cell(mouseX, mouseY));
             int id = e == null ? -1 : e.mirrored.id();
@@ -526,14 +527,14 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         Entries.Entry e = at(cell);
         boolean empty = menu.getCarried().isEmpty();
         boolean middle = event.button() == 2;
-        if (e != null && e.craftable() && empty && (middle || e.count() == 0 && event.isLeftMouse())) {
+        if (e != null && e.craftable() && empty && (middle || e.count() == 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT)) {
             wanted = e.mirrored;
             amount = 1;
             freshAmount = true;
             page = Page.AMOUNT;
-        } else if ((event.isLeftMouse() || event.isRightMouse()) && (e != null || !empty)) {
+        } else if ((event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) && (e != null || !empty)) {
             int id = e == null ? -1 : e.mirrored.id();
-            boolean right = event.isRightMouse(), shift = event.hasShiftDown();
+            boolean right = event.button() == InputConstants.MOUSE_BUTTON_RIGHT, shift = event.hasShiftDown();
             menu.send(TerminalMenu.CLICK, buf -> { buf.writeVarInt(id + 1); buf.writeByte(right ? 1 : 0); buf.writeBoolean(shift); });
         }
         return true;
@@ -543,7 +544,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         double x = event.x() - leftPos;
-        if (page == Page.GRID && event.isLeftMouse() && x >= BAR && x < BAR + 12) {
+        if (page == Page.GRID && event.button() == InputConstants.MOUSE_BUTTON_LEFT && x >= BAR && x < BAR + 12) {
             drag(event.y() - topPos);
             return true;
         }

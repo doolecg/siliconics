@@ -745,7 +745,7 @@ final class CardRun {
         ServerLevel level = plate.level();
         BlockPos at = plate.target();
         Fluid fluid = Keys.fluid(key);
-        if (fluid == null || level.getFluidState(at).isSource() || !(BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).orElse(null) instanceof BucketItem bucket)) return false;
+        if (fluid == null || level.getFluidState(at).isSource() || !(fluid.getBucket() instanceof BucketItem bucket)) return false;
         int vlan = settings().vlan();
         if (network.extract(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner) || !bucket.emptyContents(null, level, at, null)) return false;
         network.extract(device(), port(), vlan, key, BUCKET, true);

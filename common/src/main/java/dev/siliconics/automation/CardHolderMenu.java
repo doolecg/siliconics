@@ -36,7 +36,7 @@ public final class CardHolderMenu extends SyncedMenu {
         private final BooleanSupplier there;
 
         In(Container box, int slot, int x, int y, BooleanSupplier there) {
-            super(box, slot, x, y, Section.CONTAINER);
+            super(box, slot, x, y);
             this.there = there;
         }
         @Override public boolean mayPlace(ItemStack stack) { return there.getAsBoolean() && CardHolder.takes(stack); }
