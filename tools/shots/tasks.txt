@@ -63,23 +63,23 @@ wait 5
 click 330 178
 wait 5
 shot script_buttons
-key 40 13
+key 257 28
 type move 16 ir
 wait 5
 shot script_items
-key 81 1073741905
-key 43 9
+key 264 336
+key 258 15
 type f
 wait 5
 shot script_words
-key 43 9
+key 258 15
 type s
-key 43 9
-key 43 9
+key 258 15
+key 258 15
 wait 5
 shot script_places
 type ir
-key 43 9
+key 258 15
 wait 20
 shot script_wrong
 click -12 78
@@ -94,9 +94,9 @@ click 180 75
 wait 10
 shot jobs_fields
 click 240 178
-key 42 8
-key 42 8
-key 42 8
+key 259 14
+key 259 14
+key 259 14
 wait 5
 shot jobs_field_items
 click -12 126

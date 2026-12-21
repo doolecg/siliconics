@@ -172,11 +172,11 @@ public final class Shots {
                 var device = ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0);
                 dev.siliconics.network.Networks.of(p.level().getServer()).setAccess(device.id(), dev.siliconics.core.security.Access.ownedBy(java.util.UUID.nameUUIDFromBytes(new byte[] {1})));
             });
-            // key <scancode> <keycode>: press a key as the window would, so that other mods hear it too
+            // key <key> <scancode>: GLFW numbers, press a key as the window would, so that other mods hear it too
             case "key" -> {
                 var press = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
                 press.setAccessible(true);
-                press.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 0, false));
+                press.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 0));
             }
             // inventory: the player's own, in survival
             case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
@@ -199,7 +199,7 @@ public final class Shots {
             // click <x> <y> [button]
             case "click" -> {
                 pointer(a);
-                int button = a.length > 3 ? Integer.parseInt(a[3]) : 1;
+                int button = a.length > 3 ? Integer.parseInt(a[3]) : 0;
                 var event = new MouseButtonEvent(scaledX(), scaledY(), new MouseButtonInfo(button, 0));
                 mc.gui.screen().mouseClicked(event, false);
                 mc.gui.screen().mouseReleased(event);
@@ -269,8 +269,14 @@ public final class Shots {
         if (mc.gui.screen() instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
         var w = mc.getWindow();
         double x = (left + d(a[1])) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + d(a[2])) * w.getScreenHeight() / w.getGuiScaledHeight();
-        // The first call may only take the pointer's place, so it is told twice.
-        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
-        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
+        // The game keeps this to itself on 26.2. The first call may only take the pointer's place, so it is told twice.
+        try {
+            var move = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+            move.setAccessible(true);
+            move.invoke(mc.mouseHandler, w.handle(), x, y);
+            move.invoke(mc.mouseHandler, w.handle(), x, y);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
