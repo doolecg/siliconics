@@ -1,0 +1,385 @@
+world Siliconics Promo Room
+# Symmetric quantum server room seen from a raised corner, with shaders ON (Complementary Reimagined).
+# 17x17x7 architectural server hall: formed quantum computer centrepiece with 360-degree glass core
+# and golden cryostat, symmetric server racks & NAS towers, lit control consoles, dark ceiling with
+# crisp flush light panels, light tiled floor with dark grout lines.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd kill @e[type=slime]
+
+# --- Room shell: interior x = -8..8, z = -8..8, y = -60..-55 (17x17x6, ceiling at y = -54) ---
+cmd fill -9 -61 -9 9 -53 9 minecraft:polished_blackstone_bricks hollow
+cmd fill -8 -60 -8 8 -55 8 air
+
+# Moody dark deepslate walls with a subtle horizontal navy-blue tech line at y = -57
+cmd fill -9 -60 -8 -9 -55 8 minecraft:deepslate_bricks
+cmd fill 9 -60 -8 9 -55 8 minecraft:deepslate_bricks
+cmd fill -8 -60 -9 8 -55 -9 minecraft:deepslate_bricks
+cmd fill -8 -60 9 8 -55 9 minecraft:deepslate_bricks
+cmd fill -9 -57 -8 -9 -57 8 minecraft:lapis_block
+cmd fill -8 -57 -9 8 -57 -9 minecraft:lapis_block
+cmd fill 9 -57 -8 9 -57 8 minecraft:lapis_block
+cmd fill -8 -57 9 8 -57 9 minecraft:lapis_block
+
+# --- Light tiled floor with crisp dark grout lines (y = -61) ---
+cmd fill -8 -61 -8 8 -61 8 minecraft:smooth_stone
+# Outer dark grout border
+cmd fill -8 -61 -8 8 -61 -8 minecraft:polished_deepslate
+cmd fill -8 -61 8 8 -61 8 minecraft:polished_deepslate
+cmd fill -8 -61 -8 -8 -61 8 minecraft:polished_deepslate
+cmd fill 8 -61 -8 8 -61 8 minecraft:polished_deepslate
+# Crisp dark grout square framing the 3x3 centrepiece (at +-2)
+cmd fill -2 -61 -2 2 -61 -2 minecraft:polished_deepslate
+cmd fill -2 -61 2 2 -61 2 minecraft:polished_deepslate
+cmd fill -2 -61 -2 -2 -61 2 minecraft:polished_deepslate
+cmd fill 2 -61 -2 2 -61 2 minecraft:polished_deepslate
+# Geometric walkway grout grid at +-5 separating walkways from rack bays
+cmd fill -8 -61 -5 8 -61 -5 minecraft:polished_deepslate
+cmd fill -8 -61 5 8 -61 5 minecraft:polished_deepslate
+cmd fill -5 -61 -8 -5 -61 8 minecraft:polished_deepslate
+cmd fill 5 -61 -8 5 -61 8 minecraft:polished_deepslate
+# Center cross grout axes radiating from centrepiece
+cmd fill -8 -61 0 -3 -61 0 minecraft:polished_deepslate
+cmd fill 3 -61 0 8 -61 0 minecraft:polished_deepslate
+cmd fill 0 -61 -8 0 -61 -3 minecraft:polished_deepslate
+cmd fill 0 -61 3 0 -61 8 minecraft:polished_deepslate
+# Dark tile base directly beneath the quantum computer
+cmd fill -1 -61 -1 1 -61 1 minecraft:deepslate_tiles
+
+# --- Dark ceiling (y = -54) with sleek flush framed glowing light panels ---
+cmd fill -8 -54 -8 8 -54 8 minecraft:deepslate_tiles
+# Dark structural ceiling ribs
+cmd fill -8 -54 -4 8 -54 -4 minecraft:polished_blackstone
+cmd fill -8 -54 4 8 -54 4 minecraft:polished_blackstone
+cmd fill -4 -54 -8 -4 -54 8 minecraft:polished_blackstone
+cmd fill 4 -54 -8 4 -54 8 minecraft:polished_blackstone
+# Crisp flush 2x2 glowing light panels framed neatly with polished_andesite bezels (symmetric across x = z!)
+# Foreground top hero light panel (just like ref3!)
+cmd fill 1 -54 1 4 -54 4 minecraft:polished_andesite
+cmd fill 2 -54 2 3 -54 3 minecraft:sea_lantern
+# Two symmetric mid-room light panels (left & right of centrepiece)
+cmd fill -5 -54 1 -2 -54 4 minecraft:polished_andesite
+cmd fill -4 -54 2 -3 -54 3 minecraft:sea_lantern
+cmd fill 1 -54 -5 4 -54 -2 minecraft:polished_andesite
+cmd fill 2 -54 -4 3 -54 -3 minecraft:sea_lantern
+# Two symmetric far-side light panels
+cmd fill -6 -54 -4 -3 -54 -1 minecraft:polished_andesite
+cmd fill -5 -54 -3 -4 -54 -2 minecraft:sea_lantern
+cmd fill -4 -54 -6 -1 -54 -3 minecraft:polished_andesite
+cmd fill -3 -54 -5 -2 -54 -4 minecraft:sea_lantern
+
+# --- Centrepiece: Formed 3x3x5 Quantum Computer + Fluted Ceiling Conduit Column ---
+cmd fill -1 -60 -1 1 -56 1 siliconics:quantum_casing
+cmd fill 0 -59 0 0 -57 0 air
+# 360-degree wrap-around quantum glass showcase at y = -59..-58 so the golden chandelier cryostat shines brightly!
+cmd fill -1 -59 -1 1 -58 1 siliconics:quantum_glass
+cmd fill 0 -59 0 0 -58 0 air
+# Glass windows at y = -57 showing the capacitor too
+cmd setblock 0 -57 1 siliconics:quantum_glass
+cmd setblock 1 -57 0 siliconics:quantum_glass
+cmd setblock 0 -57 -1 siliconics:quantum_glass
+cmd setblock -1 -57 0 siliconics:quantum_glass
+# Symmetric quantum ports on the base sides & mirror corners
+place 0 -60 1 south quantum_port
+place 0 -60 -1 north quantum_port
+place 1 -60 0 east quantum_port
+place -1 -60 0 west quantum_port
+place -1 -60 1 west quantum_port
+place 1 -60 -1 north quantum_port
+# Cryostat in the heart of the shell
+place 0 -59 0 south cryostat
+put 0 -59 0 0 qpu
+put 0 -59 0 1 quantum_drive
+put 0 -59 0 2 quantum_drive
+put 0 -59 0 3 quantum_drive
+put 0 -59 0 4 quantum_drive
+feed 0 -59 0
+cmd data merge block 0 -59 0 {temperature:0.1d,coolant:8000.0d,started:1b}
+# Capacitor on top of the cryostat
+place 0 -57 0 south capacitor
+feed 0 -57 0
+# Fluted industrial vertical conduit column rising from the quantum computer straight into the ceiling
+cmd fill -1 -55 -1 1 -54 1 minecraft:polished_deepslate
+cmd setblock 0 -55 -1 siliconics:clean_filter
+cmd setblock 0 -55 1 siliconics:clean_filter
+cmd setblock -1 -55 0 siliconics:clean_filter
+cmd setblock 1 -55 0 siliconics:clean_filter
+
+# --- Symmetric Server Racks, NAS Units & Lit Terminal Desks ---
+# === WEST SIDE (x = -6, facing east toward centrepiece) ===
+# Back-West rack bay (z = -5..-3): 3 server racks topped with NAS/switch/tape (3 blocks tall!)
+place -6 -60 -5 east server_rack
+cmd data merge block -6 -60 -5 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -6 -60 -5
+lead -6 -60 -5 0 5
+lead -6 -60 -5 3 5
+lead -6 -60 -5 5 12
+
+place -6 -60 -4 east server_rack
+cmd data merge block -6 -60 -4 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -6 -60 -4
+lead -6 -60 -4 0 4
+lead -6 -60 -4 4 12
+
+place -6 -60 -3 east server_rack
+cmd data merge block -6 -60 -3 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_octo",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_gold",count:1},{Slot:4b,id:"siliconics:ram_16",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:hdd",count:1},{Slot:1b,id:"siliconics:hdd",count:1},{Slot:2b,id:"siliconics:hdd",count:1}]},device10:{energy:500000L}}
+feed -6 -60 -3
+lead -6 -60 -3 0 5
+lead -6 -60 -3 5 12
+
+place -6 -58 -5 east nas_8
+put -6 -58 -5 0 hdd_16
+put -6 -58 -5 1 hdd_16
+put -6 -58 -5 2 hdd_16
+put -6 -58 -5 3 hdd_16
+put -6 -58 -5 4 hdd_16
+put -6 -58 -5 5 hdd_16
+feed -6 -58 -5
+place -6 -58 -4 east switch_24
+feed -6 -58 -4
+place -6 -58 -3 east tape_library
+put -6 -58 -3 0 backup_tape
+
+# Front-West rack bay (z = 3..5): symmetric 3 server racks + top tier
+place -6 -60 3 east server_rack
+cmd data merge block -6 -60 3 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -6 -60 3
+lead -6 -60 3 0 5
+lead -6 -60 3 5 12
+
+place -6 -60 4 east server_rack
+cmd data merge block -6 -60 4 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -6 -60 4
+lead -6 -60 4 0 4
+lead -6 -60 4 4 12
+
+place -6 -60 5 east server_rack
+cmd data merge block -6 -60 5 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_octo",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_gold",count:1},{Slot:4b,id:"siliconics:ram_16",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:hdd",count:1},{Slot:1b,id:"siliconics:hdd",count:1},{Slot:2b,id:"siliconics:hdd",count:1}]},device10:{energy:500000L}}
+feed -6 -60 5
+lead -6 -60 5 0 5
+lead -6 -60 5 5 12
+
+place -6 -58 3 east tape_library
+put -6 -58 3 0 backup_tape
+place -6 -58 4 east switch_24
+feed -6 -58 4
+place -6 -58 5 east nas_8
+put -6 -58 5 0 hdd_16
+put -6 -58 5 1 hdd_16
+put -6 -58 5 2 hdd_16
+put -6 -58 5 3 hdd_16
+put -6 -58 5 4 hdd_16
+put -6 -58 5 5 hdd_16
+feed -6 -58 5
+
+# West central console (z = -1..1): battery banks + switch + 3 lit terminals facing east!
+place -6 -60 -1 east battery_bank
+feed -6 -60 -1
+place -6 -60 0 east switch_24
+feed -6 -60 0
+place -6 -60 1 east battery_bank
+feed -6 -60 1
+place -6 -59 -1 east crafting_terminal
+place -6 -59 0 east pattern_terminal
+place -6 -59 1 east job_monitor
+
+# === NORTH SIDE (z = -6, facing south toward centrepiece — exact mirror!) ===
+# Back-North-West rack bay (x = -5..-3)
+place -5 -60 -6 south server_rack
+cmd data merge block -5 -60 -6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -5 -60 -6
+lead -5 -60 -6 0 5
+lead -5 -60 -6 3 5
+lead -5 -60 -6 5 12
+
+place -4 -60 -6 south server_rack
+cmd data merge block -4 -60 -6 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -4 -60 -6
+lead -4 -60 -6 0 4
+lead -4 -60 -6 4 12
+
+place -3 -60 -6 south server_rack
+cmd data merge block -3 -60 -6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_octo",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_gold",count:1},{Slot:4b,id:"siliconics:ram_16",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:hdd",count:1},{Slot:1b,id:"siliconics:hdd",count:1},{Slot:2b,id:"siliconics:hdd",count:1}]},device10:{energy:500000L}}
+feed -3 -60 -6
+lead -3 -60 -6 0 5
+lead -3 -60 -6 5 12
+
+place -5 -58 -6 south nas_8
+put -5 -58 -6 0 hdd_16
+put -5 -58 -6 1 hdd_16
+put -5 -58 -6 2 hdd_16
+put -5 -58 -6 3 hdd_16
+put -5 -58 -6 4 hdd_16
+put -5 -58 -6 5 hdd_16
+feed -5 -58 -6
+place -4 -58 -6 south switch_24
+feed -4 -58 -6
+place -3 -58 -6 south tape_library
+put -3 -58 -6 0 backup_tape
+
+# Front-North-East rack bay (x = 3..5)
+place 3 -60 -6 south server_rack
+cmd data merge block 3 -60 -6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed 3 -60 -6
+lead 3 -60 -6 0 5
+lead 3 -60 -6 5 12
+
+place 4 -60 -6 south server_rack
+cmd data merge block 4 -60 -6 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed 4 -60 -6
+lead 4 -60 -6 0 4
+lead 4 -60 -6 4 12
+
+place 5 -60 -6 south server_rack
+cmd data merge block 5 -60 -6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_octo",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_gold",count:1},{Slot:4b,id:"siliconics:ram_16",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:hdd",count:1},{Slot:1b,id:"siliconics:hdd",count:1},{Slot:2b,id:"siliconics:hdd",count:1}]},device10:{energy:500000L}}
+feed 5 -60 -6
+lead 5 -60 -6 0 5
+lead 5 -60 -6 5 12
+
+place 3 -58 -6 south tape_library
+put 3 -58 -6 0 backup_tape
+place 4 -58 -6 south switch_24
+feed 4 -58 -6
+place 5 -58 -6 south nas_8
+put 5 -58 -6 0 hdd_16
+put 5 -58 -6 1 hdd_16
+put 5 -58 -6 2 hdd_16
+put 5 -58 -6 3 hdd_16
+put 5 -58 -6 4 hdd_16
+put 5 -58 -6 5 hdd_16
+feed 5 -58 -6
+
+# North central console (x = -1..1): battery banks + switch + 3 lit terminals facing south!
+place -1 -60 -6 south battery_bank
+feed -1 -60 -6
+place 0 -60 -6 south switch_24
+feed 0 -60 -6
+place 1 -60 -6 south battery_bank
+feed 1 -60 -6
+place -1 -59 -6 south crafting_terminal
+place 0 -59 -6 south pattern_terminal
+place 1 -59 -6 south job_monitor
+
+# === FOREGROUND FLANKING RACK ISLANDS (framing left & right edges just like ref3!) ===
+# South-West foreground bay (z = 6, x = -3..-1, facing north)
+place -3 -60 6 north server_rack
+cmd data merge block -3 -60 6 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -3 -60 6
+lead -3 -60 6 0 4
+lead -3 -60 6 4 12
+place -2 -60 6 north server_rack
+cmd data merge block -2 -60 6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -2 -60 6
+lead -2 -60 6 0 5
+lead -2 -60 6 5 12
+place -1 -60 6 north server_rack
+cmd data merge block -1 -60 6 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -1 -60 6
+lead -1 -60 6 0 4
+lead -1 -60 6 4 12
+place -3 -58 6 north nas_8
+put -3 -58 6 0 hdd_16
+put -3 -58 6 1 hdd_16
+put -3 -58 6 2 hdd_16
+put -3 -58 6 3 hdd_16
+feed -3 -58 6
+place -2 -58 6 north switch_24
+feed -2 -58 6
+place -1 -58 6 north nas_8
+put -1 -58 6 0 hdd_16
+put -1 -58 6 1 hdd_16
+put -1 -58 6 2 hdd_16
+put -1 -58 6 3 hdd_16
+feed -1 -58 6
+
+# East-North foreground bay (x = 6, z = -3..-1, facing west — exact mirror!)
+place 6 -60 -3 west server_rack
+cmd data merge block 6 -60 -3 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed 6 -60 -3
+lead 6 -60 -3 0 4
+lead 6 -60 -3 4 12
+place 6 -60 -2 west server_rack
+cmd data merge block 6 -60 -2 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed 6 -60 -2
+lead 6 -60 -2 0 5
+lead 6 -60 -2 5 12
+place 6 -60 -1 west server_rack
+cmd data merge block 6 -60 -1 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed 6 -60 -1
+lead 6 -60 -1 0 4
+lead 6 -60 -1 4 12
+place 6 -58 -3 west nas_8
+put 6 -58 -3 0 hdd_16
+put 6 -58 -3 1 hdd_16
+put 6 -58 -3 2 hdd_16
+put 6 -58 -3 3 hdd_16
+feed 6 -58 -3
+place 6 -58 -2 west switch_24
+feed 6 -58 -2
+place 6 -58 -1 west nas_8
+put 6 -58 -1 0 hdd_16
+put 6 -58 -1 1 hdd_16
+put 6 -58 -1 2 hdd_16
+put 6 -58 -1 3 hdd_16
+feed 6 -58 -1
+
+# --- Far corner coolant tower (NW corner x = -8..-7, z = -8..-7, 4 blocks tall) ---
+cmd fill -8 -60 -8 -7 -57 -7 siliconics:fluid_tank
+cmd fill -8 -60 -8 -7 -58 -7 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+
+# --- Symmetric low floor cables connecting consoles, racks & quantum core ---
+# West console switch: power & purple quantum link on east face; rack uplink & 3 terminals on west face
+lay power -1 -6 -60 -1 east -6 -60 0 east
+lay cat6a 10 -6 -60 0 east -1 -60 0 west
+lay cat6a 11 -6 -59 -5 north -6 -60 0 west
+lay cat6a 3 -6 -60 0 west -6 -59 -1 west
+lay cat6a 3 -6 -60 0 west -6 -59 0 west
+lay cat6a 3 -6 -60 0 west -6 -59 1 west
+
+# North console switch: power & purple quantum link on south face; rack uplink & 3 terminals on north face
+lay power -1 -1 -60 -6 south 0 -60 -6 south
+lay cat6a 10 0 -60 -6 south 0 -60 -1 north
+lay cat6a 11 -5 -59 -6 west 0 -60 -6 north
+lay cat6a 3 0 -60 -6 north -1 -59 -6 north
+lay cat6a 3 0 -60 -6 north 0 -59 -6 north
+lay cat6a 3 0 -60 -6 north 1 -59 -6 north
+
+# Symmetric heavy copper power cables running low along the floor into the quantum ports
+lay heavy -1 -6 -60 1 east -1 -60 1 west
+lay heavy -1 1 -60 -6 south 1 -60 -1 north
+
+# --- Balanced interior fill lighting so machine faces, golden cryostat, LEDs & tiled floor read crisply ---
+# Around the centrepiece & golden cryostat
+cmd setblock 2 -59 2 minecraft:light[level=15]
+cmd setblock 2 -57 2 minecraft:light[level=15]
+cmd setblock 2 -58 0 minecraft:light[level=15]
+cmd setblock 0 -58 2 minecraft:light[level=15]
+cmd setblock -2 -58 0 minecraft:light[level=14]
+cmd setblock 0 -58 -2 minecraft:light[level=14]
+# Along front faces of West and North rack & console banks
+cmd fill -5 -59 -5 -5 -59 5 minecraft:light[level=13] replace air
+cmd fill -5 -57 -5 -5 -57 5 minecraft:light[level=12] replace air
+cmd fill -5 -59 -5 5 -59 -5 minecraft:light[level=13] replace air
+cmd fill -5 -57 -5 5 -57 -5 minecraft:light[level=12] replace air
+# Along front faces of foreground flanking racks & foreground walkway
+cmd setblock -2 -59 5 minecraft:light[level=13]
+cmd setblock 5 -59 -2 minecraft:light[level=13]
+cmd setblock 3 -58 3 minecraft:light[level=13]
+# Glow on far NW coolant tank
+cmd setblock -6 -58 -6 minecraft:light[level=15]
+
+cmd kill @e[type=item]
+cmd kill @e[type=slime]
+hold minecraft:air
+
+hud off
+fov 64
+look 7.40 -55.35 7.40 135 19
+wait 200
+shot room_quantum
+fov off

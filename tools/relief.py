@@ -44,7 +44,10 @@ MAPS = {
     "scanner_front": machine().rects(.75, (4, 4, 8, 1), (4, 9, 8, 1)).rect(4, 6, 8, 2, 1.5),
     "replicator_front": machine().rects(.75, (4, 4, 2, 6), (10, 4, 2, 6)).rect(7, 4, 2, 6, 1.5),
     "repeater": casing().rect(1, 6, 14, 4, 1.75).rect(1, 7, 14, 2, .75).rect(5, 4, 6, 8, 0).rect(7, 7, 2, 2, .5),
-    "case_front": machine().rects(.75, (4, 5, 8, 1), (4, 8, 8, 1)),
+    "case_front": Depth().rect(5, 3, 6, 10, PANEL).rect(5, 10, 6, 1, 0).rect(5, 3, 6, 7, FLOOR).rects(.75, (6, 5, 4, 1), (6, 8, 4, 1)).rect(5, 11, 6, 1, 1.25).rect(6, 11, 4, 1, .25),
+    "case_side": Depth().rect(3, 3, 10, 10, PANEL).rects(1.75, *((4, y, 8, 1) for y in (5, 7, 9))).rects(0, *((4, y, 8, 1) for y in (6, 8, 10))),
+    "case_top": Depth().rect(5, 3, 6, 10, PANEL).rect(5, 4, 6, 8, 1.5).rect(6, 5, 4, 6, 0),
+    "case_back": Depth().rect(5, 3, 6, 10, PANEL).rects(1.75, *((5, y, 6, 1) for y in (4, 6, 8))).rects(0, *((5, y, 6, 1) for y in (5, 7, 9))).rect(6, 11, 4, 1, 1.5),
     "cracked_screen": casing().rect(2, 2, 12, 10, 0).rect(3, 3, 10, 8, 1.25),
     "ruined_casing": gash(),
     "ruined_rack": Depth().rect(2, 1, 12, 14, 3).rects(.75, (3, 1, 9, 2), (3, 13, 10, 2)).rect(4, 7, 10, 2, 0),
@@ -144,8 +147,8 @@ def cut(face, tex, a=(0, 0, 0), b=(16, 16, 16), uv=None, glow=False):
         out.append(quad(side, *((line, line, lo, hi) if upright else (lo, hi, line, line)), near, far, strip, turned))
     return out
 
-def block(front, side="machine_side", top="machine_top", a=(0, 0, 0), b=(16, 16, 16), front_uv=None):
+def block(front, side="machine_side", top="machine_top", a=(0, 0, 0), b=(16, 16, 16), front_uv=None, back=None):
     """A whole block with depth on every side. The front faces north."""
-    out = cut("north", front, a, b, front_uv)
-    for face in ("south", "west", "east"): out += cut(face, side, a, b)
+    out = cut("north", front, a, b, front_uv) + cut("south", back or side, a, b)
+    for face in ("west", "east"): out += cut(face, side, a, b)
     return out + cut("up", top, a, b) + cut("down", top, a, b)

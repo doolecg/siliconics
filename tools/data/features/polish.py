@@ -220,6 +220,7 @@ option("terminal.view", "Items shown", "Terminal view: 0 all, 1 stored, 2 crafta
 option("terminal.jeiSync", "Share the JEI search", "Keep the terminal search box and the JEI search box the same.")
 
 option("storage.saveSeconds", "Seconds between saves", "Seconds between writes of drives that changed, so that a crash loses no more than it does of chests.")
+option("storage.journal", "Journal of moves", "Write every move between a drive and a block of the world to a journal in the same tick, so that a server that is killed comes back with drives that match its chests.")
 option("quantum.startFe", "Starting burst", "FE a quantum computer takes from its capacitor in one burst to start.")
 option("quantum.qubitFactor", "Qubit factor", "How many times the qubits of its QPU a running quantum computer gives.")
 option("quantum.coolantTank", "Coolant tank", "Water a quantum computer holds as its coolant, in thousandths of a bucket.")

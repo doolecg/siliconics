@@ -354,17 +354,21 @@ public final class Network {
     private long jobsRetry = Long.MIN_VALUE;
     private boolean watcherLogged;
 
-    void tick(long now, long deadline) {
+    /** Whether work was due and none of it was done, because the time had run out before this network's turn. */
+    boolean tick(long now, long deadline) {
+        long before = runs;
+        boolean passed = false;
         while (!queue.isEmpty() && queue.peek().tick() <= now) {
             // Work that does not fit in this tick's time stays in the queue, so a huge base slows itself and not the server.
             long began = System.nanoTime();
-            if (began > deadline) break;
+            if (began > deadline) { passed = runs == before; break; }
             Due due = queue.poll();
             NetDevice d = due.device();
             if (d.due != due.tick() || d.network != this) continue;
             d.due = Long.MAX_VALUE;
             runs++;
             int next;
+            networks.storage().working(d);
             try {
                 next = d.work(this, now);
                 if (d.stopped) {
@@ -375,6 +379,8 @@ public final class Network {
                 // One device that throws must not stop the others, or the server.
                 d.stopped("Work", e);
                 next = NetDevice.RETRY;
+            } finally {
+                networks.storage().working(null);
             }
             d.spent += System.nanoTime() - began;
             if (next > 0 && d.network == this) schedule(d, now + next);
@@ -388,6 +394,7 @@ public final class Network {
             StorageIndex.Changes changes = index.drain();
             if (!changes.counts().isEmpty()) for (var w : List.copyOf(watchers)) tell(w, changes);
         }
+        return passed;
     }
 
     private void advanceJobs(long now) {

@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "siliconics:block/machine_side",
-    "t0": "siliconics:block/machine_side",
+    "particle": "siliconics:block/part/cap_side",
+    "t0": "siliconics:block/part/cap_side",
     "t1": "siliconics:block/machine_top",
     "t2": "siliconics:block/part/steel",
     "t3": "siliconics:block/part/gold",
@@ -24,22 +24,46 @@
       ],
       "faces": {
         "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
           "texture": "#t0"
         },
         "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
           "texture": "#t0"
         },
         "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
           "texture": "#t0"
         },
         "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
           "texture": "#t0"
         },
         "up": {
           "texture": "#t1"
         },
         "down": {
-          "texture": "#t0"
+          "texture": "#t1"
         }
       }
     },
@@ -51,23 +75,47 @@
       ],
       "to": [
         16,
-        2.5,
+        3,
         16
       ],
       "faces": {
         "north": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
           "texture": "#t0",
           "cullface": "north"
         },
         "south": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
           "texture": "#t0",
           "cullface": "south"
         },
         "west": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
           "texture": "#t0",
           "cullface": "west"
         },
         "east": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
           "texture": "#t0",
           "cullface": "east"
         },
@@ -75,7 +123,7 @@
           "texture": "#t1"
         },
         "down": {
-          "texture": "#t0",
+          "texture": "#t1",
           "cullface": "down"
         }
       }
@@ -83,7 +131,7 @@
     {
       "from": [
         0,
-        2.5,
+        3,
         0
       ],
       "to": [
@@ -115,7 +163,7 @@
     {
       "from": [
         0,
-        2.5,
+        3,
         14.5
       ],
       "to": [
@@ -147,7 +195,7 @@
     {
       "from": [
         14.5,
-        2.5,
+        3,
         0
       ],
       "to": [
@@ -179,7 +227,7 @@
     {
       "from": [
         14.5,
-        2.5,
+        3,
         14.5
       ],
       "to": [

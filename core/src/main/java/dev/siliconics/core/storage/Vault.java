@@ -26,6 +26,8 @@ public final class Vault {
     /** What destroyed drives lost, until {@link #drainChanged} has told it, so that the saved copy goes too. */
     private final Map<UUID, Map<ResKey, Long>> gone = new LinkedHashMap<>();
     private StorageSettings settings;
+    /** Where moves to and from the blocks of the world are written down, or null. */
+    Journal journal;
 
     public Vault(StorageSettings settings) {
         this.settings = Objects.requireNonNull(settings);
@@ -34,6 +36,9 @@ public final class Vault {
     public StorageSettings settings() { return settings; }
 
     public void settings(StorageSettings settings) { this.settings = Objects.requireNonNull(settings); }
+
+    /** From now on every change of a drive or array made while the journal has a place goes into it. */
+    public void journal(Journal journal) { this.journal = journal; }
 
     public Drive drive(UUID id) { return drives.get(id); }
 
@@ -238,7 +243,8 @@ public final class Vault {
         for (UUID host : new LinkedHashSet<>(hosts)) into.addAll(stores(host));
         List<Wreck> from = wrecksFor(snapshot, hosts);
         Map<ResKey, Long> moved = new LinkedHashMap<>();
-        restorable(snapshot, hosts).forEach((k, want) -> {
+        // Wrecks are saved with the drives, so this is no move that a place of the world has the other half of.
+        quietly(() -> restorable(snapshot, hosts).forEach((k, want) -> {
             long left = want;
             for (Wreck w : from) {
                 for (Store store : into) {
@@ -248,9 +254,14 @@ public final class Vault {
                 }
             }
             if (left < want) moved.put(k, want - left);
-        });
+        }));
         from.forEach(this::prune);
         return moved;
+    }
+
+    private void quietly(Runnable inside) {
+        if (journal == null) inside.run();
+        else journal.quietly(inside);
     }
 
     /**
@@ -410,7 +421,8 @@ public final class Vault {
     private UUID wreckContents(Volume v) {
         if (v.contents.types() == 0) return null;
         Wreck w = new Wreck(this, UUID.randomUUID(), v.id, v.lastHost);
-        v.contents.moveAllTo(w.contents);
+        // A drive may break in the middle of a move. What it loses then went to the wreck and not to the block.
+        quietly(() -> v.contents.moveAllTo(w.contents));
         wrecks.put(w.id, w);
         return w.id;
     }

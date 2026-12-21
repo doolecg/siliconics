@@ -4,6 +4,7 @@ import dev.siliconics.Config;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Automation;
+import dev.siliconics.automation.TrayDrops;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.automation.TaskHost;
 import dev.siliconics.block.ModelBox;
@@ -98,6 +99,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     private final class Link extends NetDevice implements CraftRunner.Maker, TaskHost {
         Link() { super(WorldSocket.this.cable, WorldSocket.this.side.ordinal()); }
         WorldSocket socket() { return WorldSocket.this; }
+        @Override public net.minecraft.core.BlockPos touches() { return target(); }
 
         @Override public String kind() { return "item.siliconics.world_socket"; }
         @Override public Role role() { return Role.SWITCH; }
@@ -394,25 +396,23 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
 
     @Override public List<ItemStack> contents() {
+        return drops(false, false);
+    }
+
+    @Override public List<ItemStack> drops(boolean careful) { return drops(careful, true); }
+
+    private List<ItemStack> drops(boolean careful, boolean dropSocket) {
         List<ItemStack> out = new ArrayList<>();
         if (cable.getLevel() == null) return out;
         if (!card().isEmpty()) out.add(card().copy());
         Keys keys = Keys.in(cable.getLevel().registryAccess());
-        tray.each((key, n) -> {
-            if (key.kind() != ResKey.Kind.ITEM) return;
-            ItemStack one = keys.stack(key, 1);
-            // An item of a mod that is gone has no stack. It stays in the tray's saved data, and is not dropped as empty stacks.
-            if (one.isEmpty()) return;
-            int most = one.getMaxStackSize();
-            for (long left = n; left > 0; left -= most) out.add(keys.stack(key, (int) Math.min(left, most)));
-        });
+        ItemStack socket = super.drops(careful).getFirst();
+        TrayDrops.add(keys, tray.held(), socket, out);
+        if (dropSocket || socket.has(Automation.TRAY_CONTENTS.get())) out.add(socket);
         return out;
     }
-    @Override public List<ItemStack> drops(boolean careful) {
-        List<ItemStack> out = contents();
-        out.addAll(super.drops(careful));
-        return out;
-    }
+
+    @Override public void restore(ItemStack from) { tray.set(TrayDrops.saved(from)); }
 
     // ------------------------------------------------------------------ look and saving
     @Override public List<ModelBox> boxes() {

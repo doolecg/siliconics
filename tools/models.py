@@ -69,7 +69,7 @@ def desk(left, right):
     return [Box((0, 14, 0), (16, 16, 16), {"up": "spruce_planks", "*": "stripped_spruce_log"})] + [Box((x, 0, z), (x + 2, 14, z + 2), "steel") for x in legs for z in (1, 13)]
 def tower_case():
     from relief import block
-    return [Box(p.a, p.b, p.tex) for p in block("case_front", a=(3, .5, 1), b=(13, 15.5, 15), front_uv=(2, 0, 14, 16))] + [Box((4, 0, 2), (6, .5, 14), "dark"), Box((10, 0, 2), (12, .5, 14), "dark")]
+    return [Box(p.a, p.b, p.tex) for p in block("case_front", side="case_side", top="case_top", back="case_back", a=(3, 1, 1), b=(13, 15, 15))] + [Box((4, 0, 2), (6, 1, 14), "dark"), Box((10, 0, 2), (12, 1, 14), "dark")]
 def mast():
     """Plain steel pole with a ladder rung and the feed cable strapped to it."""
     return [Box((6.5, 0, 6.5), (9.5, 16, 9.5), "alu"), Box((6, 7, 6), (10, 9, 10), "rubber"), Box((5.2, 0, 7.4), (6.4, 16, 8.6), "strand_cat5e"), Box((3.5, 3, 7.5), (12.5, 4, 8.5), "steel"), Box((3.5, 11, 7.5), (12.5, 12, 8.5), "steel")]
@@ -82,8 +82,9 @@ def dish():
     return out + [Box((7.2, 7.2, 0), (8.8, 8.8, 6), "steel", turn=t), Box((6.5, 6.5, -2), (9.5, 9.5, .5), "copper", turn=t), Box((6, 0, 7), (10, 8, 12), "steel"), Box((4, -1, 4), (12, 1, 12), "steel")]
 def cryostat():
     """Two blocks tall: the gold stages of a dilution refrigerator hung in an open frame."""
-    out = [Box((0, 29, 0), (16, 32, 16), {"up": "machine_top", "*": "machine_side"}), Box((0, 0, 0), (16, 2.5, 16), {"up": "machine_top", "*": "machine_side"})]
-    out += [Box((x, 2.5, z), (x + 1.5, 29, z + 1.5), "steel") for x in (0, 14.5) for z in (0, 14.5)]
+    top_trim = ("cap_side", (0, 0, 16, 3), 0); foot_trim = ("cap_side", (0, 13, 16, 16), 0)
+    out = [Box((0, 29, 0), (16, 32, 16), {"up": "machine_top", "down": "machine_top", "*": top_trim}), Box((0, 0, 0), (16, 3, 16), {"up": "machine_top", "down": "machine_top", "*": foot_trim})]
+    out += [Box((x, 3, z), (x + 1.5, 29, z + 1.5), "steel") for x in (0, 14.5) for z in (0, 14.5)]
     for y, r in ((25, 6.5), (20, 5.5), (15.5, 4.5), (11.5, 3.5)):
         out += [Box((8 - r, y, 8 - r * .6), (8 + r, y + 1, 8 + r * .6), "gold"), Box((8 - r * .6, y + .01, 8 - r), (8 + r * .6, y + .99, 8 + r), "gold")]
         for dx in (-r * .55, r * .55 - .8): out += [Box((8 + dx, y - 5, 8 + dz), (8.8 + dx, y, 8.8 + dz), "copper") for dz in (-r * .45, r * .45 - .8)]

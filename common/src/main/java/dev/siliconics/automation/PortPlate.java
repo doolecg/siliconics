@@ -271,18 +271,11 @@ public final class PortPlate extends CablePart implements MenuProvider {
             if (!network.jobs().awaits(key)) leave(key, network.insert(device, 0, key, tray.get(key), true));
         }
     }
-    private List<ItemStack> trayItems() {
+    private List<ItemStack> trayItems(ItemStack plate) {
         List<ItemStack> out = new ArrayList<>();
         if (cable.getLevel() == null) return out;
         Keys keys = Keys.in(cable.getLevel().registryAccess());
-        tray.forEach((key, n) -> {
-            if (key.kind() != ResKey.Kind.ITEM) return;
-            ItemStack one = keys.stack(key, 1);
-            // An item of a mod that is gone has no stack. It stays in the tray's saved data, and is not dropped as empty stacks.
-            if (one.isEmpty()) return;
-            int most = one.getMaxStackSize();
-            for (long left = n; left > 0; left -= most) out.add(keys.stack(key, (int) Math.min(left, most)));
-        });
+        TrayDrops.add(keys, tray, plate, out);
         return out;
     }
 
@@ -322,30 +315,25 @@ public final class PortPlate extends CablePart implements MenuProvider {
     @Override public boolean temporary() { return !byHand && empty() && tray.isEmpty(); }
 
     @Override public List<ItemStack> contents() {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) out.add(card(i).copy());
-        out.addAll(trayItems());
-        return out;
+        return drops(false, false);
     }
 
-    @Override public List<ItemStack> drops(boolean careful) {
+    @Override public List<ItemStack> drops(boolean careful) { return drops(careful, true); }
+
+    private List<ItemStack> drops(boolean careful, boolean dropPlate) {
         ItemStack plate = new ItemStack(kind.item().get());
-        if (careful) {
-            List<ItemStack> out = trayItems();
-            if (empty()) {
-                if (byHand) out.add(plate);
-                return out;
-            }
+        List<ItemStack> out = trayItems(plate);
+        if (careful && !empty()) {
             List<ItemStack> held = new ArrayList<>();
             int last = 0;
             for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) last = i + 1;
             for (int i = 0; i < last; i++) held.add(card(i).copy());
             plate.set(Automation.PLATE_CARDS.get(), new Kept(held, !byHand));
-            out.add(plate);
-            return out;
+        } else {
+            for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) out.add(card(i).copy());
+            if (!byHand && plate.has(Automation.TRAY_CONTENTS.get())) plate.set(Automation.PLATE_CARDS.get(), new Kept(List.of(), true));
         }
-        List<ItemStack> out = new ArrayList<>(contents());
-        if (byHand) out.add(plate);
+        if (plate.has(Automation.TRAY_CONTENTS.get()) || dropPlate && (byHand || careful && !empty())) out.add(plate);
         return out;
     }
 
@@ -353,6 +341,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
         Kept kept = from.get(Automation.PLATE_CARDS.get());
         // A plate that a cable made for nothing stays that way, or taking it off would mint plates.
         byHand = kept == null || !kept.free();
+        tray.putAll(TrayDrops.saved(from));
         if (kept != null) for (int i = 0; i < Math.min(SLOTS, kept.cards().size()); i++) cards.getItems().set(i, kept.cards().get(i).copy());
     }
 
@@ -449,6 +438,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
         @Override public boolean same(TaskHost other) { return other instanceof Device d && d.plate().level() == PortPlate.this.level() && d.plate().target().equals(target()); }
 
         PortPlate plate() { return PortPlate.this; }
+        @Override public BlockPos touches() { return target(); }
 
         @Override public String kind() { return "item." + Siliconics.ID + ".port_plate"; }
         @Override public int ports() { return PORTS; }

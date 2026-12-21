@@ -1,0 +1,104 @@
+world Siliconics Promo Hall
+# One wide picture of the example base inside a lit machine hall, taken with a shader pack.
+# Needs Iris, Sodium and a shader pack in the run folder; see tools/promo/PLAN.md.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+look 10 -56 8 180 10
+wait 40
+example ground
+wait 10
+example chips
+example starter
+example base
+example automation
+example rack
+example quantum
+example relay
+example worlds
+wait 60
+example fill
+wait 20
+wait 40
+example stock
+example wall
+wait 10
+example show
+wait 300
+example load
+wait 1000
+
+# The set. Signs go before the wall they hang on, then the wall, and the floor becomes one kind of stone that
+# reaches far enough north for every picture. All of it lies in chunks the stations keep loaded until "done".
+cmd fill -44 -60 -14 112 -55 10 air replace #minecraft:all_signs
+cmd fill -44 -60 -14 112 -60 10 air replace minecraft:lectern
+cmd fill -44 -60 -3 66 -57 -3 air replace minecraft:gray_concrete
+cmd fill -44 -61 -14 112 -61 10 smooth_stone replace minecraft:polished_andesite
+cmd fill -44 -61 -60 112 -61 -15 smooth_stone
+cmd fill -44 -61 11 112 -61 30 smooth_stone
+cmd kill @e[type=item]
+example done
+wait 10
+example check
+hold minecraft:air
+
+
+# The hall: a dark room around the base, automation and rack stations, with light strips in the floor, lamp rows
+# above, lit pillars on the back wall and blue lanterns over the machines. Only air and the floor stone are
+# replaced, so every machine and cable stays. The clean room east of x 35 and the first computer west of x -17
+# are shut out by the side walls.
+cmd time set 18000
+cmd fill -27 -60 -2 -18 -55 3 air
+cmd fill -18 -61 -18 36 -61 9 polished_blackstone replace smooth_stone
+cmd fill -18 -61 -16 36 -61 -16 sea_lantern
+cmd fill -18 -61 6 36 -61 6 sea_lantern
+cmd fill -18 -60 -18 36 -52 -18 polished_blackstone_bricks replace air
+cmd fill -18 -60 -18 -18 -52 10 polished_blackstone_bricks replace air
+cmd fill 36 -60 -18 36 -52 10 polished_blackstone_bricks replace air
+cmd fill -18 -60 10 36 -52 10 polished_blackstone_bricks replace air
+cmd fill -18 -61 10 36 -61 10 polished_blackstone
+cmd fill -18 -51 -18 36 -51 10 polished_blackstone
+cmd fill -18 -51 -10 36 -51 -10 sea_lantern
+cmd fill -18 -51 1 36 -51 1 sea_lantern
+cmd fill -15 -60 -18 -15 -52 -18 crying_obsidian
+cmd fill -9 -60 -18 -9 -52 -18 sea_lantern
+cmd fill -3 -60 -18 -3 -52 -18 crying_obsidian
+cmd fill 3 -60 -18 3 -52 -18 sea_lantern
+cmd fill 9 -60 -18 9 -52 -18 crying_obsidian
+cmd fill 15 -60 -18 15 -52 -18 sea_lantern
+cmd fill 21 -60 -18 21 -52 -18 crying_obsidian
+cmd fill 27 -60 -18 27 -52 -18 sea_lantern
+cmd fill 33 -60 -18 33 -52 -18 crying_obsidian
+cmd setblock -10 -52 -4 soul_lantern[hanging=true]
+cmd setblock 0 -52 -4 soul_lantern[hanging=true]
+cmd setblock 10 -52 -4 soul_lantern[hanging=true]
+cmd setblock 20 -52 -4 soul_lantern[hanging=true]
+cmd setblock 30 -52 -4 soul_lantern[hanging=true]
+# Light on the machines themselves: an unseen light row along their fronts and tops, and blue lanterns hung low.
+cmd fill -17 -59 4 35 -59 4 light[level=13] replace air
+cmd fill -17 -57 -1 35 -57 -1 light[level=11] replace air
+cmd fill -17 -57 -9 35 -57 -9 light[level=11] replace air
+cmd setblock -6 -55 3 soul_lantern[hanging=true]
+cmd setblock 6 -55 3 soul_lantern[hanging=true]
+cmd setblock 18 -55 3 soul_lantern[hanging=true]
+cmd setblock 30 -55 3 soul_lantern[hanging=true]
+cmd fill -6 -54 3 -6 -52 3 iron_chain
+cmd fill 6 -54 3 6 -52 3 iron_chain
+cmd fill 18 -54 3 18 -52 3 iron_chain
+cmd fill 30 -54 3 30 -52 3 iron_chain
+cmd kill @e[type=item]
+hud off
+fov 55
+look -16.5 -57 6.5 -112 11
+wait 200
+shot hall_wide
+look 34.5 -56.5 8.5 122 13
+wait 60
+shot hall_east
+look 6 -57.8 7.5 180 10
+wait 60
+shot hall_front
