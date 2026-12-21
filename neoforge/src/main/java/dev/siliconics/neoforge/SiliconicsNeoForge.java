@@ -47,8 +47,10 @@ public final class SiliconicsNeoForge {
                     "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
-            LoaderCardsTests.register(bus);
-            LoaderWifiTests.register();
+            if (System.getProperty("siliconicsSoakMinutes") == null) {
+                LoaderCardsTests.register(bus);
+                LoaderWifiTests.register();
+            }
         }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SYNCED, config.server);
@@ -71,6 +73,10 @@ public final class SiliconicsNeoForge {
         });
         game.addListener((ServerStartedEvent e) -> Hooks.run(Hooks.SERVER_STARTED, e.getServer()));
         game.addListener((ServerStoppingEvent e) -> Hooks.run(Hooks.SERVER_STOPPING, e.getServer()));
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Hooks.run(Hooks.SERVER_STOPPED, e.getServer()));
+        game.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) Hooks.CHUNK_SAVED.forEach(hook -> hook.accept(level, e.getChunk().getPos()));
+        });
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) Hooks.run(Hooks.PLAYER_JOINED, p); });
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) Hooks.run(Hooks.PLAYER_LEFT, p); });
         game.addListener((PlayerEvent.ItemCraftedEvent e) -> {

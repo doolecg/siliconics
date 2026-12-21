@@ -31,7 +31,7 @@ Left out on purpose: the network map (the screen is nearly empty on a small netw
 ## Making them
 
 1. Run the four scripts with the picture tool: `tools/shots/promo_blocks.txt`, `promo_network.txt`, `promo_rack.txt`, `promo_example.txt`. Window 1920 x 1080, default resource pack, GUI scale as in the earlier runs (the screen crops assume it). Each script makes its own new world.
-2. Copy the screenshots named above into `tools/promo/raw/`, over the old ones.
+2. Copy the screenshots named above into `docs/store/source/shots/`, over the old ones.
 3. Serve the project root and open `tools/promo/compose.html?shot=1` to `?shot=10` in a headless browser with a 1920 x 1080 viewport. Save each as a PNG. The logo is read from `textures/gui/logo.png` at the project root.
 
 ## What is still a guess

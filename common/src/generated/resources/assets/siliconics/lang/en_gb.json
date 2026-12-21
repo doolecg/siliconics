@@ -585,6 +585,8 @@
   "siliconics.config.sound.machines.tooltip": "Volume of generators, factory machines and dishes.",
   "siliconics.config.storage.driveFailure": "Drive failure",
   "siliconics.config.storage.driveFailure.tooltip": "OFF: drives never fail. RECOVERABLE: a failed drive keeps its items until it is repaired. PERMANENT: the items are lost, apart from a part the recovery bench can save.",
+  "siliconics.config.storage.journal": "Journal of moves",
+  "siliconics.config.storage.journal.tooltip": "Write every move between a drive and a block of the world to a journal in the same tick, so that a server that is killed comes back with drives that match its chests.",
   "siliconics.config.storage.rebuildStress": "Rebuild wear",
   "siliconics.config.storage.rebuildStress.tooltip": "Extra wear on the other RAID 5 drives during a rebuild.",
   "siliconics.config.storage.salvageFraction": "Salvage share",

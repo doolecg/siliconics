@@ -19,6 +19,7 @@ abstract sealed class Volume implements Store permits Drive, RaidArray {
         this.id = id;
         this.contents = new Contents((k, delta) -> {
             if (published != null) published.apply(k, delta);
+            if (vault.journal != null) vault.journal.note(id, k, delta);
         });
     }
 

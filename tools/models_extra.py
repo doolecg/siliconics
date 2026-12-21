@@ -46,8 +46,8 @@ def clean_controller(on=False):
 def clean_glass(): return block("clean_glass", "clean_glass", "clean_glass")
 def clean_door(half):
     """One half of the door ("bottom" or "top"): a leaf three pixels thick on the front of its block."""
-    t = f"clean_door_{half}"; edge = (t, (0, 0, 3, 16), 0); cap = (t, (0, 0, 16, 3), 0)
-    return [Box((0, 0, 0), (16, 16, 3), {"north": t, "south": t, "east": edge, "west": edge, "up": cap, "down": cap})]
+    t = f"clean_door_{half}"
+    return [Box((0, 0, 0), (16, 16, 3), {"north": t, "south": t, "west": (t, (0, 0, 3, 16), 0), "east": (t, (13, 0, 16, 16), 0), "up": (t, (0, 0, 16, 3), 0), "down": (t, (0, 13, 16, 16), 0)})]
 def wall_socket(faces=("north", "south")):
     """A wall block with a flush socket on two opposite faces; the cable plugs into each side."""
     return [quad for f in ("north", "south", "west", "east", "up", "down") for quad in cut(f, "wall_socket" if f in faces else "clean_wall")]

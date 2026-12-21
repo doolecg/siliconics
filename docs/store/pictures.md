@@ -5,7 +5,7 @@ The gallery is in `docs/store/gallery`, ten pictures at 1920 x 1080. Each is an 
 To remake them:
 
 1. Run each shot script with `./gradlew :neoforge:runShots -Pshots=tools/shots/<script>.txt`.
-2. Copy the pictures from `run/shots/screenshots` into `tools/promo/raw/`.
+2. Copy the pictures from `run/shots/screenshots` into `docs/store/source/shots/`.
 3. Serve the project folder on port 8765 and open `tools/promo/compose.html?shot=1` to `?shot=10` at 1920 x 1080.
 
 ## Gallery
@@ -14,6 +14,7 @@ Upload in this order. The first one is the lead picture.
 
 | File | Title on CurseForge |
 |---|---|
+| `hero.png` (`hero_720.png`) | Main hero picture with the Siliconics logo. Remake with `tools/shots/promo_hero.txt` (Iris + Complementary Reimagined with `WORLD_BLUR=2`, `WB_DOF_I=384.0`, `WB_DOF_FOCUS=10`, `BLOOM_ENABLED=1`, `BLOOM_STRENGTH=0.23`), copy `hero_1.png` to `docs/store/source/shots/hero_room.png`, render `tools/promo/compose.html?shot=hero` at 1920 x 1080, and scale a 1280 x 720 copy for `hero_720.png`. |
 | `promo_01.png` | Build computers from parts and wire them into the network that runs your base. |
 | `promo_02.png` | Twelve of the machines you build, from the first generator to the cryostat. |
 | `promo_03.png` | Each cable joins two ports. Dye the runs to tell them apart. |
