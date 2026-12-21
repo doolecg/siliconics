@@ -11,3 +11,4 @@ __pycache__/
 .superpowers/
 # Minecraft's own textures, kept only for reference while drawing; they must never ship or be shared.
 design/tex/
+.worktrees/

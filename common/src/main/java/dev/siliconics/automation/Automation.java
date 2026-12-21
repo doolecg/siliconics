@@ -6,6 +6,9 @@ import dev.siliconics.block.MachineBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.cable.PartKind;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.network.GraphCodecs;
+import java.util.Map;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.MenuType;
@@ -30,6 +33,8 @@ public final class Automation {
     public static final Reg.Entry<DataComponentType<CardSettings>> SETTINGS = Reg.component("card_settings", CardSettings.CODEC, ByteBufCodecs.fromCodecWithRegistries(CardSettings.CODEC));
     public static final Reg.Entry<DataComponentType<ItemContainerContents>> MODULES = Reg.component("card_modules", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
     public static final Reg.Entry<DataComponentType<ItemContainerContents>> STICKS = Reg.component("card_sticks", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<Map<ResKey, Long>>> TRAY_CONTENTS =
+            Reg.component("tray_contents", GraphCodecs.AMOUNTS, ByteBufCodecs.fromCodecWithRegistries(GraphCodecs.AMOUNTS));
     public static final Reg.Entry<DataComponentType<PortPlate.Kept>> PLATE_CARDS = Reg.component("plate_cards", PortPlate.Kept.CODEC, ByteBufCodecs.fromCodecWithRegistries(PortPlate.Kept.CODEC));
     public static final Reg.Entry<DataComponentType<ConfigStick.Copy>> COPY = Reg.component("card_copy", ConfigStick.Copy.CODEC, ByteBufCodecs.fromCodecWithRegistries(ConfigStick.Copy.CODEC));
     public static final Reg.Entry<DataComponentType<ItemContainerContents>> HELD = Reg.component("card_holder", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);

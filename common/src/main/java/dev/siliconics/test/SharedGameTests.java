@@ -29,6 +29,11 @@ public final class SharedGameTests {
 
     public static void register() {
         // By itself, so that other tests do not disturb its figures: gradlew :neoforge:runGameTestServer -Pbenchmark
+        String soak = System.getProperty("siliconicsSoakMinutes");
+        if (soak != null) {
+            SoakTest.register(soak);
+            return;
+        }
         if (Boolean.getBoolean("siliconics.benchmark")) {
             HardeningTests.benchmark();
             return;
@@ -46,6 +51,7 @@ public final class SharedGameTests {
         QuantumTests.register();
         TerminalTests.register();
         CardsTests.register();
+        TrayDropTests.register();
         TasksTests.register();
         GuideTests.register();
         HardeningTests.register();
