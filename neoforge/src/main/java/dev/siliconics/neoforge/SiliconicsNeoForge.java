@@ -42,13 +42,19 @@ public final class SiliconicsNeoForge {
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
             // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios are there because it writes to every player who joins.
+            // Those of Curios, KubeJS and FTB are there because they write to every player who joins.
             var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
+                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active",
+                    "kubejs:sync_server_data", "kubejs:sync_stages",
+                    "ftblibrary:sync_config_from_server_packet", "ftblibrary:sync_known_server_registries", "ftblibrary:sync_game_stage", "ftblibrary:sidebar_button_visibility",
+                    "ftbteams:sync_teams", "ftbteams:sync_msg_history", "ftbteams:update_presence", "ftbquests:send_change_desc", "ftbteams:toggle_chat_response",
+                    "ftbquests:sync_quests_message", "ftbquests:sync_team_data_message", "ftbquests:sync_editor_permission_message",
+                    "ftbquests:create_other_team_data_message", "ftbquests:team_data_changed_message", "ftbquests:sync_translation_table").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
+            if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
         }
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) {
             try {

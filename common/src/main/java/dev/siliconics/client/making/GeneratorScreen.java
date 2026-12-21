@@ -32,8 +32,8 @@ final class GeneratorScreen extends SyncedScreen<GeneratorMenu> {
         }
         // Steam takes two seconds to go round. A full store stops the turbine, so nothing moves.
         boolean turning = menu.flame > 0 && menu.stored < menu.capacity;
-        Diagram.GENERATOR.draw(g, 28, TOP, turning ? (minecraft.gui.hud.getGuiTicks() % 40 + 1) / 40.0 : 0);
-        if (turning) Diagram.rotor(g, 28, TOP, minecraft.gui.hud.getGuiTicks());
+        Diagram.GENERATOR.draw(g, 28, TOP, turning ? (minecraft.gui.getGuiTicks() % 40 + 1) / 40.0 : 0);
+        if (turning) Diagram.rotor(g, 28, TOP, minecraft.gui.getGuiTicks());
         Diagram.TANK.draw(g, TANK_X, TOP, menu.capacity <= 0 ? 0 : (double) menu.stored / menu.capacity);
     }
 

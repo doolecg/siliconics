@@ -606,20 +606,26 @@ public final class Networks extends Saves.Data {
 
     private final Set<Long> failed = new java.util.HashSet<>();
 
+    /** The first network that had work last tick and got no time for any of it, or null. */
+    private Network passed;
+
     /**
      * Gives each network its turn. A network may use up to its own limit, and all together up to the limit of the whole mod:
-     * each gets an equal part of what is left, so what an idle one leaves goes on to the next, and a network that is late
-     * this tick starts first in the next.
+     * each gets an equal part of what is left, so what an idle one leaves goes on to the next, and the first network that
+     * got no time for its work this tick starts first in the next. Turns by the clock alone are not fair: behind a row of
+     * idle networks the same busy ones would come first tick after tick, and the busy ones after them would never work.
      */
     private void tickNetworks(long now) {
         List<Network> all = new ArrayList<>(running.values());
         long each = (long) (TICK_BUDGET_MS.get() * 1_000_000), left = (long) (TOTAL_BUDGET_MS.get() * 1_000_000);
-        int first = all.isEmpty() ? 0 : (int) Math.floorMod(now, (long) all.size());
+        int first = passed == null ? -1 : all.indexOf(passed);
+        if (first < 0) first = all.isEmpty() ? 0 : (int) Math.floorMod(now, (long) all.size());
+        passed = null;
         for (int i = 0; i < all.size(); i++) {
             Network n = all.get(first + i < all.size() ? first + i : first + i - all.size());
             long start = System.nanoTime(), budget = Math.min(each, Math.max(0, left) / (all.size() - i));
             try {
-                n.tick(now, start + budget);
+                if (n.tick(now, start + budget) && passed == null) passed = n;
                 failed.remove(n.id);
             } catch (RuntimeException | LinkageError e) {
                 // Whatever went wrong outside a device, the other networks go on.

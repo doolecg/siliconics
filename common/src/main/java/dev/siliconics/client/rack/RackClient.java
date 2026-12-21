@@ -33,13 +33,13 @@ public final class RackClient {
     /** While a cable is in hand its own preview says where it would plug in. */
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.gui.screen() != null || mc.gui.hud.isHidden()) return;
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) return;
         ItemStack held = mc.player.getMainHandItem();
         if (!held.isEmpty() && UnitType.of(held) == null) return;
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         if (!(mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof RackBlock)) return;
         if (!(mc.level.getBlockEntity(hit.getBlockPos()) instanceof DeviceHost host)) return;
         Component name = host.portName(hit.getDirection(), hit.getLocation().y - hit.getBlockPos().getY());
-        if (name != null) mc.gui.hud.setOverlayMessage(name, false);
+        if (name != null) mc.gui.setOverlayMessage(name, false);
     }
 }

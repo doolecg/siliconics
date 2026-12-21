@@ -62,13 +62,13 @@ final class CableOverlay {
     /** Writes the line above the hotbar, with a warning in front of it while there is one. Null for a warning alone. */
     private static void say(Minecraft mc, @Nullable Component line) {
         Component shown = warned <= 0 || warning == null ? line : line == null || line.getString().contains(warning.getString()) ? warning : warning.copy().append(Component.literal("  ").append(line).withColor(Theme.TEXT));
-        if (shown != null) mc.gui.hud.setOverlayMessage(shown, false);
+        if (shown != null) mc.gui.setOverlayMessage(shown, false);
     }
 
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (warned > 0) { say(mc, null); warned--; }
-        if (mc.player == null || mc.level == null || mc.gui.hud.isHidden()) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui) return;
         ItemStack held = mc.player.getMainHandItem();
         if (!(held.getItem() instanceof CableItem || held.getItem() instanceof LeadItem)) held = mc.player.getOffhandItem();
         LayState laying = held.getItem() instanceof CableItem ? held.get(Cables.LAYING.get()) : null;

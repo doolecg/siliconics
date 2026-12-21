@@ -143,7 +143,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             Identifier id = Identifier.parse(bracket < 0 ? text : text.substring(0, bracket));
             if (!BuiltInRegistries.BLOCK.containsKey(id)) {
                 unknown.add(id.toString());
-                return Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY).defaultBlockState();
+                return Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
             }
             try {
                 return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();

@@ -1,27 +1,35 @@
 [versions]
-minecraft = "26.2"
-neoform = "26.2-2"
-neoforge = "26.2.0.95"
+minecraft = "26.1.2"
+neoform = "26.1.2-1"
+neoforge = "26.1.2.130"
 moddev = "2.0.151"
 junit = "5.13.4"
-jei = "30.48.0.244"
-jade = "GBES6etT"
-curios = "ocDAvbe8"
-cc-tweaked = "1.120.2"
+jei = "29.54.0.123"
+jade = "Pr1h4azo"
+curios = "afbhPndf"
+cc-tweaked = "1.120.0"
+kubejs = "26.1.2-8.0.9"
+ftb-quests = "26.1.2.10"
+ftb-library = "26.1.2.12"
+ftb-teams = "26.1.2.5"
 
 [libraries]
-cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.2-forge-api", version.ref = "cc-tweaked" }
-cc-tweaked-runtime = { module = "cc.tweaked:cc-tweaked-26.2-forge", version.ref = "cc-tweaked" }
-# The release JEI 30.48.0.244 asks for.
-jei-config = { module = "net.mezzdev.config:mezz_config-26.2-neoforge", version = "0.6.6" }
+cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.1.2-forge-api", version.ref = "cc-tweaked" }
+cc-tweaked-runtime = { module = "cc.tweaked:cc-tweaked-26.1.2-forge", version.ref = "cc-tweaked" }
+# The release JEI 29.54.0.123 asks for.
+jei-config = { module = "net.mezzdev.config:mezz_config-26.1.2-neoforge", version = "0.7.1" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
-jei-common-api = { module = "mezz.jei:jei-26.2-common-api", version.ref = "jei" }
-jei-neoforge-api = { module = "mezz.jei:jei-26.2-neoforge-api", version.ref = "jei" }
-jei-neoforge = { module = "mezz.jei:jei-26.2-neoforge", version.ref = "jei" }
+jei-common-api = { module = "mezz.jei:jei-26.1.2-common-api", version.ref = "jei" }
+jei-neoforge-api = { module = "mezz.jei:jei-26.1.2-neoforge-api", version.ref = "jei" }
+jei-neoforge = { module = "mezz.jei:jei-26.1.2-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
+kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
+ftb-quests = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftb-quests" }
+ftb-library = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftb-library" }
+ftb-teams = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref = "ftb-teams" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

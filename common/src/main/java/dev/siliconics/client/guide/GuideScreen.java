@@ -422,7 +422,7 @@ final class GuideScreen extends Screen {
         GuideScene scene = book.scenes().get(block.id());
         if (scene == null) return note(g, Component.translatable("siliconics.guide.missing", block.id()), x, y, width);
         ScenePlayer player = scenes.computeIfAbsent(block.id(), id -> new ScenePlayer(scene));
-        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.gui.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
+        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
     }
 
     // ------------------------------------------------------------------ input

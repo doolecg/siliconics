@@ -18,6 +18,9 @@ repositories {
     maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
+    maven("https://maven.latvian.dev/releases") { content { includeGroupByRegex("dev\\.latvian.*") } }
+    maven("https://maven.ftb.dev/releases") { content { includeGroup("dev.ftb.mods") } }
+    maven("https://maven.architectury.dev") { content { includeGroup("dev.architectury") } }
 }
 
 val optionalMods = (findProperty("optionalMods") as String?)?.toBoolean() ?: true
@@ -30,12 +33,18 @@ dependencies {
     compileOnly(libs.jade)
     compileOnly(libs.curios)
     compileOnly(libs.cc.tweaked.api)
+    // KubeJS carries this library inside its jar; its published metadata names it again from a repository it does not list.
+    compileOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
     if (optionalMods) {
         runtimeOnly(libs.cc.tweaked.runtime)
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jei.config)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
+        runtimeOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
+        runtimeOnly(libs.ftb.quests)
+        runtimeOnly(libs.ftb.library)
+        runtimeOnly(libs.ftb.teams)
     }
 }
 

@@ -91,8 +91,8 @@ public final class PracticeClient {
             state = null;
             return;
         }
-        while (OPEN.consumeClick()) if (state != null && mc.gui.screen() == null) mc.gui.setScreen(new PracticeScreen());
-        if (state == null || mc.gui.hud.isHidden()) return;
+        while (OPEN.consumeClick()) if (state != null && mc.screen == null) mc.setScreen(new PracticeScreen());
+        if (state == null || mc.options.hideGui) return;
         for (BlockPos at : state.marks) Gizmos.cuboid(new AABB(at).inflate(0.02), GizmoStyle.stroke(Theme.WARN, 3)).setAlwaysOnTop();
     }
 
@@ -100,9 +100,9 @@ public final class PracticeClient {
     private static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         State s = state;
-        if (s == null || mc.gui.hud.isHidden() || mc.getDebugOverlay().showDebugScreen()) return;
+        if (s == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
         // A screen this wide needs the room more than the task does.
-        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && (g.guiWidth() - WIDEST_SCREEN) / 2 < WIDTH + MARGIN) return;
+        if (mc.screen instanceof AbstractContainerScreen<?> && (g.guiWidth() - WIDEST_SCREEN) / 2 < WIDTH + MARGIN) return;
         Font font = mc.font;
         Course.Chapter course = s.course();
         Component key = OPEN.getTranslatedKeyMessage();
@@ -142,7 +142,7 @@ public final class PracticeClient {
     public static void enter(Screen back) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getLevelSource().levelExists(FOLDER)) {
-            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.gui.setScreen(back));
+            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.setScreen(back));
             return;
         }
         Practice.making = true;

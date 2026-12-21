@@ -58,14 +58,14 @@ final class SceneScreen extends Screen {
                     .tip(() -> List.of(Component.translatable(book.scenes().get(scenes.get((chosen + 1) % scenes.size())).title()))));
         }
         String page = item.isEmpty() ? null : book.page(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
-        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, 90, 16, Component.translatable("siliconics.guide.read"), () -> minecraft.gui.setScreen(new GuideScreen(book, page))));
+        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, 90, 16, Component.translatable("siliconics.guide.read"), () -> minecraft.setScreen(new GuideScreen(book, page))));
     }
 
     private boolean over() { return play().step() == scene().steps().size() - 1 && !play().playing(); }
 
     @Override public void tick() { player.tick(); }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void onClose() { minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { minecraft.setScreen(parent); }
 
     // ------------------------------------------------------------------ drawing
     @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {

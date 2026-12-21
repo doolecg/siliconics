@@ -6,7 +6,7 @@ writes the same files."""
 import gzip, random, struct
 from structures import OUT, compounds, ints, name, tag
 
-DATA_VERSION = 4903  # Minecraft 26.2
+DATA_VERSION = 4790  # Minecraft 26.1.2
 AIR = "air"
 SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 

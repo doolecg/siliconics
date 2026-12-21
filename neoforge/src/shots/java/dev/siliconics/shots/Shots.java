@@ -66,7 +66,7 @@ public final class Shots {
         if (started && mc.player != null && mc.level != null) server(p -> { for (BlockPos at : fed) if (p.level().getBlockEntity(at) instanceof Faces.Energy e) e.energyAt(null).insert(Long.MAX_VALUE / 4, true); });
         if (wait-- > 0) return;
         if (!started) {
-            if (!(mc.gui.screen() instanceof TitleScreen title)) return;
+            if (!(mc.screen instanceof TitleScreen title)) return;
             // practice: only as the first step, to go to the practice world by way of its button
             if (steps.peek().equals("practice")) {
                 steps.poll();
@@ -91,7 +91,7 @@ public final class Shots {
             }
             entering = false;
             wait = 60;
-            dev.siliconics.client.practice.PracticeClient.enter(mc.gui.screen());
+            dev.siliconics.client.practice.PracticeClient.enter(mc.screen);
             return;
         }
         if (mc.player == null || mc.level == null) return;
@@ -179,7 +179,7 @@ public final class Shots {
                 press.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 0));
             }
             // inventory: the player's own, in survival
-            case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             // hold <item> [count]
             case "hold" -> server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, stack(a[1], a.length > 2 ? Integer.parseInt(a[2]) : 1)));
             // use <x> <y> <z> <side> [sneak]: click the middle of a side with the held item
@@ -201,11 +201,11 @@ public final class Shots {
                 pointer(a);
                 int button = a.length > 3 ? Integer.parseInt(a[3]) : 0;
                 var event = new MouseButtonEvent(scaledX(), scaledY(), new MouseButtonInfo(button, 0));
-                mc.gui.screen().mouseClicked(event, false);
-                mc.gui.screen().mouseReleased(event);
+                mc.screen.mouseClicked(event, false);
+                mc.screen.mouseReleased(event);
             }
             // type <text>
-            case "type" -> line.substring(5).codePoints().forEach(c -> mc.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent(c)));
+            case "type" -> line.substring(5).codePoints().forEach(c -> mc.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c)));
             // example <stage>: a part of the example world
             case "example" -> server(p -> new dev.siliconics.practice.Stations(p).stage(a[1]));
             // page <id>: open the guidebook at a page
@@ -214,16 +214,16 @@ public final class Shots {
             case "scene" -> dev.siliconics.client.guide.GuideClient.show(stack(a[1], 1));
             case "page" -> dev.siliconics.client.guide.GuideClient.open(a[1]);
             // scroll <x> <y> <notches>
-            case "scroll" -> { pointer(a); mc.gui.screen().mouseScrolled(scaledX(), scaledY(), 0, Double.parseDouble(a[3])); }
+            case "scroll" -> { pointer(a); mc.screen.mouseScrolled(scaledX(), scaledY(), 0, Double.parseDouble(a[3])); }
             // close: shut the open screen
             case "close" -> mc.player.closeContainer();
             // hud <on|off>
-            case "hud" -> { if (mc.gui.hud.isHidden() == a[1].equals("on")) mc.gui.hud.toggle(); }
+            case "hud" -> { mc.options.hideGui = !a[1].equals("on"); }
             // shot <name>
             case "shot" -> {
                 out.mkdirs();
-                Screenshot.grab(out, a[1] + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
-                System.out.println("SHOT " + a[1] + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
+                Screenshot.grab(out, a[1] + ".png", mc.getMainRenderTarget(), 1, c -> {});
+                System.out.println("SHOT " + a[1] + " screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
             }
             default -> throw new IllegalArgumentException("unknown step");
         }
@@ -266,7 +266,7 @@ public final class Shots {
     private double scaledY() { return mc.mouseHandler.getScaledYPos(mc.getWindow()); }
     private void pointer(String[] a) {
         double left = 0, top = 0;
-        if (mc.gui.screen() instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
+        if (mc.screen instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
         var w = mc.getWindow();
         double x = (left + d(a[1])) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + d(a[2])) * w.getScreenHeight() / w.getGuiScaledHeight();
         // The game keeps this to itself on 26.2. The first call may only take the pointer's place, so it is told twice.

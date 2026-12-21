@@ -8,8 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -20,11 +22,13 @@ import net.minecraft.world.level.block.RenderShape;
 final class SceneRenderer extends PictureInPictureRenderer<SceneRenderState> {
     private static final int FULL_BRIGHT = 0xF000F0;
 
+    SceneRenderer(MultiBufferSource.BufferSource buffers) { super(buffers); }
+
     @Override public Class<SceneRenderState> getRenderStateClass() { return SceneRenderState.class; }
 
-    @Override protected void renderToTexture(SceneRenderState view, PoseStack pose, SubmitNodeCollector out) {
+    @Override protected void renderToTexture(SceneRenderState view, PoseStack pose) {
         Minecraft mc = Minecraft.getInstance();
-        mc.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+        mc.gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
         // The same turns as core's Projection, which places the marks drawn over the picture.
         pose.mulPose(Axis.ZP.rotationDegrees(180));
         pose.mulPose(Axis.XP.rotationDegrees(-view.pitch()));
@@ -32,6 +36,8 @@ final class SceneRenderer extends PictureInPictureRenderer<SceneRenderState> {
         pose.translate(-view.cx(), -view.cy(), -view.cz());
         var models = mc.getModelManager().getBlockStateModelSet();
         var world = view.world();
+        FeatureRenderDispatcher features = mc.gameRenderer.getFeatureRenderDispatcher();
+        SubmitNodeCollector out = features.getSubmitNodeStorage();
         world.states.forEach((pos, state) -> {
             float above = world.height(pos, view.time());
             if (above < 0 || state.getRenderShape() != RenderShape.MODEL) return;
@@ -47,6 +53,7 @@ final class SceneRenderer extends PictureInPictureRenderer<SceneRenderState> {
             out.submitBlockModel(pose, b.seeThrough() ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet(), b.parts(), new int[0], FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         });
+        features.renderAllFeatures();
     }
 
     @Override protected float getTranslateY(int height, int guiScale) { return height / 2.0F; }

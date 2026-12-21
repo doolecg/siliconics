@@ -60,7 +60,7 @@ public final class SiliconicsNeoForgeClient {
             RecoveryRecipe.received(e.getRecipeMap());
         });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {
-            if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) ClientReg.HUD.forEach(h -> h.accept(g));
+            if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>)) ClientReg.HUD.forEach(h -> h.accept(g));
         }));
         // With a chest or machine open it is drawn after the screen, which would darken it.
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {

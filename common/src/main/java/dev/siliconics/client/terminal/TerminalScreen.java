@@ -181,7 +181,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         super.containerTick();
         if (menu.rows() != rows(menu.kind)) {
             menu.relayout(rows(menu.kind));
-            minecraft.gui.setScreen(new TerminalScreen(menu, inventory, title));
+            minecraft.setScreen(new TerminalScreen(menu, inventory, title));
             return;
         }
         if (maker != null) {

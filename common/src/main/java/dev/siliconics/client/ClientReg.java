@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -46,7 +47,7 @@ public final class ClientReg {
     private static final List<Picture<?>> PICTURES = new ArrayList<>();
 
     /** A renderer for something of ours that is drawn inside a screen, such as a scene. */
-    public record Picture<T extends PictureInPictureRenderState>(Class<T> state, Supplier<PictureInPictureRenderer<T>> renderer) {}
+    public record Picture<T extends PictureInPictureRenderState>(Class<T> state, Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<T>> renderer) {}
 
     /** Adds a picture to the frame being drawn, cut to the open scissor area it is given. Set by the loader. */
     public static BiConsumer<GuiGraphicsExtractor, Function<@Nullable ScreenRectangle, PictureInPictureRenderState>> submitPicture;
@@ -74,7 +75,7 @@ public final class ClientReg {
     public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, ScreenMaker<M, S> screen) { SCREENS.add(new MenuView<>(menu, screen)); }
     public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?, ?> renderer) { RENDERERS.add(new Renderer(type, renderer)); }
 
-    public static <T extends PictureInPictureRenderState> void picture(Class<T> state, Supplier<PictureInPictureRenderer<T>> renderer) { PICTURES.add(new Picture<>(state, renderer)); }
+    public static <T extends PictureInPictureRenderState> void picture(Class<T> state, Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<T>> renderer) { PICTURES.add(new Picture<>(state, renderer)); }
 
     public static List<Picture<?>> pictures() { return PICTURES; }
     public static List<MenuView<?, ?>> screens() { return SCREENS; }

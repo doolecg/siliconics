@@ -24,6 +24,7 @@ import dev.siliconics.quantum.Quantum;
 import dev.siliconics.quantum.QuantumPort;
 import dev.siliconics.quantum.ShellBlocks;
 import java.util.List;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
@@ -33,7 +34,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -286,7 +286,7 @@ final class PocketTests {
         port(b, PAD.offset(1, 2, 1), Direction.DOWN);
         long first = b.computer(one).id(), second = b.computer(two).id();
         b.fine(b.cable(one, Direction.EAST, two, Direction.WEST));
-        h.spawn(EntityTypes.ARMOR_STAND, PAD.offset(2, 0, 2));
+        h.spawn(EntityType.ARMOR_STAND, PAD.offset(2, 0, 2));
         h.runAfterDelay(START, () -> {
             Pocket p = stored(b, l);
             b.same(p.width(), WIDE, "width");
