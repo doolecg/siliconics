@@ -23,7 +23,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelData;
 import org.jspecify.annotations.Nullable;
@@ -155,7 +154,7 @@ public final class Practice extends Saves.Data {
             String[] part = item.split(" ");
             ItemStack stack = Builder.stack(part[0], Integer.parseInt(part[1]));
             if (stack.is(Wifi.PORTABLE.get())) PortableTerminalItem.setEnergy(stack, Wifi.capacity());
-            player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(stack);
         }
     }
 

@@ -70,7 +70,7 @@ public final class GuideClient {
         while (OPEN.consumeClick()) if (mc.gui.screen() == null) open(null);
         // With a screen open the game does not follow key mappings, so the keyboard is asked.
         InputConstants.Key key = InputConstants.getKey(ITEM.saveString().split(":")[0]);
-        boolean down = !ITEM.isUnbound() && key.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(key.getValue());
+        boolean down = !ITEM.isUnbound() && key.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow(), key.getValue());
         if (!down || pointed.isEmpty() || now - pointedAt > 2 || mc.gui.screen() == null) {
             held = 0;
         } else if (held < HOLD && ++held == HOLD) {

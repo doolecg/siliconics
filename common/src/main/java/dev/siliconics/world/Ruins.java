@@ -1,5 +1,6 @@
 package dev.siliconics.world;
 
+import com.mojang.serialization.MapCodec;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import net.minecraft.core.Direction;
@@ -24,6 +25,10 @@ public final class Ruins {
 
     /** A dead machine that still has a front. */
     public static final class Wreck extends HorizontalDirectionalBlock {
+        private static final MapCodec<Wreck> CODEC = simpleCodec(Wreck::new);
+
+        @Override protected MapCodec<Wreck> codec() { return CODEC; }
+
         public Wreck(Properties properties) {
             super(properties);
             registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));

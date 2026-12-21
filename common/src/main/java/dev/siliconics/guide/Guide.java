@@ -9,7 +9,6 @@ import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -64,6 +63,6 @@ public final class Guide {
     public static void joined(ServerPlayer player) {
         if (!GIVE_ON_JOIN.get() || !player.addTag(GIVEN)) return;
         // Drops the book at their feet if there is no room.
-        player.getInventory().placeItemBackInInventory(new ItemStack(BOOK.get()), Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(new ItemStack(BOOK.get()));
     }
 }

@@ -6,10 +6,8 @@ import dev.siliconics.block.MachineBlock;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Platform;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,14 +15,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Burns furnace fuel. A piece burns for as long as in a furnace, but waits while the buffer is full, so nothing is wasted. */
@@ -52,10 +46,10 @@ public final class Generator extends PoweredMachine implements Audible {
         if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.GENERATOR_LOOP, 1);
     }
 
-    static boolean isFuel(ItemStack stack) { return stack.has(DataComponents.COOKING_FUEL); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return isFuel(stack); }
+    static boolean isFuel(@Nullable Level level, ItemStack stack) { return level != null && level.fuelValues().isFuel(stack); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return isFuel(level, stack); }
     /** Only what is left over, such as an empty bucket. */
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return !isFuel(stack); }
+    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return !isFuel(level, stack); }
 
     @Override public void serverTick(ServerLevel level) {
         if (left <= 0 && energy.stored() < energy.capacity()) light(level);
@@ -67,15 +61,8 @@ public final class Generator extends PoweredMachine implements Audible {
 
     private void light(ServerLevel level) {
         ItemStack fuel = getItem(FUEL);
-        var component = fuel.get(DataComponents.COOKING_FUEL);
-        if (component == null) return;
-        LootContext context = new LootContext.Builder(new LootParams.Builder(level)
-                .withParameter(LootContextParams.BLOCK_STATE, getBlockState())
-                .withParameter(LootContextParams.BLOCK_ENTITY, this)
-                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(getBlockPos()))
-                .withParameter(LootContextParams.CONTAINER, this)
-                .create(LootContextParamSets.CONTAINER_PROCESS)).create(Optional.empty());
-        int ticks = component.burnTime().get(context, 0);
+        if (!isFuel(level, fuel)) return;
+        int ticks = Platform.GET.burnTime(fuel, level.fuelValues());
         if (ticks <= 0) return;
         left = whole = (long) ticks * Making.GENERATOR_OUTPUT.get();
         ItemStackTemplate remainder = fuel.getItem().getCraftingRemainder();

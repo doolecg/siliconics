@@ -62,7 +62,7 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity, TankRenderer
         float[] beside = state.beside.clone();
         float top = state.top;
         int colour = state.colour, light = state.glows ? BRIGHT : state.lightCoords;
-        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(sprite.atlasLocation()), (at, buffer) -> new Body(at, buffer, sprite, colour, light, top, beside).draw());
+        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCullItemTarget(sprite.atlasLocation()), (at, buffer) -> new Body(at, buffer, sprite, colour, light, top, beside).draw());
     }
 
     private record Body(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int colour, int light, float top, float[] beside) {

@@ -26,9 +26,9 @@ final class SceneRenderer extends PictureInPictureRenderer<SceneRenderState> {
         Minecraft mc = Minecraft.getInstance();
         mc.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
         // The same turns as core's Projection, which places the marks drawn over the picture.
-        pose.rotateDegrees(Axis.ZP, 180);
-        pose.rotateDegrees(Axis.XP, -view.pitch());
-        pose.rotateDegrees(Axis.YP, view.yaw());
+        pose.mulPose(Axis.ZP.rotationDegrees(180));
+        pose.mulPose(Axis.XP.rotationDegrees(-view.pitch()));
+        pose.mulPose(Axis.YP.rotationDegrees(view.yaw()));
         pose.translate(-view.cx(), -view.cy(), -view.cz());
         var models = mc.getModelManager().getBlockStateModelSet();
         var world = view.world();

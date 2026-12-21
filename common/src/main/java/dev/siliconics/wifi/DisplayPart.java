@@ -22,7 +22,6 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -223,7 +222,7 @@ public final class DisplayPart extends CablePart {
         InteractionHand hand = held == player.getOffhandItem() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         held.shrink(1);
         if (held.isEmpty()) player.setItemInHand(hand, into);
-        else player.getInventory().placeItemBackInInventory(into, Prediction.SERVER_ONLY);
+        else player.getInventory().placeItemBackInInventory(into);
     }
 
     // ------------------------------------------------------------------ look

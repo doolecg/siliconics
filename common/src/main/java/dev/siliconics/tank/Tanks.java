@@ -30,7 +30,7 @@ public final class Tanks {
 
     public static final Reg.Entry<TankBlock> TANK = Reg.bareBlock("fluid_tank", TankBlock::new,
             () -> BlockBehaviour.Properties.of().strength(2, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
-                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, near) -> false));
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     static { Reg.item("fluid_tank", p -> new TankItem(TANK.get(), p.useBlockDescriptionPrefix())); }
     public static final Reg.Entry<BlockEntityType<TankEntity>> TYPE = Reg.entity("fluid_tank", TankEntity::new, TANK);
     public static final Reg.Entry<MenuType<TankMenu>> MENU = Reg.menu("fluid_tank", TankMenu::new);

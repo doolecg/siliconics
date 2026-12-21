@@ -36,7 +36,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -411,7 +410,7 @@ public final class TerminalMenu extends SyncedMenu {
         if (want <= 0) return;
         int got = (int) n.extract(null, 0, key, want, true);
         if (got <= 0) return;
-        if (toInventory) inventory.placeItemBackInInventory(one.copyWithCount(got), Prediction.SERVER_ONLY);
+        if (toInventory) inventory.placeItemBackInInventory(one.copyWithCount(got));
         else setCarried(one.copyWithCount(got));
     }
 
@@ -472,7 +471,7 @@ public final class TerminalMenu extends SyncedMenu {
             setCarried(into);
         } else {
             setCarried(carried);
-            inventory.placeItemBackInInventory(into, Prediction.SERVER_ONLY);
+            inventory.placeItemBackInInventory(into);
         }
     }
 
@@ -545,7 +544,7 @@ public final class TerminalMenu extends SyncedMenu {
                 if (!used.isEmpty()) Hooks.CRAFTED.forEach(hook -> hook.accept(p, used));
             }
             use(n, craft);
-            if (input == ContainerInput.QUICK_MOVE) inventory.placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+            if (input == ContainerInput.QUICK_MOVE) inventory.placeItemBackInInventory(out);
             else setCarried(out.copyWithCount(getCarried().getCount() + out.getCount()));
         } while (input == ContainerInput.QUICK_MOVE);
         preview(p);
@@ -573,7 +572,7 @@ public final class TerminalMenu extends SyncedMenu {
                     cell.grow(remainder.getCount());
                 } else {
                     insert(n, remainder, remainder.getCount());
-                    if (!remainder.isEmpty()) inventory.placeItemBackInInventory(remainder, Prediction.SERVER_ONLY);
+                    if (!remainder.isEmpty()) inventory.placeItemBackInInventory(remainder);
                 }
             }
             grid.setItem(i, cell);

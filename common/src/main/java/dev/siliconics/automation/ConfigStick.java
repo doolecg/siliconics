@@ -14,7 +14,6 @@ import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -137,7 +136,7 @@ public final class ConfigStick extends HandTool {
             else modules.add(found);
         }
         CardItem.setModules(card, modules);
-        had.forEach(s -> player.getInventory().placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        had.forEach(s -> player.getInventory().placeItemBackInInventory(s));
 
         if (((CardItem) card.getItem()).kind != CardKind.MACHINE) return all;
         List<ItemStack> old = new ArrayList<>(CardItem.sticks(card)), sticks = new ArrayList<>();
@@ -152,7 +151,7 @@ public final class ConfigStick extends HandTool {
             else sticks.add(found);
         }
         CardItem.setSticks(card, sticks);
-        old.forEach(s -> player.getInventory().placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        old.forEach(s -> player.getInventory().placeItemBackInInventory(s));
         return all;
     }
 }

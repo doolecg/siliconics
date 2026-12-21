@@ -38,6 +38,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
@@ -177,6 +178,8 @@ public final class NeoForgePlatform implements Platform {
         }
         return out;
     }
+
+    @Override public int burnTime(ItemStack fuel, FuelValues fuels) { return fuel.getBurnTime(null, fuels); }
 
     @Override public @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack) {
         FluidStack held = FluidUtil.getFirstStackContained(stack);

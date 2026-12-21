@@ -32,7 +32,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(Siliconics.ID)
@@ -51,7 +51,7 @@ public final class SiliconicsNeoForge {
             LoaderWifiTests.register();
         }
         NeoForgeConfig config = new NeoForgeConfig();
-        container.registerConfig(ModConfig.Type.SYNCED, config.server);
+        container.registerConfig(ModConfig.Type.SERVER, config.server);
         container.registerConfig(ModConfig.Type.CLIENT, config.client);
         bus.addListener(config::reloaded);
 
@@ -59,9 +59,9 @@ public final class SiliconicsNeoForge {
         bus.addListener(SiliconicsNeoForge::payloads);
         bus.addListener((RegisterTicketControllersEvent e) -> e.register(NeoForgePlatform.CHUNKS));
         bus.addListener((RegisterCapabilitiesEvent e) -> NeoForgeFaces.register(e));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(Part.REGISTRY, Part.CODEC, Part.CODEC));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(MatterCost.REGISTRY, MatterCost.CODEC));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(PadOre.REGISTRY, PadOre.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(Part.REGISTRY, Part.CODEC, Part.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(MatterCost.REGISTRY, MatterCost.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(PadOre.REGISTRY, PadOre.CODEC));
         if (tests) bus.addListener(SiliconicsNeoForge::gameTests);
 
         IEventBus game = NeoForge.EVENT_BUS;

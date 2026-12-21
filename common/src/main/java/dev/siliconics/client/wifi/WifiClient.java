@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 /** The key that opens a portable terminal and the renderer of the item display. */
 public final class WifiClient {
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.Type.KEYBOARD,
+    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.Type.KEYSYM,
             InputConstants.UNKNOWN.getValue(), new KeyMapping.Category(Siliconics.id("main")));
 
     private WifiClient() {}

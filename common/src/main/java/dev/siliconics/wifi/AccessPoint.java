@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
@@ -87,7 +86,7 @@ public final class AccessPoint extends CablePart {
         if (player.isSecondaryUseActive() && modules > 0) {
             if (!permits(player, Right.REWIRE)) return true;
             modules--;
-            player.getInventory().placeItemBackInInventory(new ItemStack(Wifi.RANGE_MODULE.get()), Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(new ItemStack(Wifi.RANGE_MODULE.get()));
             fitted(player);
             return true;
         }

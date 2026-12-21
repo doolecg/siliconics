@@ -41,7 +41,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -299,7 +298,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
                 if (!fit(held)) player.sendOverlayMessage(Text.of("plate.full"));
             } else {
                 ItemStack out = takeLast();
-                if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+                if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
             }
             return true;
         }

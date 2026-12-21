@@ -22,6 +22,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
@@ -83,6 +84,9 @@ public interface Platform {
     List<ItemStack> catching(Runnable what);
     /** The fluid a bucket or tank item holds, or null. */
     @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack);
+
+    /** How long this burns in a furnace, in ticks, as a loader lets mods set it. */
+    int burnTime(ItemStack fuel, FuelValues fuels);
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

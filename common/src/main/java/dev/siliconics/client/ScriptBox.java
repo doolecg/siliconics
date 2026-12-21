@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -97,7 +98,12 @@ final class ScriptBox extends AbstractWidget {
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    @Override public boolean capturesInput() { return visible && isFocused(); }
+    private boolean capturesInput() { return visible && isFocused(); }
+    /** The game is told, so that an input method can be used here as in its own text boxes. */
+    @Override public void setFocused(boolean focused) {
+        super.setFocused(focused);
+        Minecraft.getInstance().onTextInputFocusChange(this, focused);
+    }
     @Override public boolean charTyped(CharacterEvent event) {
         if (!capturesInput() || !event.isAllowedChatCharacter()) return false;
         field.insertText(event.codepointAsString());

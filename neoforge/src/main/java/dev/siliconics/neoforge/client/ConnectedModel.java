@@ -72,7 +72,7 @@ public final class ConnectedModel implements DynamicBlockStateModel {
     private ConnectedModel(ModelBaker baker, Material texture, List<Double> relief) {
         Material.Baked[] materials = new Material.Baked[TILES];
         for (Joined.Tile t : Joined.Tile.values()) {
-            materials[t.ordinal()] = baker.materials().get(texture.withSuffix(t.suffix()), () -> "siliconics connected");
+            materials[t.ordinal()] = baker.materials().get(new Material(texture.sprite().withSuffix(t.suffix()), texture.forceTranslucent()), () -> "siliconics connected");
         }
         particle = materials[Joined.Tile.BASE.ordinal()];
         for (Axes a : FACES) {
@@ -116,7 +116,7 @@ public final class ConnectedModel implements DynamicBlockStateModel {
         boolean straight = p.edge() == Relief.Edge.FRONT || (FACES.get(side.ordinal()).down().getAxis() == along) == upright;
         CuboidFace face = new CuboidFace(null, -1, "", new CuboidFace.UVs((float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]),
                 straight ? com.mojang.math.Quadrant.R0 : com.mojang.math.Quadrant.R90);
-        return FaceBakery.bakeQuad(baker, from, to, face, material, side, BlockModelRotation.IDENTITY, null, null, 0);
+        return FaceBakery.bakeQuad(baker, from, to, face, material, side, BlockModelRotation.IDENTITY, null, true, 0);
     }
 
     /** Sets one direction of a box, from distances counted along it. */

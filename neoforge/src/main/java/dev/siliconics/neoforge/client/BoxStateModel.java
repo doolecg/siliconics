@@ -90,7 +90,7 @@ public final class BoxStateModel implements DynamicBlockStateModel {
                 Direction d = Direction.values()[s.ordinal()];
                 var uv = f.uv() == null ? null : new CuboidFace.UVs(f.uv().u0(), f.uv().v0(), f.uv().u1(), f.uv().v1());
                 CuboidFace face = new CuboidFace(null, -1, "", uv, com.mojang.math.Quadrant.parseJson(f.rotation()));
-                BakedQuad quad = FaceBakery.bakeQuad(baker, from, to, face, material(f.texture()), d, BlockModelRotation.IDENTITY, turn, null, f.glow() ? 15 : 0);
+                BakedQuad quad = FaceBakery.bakeQuad(baker, from, to, face, material(f.texture()), d, BlockModelRotation.IDENTITY, turn, true, f.glow() ? 15 : 0);
                 quads.addUnculledFace(b.slant() == null ? quad : slanted(quad, b));
             }
         }

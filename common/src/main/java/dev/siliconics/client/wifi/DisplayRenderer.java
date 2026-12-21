@@ -123,11 +123,11 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
             pose.translate(0.5f, 0.5f, 0.5f);
             // Turned so that towards the player is +z and up is +y.
             switch (shown.side()) {
-                case NORTH -> pose.rotateDegrees(Axis.YP, 180);
-                case EAST -> pose.rotateDegrees(Axis.YP, 90);
-                case WEST -> pose.rotateDegrees(Axis.YP, -90);
-                case UP -> pose.rotateDegrees(Axis.XP, -90);
-                case DOWN -> pose.rotateDegrees(Axis.XP, 90);
+                case NORTH -> pose.mulPose(Axis.YP.rotationDegrees(180));
+                case EAST -> pose.mulPose(Axis.YP.rotationDegrees(90));
+                case WEST -> pose.mulPose(Axis.YP.rotationDegrees(-90));
+                case UP -> pose.mulPose(Axis.XP.rotationDegrees(-90));
+                case DOWN -> pose.mulPose(Axis.XP.rotationDegrees(90));
                 case SOUTH -> {}
             }
             pose.translate(0, 0, FRONT);

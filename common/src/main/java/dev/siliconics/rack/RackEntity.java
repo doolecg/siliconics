@@ -44,7 +44,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
@@ -252,7 +251,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             return true;
         }
         d.networks().cut(all.getLast().id(), null, null, false);
-        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()), Prediction.SERVER_ONLY);
+        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()));
         changedLook();
         return true;
     }
@@ -460,14 +459,14 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
                 panel.forget(f.at);
             }
         }
-        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead, Prediction.SERVER_ONLY);
+        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead);
         release(f.device);
         ItemStack stack = pack(f, server);
         n.remove(f.device);
         units[f.at] = null;
         // A screen still open on the unit must not hand out a second copy of what went into the item.
         if (f.device instanceof Container c) c.clearContent();
-        player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(stack);
         settle(f.type);
         return null;
     }

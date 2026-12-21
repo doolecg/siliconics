@@ -42,7 +42,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -185,7 +184,7 @@ final class WorldTests {
         for (String ruin : RUINS) {
             for (Identifier id : templates(ruin)) {
                 checkPalette(h, id);
-                StructureTemplate template = h.getLevel().getStructureTemplateManager().get(id).orElse(null);
+                StructureTemplate template = h.getLevel().getStructureManager().get(id).orElse(null);
                 h.assertTrue(template != null, "no template " + id);
                 var size = template.getSize();
                 h.assertTrue(size.getX() <= 30 && size.getY() <= 15 && size.getZ() <= 30, id + " is too big for the test platform: " + size);
@@ -290,7 +289,7 @@ final class WorldTests {
         var generator = new NoiseBasedChunkGenerator(biomes, access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
         LevelHeightAccessor height = LevelHeightAccessor.create(-64, 384);
         for (long seed : new long[] {1L, 8675309L}) {
-            RandomState random = RandomState.create(access.lookupOrThrow(Registries.NOISE), seed, generator.generatorSettings().value());
+            RandomState random = RandomState.create(generator.generatorSettings().value(), access.lookupOrThrow(Registries.NOISE), seed);
             for (String ruin : RUINS) {
                 Structure structure = structure(h, ruin);
                 RandomSpreadStructurePlacement spread = placement(h, ruin);
@@ -311,8 +310,8 @@ final class WorldTests {
                     if (Math.max(Math.abs(x), Math.abs(z)) != r) continue;
                     ChunkPos chunk = spread.getPotentialStructureChunk(seed, x * spacing, z * spacing);
                     var start = structure.generate(registry(h, Registries.STRUCTURE).wrapAsHolder(structure), net.minecraft.world.level.Level.OVERWORLD,
-                            h.getLevel().registryAccess(), generator, biomes, random.createClimateSampler(SamplerContext.EMPTY_UNCACHED), random,
-                            h.getLevel().getStructureTemplateManager(), seed, chunk, 0, height, structure.biomes()::contains);
+                            h.getLevel().registryAccess(), generator, biomes, random,
+                            h.getLevel().getStructureManager(), seed, chunk, 0, height, structure.biomes()::contains);
                     if (start.isValid()) return start.getBoundingBox().getCenter();
                 }
             }
@@ -333,10 +332,10 @@ final class WorldTests {
             h.assertTrue(ADVANCEMENTS.containsKey(a.id().getPath()), "unexpected advancement " + a.id());
             var display = a.value().display().orElse(null);
             h.assertTrue(display != null, a.id() + " is not shown");
-            for (var line : List.of(display.title(), display.description())) {
+            for (var line : List.of(display.getTitle(), display.getDescription())) {
                 h.assertTrue(line.getContents() instanceof TranslatableContents t && Language.getInstance().has(t.getKey()), a.id() + " has a line without words: " + line);
             }
-            h.assertTrue(display.icon().item().value() != Items.AIR, a.id() + " has no icon");
+            h.assertTrue(display.getIcon().item().value() != Items.AIR, a.id() + " has no icon");
             Set<Identifier> seen = new LinkedHashSet<>();
             AdvancementHolder top = a;
             while (top.value().parent().isPresent()) {

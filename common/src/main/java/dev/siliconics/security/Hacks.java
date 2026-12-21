@@ -28,7 +28,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -342,7 +341,7 @@ public final class Hacks {
         if (got <= 0) return;
         ItemStack out = keys.stack(key, (int) got);
         Component name = out.getHoverName();
-        player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(out);
         s.hack = after.get();
         NEXT_TAKE.put(network.id, now + settings.takeIntervalSeconds() * 20L);
         log(server, s, Text.of("security.log.take", player.getScoreboardName(), got, name));

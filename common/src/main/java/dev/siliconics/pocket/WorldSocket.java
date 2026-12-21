@@ -43,7 +43,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
@@ -383,7 +382,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         else if (!fits) {
             ItemStack out = card.removeItemNoUpdate(0);
             setChanged();
-            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
         } else if (fit(held)) held.shrink(1);
         else player.sendOverlayMessage(Text.of("plate.full"));
         return true;
