@@ -20,6 +20,8 @@ repositories {
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
     maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
     maven("https://maven.latvian.dev/releases") { content { includeGroupByRegex("dev\\.latvian.*") } }
+    maven("https://maven.ftb.dev/releases") { content { includeGroup("dev.ftb.mods") } }
+    maven("https://maven.architectury.dev") { content { includeGroup("dev.architectury") } }
 }
 
 val optionalMods = (findProperty("optionalMods") as String?)?.toBoolean() ?: true
@@ -44,6 +46,9 @@ dependencies {
         runtimeOnly(libs.emi)
         runtimeOnly(libs.cc.tweaked)
         runtimeOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
+        runtimeOnly(libs.ftb.quests)
+        runtimeOnly(libs.ftb.library)
+        runtimeOnly(libs.ftb.teams)
     }
 }
 
