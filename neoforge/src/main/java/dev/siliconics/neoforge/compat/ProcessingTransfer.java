@@ -16,6 +16,6 @@ record ProcessingTransfer(IRecipeTransferHandlerHelper helper) implements IUnive
     @Override public Optional<MenuType<TerminalMenu>> getMenuType() { return Optional.of(Terminals.MENU.get()); }
 
     @Override public IRecipeTransferError transferRecipe(TerminalMenu menu, Object recipe, IRecipeSlotsView slots, Player player, boolean max, boolean doTransfer) {
-        return Transfer.run(helper, menu, slots, player, max, doTransfer, false);
+        return JeiTransfer.run(helper, menu, slots, player, max, doTransfer, false);
     }
 }

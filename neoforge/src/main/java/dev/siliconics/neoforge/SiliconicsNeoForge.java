@@ -69,6 +69,7 @@ public final class SiliconicsNeoForge {
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
             LyingHandlerTests.register();
+            if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
             String pack = System.getProperty("siliconics.testPack");
             if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
                 if (e.getPackType() != PackType.SERVER_DATA) return;
@@ -87,6 +88,8 @@ public final class SiliconicsNeoForge {
         bus.addListener(SiliconicsNeoForge::payloads);
         bus.addListener((RegisterTicketControllersEvent e) -> e.register(NeoForgePlatform.CHUNKS));
         bus.addListener((RegisterCapabilitiesEvent e) -> NeoForgeFaces.register(e));
+        // Named only here, behind the check, so that its classes load only with CC: Tweaked present.
+        if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.neoforge.compat.ComputerCraft.init(bus);
         bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(Part.REGISTRY, Part.CODEC, Part.CODEC));
         bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(MatterCost.REGISTRY, MatterCost.CODEC));
         bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(PadOre.REGISTRY, PadOre.CODEC));

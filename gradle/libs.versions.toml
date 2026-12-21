@@ -9,6 +9,12 @@ junit = "5.13.4"
 jei = "19.76.1.484"
 jade = "j3kLnyzH"
 curios = "8lywiRts"
+emi = "5sIPA1To"
+cc-tweaked = "1.122.0"
+kubejs = "2101.7.2-build.382"
+ftb-quests = "2101.1.42"
+ftb-library = "2101.1.41"
+ftb-teams = "2101.1.12"
 
 [libraries]
 # Minecraft 26.x ships these annotations; 1.21.1 does not, and they are only needed to compile.
@@ -21,6 +27,14 @@ jei-neoforge-api = { module = "mezz.jei:jei-1.21.1-neoforge-api", version.ref = 
 jei-neoforge = { module = "mezz.jei:jei-1.21.1-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
+emi = { module = "maven.modrinth:emi", version.ref = "emi" }
+cc-tweaked-core-api = { module = "cc.tweaked:cc-tweaked-1.21.1-core-api", version.ref = "cc-tweaked" }
+cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-1.21.1-forge-api", version.ref = "cc-tweaked" }
+cc-tweaked = { module = "cc.tweaked:cc-tweaked-1.21.1-forge", version.ref = "cc-tweaked" }
+kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
+ftb-quests = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftb-quests" }
+ftb-library = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftb-library" }
+ftb-teams = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref = "ftb-teams" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

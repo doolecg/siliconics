@@ -18,6 +18,7 @@ repositories {
     mavenCentral { content { includeGroup("org.jspecify") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
+    maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
 }
 
 val optionalMods = (findProperty("optionalMods") as String?)?.toBoolean() ?: true
@@ -30,10 +31,15 @@ dependencies {
     compileOnly(libs.jei.neoforge.api)
     compileOnly(libs.jade)
     compileOnly(libs.curios)
+    compileOnly(libs.emi)
+    compileOnly(libs.cc.tweaked.core.api)
+    compileOnly(libs.cc.tweaked.api)
     if (optionalMods) {
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
+        runtimeOnly(libs.emi)
+        runtimeOnly(libs.cc.tweaked)
     }
 }
 

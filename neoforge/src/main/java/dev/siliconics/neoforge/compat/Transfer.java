@@ -11,32 +11,35 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import mezz.jei.api.gui.ingredient.IRecipeSlotView;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.transfer.IRecipeTransferError;
-import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
-import mezz.jei.api.neoforge.NeoForgeTypes;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** Puts a recipe shown by JEI into the grid of a crafting terminal, or writes it down in a pattern terminal. */
+/**
+ * Puts a recipe shown by a recipe viewer into the grid of a crafting terminal, or writes it down in a pattern terminal. JEI and
+ * EMI each hand over the slots of the recipe in their own form and get back what was wrong, if anything.
+ */
 final class Transfer {
     private Transfer() {}
 
-    static @Nullable IRecipeTransferError run(IRecipeTransferHandlerHelper helper, TerminalMenu menu, IRecipeSlotsView slots, Player player,
-            boolean max, boolean doTransfer, boolean crafting) {
-        if (menu.kind == TerminalKind.PLAIN) return helper.createUserErrorWithTooltip(Text.of("jei.not_crafting"));
+    /** One slot of a recipe as a viewer shows it: the items it would take, or a fluid. */
+    record Shown(List<ItemStack> items, FluidStack fluid) {}
+
+    /** Why a recipe could not be moved, and which inputs are missing, by their place among the inputs. */
+    record Refusal(Component why, List<Integer> missing) {}
+
+    static @Nullable Refusal run(TerminalMenu menu, List<Shown> inputs, List<Shown> outputs, Player player, boolean max, boolean doTransfer, boolean crafting) {
+        if (menu.kind == TerminalKind.PLAIN) return new Refusal(Text.of("jei.not_crafting"), List.of());
         Keys keys = Keys.in(player.registryAccess());
         if (menu.kind == TerminalKind.PATTERN) {
             if (!doTransfer) return null;
-            if (crafting) menu.requestGrid(slots.getSlotViews(RecipeIngredientRole.INPUT).stream().map(view -> options(keys, view)).toList(), false);
-            else menu.requestProcessing(samples(keys, slots.getSlotViews(RecipeIngredientRole.INPUT)), samples(keys, slots.getSlotViews(RecipeIngredientRole.OUTPUT)));
+            if (crafting) menu.requestGrid(inputs.stream().map(shown -> options(keys, shown)).toList(), false);
+            else menu.requestProcessing(samples(keys, inputs), samples(keys, outputs));
             return null;
         }
-        if (!crafting) return helper.createUserErrorWithTooltip(Text.of("jei.use_pattern"));
+        if (!crafting) return new Refusal(Text.of("jei.use_pattern"), List.of());
 
         // What the player could draw on: the list of the network and their own inventory.
         Map<ResKey, Long> stock = new HashMap<>();
@@ -52,37 +55,37 @@ final class Transfer {
         }
 
         List<List<ResKey>> cells = new ArrayList<>();
-        List<IRecipeSlotView> missing = new ArrayList<>();
-        for (IRecipeSlotView view : slots.getSlotViews(RecipeIngredientRole.INPUT)) {
-            List<ResKey> options = options(keys, view);
+        List<Integer> missing = new ArrayList<>();
+        for (int i = 0; i < inputs.size(); i++) {
+            List<ResKey> options = options(keys, inputs.get(i));
             cells.add(options);
             if (options.isEmpty()) continue;
             ResKey found = options.stream().filter(k -> stock.getOrDefault(k, 0L) > 0).findFirst().orElse(null);
-            if (found == null) missing.add(view);
+            if (found == null) missing.add(i);
             else stock.merge(found, -1L, Long::sum);
         }
-        if (!missing.isEmpty()) return helper.createUserErrorForMissingSlots(Text.of("jei.missing"), missing);
+        if (!missing.isEmpty()) return new Refusal(Text.of("jei.missing"), missing);
         if (doTransfer) menu.requestGrid(cells, max);
         return null;
     }
 
-    private static List<ResKey> options(Keys keys, IRecipeSlotView view) {
-        return view.getItemStacks().map(keys::of).filter(Objects::nonNull).distinct().limit(64).toList();
+    private static List<ResKey> options(Keys keys, Shown shown) {
+        return shown.items().stream().map(keys::of).filter(Objects::nonNull).distinct().limit(64).toList();
     }
 
     /**
      * One sample for each slot that has an item or a fluid, with the other items the slot accepts, as a tag allows. Repeats of
      * the same thing are added together.
      */
-    private static List<TerminalMenu.Sample> samples(Keys keys, List<IRecipeSlotView> views) {
+    private static List<TerminalMenu.Sample> samples(Keys keys, List<Shown> slots) {
         Map<ResKey, TerminalMenu.Sample> out = new java.util.LinkedHashMap<>();
-        for (IRecipeSlotView view : views) {
-            FluidStack fluid = view.getIngredients(NeoForgeTypes.FLUID_STACK).findFirst().orElse(FluidStack.EMPTY);
-            ItemStack first = view.getItemStacks().findFirst().orElse(ItemStack.EMPTY);
+        for (Shown shown : slots) {
+            FluidStack fluid = shown.fluid();
+            ItemStack first = shown.items().isEmpty() ? ItemStack.EMPTY : shown.items().getFirst();
             ResKey key = !fluid.isEmpty() ? keys.of(fluid.getFluid(), fluid.getComponentsPatch()) : keys.of(first);
             if (key == null) continue;
             long amount = !fluid.isEmpty() ? fluid.getAmount() : first.getCount();
-            List<ResKey> options = fluid.isEmpty() ? options(keys, view) : List.of();
+            List<ResKey> options = fluid.isEmpty() ? options(keys, shown) : List.of();
             out.merge(key, new TerminalMenu.Sample(key, amount, options), (a, b) -> new TerminalMenu.Sample(key, a.amount() + b.amount(), a.options()));
         }
         return List.copyOf(out.values());

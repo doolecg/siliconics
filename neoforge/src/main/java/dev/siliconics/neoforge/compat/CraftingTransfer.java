@@ -21,6 +21,6 @@ record CraftingTransfer(IRecipeTransferHandlerHelper helper) implements IRecipeT
     @Override public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() { return RecipeTypes.CRAFTING; }
 
     @Override public IRecipeTransferError transferRecipe(TerminalMenu menu, RecipeHolder<CraftingRecipe> recipe, IRecipeSlotsView slots, Player player, boolean max, boolean doTransfer) {
-        return Transfer.run(helper, menu, slots, player, max, doTransfer, true);
+        return JeiTransfer.run(helper, menu, slots, player, max, doTransfer, true);
     }
 }
