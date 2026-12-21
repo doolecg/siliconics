@@ -1,4 +1,4 @@
-"""Writes the empty platform used by game tests. Standard library only."""
+"""Writes the empty space used by game tests. Standard library only."""
 import gzip, struct
 from pathlib import Path
 
@@ -12,8 +12,8 @@ def compounds(items): return bytes([10 if items else 0]) + struct.pack(">i", len
 
 
 def platform(file, w, h, d, version):
-    palette = [tag(8, "id", name("minecraft:smooth_stone"))]
-    blocks = [tag(9, "pos", ints((x, 0, z))) + tag(3, "state", struct.pack(">i", 0)) for x in range(w) for z in range(d)]
+    # On 1.21.1 the floor lies one layer below the structure, where the game tests lay it themselves.
+    palette, blocks = [], []
     root = tag(3, "DataVersion", struct.pack(">i", version)) + tag(9, "size", ints((w, h, d))) + tag(9, "palette", compounds(palette)) + tag(9, "blocks", compounds(blocks)) + tag(9, "entities", compounds([]))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / file).write_bytes(gzip.compress(bytes([10]) + name("") + root + b"\0", mtime=0))

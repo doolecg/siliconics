@@ -7,10 +7,18 @@
     "igi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:gold_ingot",
-    "c": "siliconics:chip_advanced",
-    "t": "minecraft:crafting_table"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "minecraft:crafting_table"
+    }
   },
   "result": {
     "id": "siliconics:fabricator"

@@ -7,7 +7,9 @@
     "iii"
   ],
   "key": {
-    "i": "minecraft:iron_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:conduit",

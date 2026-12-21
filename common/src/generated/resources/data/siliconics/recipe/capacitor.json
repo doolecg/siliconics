@@ -7,11 +7,21 @@
     "ibi"
   ],
   "key": {
-    "c": "minecraft:copper_ingot",
-    "g": "minecraft:gold_ingot",
-    "e": "siliconics:chip_elite",
-    "i": "minecraft:iron_ingot",
-    "b": "siliconics:battery_bank"
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "b": {
+      "item": "siliconics:battery_bank"
+    }
   },
   "result": {
     "id": "siliconics:capacitor"

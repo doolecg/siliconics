@@ -7,11 +7,21 @@
     "iii"
   ],
   "key": {
-    "d": "minecraft:diamond",
-    "b": "siliconics:chip_basic",
-    "w": "siliconics:copper_wire",
-    "q": "minecraft:quartz",
-    "i": "minecraft:iron_ingot"
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:motherboard"

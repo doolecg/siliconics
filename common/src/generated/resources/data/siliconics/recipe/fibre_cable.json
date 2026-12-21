@@ -7,8 +7,12 @@
     "iii"
   ],
   "key": {
-    "i": "siliconics:insulation",
-    "f": "siliconics:glass_fibre"
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "f": {
+      "item": "siliconics:glass_fibre"
+    }
   },
   "result": {
     "id": "siliconics:fibre_cable",

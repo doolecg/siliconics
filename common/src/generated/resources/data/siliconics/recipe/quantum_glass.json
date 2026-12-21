@@ -7,8 +7,12 @@
     "ggg"
   ],
   "key": {
-    "g": "minecraft:glass",
-    "c": "siliconics:quantum_casing"
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "c": {
+      "item": "siliconics:quantum_casing"
+    }
   },
   "result": {
     "id": "siliconics:quantum_glass",

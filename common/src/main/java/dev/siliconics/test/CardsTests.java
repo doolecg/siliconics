@@ -405,7 +405,8 @@ final class CardsTests {
         h.runAfterDelay(20, () -> {
             var pipe = Platform.GET.neighbour(h.getLevel(), l.plate.cable.getBlockPos(), l.plate.direction()).items();
             b.check(pipe != null, "no inventory at the face of the plate");
-            b.same(pipe.count(stone), 100, "stone on offer");
+            // An item handler on this line shows no more than a stack in a slot, since other mods take a slot to fit in one.
+            b.same(pipe.count(stone), 64, "stone on offer");
             b.same(pipe.count(dirt), 0, "dirt on offer past the filter");
             b.same(pipe.extract(stone, 3, false), 3, "stone that could be taken");
             b.same(b.network(l.computer).count(stone), 100, "stone after only asking");

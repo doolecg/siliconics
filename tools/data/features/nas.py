@@ -2,7 +2,7 @@
 import models as M
 import models_extra as E
 import relief
-from lib import MOD, block, blockstate, boxes, item, item_model, model, raw, rid, shaped, text
+from lib import MOD, block, blockstate, boxes, item, item_model, model, raw, rid, shaped, text, what
 
 for bays, texture in ((4, "nas_front"), (8, "nas_front_8"), (12, "nas_front_12")):
     # The block shows the drives that are in it, so its look comes from its block entity. The item shows a full one.
@@ -29,8 +29,8 @@ shaped("backup_tape", ["III", "KSK", "III"], {"I": "minecraft:iron_ingot", "K": 
 shaped("recovery_bench", ["ICI", "ITI", "III"], {"I": "minecraft:iron_ingot", "C": basic, "T": "minecraft:crafting_table"})
 
 
-def recovery(name, what, materials, results=(), ticks=200):
-    value = {"type": "siliconics:recovery", "input": rid(what), "materials": [{"item": f"minecraft:{m}", "count": n} for m, n in materials], "ticks": ticks}
+def recovery(name, broken, materials, results=(), ticks=200):
+    value = {"type": "siliconics:recovery", "input": what(broken), "materials": [{"item": what(f"minecraft:{m}"), "count": n} for m, n in materials], "ticks": ticks}
     if results: value["results"] = [{"item": rid(r), "weight": w} for r, w in results]
     raw(f"data/siliconics/recipe/recovery/{name}.json", value)
 

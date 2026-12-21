@@ -6,10 +6,18 @@
     "geg"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_scrap",
-    "g": "siliconics:glass_fibre",
-    "e": "siliconics:chip_elite"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "g": {
+      "item": "siliconics:glass_fibre"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:sfp_transceiver",

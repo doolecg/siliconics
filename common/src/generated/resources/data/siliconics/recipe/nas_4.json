@@ -7,10 +7,18 @@
     "INI"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "siliconics:chip_advanced",
-    "H": "minecraft:chest",
-    "N": "siliconics:network_chip"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "siliconics:chip_advanced"
+    },
+    "H": {
+      "item": "minecraft:chest"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
   },
   "result": {
     "id": "siliconics:nas_4"

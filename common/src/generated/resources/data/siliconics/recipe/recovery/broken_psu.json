@@ -1,13 +1,19 @@
 {
   "type": "siliconics:recovery",
-  "input": "siliconics:broken_psu",
+  "input": {
+    "item": "siliconics:broken_psu"
+  },
   "materials": [
     {
-      "item": "minecraft:iron_ingot",
+      "item": {
+        "item": "minecraft:iron_ingot"
+      },
       "count": 3
     },
     {
-      "item": "minecraft:copper_ingot",
+      "item": {
+        "item": "minecraft:copper_ingot"
+      },
       "count": 3
     }
   ],

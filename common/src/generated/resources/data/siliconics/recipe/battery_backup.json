@@ -7,10 +7,18 @@
     "iri"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "e": "siliconics:chip_elite",
-    "r": "minecraft:redstone_block",
-    "x": "minecraft:netherite_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "id": "siliconics:battery_backup"

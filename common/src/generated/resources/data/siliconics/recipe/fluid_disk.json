@@ -5,8 +5,12 @@
     "bwb"
   ],
   "key": {
-    "b": "minecraft:bucket",
-    "w": "siliconics:world_disk"
+    "b": {
+      "item": "minecraft:bucket"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    }
   },
   "result": {
     "id": "siliconics:fluid_disk"

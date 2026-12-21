@@ -1,6 +1,6 @@
 """The chip chain, the lithography machine, the generator and the recipes of the computer hardware."""
 import models_extra as X
-from lib import block, item, recipe, rid, shaped, smelt, text
+from lib import block, item, recipe, rid, shaped, smelt, text, what
 
 for name, label in (("raw_silicon", "Raw Silicon"), ("silicon", "Silicon"), ("wafer", "Silicon Wafer"), ("chip_basic", "Basic Chip"),
                     ("chip_advanced", "Advanced Chip"), ("chip_elite", "Elite Chip"), ("chip_quantum", "Quantum Chip"), ("network_chip", "Network Chip"),
@@ -36,7 +36,7 @@ shaped("mask_quantum", [" s ", "cmc", " s "], {"s": "minecraft:shulker_shell", "
 
 
 def chip(out, material, mask, energy, ticks, count=1):
-    recipe(f"lithography/{out}", {"type": "siliconics:lithography", "input": {"item": rid("wafer")}, "second": {"item": material},
+    recipe(f"lithography/{out}", {"type": "siliconics:lithography", "input": {"item": what("wafer")}, "second": {"item": what(material)},
                                   "mask": rid(mask), "energy": energy, "ticks": ticks, "result": {"id": rid(out), **({"count": count} if count > 1 else {})}})
 
 

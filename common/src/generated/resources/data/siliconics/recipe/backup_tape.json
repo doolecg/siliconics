@@ -7,9 +7,15 @@
     "III"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "K": "minecraft:dried_kelp",
-    "S": "minecraft:netherite_scrap"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:dried_kelp"
+    },
+    "S": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:backup_tape"

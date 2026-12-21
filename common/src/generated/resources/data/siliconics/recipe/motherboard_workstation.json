@@ -7,10 +7,18 @@
     "ggg"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "a": "siliconics:chip_advanced",
-    "b": "siliconics:chip_basic",
-    "m": "siliconics:motherboard"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "m": {
+      "item": "siliconics:motherboard"
+    }
   },
   "result": {
     "id": "siliconics:motherboard_workstation"

@@ -7,12 +7,24 @@
     "crc"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:glass_pane",
-    "q": "minecraft:quartz",
-    "f": "minecraft:furnace",
-    "c": "minecraft:copper_ingot",
-    "r": "minecraft:redstone"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "f": {
+      "item": "minecraft:furnace"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "siliconics:lithography"

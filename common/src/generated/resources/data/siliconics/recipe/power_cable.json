@@ -7,8 +7,12 @@
     "iii"
   ],
   "key": {
-    "i": "siliconics:insulation",
-    "c": "minecraft:copper_ingot"
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "siliconics:power_cable",

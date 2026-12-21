@@ -7,10 +7,18 @@
     "ggg"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_scrap",
-    "c": "siliconics:cpu_octo",
-    "g": "minecraft:gold_ingot"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "c": {
+      "item": "siliconics:cpu_octo"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "siliconics:cpu_server"

@@ -7,9 +7,15 @@
     "iri"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:glass_pane",
-    "r": "minecraft:redstone"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "siliconics:tower_case"

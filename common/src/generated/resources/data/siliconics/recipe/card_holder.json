@@ -7,9 +7,15 @@
     "lll"
   ],
   "key": {
-    "l": "minecraft:leather",
-    "i": "minecraft:iron_ingot",
-    "b": "siliconics:blank_card"
+    "l": {
+      "item": "minecraft:leather"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "b": {
+      "item": "siliconics:blank_card"
+    }
   },
   "result": {
     "id": "siliconics:card_holder"

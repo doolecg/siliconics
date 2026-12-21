@@ -7,10 +7,18 @@
     "ibi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "q": "minecraft:quartz",
-    "d": "minecraft:diamond",
-    "b": "siliconics:chip_basic"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "b": {
+      "item": "siliconics:chip_basic"
+    }
   },
   "result": {
     "id": "siliconics:hdd"

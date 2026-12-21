@@ -7,8 +7,12 @@
     "ggg"
   ],
   "key": {
-    "g": "minecraft:glass",
-    "s": "minecraft:netherite_scrap"
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:clean_glass",

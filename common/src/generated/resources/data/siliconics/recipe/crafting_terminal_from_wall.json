@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:crafting_wall_terminal"
+    {
+      "item": "siliconics:crafting_wall_terminal"
+    }
   ],
   "result": {
     "id": "siliconics:crafting_terminal"

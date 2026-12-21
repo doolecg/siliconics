@@ -7,11 +7,21 @@
     "ili"
   ],
   "key": {
-    "i": "minecraft:iron_block",
-    "g": "minecraft:gold_block",
-    "d": "minecraft:diamond",
-    "w": "siliconics:world_disk",
-    "l": "minecraft:lapis_block"
+    "i": {
+      "item": "minecraft:iron_block"
+    },
+    "g": {
+      "item": "minecraft:gold_block"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    },
+    "l": {
+      "item": "minecraft:lapis_block"
+    }
   },
   "result": {
     "id": "siliconics:ore_disk"

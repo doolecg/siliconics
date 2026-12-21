@@ -7,9 +7,15 @@
     "gag"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "a": "siliconics:chip_advanced",
-    "c": "siliconics:cpu_dual"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "c": {
+      "item": "siliconics:cpu_dual"
+    }
   },
   "result": {
     "id": "siliconics:cpu_octo"

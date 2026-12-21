@@ -6,9 +6,15 @@
     " c "
   ],
   "key": {
-    "q": "minecraft:quartz",
-    "h": "minecraft:chest",
-    "c": "siliconics:chip_basic"
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "h": {
+      "item": "minecraft:chest"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
   },
   "result": {
     "id": "siliconics:stack_module"

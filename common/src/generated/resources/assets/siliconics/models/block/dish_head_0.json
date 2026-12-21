@@ -11,7 +11,8 @@
     "t6": "siliconics:block/part/plate5",
     "t7": "siliconics:block/part/copper"
   },
-  "elements": [
+  "loader": "siliconics:turned",
+  "parts": [
     {
       "from": [
         6.5,

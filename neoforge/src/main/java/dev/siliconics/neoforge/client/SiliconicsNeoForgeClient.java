@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
@@ -30,6 +31,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -63,11 +65,14 @@ public final class SiliconicsNeoForgeClient {
             }
         };
 
+        bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> ClientReg.MARKS.forEach(mark ->
+                ItemProperties.registerGeneric(mark.id, (stack, level, entity, seed) -> stack.has(mark.get()) ? 1 : 0))));
         bus.addListener(SiliconicsNeoForgeClient::screens);
         bus.addListener(SiliconicsNeoForgeClient::renderers);
         bus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             e.register(Siliconics.id("boxes"), BoxStateModel.LOADER);
             e.register(Siliconics.id("connected"), ConnectedModel.LOADER);
+            e.register(Siliconics.id("turned"), TurnedModel.LOADER);
         });
         bus.addListener((RegisterKeyMappingsEvent e) -> ClientReg.KEYS.forEach(e::register));
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {

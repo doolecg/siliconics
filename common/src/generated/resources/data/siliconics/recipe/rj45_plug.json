@@ -6,8 +6,12 @@
     "w"
   ],
   "key": {
-    "g": "minecraft:glass_pane",
-    "w": "siliconics:copper_wire"
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:rj45_plug",

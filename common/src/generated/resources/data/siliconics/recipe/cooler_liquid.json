@@ -7,9 +7,15 @@
     "gpg"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "p": "minecraft:glass_pane",
-    "c": "siliconics:cooler"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "p": {
+      "item": "minecraft:glass_pane"
+    },
+    "c": {
+      "item": "siliconics:cooler"
+    }
   },
   "result": {
     "id": "siliconics:cooler_liquid"

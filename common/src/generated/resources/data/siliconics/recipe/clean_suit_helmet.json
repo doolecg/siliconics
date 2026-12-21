@@ -6,9 +6,15 @@
     "wgw"
   ],
   "key": {
-    "w": "#minecraft:wool",
-    "s": "minecraft:netherite_scrap",
-    "g": "minecraft:glass_pane"
+    "w": {
+      "tag": "minecraft:wool"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    }
   },
   "result": {
     "id": "siliconics:clean_suit_helmet"

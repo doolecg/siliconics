@@ -2,7 +2,7 @@
 
 Each feature has one file in tools/data/features/. It imports this module and calls the functions below.
 Run `python tools/data/build.py` to write everything again."""
-import json, sys
+import json, struct, sys, zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,12 +85,136 @@ def boxes(parts, particle=None, shift=(0, 0, 0), display=None):
     return model
 
 
-def model(path, value): raw(f"assets/{MOD}/models/{path}.json", value)
-def blockstate(name, value): raw(f"assets/{MOD}/blockstates/{name}.json", value)
+# ---------------------------------------------------------------- 1.21.1 model files
+def _alpha(path):
+    """The alpha values in a texture file: an RGBA PNG of eight bits a channel, as tools/ draws them, or none for RGB."""
+    data = path.read_bytes()
+    i, chunks, width, height, kind = 8, b"", 0, 0, 2
+    while i < len(data):
+        size, name = struct.unpack(">I4s", data[i:i + 8])
+        body = data[i + 8:i + 8 + size]
+        if name == b"IHDR": width, height, _, kind = struct.unpack(">IIBB", body[:10])
+        if name == b"IDAT": chunks += body
+        i += 12 + size
+    if kind != 6: return set()
+    raw_rows, stride, rows, prev = zlib.decompress(chunks), width * 4, [], bytearray(width * 4)
+    for y in range(height):
+        f, line = raw_rows[y * (stride + 1)], bytearray(raw_rows[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for x in range(stride):
+            a = line[x - 4] if x >= 4 else 0
+            b, c = prev[x], prev[x - 4] if x >= 4 else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line); prev = line
+    return {line[x] for line in rows for x in range(3, stride, 4)}
+
+
+_LAYERS = {}
+
+
+def layer(texture_id):
+    """How a texture must be drawn: solid, cutout where it has holes, or translucent where it has clear pixels that are not holes.
+    1.21.1 does not work this out from the texture, so the model file says it."""
+    if texture_id in _LAYERS: return _LAYERS[texture_id]
+    space, path = texture_id.split(":")
+    file = None
+    if space == MOD:
+        for folder, into in (("block/part", "part"), ("block", "block"), ("item", "item")):
+            if path.startswith(folder + "/") and (ROOT / "textures" / into / f"{path[len(folder) + 1:]}.png").exists():
+                file = ROOT / "textures" / into / f"{path[len(folder) + 1:]}.png"; break
+    alpha = _alpha(file) if file else set()
+    found = "translucent" if alpha - {0, 255} else "cutout" if 0 in alpha else "solid"
+    _LAYERS[texture_id] = found
+    return found
+
+
+def _render_type(textures):
+    layers = {layer(t) for t in textures if not t.startswith("#")}
+    return "minecraft:translucent" if "translucent" in layers else "minecraft:cutout" if "cutout" in layers else None
+
+
+ANGLES = (0, 22.5, -22.5, 45, -45)
+
+
+def _vanilla_turn(r):
+    """The rotation of an element as 1.21.1 writes it, or None where it cannot: one axis and only a few angles."""
+    if "axis" in r: return r if r["angle"] in ANGLES else None
+    turned = [(q, r[q]) for q in "xyz" if r.get(q)]
+    if not turned: return {"origin": r["origin"], "axis": "y", "angle": 0}
+    if len(turned) == 1 and turned[0][1] in ANGLES: return {"origin": r["origin"], "axis": turned[0][0], "angle": turned[0][1]}
+    return None
+
+
+def _for_1_21(value):
+    """A model in the later format, written as 1.21.1 reads it."""
+    value = json.loads(json.dumps(value))
+    elements = value.get("elements")
+    if elements is None: return value
+    turned = False
+    for e in elements:
+        if e.pop("light_emission", 0): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        if "rotation" in e:
+            vanilla = _vanilla_turn(e["rotation"])
+            if vanilla is None: turned = True
+            else: e["rotation"] = vanilla
+    kind = _render_type(value.get("textures", {}).values())
+    if kind and "render_type" not in value: value["render_type"] = kind
+    if turned:
+        value["loader"] = f"{MOD}:turned"
+        value["parts"] = value.pop("elements")
+    return value
+
+
+def model(path, value): raw(f"assets/{MOD}/models/{path}.json", _for_1_21(value))
+
+
+def _loader_model(name, n, variant):
+    """1.21.1 has no block state model types, so a variant with a type becomes a model file with a loader."""
+    kind = variant["type"]
+    if kind == f"{MOD}:boxes":
+        value = {"loader": kind, "render_type": "minecraft:cutout"}
+    elif kind == f"{MOD}:connected":
+        texture = variant["texture"]
+        clear = isinstance(texture, dict) and texture.get("force_translucent")
+        sprite = texture["sprite"] if isinstance(texture, dict) else texture
+        value = {"loader": kind, "texture": sprite, "relief": variant["relief"]}
+        value["render_type"] = "minecraft:translucent" if clear else _render_type([sprite]) or "minecraft:solid"
+    else:
+        raise ValueError(f"{name}: no 1.21.1 form for block state models of type {kind}")
+    path = f"block/{name}_{kind.split(':')[1]}{'' if n == 0 else f'_{n}'}"
+    raw(f"assets/{MOD}/models/{path}.json", value)
+    return {"model": f"{MOD}:{path}"}
+
+
+def blockstate(name, value):
+    variants = value.get("variants")
+    if variants:
+        made = {}
+        for key, v in variants.items():
+            if isinstance(v, dict) and "type" in v:
+                seen = json.dumps(v, sort_keys=True)
+                if seen not in made: made[seen] = _loader_model(name, len(made), v)
+                variants[key] = made[seen]
+    raw(f"assets/{MOD}/blockstates/{name}.json", value)
 def ref(path, **turn): return {"model": f"{MOD}:{path}", **{k: v for k, v in turn.items() if v}}
 
 
-def item_model(name, value): raw(f"assets/{MOD}/items/{name}.json", {"model": value})
+def item_model(name, value):
+    """1.21.1 finds an item's model at models/item/<name>, with overrides in place of the later item model types."""
+    path = f"assets/{MOD}/models/item/{name}.json"
+    if value["type"] == "minecraft:model":
+        if value["model"] != f"{MOD}:item/{name}": raw(path, {"parent": value["model"]})
+    elif value["type"] == "minecraft:condition" and value["property"] == "minecraft:has_component":
+        # The client registers an item property of the component's name that is 1 while the item has it.
+        base, written = value["on_false"], value["on_true"]
+        if base["model"] != f"{MOD}:item/{name}" or path not in FILES: raise ValueError(f"{name}: the model without the component must be its own")
+        FILES[path] = {**FILES[path], "overrides": [{"predicate": {value["component"]: 1}, "model": written["model"]}]}
+    else:
+        raise ValueError(f"{name}: no 1.21.1 form for item models of type {value['type']}")
 def flat(name, *layers, parent="minecraft:item/generated"):
     """A flat item picture. Layers default to the texture with the item's own name."""
     model(f"item/{name}", {"parent": parent, "textures": {f"layer{i}": texture(t) for i, t in enumerate(layers or (name,))}})
@@ -138,7 +262,10 @@ def self_loot(name, modifier=None):
 
 
 # ---------------------------------------------------------------- recipes
-def what(v): return [what(x) for x in v] if isinstance(v, (list, tuple)) else v if v[0] == "#" or ":" in v else rid(v)
+def what(v):
+    """An ingredient as 1.21.1 writes it: an item or a tag, or a list of those."""
+    if isinstance(v, (list, tuple)): return [what(x) for x in v]
+    return {"tag": v[1:]} if v[0] == "#" else {"item": rid(v)}
 def result(v, count, components=None): return {"id": rid(v), **({"count": count} if count > 1 else {}), **({"components": components} if components else {})}
 def recipe(name, value): raw(f"data/{MOD}/recipe/{name}.json", value)
 
@@ -158,6 +285,68 @@ def smelt(out, source, xp=0.2, time=200, blast=True):
         recipe(f"{local(out)}_from_{kind}", {"type": f"minecraft:{kind}", "category": "misc", "ingredient": what(source), "result": result(out, 1), "experience": xp, "cookingtime": t})
 
 
+# ---------------------------------------------------------------- 1.21.1 loot and advancements
+SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+
+
+def _condition(c):
+    """A loot condition as 1.21.1 writes it: named by "condition", and with no predicate files for tools."""
+    if isinstance(c, str): return SILK_TOUCH if c == "minecraft:tool/can_silk_touch" else {"condition": "minecraft:reference", "name": c}
+    kind = c["type"]
+    if kind == "minecraft:match_block":
+        return {"condition": "minecraft:block_state_property", "block": c["blocks"], **({"properties": c["state"]} if "state" in c else {})}
+    out = {"condition": kind}
+    for k, v in c.items():
+        if k == "type": continue
+        out[k] = [_condition(t) for t in v] if k == "terms" else _condition(v) if k == "term" else v
+    return out
+
+
+def _conditions(c): return [_condition(x) for x in c] if isinstance(c, list) else [_condition(c)]
+
+
+def _loot(x):
+    """Pools and entries hold one "condition" and one "modifier" in the later format, and lists of them on 1.21.1."""
+    if isinstance(x, list): return [_loot(v) for v in x]
+    if not isinstance(x, dict): return x
+    out = {}
+    for k, v in x.items():
+        if k == "condition": out["conditions"] = _conditions(v)
+        elif k == "modifier": out["functions"] = [_function(f) for f in (v if isinstance(v, list) else [v])]
+        else: out[k] = _loot(v)
+    return out
+
+
+def _function(f):
+    out = {"function": f["type"]}
+    for k, v in f.items():
+        if k == "type": continue
+        if k == "condition": out["conditions"] = _conditions(v)
+        else: out[k] = v
+    return out
+
+
+def _advancement(a):
+    a = json.loads(json.dumps(a))
+    display = a.get("display", {})
+    if "background" in display and "textures/" not in display["background"]:
+        space, path = display["background"].split(":")
+        display["background"] = f"{space}:textures/{path}.png"
+    for c in a.get("criteria", {}).values():
+        player = c.get("conditions", {}).get("player")
+        if isinstance(player, dict) and "type" in player:
+            condition = _condition(player)
+            if "predicate" in condition: condition["predicate"] = {k.removeprefix("minecraft:"): v for k, v in condition["predicate"].items()}
+            c["conditions"]["player"] = [condition]
+    return a
+
+
+def _for_1_21_data(path, value):
+    if "/loot_table/" in path or "/loot_modifiers/" in path: return _loot(value)
+    if "/advancement/" in path: return _advancement(value)
+    return value
+
+
 # ---------------------------------------------------------------- output
 def write():
     for (kind, name), values in TAGS.items():
@@ -165,7 +354,7 @@ def write():
         raw(f"data/{space}/tags/{kind}/{path}.json", {"values": sorted(set(values))})
     raw(f"assets/{MOD}/lang/en_us.json", dict(sorted(LANG.items())))
     raw(f"assets/{MOD}/lang/en_gb.json", dict(sorted(LANG.items())))
-    want = {OUT / p: (json.dumps(v, indent=2, ensure_ascii=False) + "\n") if not isinstance(v, str) else v for p, v in FILES.items()}
+    want = {OUT / p: (json.dumps(_for_1_21_data(p, v), indent=2, ensure_ascii=False) + "\n") if not isinstance(v, str) else v for p, v in FILES.items()}
     old = {p for p in OUT.rglob("*") if p.is_file()} if OUT.exists() else set()
     for p in old - set(want): p.unlink()
     changed = 0

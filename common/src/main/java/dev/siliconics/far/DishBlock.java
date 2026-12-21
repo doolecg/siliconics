@@ -78,7 +78,7 @@ public final class DishBlock extends MachineBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
 
-    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
+    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         // The upper half holds no block entity, so protection is checked on the lower half.
         if (!level.isClientSide() && !lower(state) && player instanceof ServerPlayer p
                 && level.getBlockEntity(pos.below()) instanceof MachineEntity m && !Protection.mayBreak(p, m)) {
@@ -86,7 +86,7 @@ public final class DishBlock extends MachineBlock {
             level.sendBlockUpdated(pos, state, state, 3);
             return false;
         }
-        return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

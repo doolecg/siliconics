@@ -7,9 +7,15 @@
     "geg"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "e": "siliconics:chip_elite",
-    "s": "siliconics:ssd"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "s": {
+      "item": "siliconics:ssd"
+    }
   },
   "result": {
     "id": "siliconics:nvme"

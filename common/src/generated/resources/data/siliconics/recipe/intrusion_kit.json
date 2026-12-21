@@ -7,11 +7,21 @@
     "ici"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "r": "siliconics:rj45_plug",
-    "n": "minecraft:netherite_ingot",
-    "i": "minecraft:iron_ingot",
-    "c": "siliconics:network_chip"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "siliconics:network_chip"
+    }
   },
   "result": {
     "id": "siliconics:intrusion_kit"

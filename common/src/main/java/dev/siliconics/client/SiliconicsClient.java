@@ -26,6 +26,8 @@ public final class SiliconicsClient {
         ClientReg.screen(Hardware.COMPUTER_MENU, ComputerScreen::new);
         ClientReg.screen(Hardware.CRONTAB_MENU, CrontabScreen::new);
         ClientReg.TICK.add(CableOverlay::tick);
+        // The stick lights its screen once there is a recipe on it.
+        ClientReg.MARKS.add(dev.siliconics.automation.RecipeStick.RECIPE);
         dev.siliconics.Packets.onClient("lay_problem", buf -> CableOverlay.warn(buf.readUtf()));
         dev.siliconics.client.sound.SoundClient.init();
         MakingClient.init();

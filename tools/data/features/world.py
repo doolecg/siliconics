@@ -165,7 +165,7 @@ advancement("ruins_found", "root", "ruined_rack", "minecraft:cobweb", "Left Behi
 
 def late():
     """Writes the files that name items, leaving out the names no feature has made."""
-    items = f"assets/{MOD}/items/"
+    items = f"assets/{MOD}/models/item/"
     known = {p[len(items):-len(".json")] for p in lib.FILES if p.startswith(items)}
     missing = set()
 

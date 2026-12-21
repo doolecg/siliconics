@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:blank_card",
-    "minecraft:hopper"
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:hopper"
+    }
   ],
   "result": {
     "id": "siliconics:item_card"

@@ -7,11 +7,21 @@
     "ddd"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_scrap",
-    "g": "minecraft:gold_ingot",
-    "c": "siliconics:gpu",
-    "d": "minecraft:diamond"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "item": "siliconics:gpu"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    }
   },
   "result": {
     "id": "siliconics:gpu_server"

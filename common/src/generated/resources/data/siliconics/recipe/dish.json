@@ -7,9 +7,15 @@
     " c "
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "n": "minecraft:netherite_scrap",
-    "c": "siliconics:chip_advanced"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    }
   },
   "result": {
     "id": "siliconics:dish"

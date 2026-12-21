@@ -127,8 +127,11 @@
           "texture": "#t2"
         }
       },
-      "light_emission": 15,
-      "shade": false
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
     },
     {
       "from": [

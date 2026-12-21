@@ -1,29 +1,7 @@
 {
   "variants": {
     "": {
-      "type": "siliconics:connected",
-      "texture": {
-        "sprite": "siliconics:block/clean_glass",
-        "force_translucent": true
-      },
-      "relief": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1
-      ]
+      "model": "siliconics:block/clean_glass_connected"
     }
   }
 }

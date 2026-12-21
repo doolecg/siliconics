@@ -2,7 +2,7 @@
 import models as M
 import models_extra as X
 import relief
-from lib import FILES, MOD, block, blockstate, boxes, flat, item, item_model, model, raw, recipe, ref, rid, shaped, tag, text
+from lib import FILES, MOD, block, blockstate, boxes, flat, item, item_model, model, raw, recipe, ref, rid, shaped, tag, text, what
 
 QUARTZ, IRON, PAPER, WOOL = "minecraft:quartz", "minecraft:iron_ingot", "minecraft:paper", "#minecraft:wool"
 NETHERITE, SCRAP = "minecraft:netherite_ingot", "minecraft:netherite_scrap"
@@ -63,7 +63,6 @@ for piece, label in (("helmet", "Clean Suit Hood"), ("chestplate", "Clean Suit J
     item(f"clean_suit_{piece}", label)
 for slot, piece in (("head_armor", "helmet"), ("chest_armor", "chestplate"), ("leg_armor", "leggings"), ("foot_armor", "boots")):
     tag("item", f"minecraft:{slot}", f"clean_suit_{piece}")
-raw(f"assets/{MOD}/equipment/clean_suit.json", {"layers": {layer: [{"texture": rid("clean_suit")}] for layer in ("humanoid", "humanoid_leggings")}})
 
 # ---------------------------------------------------------------- cryostat and QPU
 block("cryostat", "Cryostat", drops=False)
@@ -125,7 +124,7 @@ shaped("scan_chip", ["e", "p"], {"e": ELITE, "p": CHORUS}, 2)
 
 def lithography(out, source, second, energy):
     # The machine draws 40 FE a tick at most, so the time follows from the energy.
-    recipe(f"lithography/{out}", {"type": f"{MOD}:lithography", "input": {"item": source}, "second": {"item": second},
+    recipe(f"lithography/{out}", {"type": f"{MOD}:lithography", "input": {"item": what(source)}, "second": {"item": what(second)},
                                   "mask": rid("mask_quantum"), "energy": energy, "ticks": energy // 40, "clean": True, "result": {"id": rid(out)}})
 
 

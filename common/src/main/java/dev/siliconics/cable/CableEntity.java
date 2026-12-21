@@ -234,7 +234,6 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
 
     /** Called when the block itself is removed: cuts everything in it. */
-    /** Call from the block\'s {@code onRemove} when it is replaced by another block, before the block entity goes. */
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) return;
         Networks n = Networks.of(server.getServer());

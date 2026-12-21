@@ -6,9 +6,15 @@
     "ixi"
   ],
   "key": {
-    "p": "siliconics:rj45_plug",
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_scrap"
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:patch_panel"

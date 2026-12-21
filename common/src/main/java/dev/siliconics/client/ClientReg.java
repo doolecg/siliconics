@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -63,6 +64,12 @@ public final class ClientReg {
     }
     /** Set by the loader. */
     public static Fluids fluids;
+
+    /**
+     * Item components that item models test for. 1.21.1 models can only test item properties, so the loader makes one of each
+     * component's name that is 1 while an item has it.
+     */
+    public static final List<Reg.Entry<? extends DataComponentType<?>>> MARKS = new ArrayList<>();
 
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();

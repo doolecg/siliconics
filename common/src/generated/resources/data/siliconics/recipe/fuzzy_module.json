@@ -6,9 +6,15 @@
     " c "
   ],
   "key": {
-    "q": "minecraft:quartz",
-    "w": "#minecraft:wool",
-    "c": "siliconics:chip_basic"
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "w": {
+      "tag": "minecraft:wool"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
   },
   "result": {
     "id": "siliconics:fuzzy_module"

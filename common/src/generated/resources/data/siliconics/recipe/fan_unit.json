@@ -7,9 +7,15 @@
     "igi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:iron_nugget",
-    "x": "minecraft:netherite_scrap"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:iron_nugget"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:fan_unit"

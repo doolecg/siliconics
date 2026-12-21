@@ -24,6 +24,8 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -99,6 +101,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     /** Call from the block's {@code onRemove} when it is replaced by another block, before the block entity goes. */
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) return;
+        // Later versions drop what a container holds before this; 1.21.1 leaves it to the block.
+        if (this instanceof Container container) Containers.dropContents(server, pos, container);
         breaking(server);
         devices(Networks.of(server.getServer())::remove);
         broken(server, pos);

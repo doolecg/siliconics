@@ -6,9 +6,15 @@
     " r "
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "w": "siliconics:copper_wire",
-    "r": "siliconics:rj45_plug"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    }
   },
   "result": {
     "id": "siliconics:port_plate",

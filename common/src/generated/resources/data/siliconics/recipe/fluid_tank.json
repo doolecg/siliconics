@@ -7,9 +7,15 @@
     "cgc"
   ],
   "key": {
-    "c": "minecraft:copper_ingot",
-    "g": "minecraft:glass",
-    "b": "minecraft:bucket"
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "b": {
+      "item": "minecraft:bucket"
+    }
   },
   "result": {
     "id": "siliconics:fluid_tank"

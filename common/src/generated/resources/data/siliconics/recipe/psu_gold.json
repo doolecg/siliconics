@@ -7,9 +7,15 @@
     "gag"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "p": "siliconics:psu",
-    "a": "siliconics:chip_advanced"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "p": {
+      "item": "siliconics:psu"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    }
   },
   "result": {
     "id": "siliconics:psu_gold"

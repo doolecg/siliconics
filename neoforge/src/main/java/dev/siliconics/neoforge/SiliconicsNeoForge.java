@@ -12,12 +12,26 @@ import dev.siliconics.test.LoaderCardsTests;
 import dev.siliconics.test.LoaderWifiTests;
 import dev.siliconics.test.SharedGameTests;
 import net.minecraft.core.Registry;
+import java.nio.file.Path;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackSelectionConfig;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -45,13 +59,24 @@ public final class SiliconicsNeoForge {
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
             // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios are there because it writes to every player who joins.
+            // Those of Curios and Jade are there because they write to every player who joins.
             var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
+                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active", "curios:set_icons", "curios:break", "curios:grabbed_item",
+                    "curios:page", "curios:server_page", "curios:quick_move",
+                    "jade:receive_data", "jade:server_ping_v1", "jade:show_overlay").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
+            LyingHandlerTests.register();
+            String pack = System.getProperty("siliconics.testPack");
+            if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
+                if (e.getPackType() != PackType.SERVER_DATA) return;
+                PackLocationInfo info = new PackLocationInfo("siliconics_tests", Component.empty(), PackSource.BUILT_IN, Optional.empty());
+                Pack found = Pack.readMetaAndCreate(info, new PathPackResources.PathResourcesSupplier(Path.of(pack)), PackType.SERVER_DATA,
+                        new PackSelectionConfig(true, Pack.Position.TOP, false));
+                if (found != null) e.addRepositorySource(add -> add.accept(found));
+            });
         }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SERVER, config.server);
@@ -111,14 +136,30 @@ public final class SiliconicsNeoForge {
         }
     }
 
+    private static final int PLATFORM = 32;
+
     /** Tests of one batch run side by side in one world, so a test that must be alone gets a batch of its own. */
     @GameTestGenerator
     public static Collection<TestFunction> tests() {
         List<TestFunction> out = new ArrayList<>();
         for (SharedGameTests.Test t : SharedGameTests.all()) {
             String batch = t.alone() ? Siliconics.ID + "_alone_" + t.id().getPath() : Siliconics.ID;
-            out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true, t.function()));
+            out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true,
+                    h -> {
+                        floor(h);
+                        t.function().accept(h);
+                    }));
         }
         return out;
+    }
+
+    /**
+     * 1.21.1 counts places in a test from the structure block, one layer below the structure, where later versions count from
+     * the structure itself. So the platform is empty here and its floor is laid on that layer, and every test keeps its numbers.
+     * The structure block in the corner stays, as the test needs it.
+     */
+    private static void floor(GameTestHelper h) {
+        BlockState stone = Blocks.SMOOTH_STONE.defaultBlockState();
+        for (int x = 0; x < PLATFORM; x++) for (int z = 0; z < PLATFORM; z++) if (x != 0 || z != 0) h.getLevel().setBlock(h.absolutePos(new BlockPos(x, 0, z)), stone, 2);
     }
 }

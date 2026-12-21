@@ -7,10 +7,18 @@
     "ggg"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "q": "siliconics:qsfp_transceiver",
-    "c": "siliconics:nic_100g",
-    "g": "minecraft:gold_ingot"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "q": {
+      "item": "siliconics:qsfp_transceiver"
+    },
+    "c": {
+      "item": "siliconics:nic_100g"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "siliconics:nic_800g"

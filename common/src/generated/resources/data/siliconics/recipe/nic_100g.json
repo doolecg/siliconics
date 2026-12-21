@@ -7,11 +7,21 @@
     "ggg"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_scrap",
-    "f": "siliconics:glass_fibre",
-    "c": "siliconics:nic_10g",
-    "g": "minecraft:gold_ingot"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "f": {
+      "item": "siliconics:glass_fibre"
+    },
+    "c": {
+      "item": "siliconics:nic_10g"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "siliconics:nic_100g"

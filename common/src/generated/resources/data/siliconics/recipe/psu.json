@@ -7,10 +7,18 @@
     "iwi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "c": "minecraft:copper_ingot",
-    "r": "minecraft:redstone",
-    "w": "siliconics:copper_wire"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:psu"

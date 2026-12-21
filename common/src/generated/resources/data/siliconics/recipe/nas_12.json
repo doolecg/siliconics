@@ -7,10 +7,18 @@
     "SNS"
   ],
   "key": {
-    "C": "siliconics:chip_elite",
-    "A": "siliconics:nas_8",
-    "S": "minecraft:netherite_scrap",
-    "N": "siliconics:network_chip"
+    "C": {
+      "item": "siliconics:chip_elite"
+    },
+    "A": {
+      "item": "siliconics:nas_8"
+    },
+    "S": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
   },
   "result": {
     "id": "siliconics:nas_12"

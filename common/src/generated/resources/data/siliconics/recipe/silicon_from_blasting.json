@@ -1,7 +1,9 @@
 {
   "type": "minecraft:blasting",
   "category": "misc",
-  "ingredient": "siliconics:raw_silicon",
+  "ingredient": {
+    "item": "siliconics:raw_silicon"
+  },
   "result": {
     "id": "siliconics:silicon"
   },

@@ -7,8 +7,12 @@
     " g "
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "m": "siliconics:mask_basic"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "m": {
+      "item": "siliconics:mask_basic"
+    }
   },
   "result": {
     "id": "siliconics:mask_advanced"

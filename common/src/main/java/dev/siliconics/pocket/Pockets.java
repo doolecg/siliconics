@@ -208,6 +208,8 @@ public final class Pockets {
     }
     static void hold(MinecraftServer server, int id) { HELD.put(id, server.getTickCount()); }
 
+    private static final long ENTITY_WAIT_NANOS = 5_000_000_000L;
+
     /** Keeps the chunks of a plot loaded from now until a while after its world has stopped. */
     private static ServerLevel load(MinecraftServer server, Pocket p) {
         ServerLevel level = level(server);
@@ -218,6 +220,12 @@ public final class Pockets {
             p.chunks().forEach(c -> Platform.GET.loadChunk(level, p.corner(), c, true));
         }
         p.chunks().forEach(c -> level.getChunk(c.x, c.z));
+        // A chunk finds the entities carried into it only once its tickets have taken effect, which needs its neighbours
+        // generated as well. The game waits for chunks in the same way when it loads one, but this wait has a limit.
+        long until = System.nanoTime() + ENTITY_WAIT_NANOS;
+        while (p.chunks().stream().anyMatch(c -> !level.isPositionEntityTicking(c.getWorldPosition())) && System.nanoTime() < until) {
+            if (!level.getChunkSource().pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(100_000);
+        }
         return level;
     }
     private static void unload(ServerLevel level, PocketData data, Pocket p) {

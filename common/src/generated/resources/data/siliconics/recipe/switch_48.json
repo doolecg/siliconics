@@ -7,9 +7,15 @@
     "ppp"
   ],
   "key": {
-    "p": "siliconics:rj45_plug",
-    "s": "siliconics:switch_24",
-    "x": "minecraft:netherite_ingot"
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "s": {
+      "item": "siliconics:switch_24"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "id": "siliconics:switch_48"

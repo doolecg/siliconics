@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "type": "siliconics:boxes"
+      "model": "siliconics:block/server_rack_boxes"
     }
   }
 }

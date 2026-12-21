@@ -7,11 +7,21 @@
     "ixi"
   ],
   "key": {
-    "w": "siliconics:copper_wire",
-    "e": "siliconics:chip_elite",
-    "n": "siliconics:network_chip",
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_scrap"
+    "w": {
+      "item": "siliconics:copper_wire"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:wifi_ap"

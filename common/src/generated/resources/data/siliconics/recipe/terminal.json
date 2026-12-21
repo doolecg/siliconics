@@ -7,11 +7,21 @@
     "iwi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:glass_pane",
-    "d": "minecraft:diamond",
-    "c": "siliconics:chip_basic",
-    "w": "siliconics:copper_wire"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:terminal"

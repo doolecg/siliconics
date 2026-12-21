@@ -5,8 +5,12 @@
     "pwp"
   ],
   "key": {
-    "p": "siliconics:rj45_plug",
-    "w": "siliconics:fibre_cable"
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "w": {
+      "item": "siliconics:fibre_cable"
+    }
   },
   "result": {
     "id": "siliconics:fibre_rack_lead",

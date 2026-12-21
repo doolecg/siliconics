@@ -7,10 +7,18 @@
     "iri"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "c": "minecraft:copper_ingot",
-    "f": "minecraft:furnace",
-    "r": "minecraft:redstone"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "f": {
+      "item": "minecraft:furnace"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "siliconics:generator"

@@ -7,11 +7,21 @@
     "nqn"
   ],
   "key": {
-    "n": "minecraft:netherite_ingot",
-    "c": "siliconics:chip_quantum",
-    "e": "minecraft:popped_chorus_fruit",
-    "p": "minecraft:piston",
-    "q": "minecraft:quartz"
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "c": {
+      "item": "siliconics:chip_quantum"
+    },
+    "e": {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    "p": {
+      "item": "minecraft:piston"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    }
   },
   "result": {
     "id": "siliconics:matter_condenser"

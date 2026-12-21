@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:blank_card",
-    "minecraft:bucket"
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:bucket"
+    }
   ],
   "result": {
     "id": "siliconics:fluid_card"

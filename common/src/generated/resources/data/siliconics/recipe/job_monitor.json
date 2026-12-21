@@ -7,10 +7,18 @@
     " i "
   ],
   "key": {
-    "p": "minecraft:glass_pane",
-    "g": "minecraft:gold_ingot",
-    "a": "siliconics:chip_advanced",
-    "i": "minecraft:iron_ingot"
+    "p": {
+      "item": "minecraft:glass_pane"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:job_monitor"

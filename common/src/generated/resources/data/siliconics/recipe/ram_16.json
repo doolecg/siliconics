@@ -6,9 +6,15 @@
     "r r"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "a": "siliconics:chip_advanced",
-    "r": "siliconics:ram_4"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "r": {
+      "item": "siliconics:ram_4"
+    }
   },
   "result": {
     "id": "siliconics:ram_16"

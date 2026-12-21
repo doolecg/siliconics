@@ -6,10 +6,18 @@
     "geg"
   ],
   "key": {
-    "s": "siliconics:sfp_transceiver",
-    "x": "minecraft:netherite_ingot",
-    "g": "siliconics:glass_fibre",
-    "e": "siliconics:chip_elite"
+    "s": {
+      "item": "siliconics:sfp_transceiver"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "g": {
+      "item": "siliconics:glass_fibre"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:qsfp_transceiver",

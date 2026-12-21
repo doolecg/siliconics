@@ -1,0 +1,23 @@
+{
+  "loader": "siliconics:connected",
+  "texture": "siliconics:block/quantum_casing_on",
+  "relief": [
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75,
+    0.75
+  ],
+  "render_type": "minecraft:solid"
+}

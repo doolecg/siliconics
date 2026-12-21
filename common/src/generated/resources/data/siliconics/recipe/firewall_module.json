@@ -7,11 +7,21 @@
     "ixi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "r": "minecraft:redstone",
-    "e": "siliconics:chip_elite",
-    "n": "siliconics:network_chip",
-    "x": "minecraft:netherite_scrap"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:firewall_module"

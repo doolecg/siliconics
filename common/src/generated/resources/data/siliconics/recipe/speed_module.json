@@ -6,9 +6,15 @@
     " c "
   ],
   "key": {
-    "r": "minecraft:redstone",
-    "s": "minecraft:sugar",
-    "c": "siliconics:chip_basic"
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "s": {
+      "item": "minecraft:sugar"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
   },
   "result": {
     "id": "siliconics:speed_module"

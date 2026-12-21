@@ -7,11 +7,21 @@
     "ggg"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_scrap",
-    "v": "siliconics:nvme",
-    "s": "siliconics:ssd",
-    "g": "minecraft:gold_ingot"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "v": {
+      "item": "siliconics:nvme"
+    },
+    "s": {
+      "item": "siliconics:ssd"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "siliconics:ssd_enterprise"

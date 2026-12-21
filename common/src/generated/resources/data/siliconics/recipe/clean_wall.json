@@ -7,9 +7,15 @@
     "iqi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "q": "minecraft:quartz",
-    "s": "minecraft:netherite_scrap"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:clean_wall",

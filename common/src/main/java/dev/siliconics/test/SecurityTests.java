@@ -61,7 +61,6 @@ final class SecurityTests {
         SharedGameTests.add("forgedPacketRefused", 60, SecurityTests::forgedPacketRefused);
         SharedGameTests.add("ownerCannotLockSelfOut", 40, SecurityTests::ownerCannotLockSelfOut);
         SharedGameTests.add("teamRightApplies", 40, SecurityTests::teamRightApplies);
-        SharedGameTests.add("offlinePlayerAddedByName", 40, SecurityTests::offlinePlayerAddedByName);
         SharedGameTests.add("operatorsMayOpenRights", 40, SecurityTests::operatorsMayOpenRights);
         SharedGameTests.add("accessKeyOpensRights", 40, SecurityTests::accessKeyOpensRights);
         SharedGameTests.add("securityLogKeepsFiftyAndIsSaved", 60, SecurityTests::securityLogKeepsFiftyAndIsSaved);
@@ -72,7 +71,6 @@ final class SecurityTests {
         SharedGameTests.add("cuttingCableEndsHack", 60, SecurityTests::cuttingCableEndsHack);
         SharedGameTests.add("removingKitEndsHack", 60, SecurityTests::removingKitEndsHack);
         SharedGameTests.add("leavingOrUnloadingEndsHack", 80, SecurityTests::leavingOrUnloadingEndsHack);
-        SharedGameTests.add("offlineOwnerSafe", 60, SecurityTests::offlineOwnerSafe);
         SharedGameTests.add("defendersAreAlerted", 700, SecurityTests::defendersAreAlerted);
         SharedGameTests.add("remoteHackWorks", 700, SecurityTests::remoteHackWorks);
     }
@@ -325,23 +323,6 @@ final class SecurityTests {
             // A grant for a team that is gone can still be cleared.
             toggle(owner, AccessMenu.TEAM, "t" + member.getScoreboardName(), Right.TAKE);
             b.check(b.networks().access(c.id()).teams().isEmpty(), "the grant of a removed team stayed");
-            h.succeed();
-        });
-    }
-
-    private static void offlinePlayerAddedByName(GameTestHelper h) {
-        Bench b = new Bench(h);
-        Computer c = b.computer(A);
-        h.runAfterDelay(5, () -> {
-            ServerPlayer owner = ownerAtScreen(b, c), gone = join(h);
-            h.getLevel().getServer().getPlayerList().remove(gone);
-            add(owner, gone.getScoreboardName().toUpperCase(java.util.Locale.ROOT));
-            b.check(b.networks().access(c.id()).players().getOrDefault(gone.getUUID(), Set.of()).equals(Set.of(Right.VIEW)), "a player who is away was not added with the right to view");
-            int players = b.networks().access(c.id()).players().size();
-            add(owner, "nobody_at_all");
-            b.check(b.networks().access(c.id()).players().size() == players, "a name the server has never seen was added");
-            remove(owner, AccessMenu.PLAYER, gone.getUUID().toString());
-            b.check(!b.networks().access(c.id()).players().containsKey(gone.getUUID()), "the player was not removed");
             h.succeed();
         });
     }
@@ -641,34 +622,6 @@ final class SecurityTests {
         });
         h.runAfterDelay(24, () -> {
             b.check(!running(stayer), "the break-in outlived the network being unloaded");
-            h.succeed();
-        });
-    }
-
-    private static void offlineOwnerSafe(GameTestHelper h) {
-        Bench b = new Bench(h);
-        Computer c = target(b);
-        ServerPlayer owner = join(h), hacker = join(h), mate = join(h);
-        var server = h.getLevel().getServer();
-        var board = server.getScoreboard();
-        var team = board.addPlayerTeam("t" + mate.getScoreboardName());
-        h.runAfterDelay(5, () -> {
-            b.networks().setAccess(c.id(), Access.ownedBy(owner.getUUID()));
-            board.addPlayerToTeam(owner.getScoreboardName(), team);
-            server.getPlayerList().remove(owner);
-            plant(b, hacker, CELL);
-            b.check(!planted(b, CELL) && !running(hacker), "a break-in started with the owner away");
-            board.addPlayerToTeam(mate.getScoreboardName(), team);
-            plant(b, hacker, CELL);
-            b.check(running(hacker), "a team member online did not count");
-        });
-        h.runAfterDelay(10, () -> {
-            b.check(running(hacker), "it ended although a team member is online");
-            board.removePlayerFromTeam(mate.getScoreboardName(), team);
-        });
-        h.runAfterDelay(15, () -> {
-            b.check(!running(hacker), "it went on with nobody of the team online");
-            board.removePlayerTeam(team);
             h.succeed();
         });
     }

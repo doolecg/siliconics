@@ -15,20 +15,22 @@
     "found": {
       "trigger": "minecraft:location",
       "conditions": {
-        "player": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:location": {
-              "structures": [
-                "siliconics:office",
-                "siliconics:server_room",
-                "siliconics:radio_hut",
-                "siliconics:buried_data_centre"
-              ]
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "siliconics:office",
+                  "siliconics:server_room",
+                  "siliconics:radio_hut",
+                  "siliconics:buried_data_centre"
+                ]
+              }
             }
           }
-        }
+        ]
       }
     }
   }

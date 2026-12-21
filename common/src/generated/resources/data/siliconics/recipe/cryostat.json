@@ -7,11 +7,21 @@
     "sqs"
   ],
   "key": {
-    "s": "minecraft:shulker_shell",
-    "e": "minecraft:end_rod",
-    "n": "minecraft:netherite_ingot",
-    "k": "siliconics:cryostat_core",
-    "q": "siliconics:chip_quantum"
+    "s": {
+      "item": "minecraft:shulker_shell"
+    },
+    "e": {
+      "item": "minecraft:end_rod"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "k": {
+      "item": "siliconics:cryostat_core"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    }
   },
   "result": {
     "id": "siliconics:cryostat"

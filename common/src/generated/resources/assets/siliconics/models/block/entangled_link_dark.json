@@ -9,7 +9,8 @@
     "t4": "siliconics:block/part/copper",
     "t5": "siliconics:block/part/glow_purple"
   },
-  "elements": [
+  "loader": "siliconics:turned",
+  "parts": [
     {
       "from": [
         1,
@@ -555,7 +556,6 @@
           "texture": "#t5"
         }
       },
-      "light_emission": 15,
       "shade": false,
       "rotation": {
         "origin": [
@@ -566,6 +566,10 @@
         "x": 45,
         "y": 45,
         "z": 45
+      },
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     },
     {

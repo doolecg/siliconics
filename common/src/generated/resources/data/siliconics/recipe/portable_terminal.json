@@ -7,11 +7,21 @@
     "ixi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "e": "siliconics:chip_elite",
-    "n": "siliconics:network_chip",
-    "t": "siliconics:crafting_terminal",
-    "x": "minecraft:netherite_scrap"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "t": {
+      "item": "siliconics:crafting_terminal"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:portable_terminal"

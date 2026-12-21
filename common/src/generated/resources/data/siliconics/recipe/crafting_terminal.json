@@ -7,11 +7,21 @@
     "gwg"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "b": "minecraft:crafting_table",
-    "a": "siliconics:chip_advanced",
-    "t": "siliconics:terminal",
-    "w": "siliconics:copper_wire"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "b": {
+      "item": "minecraft:crafting_table"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "siliconics:terminal"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:crafting_terminal"

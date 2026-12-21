@@ -6,9 +6,15 @@
     "iri"
   ],
   "key": {
-    "n": "siliconics:network_chip",
-    "r": "siliconics:rj45_plug",
-    "i": "minecraft:iron_nugget"
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    },
+    "i": {
+      "item": "minecraft:iron_nugget"
+    }
   },
   "result": {
     "id": "siliconics:blank_card",

@@ -6,9 +6,15 @@
     " c "
   ],
   "key": {
-    "q": "minecraft:quartz",
-    "p": "minecraft:paper",
-    "c": "siliconics:chip_basic"
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "p": {
+      "item": "minecraft:paper"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
   },
   "result": {
     "id": "siliconics:extra_filter_module"

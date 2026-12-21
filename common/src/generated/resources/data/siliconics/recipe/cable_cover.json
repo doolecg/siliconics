@@ -7,8 +7,12 @@
     "n n"
   ],
   "key": {
-    "n": "minecraft:iron_nugget",
-    "s": "minecraft:stick"
+    "n": {
+      "item": "minecraft:iron_nugget"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
   },
   "result": {
     "id": "siliconics:cable_cover",

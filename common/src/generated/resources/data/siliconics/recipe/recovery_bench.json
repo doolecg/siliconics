@@ -7,9 +7,15 @@
     "III"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "siliconics:chip_basic",
-    "T": "minecraft:crafting_table"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "siliconics:chip_basic"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    }
   },
   "result": {
     "id": "siliconics:recovery_bench"

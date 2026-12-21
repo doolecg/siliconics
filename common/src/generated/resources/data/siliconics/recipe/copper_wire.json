@@ -5,7 +5,9 @@
     "##"
   ],
   "key": {
-    "#": "minecraft:copper_ingot"
+    "#": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "siliconics:copper_wire",

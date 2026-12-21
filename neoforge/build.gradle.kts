@@ -81,8 +81,8 @@ neoForge {
         create("gameTestServer") {
             type = "gameTestServer"
             gameDirectory = rootProject.file("run/gametest")
-            // The test server leaves out the dimensions of mods, so a data pack adds ours to its preset.
-            programArguments.addAll("--packs", file("gametest/packs").absolutePath)
+            // The test server takes its dimensions from the flat preset alone, so a data pack adds ours to it.
+            systemProperty("siliconics.testPack", file("gametest/packs/pocket_dimension").absolutePath)
             if (hasProperty("benchmark")) systemProperty("siliconics.benchmark", "true")
         }
     }
@@ -107,3 +107,6 @@ tasks.jar {
     from(rootProject.file("LICENSE")) { rename { "LICENSE_$modId" } }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
+
+// The test server opens the world it left behind, and the tests count on a new one.
+tasks.matching { it.name == "runGameTestServer" }.configureEach { doFirst { delete(rootProject.file("run/gametest/world")) } }

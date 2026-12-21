@@ -50,7 +50,7 @@ final class SaveTests {
             }
         };
         static final Saves.File<Note> FILE = Saves.file("test_note", Note::new, CODEC, RENAMED);
-        static final String PATH = Siliconics.ID + "/test_note.dat";
+        static final String PATH = Siliconics.ID + "_test_note.dat";
 
         String text = "";
         List<Right> rights = List.of();
@@ -102,7 +102,7 @@ final class SaveTests {
     private static void unknownNamesAreLeftOut(GameTestHelper h) {
         run(h, b -> {
             Path folder = folder(h, "names");
-            write(folder.resolve(Siliconics.ID + "/networks.dat"), "{format:1,game:" + game() + ",body:{next_device:5L,next_run:1,devices:[],runs:[],"
+            write(folder.resolve(Siliconics.ID + "_networks.dat"), "{format:1,game:" + game() + ",body:{next_device:5L,next_run:1,devices:[],runs:[],"
                     + "graph:{devices:[{device:{id:1L,role:\"SWITCH\",ports:4},up:1b},{device:{id:2L,role:\"TOASTER\",ports:1},up:1b}],runs:[]},"
                     + "access:{\"1\":{owner:[I;0,0,0,1],everyone:[\"VIEW\",\"FLY\"]}}}}");
             Networks networks = Networks.saved(storage(h, folder));
@@ -117,7 +117,7 @@ final class SaveTests {
             Note note = Note.FILE.of(files, folder);
             b.check(!note.refused() && !Saves.halted(files), "the file was refused for one name it did not know");
             b.check(note.rights.equals(List.of(Right.TAKE, Right.CRAFT)), "rights are " + note.rights);
-            b.check(Files.exists(file.resolveSibling("test_note.dat.broken")), "no copy was kept of a file that lost an entry");
+            b.check(Files.exists(file.resolveSibling(Note.PATH + ".broken")), "no copy was kept of a file that lost an entry");
         });
     }
 
@@ -145,7 +145,7 @@ final class SaveTests {
         Note note = Note.FILE.of(files, folder);
         b.check(note.refused(), what + " was read");
         b.check(Saves.halted(files), what + " did not stop the networks");
-        Path copy = file.resolveSibling("test_note.dat.broken");
+        Path copy = file.resolveSibling(Note.PATH + ".broken");
         b.check(Files.exists(copy) && Arrays.equals(Files.readAllBytes(copy), before), what + " was not copied");
         note.text = "empty";
         note.setDirty();
@@ -171,12 +171,12 @@ final class SaveTests {
             b.check(saved.getCompound("body").getString("text").equals("hello") && !saved.getCompound("body").contains("words"), "saved as " + saved);
             b.check(!Files.exists(first.resolve(Note.PATH + ".broken")), "a file that was read in full was copied");
 
-            // Format 1 from the game before chains were renamed to iron chains, which is data version 4541.
+            // Format 1 from the game before grass was renamed to short grass, which is data version 3692.
             Path renamed = folder(h, "renamed");
-            write(renamed.resolve(Note.PATH), "{format:1,game:4440,body:{words:\"hi\",held:[{key:{id:\"minecraft:chain\"},n:7L},{key:{id:\"minecraft:stone\"},n:2L}]}}");
+            write(renamed.resolve(Note.PATH), "{format:1,game:3600,body:{words:\"hi\",held:[{key:{id:\"minecraft:grass\"},n:7L},{key:{id:\"minecraft:stone\"},n:2L}]}}");
             Note old = Note.FILE.of(storage(h, renamed), renamed);
             b.check(!old.refused() && old.text.equals("hi"), "format 1 was not read: " + old.text);
-            b.same(old.held.getOrDefault(b.key("minecraft:iron_chain"), 0L), 7, "chains under their new name");
+            b.same(old.held.getOrDefault(b.key("minecraft:short_grass"), 0L), 7, "grass under its new name");
             b.same(old.held.getOrDefault(b.key("minecraft:stone"), 0L), 2, "stone");
             b.same(old.held.size(), 2, "kinds held");
         });

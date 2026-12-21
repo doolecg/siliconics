@@ -7,9 +7,15 @@
     "ccc"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "r": "minecraft:redstone",
-    "c": "minecraft:copper_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "siliconics:cooler"

@@ -205,7 +205,8 @@ final class FarTests {
         h.runAfterDelay(60, () -> {
             // The test world is one biome without rain or snow, so only the sky has changed.
             b.same(a.dish.mbps(), 10_000, "speed of dishes in a dry biome while it rains elsewhere");
-            BlockPos from = h.absolutePos(c.mast.offset(-2, -1, -2)), to = h.absolutePos(c.mast.offset(2, 2, 2));
+            // The game reads a biome a few blocks off at random, so the plains reach well past the dish but not to the other one.
+            BlockPos from = h.absolutePos(c.mast.offset(-6, -4, -6)), to = h.absolutePos(c.mast.offset(6, 6, 6));
             var server = h.getLevel().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "fillbiome " + from.getX() + " " + from.getY() + " " + from.getZ()
                     + " " + to.getX() + " " + to.getY() + " " + to.getZ() + " minecraft:plains");

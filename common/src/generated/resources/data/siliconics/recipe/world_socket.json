@@ -7,10 +7,18 @@
     "chc"
   ],
   "key": {
-    "c": "siliconics:quantum_casing",
-    "d": "siliconics:cat6a_cable",
-    "q": "siliconics:chip_elite",
-    "h": "siliconics:heavy_cable"
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "d": {
+      "item": "siliconics:cat6a_cable"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    }
   },
   "result": {
     "id": "siliconics:world_socket",

@@ -7,10 +7,18 @@
     "pcp"
   ],
   "key": {
-    "p": "minecraft:iron_ingot",
-    "c": "minecraft:copper_block",
-    "r": "minecraft:redstone_block",
-    "b": "siliconics:chip_advanced"
+    "p": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:copper_block"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    },
+    "b": {
+      "item": "siliconics:chip_advanced"
+    }
   },
   "result": {
     "id": "siliconics:battery_bank"

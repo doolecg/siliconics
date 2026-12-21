@@ -7,10 +7,18 @@
     "iii"
   ],
   "key": {
-    "g": "minecraft:glass_pane",
-    "q": "minecraft:quartz",
-    "w": "siliconics:copper_wire",
-    "i": "minecraft:iron_ingot"
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:item_display"

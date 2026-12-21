@@ -6,9 +6,15 @@
     "h h"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "a": "siliconics:chip_advanced",
-    "h": "siliconics:hdd"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "h": {
+      "item": "siliconics:hdd"
+    }
   },
   "result": {
     "id": "siliconics:hdd_16"

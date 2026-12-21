@@ -7,12 +7,24 @@
     "ixi"
   ],
   "key": {
-    "p": "siliconics:rj45_plug",
-    "n": "siliconics:network_chip",
-    "e": "siliconics:chip_elite",
-    "s": "siliconics:switch_8",
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_ingot"
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "s": {
+      "item": "siliconics:switch_8"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "id": "siliconics:switch_24"

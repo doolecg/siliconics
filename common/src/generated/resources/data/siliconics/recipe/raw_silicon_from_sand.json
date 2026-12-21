@@ -6,8 +6,12 @@
     "s"
   ],
   "key": {
-    "q": "minecraft:quartz",
-    "s": "#minecraft:sand"
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "s": {
+      "tag": "minecraft:sand"
+    }
   },
   "result": {
     "id": "siliconics:raw_silicon"

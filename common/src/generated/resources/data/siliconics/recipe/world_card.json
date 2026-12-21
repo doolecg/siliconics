@@ -2,9 +2,15 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:blank_card",
-    "minecraft:dispenser",
-    "minecraft:iron_pickaxe"
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:dispenser"
+    },
+    {
+      "item": "minecraft:iron_pickaxe"
+    }
   ],
   "result": {
     "id": "siliconics:world_card"

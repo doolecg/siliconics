@@ -1,5 +1,9 @@
 package dev.siliconics.block;
 
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import dev.siliconics.Reg;
 import dev.siliconics.security.Protection;
 import java.util.function.BiFunction;
@@ -35,7 +39,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** A block with a front, an on state and a {@link MachineEntity}. */
-public class MachineBlock extends Block implements EntityBlock {
+public class MachineBlock extends Block implements EntityBlock, LiquidBlockContainer {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
@@ -112,7 +116,7 @@ public class MachineBlock extends Block implements EntityBlock {
     }
 
     /** NeoForge calls this by its name in place of removing the block. Returns true if the block is gone. */
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (level.isClientSide()) return level.setBlock(pos, fluid.createLegacyBlock(), 11);
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof MachineEntity m && !Protection.mayBreak(p, m)) {
             p.displayClientMessage(net.minecraft.network.chat.Component.translatable("siliconics.refused.rewire"), true);
@@ -129,4 +133,8 @@ public class MachineBlock extends Block implements EntityBlock {
         be.getLevel().setBlock(be.getBlockPos(), s.setValue(LIT, on), 3);
         return true;
     }
+
+    /** On this line water and lava wash away any block that is not solid, so they are kept out of it instead. */
+    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
 }

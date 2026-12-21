@@ -6,7 +6,7 @@ writes the same files."""
 import gzip, random, struct
 from structures import OUT, compounds, ints, name, tag
 
-DATA_VERSION = 5141  # Minecraft 26.4.1
+DATA_VERSION = 3955  # Minecraft 1.21.1
 AIR = "air"
 SIDES = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 
@@ -56,7 +56,7 @@ class Ruin:
 
     def solid(self, x, y, z):
         state = self.get(x, y, z)
-        return state is not None and not state.startswith((AIR, "cobweb", "chest", "iron_chain", "lightning_rod", "ladder", "potted", "flower_pot", "lantern"))
+        return state is not None and not state.startswith((AIR, "cobweb", "chest", "chain", "lightning_rod", "ladder", "potted", "flower_pot", "lantern"))
 
     def connected(self):
         """Jigsaw pieces are placed without shape updates, so panes and bars have to be joined here."""
@@ -77,9 +77,9 @@ class Ruin:
         entries = []
         for state in palette:
             block, _, rest = state.partition("[")
-            body = tag(8, "id", name(block if ":" in block else f"minecraft:{block}"))
+            body = tag(8, "Name", name(block if ":" in block else f"minecraft:{block}"))
             if rest:
-                body += tag(10, "properties", b"".join(tag(8, k, name(v)) for k, v in (p.split("=") for p in rest[:-1].split(","))) + b"\0")
+                body += tag(10, "Properties", b"".join(tag(8, k, name(v)) for k, v in (p.split("=") for p in rest[:-1].split(","))) + b"\0")
             entries.append(body)
         root = (tag(3, "DataVersion", struct.pack(">i", DATA_VERSION)) + tag(9, "size", ints(self.size)) + tag(9, "palette", compounds(entries))
                 + tag(9, "blocks", compounds(blocks)) + tag(9, "entities", compounds([])))
@@ -221,8 +221,8 @@ def server_room_1():
         if z != 6:
             rack(r, 2, z, "east", 3 if z != 8 else 1)
             rack(r, 8, z, "west", 3 if z != 3 else 2)
-        r.set(2, 4, z, "iron_chain[axis=z]")
-        r.set(8, 4, z, "iron_chain[axis=z]")
+        r.set(2, 4, z, "chain[axis=z]")
+        r.set(8, 4, z, "chain[axis=z]")
     for x in (2, 3, 7, 8):
         r.set(x, 1, 11, CASING)
         r.set(x, 2, 11, "iron_bars")
@@ -256,7 +256,7 @@ def server_room_2():
         for z in range(2, 11):
             if z != 7:
                 rack(r, x, z, "west", 3 if (x + z) % 5 else 2)
-            r.set(x, 4, z, "iron_chain[axis=z]")
+            r.set(x, 4, z, "chain[axis=z]")
     for z in range(5, 11):
         desk(r, 4, z, "west", "oak", screen=z != 8)
         if z in (6, 9): chair(r, 3, z, "west", "oak")
@@ -364,7 +364,7 @@ def buried_data_centre_1():
         for z in range(2, 15):
             if z not in (7, 8, 9):
                 rack(r, x, z, "east" if x < 7 else "west", 3 if (x + z) % 6 else 1)
-        r.fill((x, 5, 2), (x, 5, 14), "iron_chain[axis=z]")
+        r.fill((x, 5, 2), (x, 5, 14), "chain[axis=z]")
     r.fill((2, 1, 15), (6, 3, 15), CASING, "iron_bars")
     for x in range(15, 21):
         r.column(x, 1, 2, 3, f"{SCREEN}[facing=south]")

@@ -6,9 +6,15 @@
     "ixi"
   ],
   "key": {
-    "c": "minecraft:copper_ingot",
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_scrap"
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:power_strip"

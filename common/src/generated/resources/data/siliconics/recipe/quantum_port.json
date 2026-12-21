@@ -7,10 +7,18 @@
     "coc"
   ],
   "key": {
-    "c": "siliconics:quantum_casing",
-    "o": "minecraft:copper_block",
-    "h": "siliconics:heavy_cable",
-    "q": "siliconics:chip_elite"
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "o": {
+      "item": "minecraft:copper_block"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:quantum_port",

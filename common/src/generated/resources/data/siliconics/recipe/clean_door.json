@@ -7,8 +7,12 @@
     "ww"
   ],
   "key": {
-    "w": "siliconics:clean_wall",
-    "g": "siliconics:clean_glass"
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "g": {
+      "item": "siliconics:clean_glass"
+    }
   },
   "result": {
     "id": "siliconics:clean_door"

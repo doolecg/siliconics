@@ -7,11 +7,21 @@
     "nsn"
   ],
   "key": {
-    "n": "minecraft:netherite_ingot",
-    "g": "siliconics:clean_glass",
-    "r": "minecraft:end_rod",
-    "q": "siliconics:chip_quantum",
-    "s": "minecraft:shulker_shell"
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "g": {
+      "item": "siliconics:clean_glass"
+    },
+    "r": {
+      "item": "minecraft:end_rod"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "s": {
+      "item": "minecraft:shulker_shell"
+    }
   },
   "result": {
     "id": "siliconics:scanner"

@@ -6,8 +6,12 @@
     "p"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "p": "minecraft:popped_chorus_fruit"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "p": {
+      "item": "minecraft:popped_chorus_fruit"
+    }
   },
   "result": {
     "id": "siliconics:scan_chip",

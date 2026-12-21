@@ -7,8 +7,12 @@
     " i "
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "g": "minecraft:glass_pane"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    }
   },
   "result": {
     "id": "siliconics:mask_basic"

@@ -7,10 +7,18 @@
     "ggg"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "a": "siliconics:chip_advanced",
-    "e": "siliconics:chip_elite",
-    "g": "minecraft:gold_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "siliconics:gpu"

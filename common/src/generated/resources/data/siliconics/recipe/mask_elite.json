@@ -7,9 +7,15 @@
     " d "
   ],
   "key": {
-    "d": "minecraft:diamond",
-    "n": "minecraft:netherite_scrap",
-    "m": "siliconics:mask_advanced"
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "m": {
+      "item": "siliconics:mask_advanced"
+    }
   },
   "result": {
     "id": "siliconics:mask_elite"

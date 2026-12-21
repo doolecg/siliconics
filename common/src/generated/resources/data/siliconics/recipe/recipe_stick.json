@@ -7,9 +7,15 @@
     " r "
   ],
   "key": {
-    "p": "minecraft:paper",
-    "c": "siliconics:copper_wire",
-    "r": "minecraft:redstone"
+    "p": {
+      "item": "minecraft:paper"
+    },
+    "c": {
+      "item": "siliconics:copper_wire"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "siliconics:recipe_stick",

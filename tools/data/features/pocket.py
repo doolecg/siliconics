@@ -45,13 +45,12 @@ tag("block", "not_storable", "minecraft:moving_piston", "minecraft:nether_portal
 tag("fluid", "pad_fluids", "minecraft:water", "minecraft:lava")
 
 # ---------------------------------------------------------------- the dimension: nothing but the plots
-never = {"can_set_spawn": "never", "can_sleep": "never"}
+# 1.21.1 takes the sky from the overworld's effects, so a fixed time of night keeps it dark. Neither beds nor anchors work.
 raw(f"data/{MOD}/dimension_type/pocket.json", {
-    "ambient_light": 0.1, "coordinate_scale": 1.0, "has_ceiling": False, "has_ender_dragon_fight": False, "has_fixed_time": True, "has_skylight": False,
-    "height": 256, "logical_height": 256, "min_y": 0, "infiniburn": "#minecraft:infiniburn_overworld", "skybox": "none",
-    "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0,
-    "attributes": {"minecraft:gameplay/bed_rule": never, "minecraft:gameplay/straw_bed_rule": never, "minecraft:gameplay/respawn_anchor_works": False,
-                   "minecraft:visual/ambient_light_color": "#141414", "minecraft:visual/fog_color": "#0b0a10", "minecraft:visual/sky_color": "#000000"}})
+    "ambient_light": 0.1, "bed_works": False, "coordinate_scale": 1.0, "effects": "minecraft:overworld", "fixed_time": 18000, "has_ceiling": False,
+    "has_raids": False, "has_skylight": False, "height": 256, "infiniburn": "#minecraft:infiniburn_overworld", "logical_height": 256, "min_y": 0,
+    "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0, "natural": False, "piglin_safe": False, "respawn_anchor_works": False,
+    "ultrawarm": False})
 raw(f"data/{MOD}/dimension/pocket.json", {"type": rid("pocket"), "generator": {"type": "minecraft:flat", "settings": {
     "biome": "minecraft:the_void", "features": False, "lakes": False, "layers": [], "structure_overrides": []}}})
 raw(f"data/{MOD}/damage_type/world_stopped.json", {"exhaustion": 0.0, "message_id": f"{MOD}.world_stopped", "scaling": "never"})

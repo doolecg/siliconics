@@ -66,9 +66,9 @@ public final class RackBlock extends MachineBlock {
     }
 
     /** Breaking the upper half breaks the lower one, which holds everything, and the other half follows by itself. */
-    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
+    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (state.getValue(HALF) == DoubleBlockHalf.LOWER || !(level.getBlockEntity(pos.below()) instanceof RackEntity rack)) {
-            return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+            return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
         }
         if (player instanceof ServerPlayer p && !Protection.mayBreak(p, rack)) {
             p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);

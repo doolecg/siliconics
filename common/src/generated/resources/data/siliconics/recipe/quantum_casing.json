@@ -7,10 +7,18 @@
     "isi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "s": "minecraft:netherite_scrap",
-    "c": "minecraft:popped_chorus_fruit",
-    "e": "siliconics:chip_elite"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "c": {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:quantum_casing",

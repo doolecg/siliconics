@@ -1,48 +1,10 @@
 {
   "variants": {
     "formed=false": {
-      "type": "siliconics:connected",
-      "texture": "siliconics:block/quantum_casing",
-      "relief": [
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75
-      ]
+      "model": "siliconics:block/quantum_casing_connected"
     },
     "formed=true": {
-      "type": "siliconics:connected",
-      "texture": "siliconics:block/quantum_casing_on",
-      "relief": [
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75
-      ]
+      "model": "siliconics:block/quantum_casing_connected_1"
     }
   }
 }

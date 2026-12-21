@@ -1,13 +1,19 @@
 {
   "type": "siliconics:recovery",
-  "input": "siliconics:broken_drive",
+  "input": {
+    "item": "siliconics:broken_drive"
+  },
   "materials": [
     {
-      "item": "minecraft:iron_ingot",
+      "item": {
+        "item": "minecraft:iron_ingot"
+      },
       "count": 2
     },
     {
-      "item": "minecraft:redstone",
+      "item": {
+        "item": "minecraft:redstone"
+      },
       "count": 3
     }
   ],

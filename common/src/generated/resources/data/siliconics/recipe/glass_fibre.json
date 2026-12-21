@@ -5,8 +5,12 @@
     "gag"
   ],
   "key": {
-    "g": "minecraft:glass",
-    "a": "minecraft:amethyst_shard"
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    }
   },
   "result": {
     "id": "siliconics:glass_fibre",

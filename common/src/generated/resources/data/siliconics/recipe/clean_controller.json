@@ -7,10 +7,18 @@
     "www"
   ],
   "key": {
-    "w": "siliconics:clean_wall",
-    "n": "minecraft:netherite_ingot",
-    "e": "siliconics:chip_elite",
-    "r": "minecraft:redstone"
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "siliconics:clean_controller"

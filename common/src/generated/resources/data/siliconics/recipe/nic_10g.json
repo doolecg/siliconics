@@ -7,11 +7,21 @@
     " e "
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "k": "siliconics:network_chip",
-    "p": "siliconics:rj45_plug",
-    "c": "siliconics:nic",
-    "e": "siliconics:chip_elite"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "k": {
+      "item": "siliconics:network_chip"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "c": {
+      "item": "siliconics:nic"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:nic_10g"

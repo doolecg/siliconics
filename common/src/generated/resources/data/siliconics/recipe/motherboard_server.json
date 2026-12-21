@@ -7,10 +7,18 @@
     "geg"
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_ingot",
-    "m": "siliconics:motherboard_workstation"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "m": {
+      "item": "siliconics:motherboard_workstation"
+    }
   },
   "result": {
     "id": "siliconics:motherboard_server"

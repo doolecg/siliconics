@@ -7,11 +7,21 @@
     "ccc"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "r": "minecraft:redstone_block",
-    "p": "siliconics:rj45_plug",
-    "x": "minecraft:netherite_scrap",
-    "c": "minecraft:copper_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "siliconics:power_injector"

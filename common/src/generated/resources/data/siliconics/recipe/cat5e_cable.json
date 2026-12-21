@@ -7,8 +7,12 @@
     "iii"
   ],
   "key": {
-    "i": "siliconics:insulation",
-    "w": "siliconics:copper_wire"
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:cat5e_cable",

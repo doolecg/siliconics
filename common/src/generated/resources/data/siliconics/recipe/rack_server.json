@@ -7,11 +7,21 @@
     "ini"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "e": "siliconics:chip_elite",
-    "x": "minecraft:netherite_scrap",
-    "t": "siliconics:tower_case",
-    "n": "siliconics:network_chip"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "t": {
+      "item": "siliconics:tower_case"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    }
   },
   "result": {
     "id": "siliconics:rack_server"

@@ -1,5 +1,8 @@
 package dev.siliconics.cable;
 
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.core.Side;
@@ -33,7 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** The one block that holds all cables and parts. Outline, clicks and breaking go to the piece pointed at. */
-public final class CableBlock extends Block implements EntityBlock {
+public final class CableBlock extends Block implements EntityBlock, LiquidBlockContainer {
     public CableBlock(Properties properties) { super(properties); }
 
     /** Whether a cable may go through this block. */
@@ -90,7 +93,7 @@ public final class CableBlock extends Block implements EntityBlock {
     }
 
     /** NeoForge calls this by its name in place of removing the block. Only the piece pointed at goes. Returns true if the block is gone. */
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         CableEntity c = at(level, pos);
         if (c == null) return level.setBlock(pos, fluid.createLegacyBlock(), 11);
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer p)) return false;
@@ -153,4 +156,8 @@ public final class CableBlock extends Block implements EntityBlock {
         if (!c.strands().isEmpty()) return CableItem.stack(c.strands().getFirst().type(), c.strands().getFirst().colour(), 1);
         return c.parts().isEmpty() ? ItemStack.EMPTY : new ItemStack(c.parts().iterator().next().kind.item().get());
     }
+
+    /** On this line water and lava wash away any block that is not solid, so they are kept out of it instead. */
+    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
 }

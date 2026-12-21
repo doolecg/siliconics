@@ -1,0 +1,23 @@
+{
+  "loader": "siliconics:connected",
+  "texture": "siliconics:block/quantum_glass_on",
+  "relief": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "render_type": "minecraft:translucent"
+}

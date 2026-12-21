@@ -7,9 +7,15 @@
     "ipi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "p": "minecraft:paper",
-    "e": "siliconics:chip_elite"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "p": {
+      "item": "minecraft:paper"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:clean_filter",

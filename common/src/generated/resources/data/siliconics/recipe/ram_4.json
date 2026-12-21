@@ -6,9 +6,15 @@
     "www"
   ],
   "key": {
-    "b": "siliconics:chip_basic",
-    "d": "minecraft:diamond",
-    "w": "siliconics:copper_wire"
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "w": {
+      "item": "siliconics:copper_wire"
+    }
   },
   "result": {
     "id": "siliconics:ram_4"

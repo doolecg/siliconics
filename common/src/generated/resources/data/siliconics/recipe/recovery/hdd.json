@@ -1,13 +1,19 @@
 {
   "type": "siliconics:recovery",
-  "input": "siliconics:hdd",
+  "input": {
+    "item": "siliconics:hdd"
+  },
   "materials": [
     {
-      "item": "minecraft:iron_ingot",
+      "item": {
+        "item": "minecraft:iron_ingot"
+      },
       "count": 2
     },
     {
-      "item": "minecraft:redstone",
+      "item": {
+        "item": "minecraft:redstone"
+      },
       "count": 2
     }
   ],

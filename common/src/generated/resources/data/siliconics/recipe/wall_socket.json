@@ -7,9 +7,15 @@
     "sps"
   ],
   "key": {
-    "s": "minecraft:smooth_stone",
-    "p": "siliconics:rj45_plug",
-    "x": "minecraft:netherite_scrap"
+    "s": {
+      "item": "minecraft:smooth_stone"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
   },
   "result": {
     "id": "siliconics:wall_socket",

@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "siliconics:item/recipe_stick"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "siliconics:recipe": 1
+      },
+      "model": "siliconics:item/recipe_stick_written"
+    }
+  ]
 }

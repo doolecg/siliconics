@@ -1,10 +1,14 @@
 {
   "type": "siliconics:lithography",
   "input": {
-    "item": "siliconics:chip_elite"
+    "item": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "second": {
-    "item": "minecraft:popped_chorus_fruit"
+    "item": {
+      "item": "minecraft:popped_chorus_fruit"
+    }
   },
   "mask": "siliconics:mask_quantum",
   "energy": 64000,

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:blank_card",
-    "minecraft:comparator"
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:comparator"
+    }
   ],
   "result": {
     "id": "siliconics:redstone_card"

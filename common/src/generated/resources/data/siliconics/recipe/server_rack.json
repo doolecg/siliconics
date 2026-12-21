@@ -7,8 +7,12 @@
     "ixi"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "x": "minecraft:netherite_ingot"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "id": "siliconics:server_rack"

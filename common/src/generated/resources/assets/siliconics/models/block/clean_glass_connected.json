@@ -1,0 +1,23 @@
+{
+  "loader": "siliconics:connected",
+  "texture": "siliconics:block/clean_glass",
+  "relief": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "render_type": "minecraft:translucent"
+}

@@ -1,0 +1,23 @@
+{
+  "loader": "siliconics:connected",
+  "texture": "siliconics:block/quantum_plate",
+  "relief": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "render_type": "minecraft:solid"
+}

@@ -201,9 +201,10 @@ public final class PolishTests {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!ours(item)) continue;
             named(words, new ItemStack(item).getHoverName(), "item " + id.getPath(), wrong);
-            String path = "items/" + id.getPath() + ".json";
+            // 1.21.1 has no item model definitions: the model of the item's own name is it.
+            String path = "models/item/" + id.getPath() + ".json";
             if (!hasAsset(path)) wrong.add("no item model " + path);
-            else modelsNamed(asset(path), models);
+            else models.add(Siliconics.ID + ":item/" + id.getPath());
         }
         for (Block block : BuiltInRegistries.BLOCK) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);

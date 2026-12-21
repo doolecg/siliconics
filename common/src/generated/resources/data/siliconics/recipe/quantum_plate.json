@@ -7,10 +7,18 @@
     "ccc"
   ],
   "key": {
-    "c": "siliconics:quantum_casing",
-    "p": "minecraft:popped_chorus_fruit",
-    "s": "minecraft:amethyst_shard",
-    "q": "siliconics:chip_elite"
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "p": {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    "s": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    }
   },
   "result": {
     "id": "siliconics:quantum_plate",

@@ -7,11 +7,21 @@
     "iii"
   ],
   "key": {
-    "e": "siliconics:chip_elite",
-    "n": "minecraft:netherite_scrap",
-    "p": "siliconics:psu_gold",
-    "g": "minecraft:gold_ingot",
-    "i": "minecraft:iron_ingot"
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "p": {
+      "item": "siliconics:psu_gold"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:psu_server"

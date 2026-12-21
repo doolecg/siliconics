@@ -6,10 +6,18 @@
     "cpc"
   ],
   "key": {
-    "i": "minecraft:iron_ingot",
-    "n": "siliconics:network_chip",
-    "c": "minecraft:copper_ingot",
-    "p": "siliconics:rj45_plug"
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    }
   },
   "result": {
     "id": "siliconics:nic"

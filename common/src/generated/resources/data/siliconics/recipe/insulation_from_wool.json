@@ -7,8 +7,12 @@
     " # "
   ],
   "key": {
-    "#": "#minecraft:wool",
-    "c": "minecraft:coal"
+    "#": {
+      "tag": "minecraft:wool"
+    },
+    "c": {
+      "item": "minecraft:coal"
+    }
   },
   "result": {
     "id": "siliconics:insulation",

@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "siliconics:blank_card",
-    "minecraft:paper"
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:paper"
+    }
   ],
   "result": {
     "id": "siliconics:view_filter_card"

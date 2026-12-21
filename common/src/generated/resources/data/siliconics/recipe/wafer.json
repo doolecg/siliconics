@@ -5,7 +5,9 @@
     "sss"
   ],
   "key": {
-    "s": "#c:silicon"
+    "s": {
+      "tag": "c:silicon"
+    }
   },
   "result": {
     "id": "siliconics:wafer",

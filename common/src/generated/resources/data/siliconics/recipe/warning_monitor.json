@@ -7,10 +7,18 @@
     " i "
   ],
   "key": {
-    "p": "minecraft:glass_pane",
-    "r": "minecraft:redstone_lamp",
-    "a": "siliconics:chip_basic",
-    "i": "minecraft:iron_ingot"
+    "p": {
+      "item": "minecraft:glass_pane"
+    },
+    "r": {
+      "item": "minecraft:redstone_lamp"
+    },
+    "a": {
+      "item": "siliconics:chip_basic"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "siliconics:warning_monitor"
