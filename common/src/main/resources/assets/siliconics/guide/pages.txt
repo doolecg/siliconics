@@ -51,3 +51,4 @@ pads
 security
 ruins
 server_settings
+cc_tweaked

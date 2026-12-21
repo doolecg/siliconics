@@ -165,6 +165,10 @@ public final class CraftRunner {
      * A plan that throws is logged and comes back as a failed future, so that the terminal can say so.
      */
     public CompletableFuture<Plan> plan(Network n, ResKey want, long amount) {
+        return plan(n, want, amount, false);
+    }
+
+    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount, boolean background) {
         try {
             Map<ResKey, List<Recipe>> book = book(n);
             Map<ResKey, Long> stock = new HashMap<>();
@@ -174,7 +178,7 @@ public final class CraftRunner {
                     ? () -> Planner.cheapest(want, amount, k -> stock.getOrDefault(k, 0L), k -> book.getOrDefault(k, List.of()), r -> 1)
                     : () -> Planner.plan(want, amount, k -> stock.getOrDefault(k, 0L), k -> book.getOrDefault(k, List.of()));
             // The greedy search over a pack-sized book could hold up the tick, so only a small one is done here.
-            if (quantum && book.size() <= QUICK_BOOK) return CompletableFuture.completedFuture(work.get());
+            if (!background && quantum && book.size() <= QUICK_BOOK) return CompletableFuture.completedFuture(work.get());
             return CompletableFuture.supplyAsync(work, Util.backgroundExecutor())
                     .whenComplete((p, e) -> { if (e != null) Siliconics.LOG.error("Craft planning failed for {}", want, e); });
         } catch (RuntimeException e) {

@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * whatever comes out that cannot go on is put back, and what the block will not take back either is dropped beside it, so
  * that a block that does not keep its word cannot make things vanish.
  */
-abstract class HandlerPort implements ResourcePort {
+public abstract class HandlerPort implements ResourcePort {
     /** How often one slot is asked again while it keeps giving or taking. Ends the loop with a block that always says yes. */
     private static final int ROUNDS = 64;
 
@@ -33,8 +33,8 @@ abstract class HandlerPort implements ResourcePort {
 
     private HandlerPort(RegistryAccess registries) { keys = Keys.in(registries); }
 
-    static HandlerPort items(IItemHandler handler, RegistryAccess registries, Consumer<ItemStack> spill) { return new Items(handler, registries, spill); }
-    static HandlerPort fluids(IFluidHandler handler, RegistryAccess registries) { return new Fluids(handler, registries); }
+    public static HandlerPort items(IItemHandler handler, RegistryAccess registries, Consumer<ItemStack> spill) { return new Items(handler, registries, spill); }
+    public static HandlerPort fluids(IFluidHandler handler, RegistryAccess registries) { return new Fluids(handler, registries); }
 
     static int clamp(long n) { return (int) Math.max(0, Math.min(Integer.MAX_VALUE, n)); }
 

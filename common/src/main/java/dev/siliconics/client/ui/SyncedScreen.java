@@ -12,7 +12,9 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
@@ -43,6 +45,19 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         imageWidth = width;
         imageHeight = height;
     }
+
+    // The container checks shortcuts after a text widget declines the key press.
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        GuiEventListener focused = getFocused();
+        if (focused != null && typing(focused) && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            focused.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Whether the focused widget handles keys as text input. */
+    protected boolean typing(GuiEventListener focused) { return focused instanceof EditBox box && box.canConsumeInput(); }
 
     /** Adds buttons, tabs and text boxes. Called each time the window is sized. */
     protected void build() {}
