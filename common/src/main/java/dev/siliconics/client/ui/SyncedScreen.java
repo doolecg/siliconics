@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -39,6 +40,16 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     private int mouseX, mouseY;
 
     protected SyncedScreen(M menu, Inventory inventory, Component title, int width, int height) { super(menu, inventory, title, width, height); }
+
+    // This game version tests the inventory key after a text box turns a letter down, so typing "e" would shut the window.
+    @Override public boolean keyPressed(KeyEvent event) {
+        GuiEventListener focused = getFocused();
+        if (focused != null && focused.capturesInput() && !event.isEscape()) {
+            focused.keyPressed(event);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
 
     /** Adds buttons, tabs and text boxes. Called each time the window is sized. */
     protected void build() {}
