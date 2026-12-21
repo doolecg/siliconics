@@ -13,16 +13,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
@@ -33,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** The one block that holds all cables and parts. Outline, clicks and breaking go to the piece pointed at. */
-public final class CableBlock extends Block implements EntityBlock {
+public final class CableBlock extends Block implements EntityBlock, LiquidBlockContainer {
     public CableBlock(Properties properties) { super(properties); }
 
     /** Whether a cable may go through this block. */
@@ -58,6 +62,10 @@ public final class CableBlock extends Block implements EntityBlock {
     }
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { CableEntity c = at(level, pos); return c == null ? Shapes.empty() : c.shape(); }
     @Override protected VoxelShape getOcclusionShape(BlockState state) { return Shapes.empty(); }
+    // 26.2 lets water and lava wash away whatever does not stop movement. Cables stay, as they do on later lines.
+    @Override protected boolean canBeReplaced(BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(@Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) { return false; }
+    @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
     @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
 
     @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

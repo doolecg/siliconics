@@ -39,6 +39,9 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -84,6 +87,7 @@ final class WorldTests {
 
     static void register() {
         SharedGameTests.add("lootTablesLoad", 100, WorldTests::lootTablesLoad);
+        SharedGameTests.add("fluidsLeaveBlocksStanding", 20, WorldTests::fluidsLeaveBlocksStanding);
         SharedGameTests.add("ruinsPlaceWithoutErrors", 100, WorldTests::ruinsPlaceWithoutErrors);
         SharedGameTests.add("ruinBlocksDropScrap", 100, WorldTests::ruinBlocksDropScrap);
         SharedGameTests.add("structuresAreRegistered", 100, WorldTests::structuresAreRegistered);
@@ -177,6 +181,17 @@ final class WorldTests {
 
     private static List<Identifier> templates(String ruin) {
         return List.of(Siliconics.id("ruins/" + ruin + "_1"), Siliconics.id("ruins/" + ruin + "_2"));
+    }
+
+    /** 26.2 washes away any block that does not stop movement, unless it takes fluids in itself. None of ours may go. */
+    private static void fluidsLeaveBlocksStanding(GameTestHelper h) {
+        List<String> washed = BuiltInRegistries.BLOCK.entrySet().stream()
+                .filter(e -> e.getKey().identifier().getNamespace().equals(Siliconics.ID))
+                .filter(e -> e.getValue().getStateDefinition().getPossibleStates().stream()
+                        .anyMatch(s -> !s.blocksMotion() && !(s.getBlock() instanceof LiquidBlockContainer) && !(s.getBlock() instanceof LiquidBlock) && !(s.getBlock() instanceof DoorBlock)))
+                .map(e -> e.getKey().identifier().getPath()).sorted().toList();
+        h.assertTrue(washed.isEmpty(), "water and lava would wash away: " + washed);
+        h.succeed();
     }
 
     private static void ruinsPlaceWithoutErrors(GameTestHelper h) {
