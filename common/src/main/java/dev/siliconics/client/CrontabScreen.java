@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -376,6 +377,8 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
     }
 
     // ------------------------------------------------------------------ keys and mouse
+    @Override protected boolean typing(GuiEventListener focused) { return super.typing(focused) || focused == box && box.isFocused() && box.visible; }
+
     @Override public boolean keyPressed(KeyEvent event) {
         if (suggest != null) {
             if (event.isEscape()) {
