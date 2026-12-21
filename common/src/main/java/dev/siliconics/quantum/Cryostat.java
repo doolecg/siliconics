@@ -51,8 +51,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -233,8 +233,8 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         if (keeping == on) return;
         keeping = on;
         setChanged();
-        ChunkPos at = ChunkPos.containing(getBlockPos());
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) Platform.GET.loadChunk(level, getBlockPos(), new ChunkPos(at.x() + x, at.z() + z), on);
+        ChunkPos at = new ChunkPos(getBlockPos());
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) Platform.GET.loadChunk(level, getBlockPos(), new ChunkPos(at.x + x, at.z + z), on);
     }
 
     private static void free(Frame.Whole old) {
@@ -397,7 +397,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         energy.save(out);
         out.putDouble("temperature", temperature);
         out.putBoolean("started", started);
@@ -409,7 +409,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         energy.load(in);
         temperature = in.getDoubleOr("temperature", WARM);
         started = in.getBooleanOr("started", false);

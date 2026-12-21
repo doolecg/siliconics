@@ -10,8 +10,8 @@ import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A switch that also passes traffic between VLANs and holds firewall modules. */

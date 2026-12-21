@@ -12,8 +12,8 @@ import dev.siliconics.quantum.QuantumMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -75,9 +75,10 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
         Theme.text(g, font, Theme.fit(font, p == null ? Component.empty() : status(s), wide), x, y + 9, s == WorldBay.Status.RUNNING ? Theme.OK : s == WorldBay.Status.OFF ? Theme.DIM : Theme.WARN);
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (over(COOLANT_X, TANK_Y, 12, 54) && !menu.getCarried().isEmpty()) { menu.send(QuantumMenu.POUR); return true; }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {

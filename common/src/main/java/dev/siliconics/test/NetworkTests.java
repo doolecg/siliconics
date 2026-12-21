@@ -61,9 +61,10 @@ final class NetworkTests {
                 // What a restart does: write the saved data, read it back, and open a new vault from it.
                 var server = h.getLevel().getServer();
                 var overworld = server.overworld();
-                overworld.getDataStorage().saveAndJoin();
+                overworld.getDataStorage().save();
+                dev.siliconics.platform.Platform.GET.waitForSaves();
                 var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-                var files = new net.minecraft.world.level.storage.SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess());
+                var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
                 java.util.UUID id = DriveItem.id(c.getItem(Computer.SATA));
                 var drive = dev.siliconics.network.Storage.of(files).vault().drive(id);
                 b.check(drive != null, "the drive was not saved");

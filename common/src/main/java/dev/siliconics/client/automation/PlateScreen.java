@@ -19,9 +19,9 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -276,8 +276,8 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         return out;
     }
     /** Without this a click in the holder would throw what is held into the world. */
-    @Override protected boolean hasClickedOutside(double x, double y) {
-        return super.hasClickedOutside(x, y) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
+        return super.hasClickedOutside(x, y, left, top, button) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -339,12 +339,13 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         tip(g, List.of(shown.isEmpty() ? Text.of("plate.filter.tip") : shown.getHoverName()));
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         int at = filterAt();
         if (at >= 0) {
             menu.send(PlateMenu.FILTER, buf -> buf.writeVarInt(at));
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 }

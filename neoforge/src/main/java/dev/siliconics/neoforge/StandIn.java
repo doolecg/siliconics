@@ -4,14 +4,13 @@ import dev.siliconics.platform.Faces;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.resource.Resource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -21,42 +20,49 @@ import org.jspecify.annotations.Nullable;
 final class StandIn {
     private StandIn() {}
 
-    static @Nullable ResourceHandler<ItemResource> items(BlockCapability<ResourceHandler<ItemResource>, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
-        return resources(what, proxy, side, ItemResource.EMPTY);
-    }
-
-    static @Nullable ResourceHandler<FluidResource> fluids(BlockCapability<ResourceHandler<FluidResource>, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
-        return resources(what, proxy, side, FluidResource.EMPTY);
-    }
-
-    static @Nullable EnergyHandler energy(BlockCapability<EnergyHandler, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
-        Far<EnergyHandler> far = new Far<>(what, proxy, side);
+    static @Nullable IItemHandler items(BlockCapability<IItemHandler, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IItemHandler> far = new Far<>(what, proxy, side);
         if (far.get() == null) return null;
-        return new EnergyHandler() {
-            @Override public long getAmountAsLong() { return far.ask(EnergyHandler::getAmountAsLong, () -> 0L); }
-            @Override public long getCapacityAsLong() { return far.ask(EnergyHandler::getCapacityAsLong, () -> 0L); }
-            @Override public int insert(int amount, TransactionContext tx) { return far.ask(h -> h.insert(amount, tx), () -> 0); }
-            @Override public int extract(int amount, TransactionContext tx) { return far.ask(h -> h.extract(amount, tx), () -> 0); }
+        return new IItemHandler() {
+            private <R> R slot(int index, Function<IItemHandler, R> ask, R otherwise) {
+                return far.ask(h -> index >= 0 && index < h.getSlots() ? ask.apply(h) : otherwise, () -> otherwise);
+            }
+            @Override public int getSlots() { return far.ask(IItemHandler::getSlots, () -> 0); }
+            @Override public ItemStack getStackInSlot(int index) { return slot(index, h -> h.getStackInSlot(index), ItemStack.EMPTY); }
+            @Override public ItemStack insertItem(int index, ItemStack stack, boolean simulate) { return slot(index, h -> h.insertItem(index, stack, simulate), stack); }
+            @Override public ItemStack extractItem(int index, int amount, boolean simulate) { return slot(index, h -> h.extractItem(index, amount, simulate), ItemStack.EMPTY); }
+            @Override public int getSlotLimit(int index) { return slot(index, h -> h.getSlotLimit(index), 0); }
+            @Override public boolean isItemValid(int index, ItemStack stack) { return slot(index, h -> h.isItemValid(index, stack), false); }
         };
     }
 
-    private static <T extends Resource> @Nullable ResourceHandler<T> resources(BlockCapability<ResourceHandler<T>, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side, T none) {
-        Far<ResourceHandler<T>> far = new Far<>(what, proxy, side);
+    static @Nullable IFluidHandler fluids(BlockCapability<IFluidHandler, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IFluidHandler> far = new Far<>(what, proxy, side);
         if (far.get() == null) return null;
-        return new ResourceHandler<T>() {
-            private <R> R slot(int index, Function<ResourceHandler<T>, R> ask, R otherwise) {
-                return far.ask(h -> index < h.size() ? ask.apply(h) : otherwise, () -> otherwise);
+        return new IFluidHandler() {
+            private <R> R tank(int index, Function<IFluidHandler, R> ask, R otherwise) {
+                return far.ask(h -> index >= 0 && index < h.getTanks() ? ask.apply(h) : otherwise, () -> otherwise);
             }
-            @Override public int size() { return far.ask(ResourceHandler::size, () -> 0); }
-            @Override public T getResource(int index) { return slot(index, h -> h.getResource(index), none); }
-            @Override public long getAmountAsLong(int index) { return slot(index, h -> h.getAmountAsLong(index), 0L); }
-            @Override public long getCapacityAsLong(int index, T resource) { return slot(index, h -> h.getCapacityAsLong(index, resource), 0L); }
-            @Override public boolean isValid(int index, T resource) { return slot(index, h -> h.isValid(index, resource), false); }
-            @Override public int insert(int index, T resource, int amount, TransactionContext tx) { return slot(index, h -> h.insert(index, resource, amount, tx), 0); }
-            @Override public int extract(int index, T resource, int amount, TransactionContext tx) { return slot(index, h -> h.extract(index, resource, amount, tx), 0); }
-            // Passed on whole, since some blocks place things better than one slot at a time.
-            @Override public int insert(T resource, int amount, TransactionContext tx) { return far.ask(h -> h.insert(resource, amount, tx), () -> 0); }
-            @Override public int extract(T resource, int amount, TransactionContext tx) { return far.ask(h -> h.extract(resource, amount, tx), () -> 0); }
+            @Override public int getTanks() { return far.ask(IFluidHandler::getTanks, () -> 0); }
+            @Override public FluidStack getFluidInTank(int index) { return tank(index, h -> h.getFluidInTank(index), FluidStack.EMPTY); }
+            @Override public int getTankCapacity(int index) { return tank(index, h -> h.getTankCapacity(index), 0); }
+            @Override public boolean isFluidValid(int index, FluidStack stack) { return tank(index, h -> h.isFluidValid(index, stack), false); }
+            @Override public int fill(FluidStack resource, FluidAction action) { return far.ask(h -> h.fill(resource, action), () -> 0); }
+            @Override public FluidStack drain(FluidStack resource, FluidAction action) { return far.ask(h -> h.drain(resource, action), () -> FluidStack.EMPTY); }
+            @Override public FluidStack drain(int maxDrain, FluidAction action) { return far.ask(h -> h.drain(maxDrain, action), () -> FluidStack.EMPTY); }
+        };
+    }
+
+    static @Nullable IEnergyStorage energy(BlockCapability<IEnergyStorage, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IEnergyStorage> far = new Far<>(what, proxy, side);
+        if (far.get() == null) return null;
+        return new IEnergyStorage() {
+            @Override public int receiveEnergy(int amount, boolean simulate) { return far.ask(h -> h.receiveEnergy(amount, simulate), () -> 0); }
+            @Override public int extractEnergy(int amount, boolean simulate) { return far.ask(h -> h.extractEnergy(amount, simulate), () -> 0); }
+            @Override public int getEnergyStored() { return far.ask(IEnergyStorage::getEnergyStored, () -> 0); }
+            @Override public int getMaxEnergyStored() { return far.ask(IEnergyStorage::getMaxEnergyStored, () -> 0); }
+            @Override public boolean canExtract() { return far.ask(IEnergyStorage::canExtract, () -> false); }
+            @Override public boolean canReceive() { return far.ask(IEnergyStorage::canReceive, () -> false); }
         };
     }
 

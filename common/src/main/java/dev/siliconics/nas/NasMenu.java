@@ -74,7 +74,7 @@ public final class NasMenu extends SyncedMenu {
     public static int bayY(int i) { return BAYS_TOP + i / 6 * ROW; }
 
     private final class BaySlot extends Slot {
-        BaySlot(int index, int x, int y) { super(drives, index, x, y, Section.CONTAINER); }
+        BaySlot(int index, int x, int y) { super(drives, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) {
             PartSpec p = Part.of(player.registryAccess(), stack);
             return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && mayChange();

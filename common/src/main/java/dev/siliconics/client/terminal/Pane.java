@@ -4,7 +4,7 @@ import dev.siliconics.client.ui.Theme;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /** Buttons drawn by hand, for pages that lie over a whole window. They are collected while drawing and tested on a click. */

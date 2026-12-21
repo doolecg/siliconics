@@ -22,14 +22,13 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -125,12 +124,12 @@ public final class DisplayPart extends CablePart {
         if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getMainHandItem().isEmpty()) return false;
         Network network = device.network();
         if (network == null) {
-            player.sendOverlayMessage(Text.of("display.off"));
+            player.displayClientMessage(Text.of("display.off"), true);
             return true;
         }
         ResKey key = shown();
         if (key == null) {
-            if (held.isEmpty()) player.sendOverlayMessage(Text.of("display.blank"));
+            if (held.isEmpty()) player.displayClientMessage(Text.of("display.blank"), true);
             else set(player, network, held);
         } else if (fluid != null) {
             useFluid(player, network, key, held);
@@ -149,7 +148,7 @@ public final class DisplayPart extends CablePart {
 
     private boolean permits(ServerPlayer player, Right right) {
         if (device.networks().allows(player, device.id(), right)) return true;
-        player.sendOverlayMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)));
+        player.displayClientMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
         return false;
     }
 
@@ -197,7 +196,7 @@ public final class DisplayPart extends CablePart {
     /** Empties one held container of the fluid shown into the network, or fills one from it. Others change what is shown. */
     private void useFluid(ServerPlayer player, Network network, ResKey key, ItemStack held) {
         if (held.isEmpty()) {
-            player.sendOverlayMessage(Text.of("display.fluid"));
+            player.displayClientMessage(Text.of("display.fluid"), true);
             return;
         }
         ItemStack one = held.copyWithCount(1);
@@ -223,7 +222,7 @@ public final class DisplayPart extends CablePart {
         InteractionHand hand = held == player.getOffhandItem() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         held.shrink(1);
         if (held.isEmpty()) player.setItemInHand(hand, into);
-        else player.getInventory().placeItemBackInInventory(into, Prediction.SERVER_ONLY);
+        else player.getInventory().placeItemBackInInventory(into);
     }
 
     // ------------------------------------------------------------------ look

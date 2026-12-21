@@ -3,60 +3,48 @@ package dev.siliconics.neoforge;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Faces;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.resource.Resource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jspecify.annotations.Nullable;
 
-/** An {@link Faces.Intake} as a loader handler: one slot that always looks empty. What arrives waits until the outermost transaction commits. */
-final class IntakeHandler<T extends Resource> extends SnapshotJournal<Map<ResKey, Long>> implements ResourceHandler<T> {
-    private final Faces.Intake intake;
-    private final Function<T, @Nullable ResKey> toKey;
-    private final T none;
-    private Map<ResKey, Long> pending = Map.of();
+/** An {@link Faces.Intake} as a loader handler: one slot or tank that always looks empty and gives nothing out. */
+final class IntakeHandler {
+    private IntakeHandler() {}
 
-    private IntakeHandler(Faces.Intake intake, Function<T, @Nullable ResKey> toKey, T none) { this.intake = intake; this.toKey = toKey; this.none = none; }
-
-    static IntakeHandler<ItemResource> items(Faces.Intake intake, RegistryAccess registries) {
+    static IItemHandler items(Faces.Intake intake, RegistryAccess registries) {
         Keys keys = Keys.in(registries);
-        return new IntakeHandler<>(intake, r -> keys.of(r.getItem(), r.getComponentsPatch()), ItemResource.EMPTY);
+        return new IItemHandler() {
+            @Override public int getSlots() { return 1; }
+            @Override public ItemStack getStackInSlot(int slot) { return ItemStack.EMPTY; }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                ResKey key = stack.isEmpty() ? null : keys.of(stack);
+                if (key == null) return stack;
+                int n = (int) Math.clamp(intake.insert(key, stack.getCount(), !simulate), 0, stack.getCount());
+                return stack.copyWithCount(stack.getCount() - n);
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { return ItemStack.EMPTY; }
+            @Override public int getSlotLimit(int slot) { return Integer.MAX_VALUE; }
+            @Override public boolean isItemValid(int slot, ItemStack stack) { return !stack.isEmpty(); }
+        };
     }
-    static IntakeHandler<FluidResource> fluids(Faces.Intake intake, RegistryAccess registries) {
+
+    static IFluidHandler fluids(Faces.Intake intake, RegistryAccess registries) {
         Keys keys = Keys.in(registries);
-        return new IntakeHandler<>(intake, r -> keys.of(r.getFluid(), r.getComponentsPatch()), FluidResource.EMPTY);
-    }
-
-    @Override protected Map<ResKey, Long> createSnapshot() { return pending; }
-    @Override protected void revertToSnapshot(Map<ResKey, Long> snapshot) { pending = snapshot; }
-    @Override protected void onRootCommit(Map<ResKey, Long> original) {
-        Map<ResKey, Long> arrived = pending;
-        pending = Map.of();
-        arrived.forEach((key, n) -> intake.insert(key, n, true));
-    }
-
-    @Override public int size() { return 1; }
-    @Override public T getResource(int index) { return none; }
-    @Override public long getAmountAsLong(int index) { return 0; }
-    @Override public long getCapacityAsLong(int index, T resource) { return Integer.MAX_VALUE; }
-    @Override public boolean isValid(int index, T resource) { return !resource.isEmpty(); }
-    @Override public int extract(int index, T resource, int amount, TransactionContext tx) { return 0; }
-
-    @Override public int insert(int index, T resource, int amount, TransactionContext tx) {
-        ResKey key = resource.isEmpty() || amount <= 0 ? null : toKey.apply(resource);
-        if (key == null) return 0;
-        long waiting = pending.getOrDefault(key, 0L);
-        int n = (int) Math.min(amount, intake.insert(key, waiting + amount, false) - waiting);
-        if (n <= 0) return 0;
-        updateSnapshots(tx);
-        pending = new HashMap<>(pending);
-        pending.put(key, waiting + n);
-        return n;
+        return new IFluidHandler() {
+            private @Nullable ResKey key(FluidStack stack) { return stack.isEmpty() ? null : keys.of(stack.getFluid(), stack.getComponentsPatch()); }
+            @Override public int getTanks() { return 1; }
+            @Override public FluidStack getFluidInTank(int tank) { return FluidStack.EMPTY; }
+            @Override public int getTankCapacity(int tank) { return Integer.MAX_VALUE; }
+            @Override public boolean isFluidValid(int tank, FluidStack stack) { return !stack.isEmpty(); }
+            @Override public int fill(FluidStack resource, FluidAction action) {
+                ResKey key = key(resource);
+                return key == null ? 0 : (int) Math.clamp(intake.insert(key, resource.getAmount(), action.execute()), 0, resource.getAmount());
+            }
+            @Override public FluidStack drain(FluidStack resource, FluidAction action) { return FluidStack.EMPTY; }
+            @Override public FluidStack drain(int maxDrain, FluidAction action) { return FluidStack.EMPTY; }
+        };
     }
 }

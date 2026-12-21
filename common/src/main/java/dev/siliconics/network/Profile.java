@@ -6,7 +6,6 @@ import dev.siliconics.Text;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -20,7 +19,7 @@ public final class Profile {
     public static void register() { Hooks.COMMANDS.add(Profile::commands); }
 
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("siliconics").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("siliconics").requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("profile").executes(c -> show(c.getSource()))));
     }
 
@@ -30,7 +29,7 @@ public final class Profile {
         source.sendSuccess(() -> Text.of("profile.total", ms(networks.cost()), Text.count(all.size()), Text.count(networks.loaded().size())), false);
         for (Network n : all.subList(0, Math.min(SHOWN, all.size()))) {
             NetDevice first = n.devices().getFirst();
-            Component where = Component.literal(first.level().dimension().identifier() + " " + first.host.getBlockPos().toShortString());
+            Component where = Component.literal(first.level().dimension().location() + " " + first.host.getBlockPos().toShortString());
             source.sendSuccess(() -> Text.of("profile.network", where, ms(networks.cost(n)), Text.count(n.devices().size()), Text.count(n.index().types()), Text.percent(n.speed())), false);
             // The one bad setup is usually a device or a card in it, so the dearest are named.
             for (NetDevice d : n.devices().stream().filter(d -> d.cost() > 0).sorted(Comparator.comparingLong((NetDevice d) -> -d.cost())).limit(DEVICES).toList()) {

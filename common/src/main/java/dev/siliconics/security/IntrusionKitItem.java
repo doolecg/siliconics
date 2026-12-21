@@ -1,5 +1,7 @@
 package dev.siliconics.security;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.PartKind;
@@ -20,7 +22,8 @@ final class IntrusionKitItem extends HandTool {
     IntrusionKitItem(Properties properties, Supplier<PartKind> kind) { super(properties); this.kind = kind; }
 
     /** Used in the air, the kit tries to break in over whatever reaches this far. */
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         return player instanceof ServerPlayer p && Security.airUse.test(p) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
@@ -31,7 +34,7 @@ final class IntrusionKitItem extends HandTool {
         if (t != null && t.part() != null && t.part().kind == kind.get()) return InteractionResult.PASS;
         if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
         String problem = Hacks.plant(player, cable, t, context.getClickedFace());
-        if (problem != null) player.sendOverlayMessage(Component.translatable(problem));
+        if (problem != null) player.displayClientMessage(Component.translatable(problem), true);
         else if (!player.isCreative()) stack.shrink(1);
         return InteractionResult.SUCCESS;
     }

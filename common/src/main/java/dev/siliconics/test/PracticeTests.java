@@ -36,7 +36,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -70,7 +70,7 @@ final class PracticeTests {
                 if (!Language.getInstance().has("siliconics.practice." + c.id() + "." + s.id())) bad.add(c.id() + "." + s.id());
                 for (String item : s.items()) {
                     String name = item.split(" ")[0];
-                    if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(name.contains(":") ? name : "siliconics:" + name))) bad.add("no item " + name);
+                    if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(name.contains(":") ? name : "siliconics:" + name))) bad.add("no item " + name);
                 }
             }
         }

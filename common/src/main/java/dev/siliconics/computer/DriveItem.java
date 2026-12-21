@@ -1,5 +1,6 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.StreamCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Keys;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import org.jspecify.annotations.Nullable;
 
 /** A drive. What it holds is saved with the world under its id, so the item itself stays small. */
@@ -56,7 +56,7 @@ public final class DriveItem extends HardwareItem {
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Label::id), Codec.LONG.optionalFieldOf("used", 0L).forGetter(Label::usedKb), Codec.LONG.optionalFieldOf("types", 0L).forGetter(Label::types),
                 Codec.DOUBLE.optionalFieldOf("health", 1.0).forGetter(Label::health), Codec.BOOL.optionalFieldOf("failed", false).forGetter(Label::failed),
                 Codec.STRING.optionalFieldOf("array", "").forGetter(Label::array), Held.CODEC.listOf().optionalFieldOf("most", List.of()).forGetter(Label::most)).apply(i, Label::new));
-        static final StreamCodec<RegistryFriendlyByteBuf, Label> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Label::id, ByteBufCodecs.VAR_LONG, Label::usedKb,
+        static final StreamCodec<RegistryFriendlyByteBuf, Label> STREAM = StreamCodecs.composite(UUIDUtil.STREAM_CODEC, Label::id, ByteBufCodecs.VAR_LONG, Label::usedKb,
                 ByteBufCodecs.VAR_LONG, Label::types, ByteBufCodecs.DOUBLE, Label::health, ByteBufCodecs.BOOL, Label::failed,
                 ByteBufCodecs.STRING_UTF8, Label::array, Held.STREAM.apply(ByteBufCodecs.list()), Label::most, Label::new);
 
@@ -99,7 +99,8 @@ public final class DriveItem extends HardwareItem {
         super.onDestroyed(entity);
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
         Label l = stack.get(Hardware.DRIVE_LABEL.get());
         if (l != null) {
             if (l.failed) lines.accept(Text.of("drive.failed").copy().withStyle(ChatFormatting.RED));
@@ -112,6 +113,6 @@ public final class DriveItem extends HardwareItem {
             }
             if (l.types > l.most.size() && !l.most.isEmpty()) lines.accept(Text.of("drive.more", Text.count(l.types - l.most.size())).copy().withStyle(ChatFormatting.DARK_GRAY));
         }
-        super.appendHoverText(stack, context, display, lines, flag);
+        super.appendHoverText(stack, context, tooltip, flag);
     }
 }

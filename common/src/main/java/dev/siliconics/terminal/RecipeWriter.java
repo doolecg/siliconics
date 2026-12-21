@@ -27,7 +27,7 @@ final class RecipeWriter {
         Keys keys = Keys.in(level.registryAccess());
         ResKey result = keys.of(craft.result());
         if (result == null) return null;
-        List<net.minecraft.world.item.crafting.Ingredient> accepted = craft.recipe().value().placementInfo().ingredients();
+        List<net.minecraft.world.item.crafting.Ingredient> accepted = craft.recipe().value().getIngredients();
         Map<List<ResKey>, Long> inputs = new LinkedHashMap<>();
         for (int i = 0; i < TerminalAccess.GRID; i++) {
             ItemStack stack = grid.getItem(i);
@@ -41,7 +41,7 @@ final class RecipeWriter {
             ResKey key = keys.of(left);
             if (key != null) extras.merge(key, (long) left.getCount(), Long::sum);
         }
-        String id = craft.recipe().id().identifier().toString();
+        String id = craft.recipe().id().toString();
         // A special recipe makes a different thing from different items, so its sticks must not share a name.
         if (craft.recipe().value().isSpecial()) id += "/" + Integer.toHexString(31 * inputs.hashCode() + result.hashCode());
         return new Recipe(id, new ResAmount(result, craft.result().getCount()), ingredients(inputs), amounts(extras), "", true);
@@ -51,16 +51,15 @@ final class RecipeWriter {
     private static List<ResKey> options(Keys keys, List<net.minecraft.world.item.crafting.Ingredient> accepted, ItemStack stack, ResKey exact) {
         net.minecraft.world.item.crafting.Ingredient narrowest = null;
         for (var ingredient : accepted) {
-            if (ingredient.test(stack) && (narrowest == null || ingredient.items().count() < narrowest.items().count())) narrowest = ingredient;
+            if (ingredient.test(stack) && (narrowest == null || ingredient.getItems().length < narrowest.getItems().length)) narrowest = ingredient;
         }
         LinkedHashSet<ResKey> out = new LinkedHashSet<>();
         out.add(exact);
         if (narrowest != null) {
-            narrowest.items().forEach(holder -> {
-                Item item = holder.value();
-                ResKey key = keys.of(new ItemStack(item));
+            for (ItemStack option : narrowest.getItems()) {
+                ResKey key = keys.of(new ItemStack(option.getItem()));
                 if (key != null) out.add(key);
-            });
+            }
         }
         return List.copyOf(out);
     }

@@ -107,7 +107,7 @@ final class PortableAccess implements TerminalAccess {
         }
         if (!told && !problem.isEmpty()) {
             told = true;
-            owner.sendOverlayMessage(Text.of(problem));
+            owner.displayClientMessage(Text.of(problem), true);
         }
         return false;
     }

@@ -22,7 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -163,7 +163,7 @@ public final class PlateMenu extends SyncedMenu {
     private boolean single() { return server ? card().getCount() == 1 : count == 1; }
 
     private abstract class Guarded extends Slot {
-        Guarded(Container container, int slot, int x, int y) { super(container, slot, x, y, Section.CONTAINER); }
+        Guarded(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         abstract boolean takes(ItemStack stack);
         @Override public boolean mayPlace(ItemStack stack) { return mayChange() && takes(stack); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
@@ -195,12 +195,12 @@ public final class PlateMenu extends SyncedMenu {
     }
 
     /** The card being set up stays where it is. */
-    @Override public void clicked(int slot, int button, ContainerInput input, Player who) {
+    @Override public void clicked(int slot, int button, ClickType input, Player who) {
         if (holder && CardHolderMenu.moves(this, slot, button, input, who)) return;
         if (hand != null) {
             ItemStack card = who.getItemInHand(hand);
             if (slot >= 0 && slot < slots.size() && slots.get(slot).getItem() == card) return;
-            if (input == ContainerInput.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == card) return;
+            if (input == ClickType.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == card) return;
         }
         super.clicked(slot, button, input, who);
     }
@@ -208,7 +208,7 @@ public final class PlateMenu extends SyncedMenu {
     @Override public boolean stillValid(Player player) {
         if (hand != null) return player.getItemInHand(hand) == held && !held.isEmpty();
         return plate == null || !plate.cable.isRemoved() && plate.cable.part(plate.side) == plate
-                && player.isWithinBlockInteractionRange(plate.cable.getBlockPos(), 4);
+                && player.canInteractWithBlock(plate.cable.getBlockPos(), 4);
     }
 
     @Override public void removed(Player player) {

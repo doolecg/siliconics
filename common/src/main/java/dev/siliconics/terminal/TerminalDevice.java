@@ -12,8 +12,8 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A terminal on the network, with the cards and the crafting grid that belong to it. */
@@ -79,10 +79,10 @@ public final class TerminalDevice extends ScreenDevice implements TerminalAccess
         load(in, "grid", grid);
         in.child("draft").ifPresent(draft::load);
     }
-    private static void save(ValueOutput out, SimpleContainer from) { ContainerHelper.saveAllItems(out, from.getItems(), true); }
+    private static void save(ValueOutput out, SimpleContainer from) { ContainerHelper.saveAllItems(out.tag(), from.getItems(), true, out.registries()); }
     private static void load(ValueInput in, String name, SimpleContainer into) {
         NonNullList<ItemStack> items = into.getItems();
         items.clear();
-        in.child(name).ifPresent(child -> ContainerHelper.loadAllItems(child, items));
+        in.child(name).ifPresent(child -> ContainerHelper.loadAllItems(child.tag(), items, child.registries()));
     }
 }

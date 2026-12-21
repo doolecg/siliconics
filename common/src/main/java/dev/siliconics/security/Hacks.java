@@ -28,7 +28,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -64,7 +63,7 @@ public final class Hacks {
         @Nullable Network slowed;
 
         Session(ServerPlayer hacker, @Nullable IntrusionKit kit, @Nullable NetDevice remote, BlockPos pos, long anchor, Hack hack) {
-            this.hacker = hacker.getUUID(); this.kit = kit; this.remote = remote; this.level = hacker.level(); this.pos = pos; this.anchor = anchor; this.hack = hack;
+            this.hacker = hacker.getUUID(); this.kit = kit; this.remote = remote; this.level = hacker.serverLevel(); this.pos = pos; this.anchor = anchor; this.hack = hack;
         }
     }
 
@@ -312,7 +311,7 @@ public final class Hacks {
         if (target == null) return;
         long now = server.overworld().getGameTime();
         SecurityData data = SecurityData.of(server);
-        if (now < data.slowReadyAt(n, target.id())) { player.sendOverlayMessage(Text.of("hack.wait")); return; }
+        if (now < data.slowReadyAt(n, target.id())) { player.displayClientMessage(Text.of("hack.wait"), true); return; }
         HackSettings settings = settings();
         // The minute runs from the moment of choosing.
         s.hack = new Hack(goal, Hack.Phase.ACTIVE, now, s.hack.nextTake(), 0);
@@ -337,12 +336,12 @@ public final class Hacks {
         ItemStack one = keys.stack(key, 1);
         if (one.isEmpty()) return;
         long amount = Math.min(one.getMaxStackSize(), room(player, one));
-        if (amount <= 0) { player.sendOverlayMessage(Text.of("hack.full")); return; }
+        if (amount <= 0) { player.displayClientMessage(Text.of("hack.full"), true); return; }
         long got = network.extract(null, 0, key, amount, true);
         if (got <= 0) return;
         ItemStack out = keys.stack(key, (int) got);
         Component name = out.getHoverName();
-        player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(out);
         s.hack = after.get();
         NEXT_TAKE.put(network.id, now + settings.takeIntervalSeconds() * 20L);
         log(server, s, Text.of("security.log.take", player.getScoreboardName(), got, name));
@@ -351,7 +350,7 @@ public final class Hacks {
     /** How many of this stack fit in the player's inventory. */
     private static long room(ServerPlayer player, ItemStack of) {
         long room = 0;
-        for (ItemStack slot : player.getInventory().getNonEquipmentItems()) {
+        for (ItemStack slot : player.getInventory().items) {
             if (slot.isEmpty()) room += of.getMaxStackSize();
             else if (ItemStack.isSameItemSameComponents(slot, of)) room += slot.getMaxStackSize() - slot.getCount();
         }

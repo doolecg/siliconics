@@ -41,15 +41,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -293,13 +292,13 @@ public final class PortPlate extends CablePart implements MenuProvider {
         boolean card = held.getItem() instanceof CardItem;
         if (!card && !held.isEmpty()) return false;
         if (card || player.isSecondaryUseActive()) {
-            if (!allows(player, Right.MANAGE)) player.sendOverlayMessage(Component.translatable("siliconics.refused.manage"));
+            if (!allows(player, Right.MANAGE)) player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
             else if (card) {
                 // In creative mode too, or the card would be in the hand and in the plate.
-                if (!fit(held)) player.sendOverlayMessage(Text.of("plate.full"));
+                if (!fit(held)) player.displayClientMessage(Text.of("plate.full"), true);
             } else {
                 ItemStack out = takeLast();
-                if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+                if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
             }
             return true;
         }
@@ -310,7 +309,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
     boolean allows(ServerPlayer player, Right right) { return device.networks().allows(player, device.id(), right); }
 
     void open(ServerPlayer player) {
-        if (!allows(player, Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return; }
+        if (!allows(player, Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return; }
         Platform.GET.openMenu(player, this, (RegistryFriendlyByteBuf buf) -> PlateMenu.open(buf, null, player));
     }
 

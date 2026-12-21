@@ -14,7 +14,7 @@ import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -36,7 +36,7 @@ public record Part(PartType type, int tier, Map<String, Double> stats) {
     /** The figures of this item, or null if it is not a computer part. */
     public static @Nullable PartSpec of(HolderLookup.@Nullable Provider registries, ItemStack stack) {
         if (registries == null || stack.isEmpty()) return null;
-        Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
         Optional<? extends HolderLookup.RegistryLookup<Part>> parts = registries.lookup(REGISTRY);
         return parts.flatMap(r -> r.get(ResourceKey.create(REGISTRY, item))).map(h -> new PartSpec(item.toString(), h.value().type, h.value().tier, h.value().stats)).orElse(null);
     }

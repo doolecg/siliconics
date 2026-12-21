@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -190,11 +190,11 @@ public final class Links {
         return n.device(e.device().id()) == e.device() ? e.device() : null;
     }
 
-    private static boolean holds(ServerLevel level, BlockPos pos, Identifier block) {
+    private static boolean holds(ServerLevel level, BlockPos pos, ResourceLocation block) {
         return BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(block);
     }
 
-    private static boolean banned(Identifier block) {
+    private static boolean banned(ResourceLocation block) {
         return BuiltInRegistries.BLOCK.getOptional(block).map(x -> x.defaultBlockState().is(BANNED)).orElse(true);
     }
 

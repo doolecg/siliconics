@@ -2,8 +2,8 @@ package dev.siliconics.client.terminal;
 
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.terminal.JobsMenu;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -22,8 +22,9 @@ final class JobsScreen extends SyncedScreen<JobsMenu> {
                 id -> menu.send(JobsMenu.CANCEL_JOB, buf -> buf.writeVarInt(id)));
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        return event.isLeftMouse() && pane.click(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event, doubleClick);
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        return event.isLeftMouse() && pane.click(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event.x(), event.y(), event.button());
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {

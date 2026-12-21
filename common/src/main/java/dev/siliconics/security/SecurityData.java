@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 
 /**
  * The security log of each network and the wait after a slowdown, saved with the world. A log is kept for the devices
@@ -58,7 +58,7 @@ public final class SecurityData extends Saves.Data {
     private static final Saves.File<SecurityData> FILE = Saves.file("security", SecurityData::new, CODEC).aside();
 
     public static SecurityData of(MinecraftServer server) { return FILE.of(server); }
-    public static SecurityData of(SavedDataStorage files) { return FILE.of(files, null); }
+    public static SecurityData of(DimensionDataStorage files) { return FILE.of(files, null); }
 
     /** The events of the network this device is in, oldest first. */
     public List<Event> log(Networks n, long device) {

@@ -29,7 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -140,13 +140,13 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
 
         private BlockState state(String text) {
             int bracket = text.indexOf('[');
-            Identifier id = Identifier.parse(bracket < 0 ? text : text.substring(0, bracket));
+            ResourceLocation id = ResourceLocation.parse(bracket < 0 ? text : text.substring(0, bracket));
             if (!BuiltInRegistries.BLOCK.containsKey(id)) {
                 unknown.add(id.toString());
-                return Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY).defaultBlockState();
+                return Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
             }
             try {
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
+                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
             } catch (CommandSyntaxException e) {
                 throw new IllegalArgumentException("bad block state " + text + ": " + e.getMessage());
             }
@@ -235,7 +235,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
                 JsonObject p = o.getAsJsonObject("move");
                 only(p, "item", "path");
                 String item = need(p, "item").getAsString();
-                if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(item))) unknown.add(item);
+                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item))) unknown.add(item);
                 List<double[]> path = new ArrayList<>();
                 for (JsonElement c : need(p, "path").getAsJsonArray()) {
                     JsonArray a = c.getAsJsonArray();
@@ -263,7 +263,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             if (steps.isEmpty()) throw new IllegalArgumentException("a scene has steps");
             List<String> items = new ArrayList<>();
             for (JsonElement e : array(root, "items")) {
-                if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(e.getAsString()))) unknown.add(e.getAsString());
+                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(e.getAsString()))) unknown.add(e.getAsString());
                 items.add(e.getAsString());
             }
             return new GuideScene(title, camera, List.copyOf(cubes), List.copyOf(wires), List.copyOf(steps), List.copyOf(items), Set.copyOf(unknown));

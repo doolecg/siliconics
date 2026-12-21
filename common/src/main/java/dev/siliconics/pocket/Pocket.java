@@ -41,9 +41,9 @@ public record Pocket(int id, int width, int height, int depth, int blocks) {
     }
 
     List<ChunkPos> chunks() {
-        ChunkPos from = ChunkPos.containing(corner()), to = ChunkPos.containing(corner().offset(width + 1, 0, depth + 1));
+        ChunkPos from = new ChunkPos(corner()), to = new ChunkPos(corner().offset(width + 1, 0, depth + 1));
         List<ChunkPos> out = new ArrayList<>();
-        for (int x = from.x(); x <= to.x(); x++) for (int z = from.z(); z <= to.z(); z++) out.add(new ChunkPos(x, z));
+        for (int x = from.x; x <= to.x; x++) for (int z = from.z; z <= to.z; z++) out.add(new ChunkPos(x, z));
         return out;
     }
 

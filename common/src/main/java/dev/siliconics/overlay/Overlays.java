@@ -60,7 +60,7 @@ public final class Overlays {
     }
 
     public static List<Component> lines(ServerPlayer player, BlockHitResult hit) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         BlockPos pos = hit.getBlockPos();
         if (!level.isLoaded(pos)) return List.of();
         BlockState state = level.getBlockState(pos);
@@ -261,7 +261,7 @@ public final class Overlays {
         switch (state) {
             case JOINED -> out.accept(Text.of("overlay.link.joined"));
             case JOIN_WAITING -> out.accept(Text.of("overlay.link.join_waiting"));
-            case STANDING -> out.accept(Text.of("overlay.link.standing", BuiltInRegistries.BLOCK.getValue(bound.block()).getName()));
+            case STANDING -> out.accept(Text.of("overlay.link.standing", BuiltInRegistries.BLOCK.get(bound.block()).getName()));
             case STAND_WAITING -> out.accept(Text.of("overlay.link.stand_waiting"));
             case IDLE -> { }
         }

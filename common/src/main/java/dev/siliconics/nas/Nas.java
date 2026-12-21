@@ -42,8 +42,8 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -616,7 +616,7 @@ public class Nas extends NetDevice implements Container, BackupTarget {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         out.putInt("spares", spares);
         out.putInt("priority", priority);
         out.putInt("take", take);
@@ -639,7 +639,7 @@ public class Nas extends NetDevice implements Container, BackupTarget {
         super.load(in);
         packedBackups = in.read("packed_backups", UUIDUtil.CODEC).orElse(null);
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         spares = in.getIntOr("spares", 0);
         priority = in.getIntOr("priority", 0);
         take = in.getIntOr("take", 0);

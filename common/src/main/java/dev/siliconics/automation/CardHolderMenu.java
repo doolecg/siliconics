@@ -8,7 +8,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -36,19 +36,19 @@ public final class CardHolderMenu extends SyncedMenu {
         private final BooleanSupplier there;
 
         In(Container box, int slot, int x, int y, BooleanSupplier there) {
-            super(box, slot, x, y, Section.CONTAINER);
+            super(box, slot, x, y);
             this.there = there;
         }
         @Override public boolean mayPlace(ItemStack stack) { return there.getAsBoolean() && CardHolder.takes(stack); }
     }
 
     /** Whether a click would move a holder out from under its own slots. */
-    static boolean moves(SyncedMenu menu, int slot, int button, ContainerInput input, Player who) {
+    static boolean moves(SyncedMenu menu, int slot, int button, ClickType input, Player who) {
         return slot >= 0 && slot < menu.slots.size() && CardHolder.is(menu.slots.get(slot).getItem())
-                || input == ContainerInput.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && CardHolder.is(who.getInventory().getItem(button));
+                || input == ClickType.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && CardHolder.is(who.getInventory().getItem(button));
     }
 
-    @Override public void clicked(int slot, int button, ContainerInput input, Player who) {
+    @Override public void clicked(int slot, int button, ClickType input, Player who) {
         if (!moves(this, slot, button, input, who)) super.clicked(slot, button, input, who);
     }
     @Override public boolean stillValid(Player player) { return !server || CardHolder.carries(player, holder); }

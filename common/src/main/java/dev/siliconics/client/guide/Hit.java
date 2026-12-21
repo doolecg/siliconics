@@ -1,6 +1,6 @@
 package dev.siliconics.client.guide;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 

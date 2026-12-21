@@ -41,7 +41,7 @@ final class Transfer {
         // What the player could draw on: the list of the network and their own inventory.
         Map<ResKey, Long> stock = new HashMap<>();
         for (Mirror.Entry e : menu.mirror.entries()) stock.merge(e.key(), e.count(), Long::sum);
-        for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
+        for (ItemStack s : player.getInventory().items) {
             ResKey key = keys.of(s);
             if (key != null) stock.merge(key, (long) s.getCount(), Long::sum);
         }

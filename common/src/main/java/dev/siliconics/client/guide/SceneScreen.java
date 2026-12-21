@@ -7,10 +7,11 @@ import dev.siliconics.core.guide.Playback;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideScene;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -58,19 +59,20 @@ final class SceneScreen extends Screen {
                     .tip(() -> List.of(Component.translatable(book.scenes().get(scenes.get((chosen + 1) % scenes.size())).title()))));
         }
         String page = item.isEmpty() ? null : book.page(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
-        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, 90, 16, Component.translatable("siliconics.guide.read"), () -> minecraft.gui.setScreen(new GuideScreen(book, page))));
+        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, 90, 16, Component.translatable("siliconics.guide.read"), () -> minecraft.setScreen(new GuideScreen(book, page))));
     }
 
     private boolean over() { return play().step() == scene().steps().size() - 1 && !play().playing(); }
 
     @Override public void tick() { player.tick(); }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void onClose() { minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { minecraft.setScreen(parent); }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
-        partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(gui, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
+        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         g.fill(0, 0, width, height, SHADE);
         double[] mark = player.view(g, font, 0, HEAD, width, height - HEAD - FOOT, partial);
         g.nextStratum();
@@ -123,8 +125,9 @@ final class SceneScreen extends Screen {
     private int edge(int ticks, int total) { return MARGIN + (width - 2 * MARGIN) * ticks / total; }
 
     // ------------------------------------------------------------------ input
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) return true;
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (super.mouseClicked(event.x(), event.y(), event.button())) return true;
         int bar = height - FOOT + 8;
         if (event.y() >= bar - 3 && event.y() < bar + BAR + 3) {
             int at = 0, total = total();
@@ -136,20 +139,22 @@ final class SceneScreen extends Screen {
         turning = event.y() > HEAD && event.y() < height - FOOT;
         return turning;
     }
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!turning) return super.mouseDragged(event, dx, dy);
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (!turning) return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
         player.drag(dx, dy);
         return true;
     }
-    @Override public boolean mouseReleased(MouseButtonEvent event) { turning = false; return super.mouseReleased(event); }
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) { MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button); turning = false; return super.mouseReleased(event.x(), event.y(), event.button()); }
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) { player.zoom(scrollY); return true; }
 
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         switch (event.key()) {
             case InputConstants.KEY_LEFT, InputConstants.KEY_A -> play().from(play().step() - 1);
             case InputConstants.KEY_RIGHT, InputConstants.KEY_D -> play().from(play().step() + 1);
             case InputConstants.KEY_SPACE -> play().toggle();
-            default -> { return super.keyPressed(event); }
+            default -> { return super.keyPressed(event.key(), event.scancode(), event.modifiers()); }
         }
         return true;
     }

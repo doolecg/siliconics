@@ -1,5 +1,7 @@
 package dev.siliconics.rack;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.security.Protection;
 import net.minecraft.core.BlockPos;
@@ -16,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -49,7 +50,7 @@ public final class RackBlock extends MachineBlock {
 
     @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext c) {
         BlockPos pos = c.getClickedPos();
-        return pos.getY() < c.getLevel().getMaxY() && c.getLevel().getBlockState(pos.above()).canBeReplaced(c) ? super.getStateForPlacement(c) : null;
+        return pos.getY() < (c.getLevel().getMaxBuildHeight() - 1) && c.getLevel().getBlockState(pos.above()).canBeReplaced(c) ? super.getStateForPlacement(c) : null;
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
@@ -57,11 +58,11 @@ public final class RackBlock extends MachineBlock {
         super.setPlacedBy(level, pos, state, by, stack);
     }
 
-    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction to, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+    @Override protected BlockState updateShape(BlockState state, Direction to, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         DoubleBlockHalf half = state.getValue(HALF);
         Direction other = half == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN;
         if (to == other && !(neighbour.is(this) && neighbour.getValue(HALF) != half)) return Blocks.AIR.defaultBlockState();
-        return super.updateShape(state, level, ticks, pos, to, neighbourPos, neighbour, random);
+        return super.updateShape(state, to, neighbour, level, pos, neighbourPos);
     }
 
     /** Breaking the upper half breaks the lower one, which holds everything, and the other half follows by itself. */
@@ -70,7 +71,7 @@ public final class RackBlock extends MachineBlock {
             return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
         }
         if (player instanceof ServerPlayer p && !Protection.mayBreak(p, rack)) {
-            p.sendOverlayMessage(Component.translatable("siliconics.refused.rewire"));
+            p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
             level.sendBlockUpdated(pos, state, state, 3);
             return false;
         }
@@ -89,15 +90,15 @@ public final class RackBlock extends MachineBlock {
     /** The rack unit a click landed on. */
     private static int place(RackEntity rack, BlockHitResult hit) { return RackEntity.unitAt(hit.getLocation().y - rack.getBlockPos().getY()); }
 
-    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (UnitType.of(stack) == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (UnitType.of(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         RackEntity rack = rack(level, pos, state);
-        if (rack == null) return InteractionResult.PASS;
+        if (rack == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer p) {
             String problem = rack.fit(p, stack, place(rack, hit));
-            if (problem != null) p.sendOverlayMessage(Component.translatable(problem));
+            if (problem != null) p.displayClientMessage(Component.translatable(problem), true);
         }
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.SUCCESS;
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -107,7 +108,7 @@ public final class RackBlock extends MachineBlock {
             if (!player.isShiftKeyDown()) rack.openAt(p, place(rack, hit));
             else {
                 String problem = rack.take(p, place(rack, hit));
-                if (problem != null) p.sendOverlayMessage(Component.translatable(problem));
+                if (problem != null) p.displayClientMessage(Component.translatable(problem), true);
             }
         }
         return InteractionResult.SUCCESS;

@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** The world disks of a quantum computer. Each one that is switched on runs while there is energy, memory and qubits for it. */

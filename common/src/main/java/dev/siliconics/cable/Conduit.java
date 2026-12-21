@@ -17,7 +17,7 @@ public final class Conduit extends HandTool {
         if (!context.getLevel().isClientSide()) {
             // A conduit hides the cables and shields them, so only those who may rewire them put it on.
             if (context.getPlayer() instanceof ServerPlayer p && !Protection.mayRewire(p, c)) {
-                p.sendOverlayMessage(Component.translatable("siliconics.refused.rewire"));
+                p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
                 return InteractionResult.SUCCESS;
             }
             c.conduit(true);

@@ -50,14 +50,14 @@ final class Bench {
 
     /** A stack by item name, such as {@code siliconics:ssd} or plain {@code ssd}. */
     static ItemStack stack(String item, int count) {
-        var id = net.minecraft.resources.Identifier.parse(item.contains(":") ? item : "siliconics:" + item);
+        var id = net.minecraft.resources.ResourceLocation.parse(item.contains(":") ? item : "siliconics:" + item);
         return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElseThrow(), count);
     }
     ResKey key(ItemStack stack) { return Keys.in(h.getLevel().registryAccess()).of(stack); }
     ResKey key(String item) { return key(stack(item, 1)); }
 
     Networks networks() { return Networks.of(h.getLevel().getServer()); }
-    <T extends BlockEntity> T entity(BlockPos pos, Class<T> type) { return h.getBlockEntity(pos, type); }
+    <T extends BlockEntity> T entity(BlockPos pos, Class<T> type) { return type.cast(h.getBlockEntity(pos)); }
 
     /** Places a block of this mod as the test player would, so that it has an owner. */
     BlockEntity machine(String block, BlockPos pos, Direction facing) {

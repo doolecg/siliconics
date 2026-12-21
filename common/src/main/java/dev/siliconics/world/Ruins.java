@@ -29,6 +29,8 @@ public final class Ruins {
             registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
         }
 
+        private static final com.mojang.serialization.MapCodec<Wreck> CODEC = simpleCodec(Wreck::new);
+        @Override protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
     }

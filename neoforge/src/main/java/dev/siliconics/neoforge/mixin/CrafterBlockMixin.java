@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(CrafterBlock.class)
 abstract class CrafterBlockMixin {
     @ModifyExpressionValue(method = "dispenseFrom", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/item/crafting/CraftingRecipe;getRemainingItems(Lnet/minecraft/world/item/crafting/CraftingInput;)Lnet/minecraft/core/NonNullList;"))
+            target = "Lnet/minecraft/world/item/crafting/CraftingRecipe;getRemainingItems(Lnet/minecraft/world/item/crafting/RecipeInput;)Lnet/minecraft/core/NonNullList;"))
     private NonNullList<ItemStack> siliconics$contents(NonNullList<ItemStack> left, BlockState state, ServerLevel level, BlockPos pos, @Local CraftingInput input) {
         NonNullList<ItemStack> all = NonNullList.create();
         all.addAll(left);

@@ -9,22 +9,23 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.MultilineTextField;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.CharacterEvent;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /** Where a script is written. Unlike the game's own box it numbers its lines, marks the one that is wrong, and tells where its cursor is. */
 final class ScriptBox extends AbstractWidget {
-    private static final int LINE = 9, GUTTER = 18, PAD = 3, BLINK = 300, WRONG = 0x50E0605A;
+    private static final int LINE = 9, GUTTER = 18, PAD = 3, BLINK = 300, DOUBLE_CLICK = 250, WRONG = 0x50E0605A;
     private static final Pattern WORD = Pattern.compile("\\S+");
     private static final Set<String> KEYWORDS = Set.of("every", "when", "do", "end", "move", "craft", "keep", "if", "then", "else", "signal", "echo", "warn", "from", "to", "in", "at"),
             CLOSES = Set.of("do", "then", "else", "end");
@@ -34,6 +35,18 @@ final class ScriptBox extends AbstractWidget {
         Field(Font font) { super(font, 100_000); }
         int from() { return getSelected().beginIndex(); }
         int to() { return getSelected().endIndex(); }
+        /** Selects the run of letters around the cursor, as newer lines do on a double click. */
+        void selectWordAtCursor() {
+            String text = value();
+            int from = cursor(), to = from;
+            while (from > 0 && !Character.isWhitespace(text.charAt(from - 1))) from--;
+            while (to < text.length() && !Character.isWhitespace(text.charAt(to))) to++;
+            setSelecting(false);
+            seekCursor(Whence.ABSOLUTE, from);
+            setSelecting(true);
+            seekCursor(Whence.ABSOLUTE, to);
+            setSelecting(false);
+        }
     }
 
     private final Font font;
@@ -42,7 +55,7 @@ final class ScriptBox extends AbstractWidget {
     /** Called after something was typed, and not after the cursor alone has moved. */
     private final Runnable typed;
     private int panX, panY;
-    private long touched;
+    private long touched, clicked;
     /** The line to mark, counted from 1, or 0. */
     int wrong;
 
@@ -97,31 +110,41 @@ final class ScriptBox extends AbstractWidget {
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    @Override public boolean capturesInput() { return isVisible() && isFocused(); }
-    @Override public boolean charTyped(CharacterEvent event) {
+    boolean capturesInput() { return visible && isFocused(); }
+    @Override public boolean charTyped(char codePoint, int modifiers) {
+        CharacterEvent event = new CharacterEvent(codePoint, modifiers);
         if (!capturesInput() || !event.isAllowedChatCharacter()) return false;
         field.insertText(event.codepointAsString());
         align();
         typed.run();
         return true;
     }
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         if (!capturesInput()) return false;
         String before = text();
         if (event.isConfirmation()) field.insertText(Typing.lineBreak(before, field.from()));
         else if (event.key() == InputConstants.KEY_TAB && !event.hasShiftDown()) field.insertText("  ");
-        else if (!field.keyPressed(event)) return false;
+        else if (!field.keyPressed(event.key())) return false;
         if (!text().equals(before)) typed.run();
         return true;
     }
-    @Override public void onClick(MouseButtonEvent event, boolean doubleClick) {
-        if (doubleClick) field.selectWordAtCursor();
-        else {
+    @Override public void onClick(double mouseX, double mouseY) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, 0);
+        // 1.21.1 does not say which clicks are double, so a second click this soon after the first is taken as one.
+        long now = Util.getMillis();
+        boolean doubleClick = now - clicked < DOUBLE_CLICK;
+        clicked = now;
+        if (doubleClick) {
+            seek(event);
+            field.selectWordAtCursor();
+        } else {
             field.setSelecting(event.hasShiftDown());
             seek(event);
         }
     }
-    @Override protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+    @Override protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, 0);
         field.setSelecting(true);
         seek(event);
         field.setSelecting(event.hasShiftDown());
@@ -134,7 +157,8 @@ final class ScriptBox extends AbstractWidget {
     @Override public void playDownSound(SoundManager sounds) {}
 
     // ------------------------------------------------------------------ drawing
-    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+    @Override protected void renderWidget(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         boolean empty = text().isEmpty() && !isFocused();
         String[] lines = (empty ? hint.getString() : text()).split("\n", -1);
         int from = field.from(), to = field.to(), start = 0;
@@ -158,7 +182,6 @@ final class ScriptBox extends AbstractWidget {
         }
         if (isFocused() && (Util.getMillis() - touched) / BLINK % 2 == 0) g.fill(cursorX(0), cursorY() - 1, cursorX(0) + 1, cursorY() + LINE - 1, Theme.GOLD);
         g.disableScissor();
-        handleCursor(g);
     }
 
     /** The words of the language in gold, so that a misspelt one stands out. */

@@ -131,11 +131,10 @@ final class TankTests {
         b.same(one.joined(), 1, "tanks left together");
         b.same(one.stored() + three.stored() + held.amount(), 90_001, "water in the pieces");
         // New data for a tank in use replaces what it held.
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
         long had = one.stored();
-        one.saveWithoutMetadata(out);
+        var saved = one.saveWithoutMetadata(h.getLevel().registryAccess());
         one.extract(water(h), had, true);
-        one.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), out.buildResult()));
+        one.loadWithComponents(saved, h.getLevel().registryAccess());
         b.same(one.stored(), had, "water after loading it again");
         h.succeed();
     }
@@ -356,7 +355,7 @@ final class TankTests {
                     refit(s, see(Sight.LEVEL));
                 })
                 .thenExecuteAfter(30, () -> {
-                    s.b.same(signal(h), h.getBlockState(FRONT).getAnalogOutputSignal(h.getLevel(), h.absolutePos(FRONT), Direction.WEST), "comparator level");
+                    s.b.same(signal(h), h.getBlockState(FRONT).getAnalogOutputSignal(h.getLevel(), h.absolutePos(FRONT)), "comparator level");
                     s.b.check(signal(h) > 0, "no level for a chest with dirt");
                     h.setBlock(FRONT.below(), Blocks.FARMLAND);
                     h.setBlock(FRONT, ((CropBlock) Blocks.WHEAT).getStateForAge(3));

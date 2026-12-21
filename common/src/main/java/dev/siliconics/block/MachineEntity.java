@@ -12,12 +12,11 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponentGetter;
-import net.minecraft.util.ProblemReporter;
+import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.storage.TagValueInput;
+import dev.siliconics.mc.TagValueInput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -30,8 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -71,7 +70,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     /** Opens the screen, if there is one and the player may see it. */
     public boolean open(ServerPlayer player) {
         if (!(this instanceof MenuProvider menu)) return false;
-        if (!allows(player, Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return true; }
+        if (!allows(player, Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return true; }
         Platform.GET.openMenu(player, menu, buf -> buf.writeBlockPos(getBlockPos()));
         return true;
     }
@@ -83,7 +82,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     }
 
     /** A unit that was taken out of a rack and is placed as a block brings what was in it. */
-    @Override protected void applyImplicitComponents(DataComponentGetter components) {
+    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         CustomData unit = components.get(Rack.UNIT.get());
         if (unit == null || level == null || device() == null) return;
@@ -97,25 +96,27 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     @Override public void setLevel(Level level) { super.setLevel(level); Networks.arrive(this); }
     @Override public void setRemoved() { Networks.leave(this); super.setRemoved(); }
     @Override public void clearRemoved() { super.clearRemoved(); if (level != null) Networks.arrive(this); }
-    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        super.preRemoveSideEffects(pos, state);
+    /** Call from the block's {@code onRemove} when it is replaced by another block, before the block entity goes. */
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) return;
         breaking(server);
         devices(Networks.of(server.getServer())::remove);
         broken(server, pos);
     }
 
-    @Override protected final void saveAdditional(ValueOutput out) {
+    @Override protected final void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ValueOutput out = ValueOutput.of(tag, registries);
         beforeSave();
-        super.saveAdditional(out);
+        super.saveAdditional(tag, registries);
         Saves.write(out);
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         devices(d -> d.save(d.slot == 0 ? out.child("device") : out.child("device" + d.slot)));
         saveLook(out);
         save(out);
     }
-    @Override protected final void loadAdditional(ValueInput in) {
-        super.loadAdditional(in);
+    @Override protected final void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ValueInput in = ValueInput.of(tag, registries);
+        super.loadAdditional(tag, registries);
         Saves.read(in, this, () -> {
             loadLook(in);
             // What a client gets has no owner and no devices, so it must not reset them.
@@ -127,8 +128,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, registries);
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, registries);
         saveLook(out);
         return out.buildResult();
     }

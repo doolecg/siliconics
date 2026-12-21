@@ -7,8 +7,8 @@ import dev.siliconics.rack.PatchMenu;
 import dev.siliconics.rack.PatchPanel;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
@@ -71,13 +71,14 @@ final class PatchScreen extends SyncedScreen<PatchMenu> {
         return all.get(Math.floorMod(Math.max(0, all.indexOf(unit)) + step, all.size()));
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         int port = portAt(event.x() - leftPos, event.y() - topPos);
         if (port >= 0) {
             int unit = next(menu.ports.get(port).unit(), event.isLeftMouse() ? 1 : -1);
             menu.send(PatchMenu.LINK, buf -> { buf.writeVarInt(port); buf.writeVarInt(unit + 1); });
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 }

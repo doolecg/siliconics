@@ -18,10 +18,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
@@ -145,7 +145,7 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         for (JobForm.Cell c : form.cells) {
             if (!c.options.isEmpty()) {
                 button(x, FORM_Y + 9, c.width, 15, Component.empty(), () -> {
-                    int step = minecraft.hasShiftDown() ? -1 : 1;
+                    int step = hasShiftDown() ? -1 : 1;
                     c.value = c.options.get(Math.floorMod(c.options.indexOf(c.value) + step, c.options.size()));
                     // Another unit or condition can have other fields.
                     if (apply()) rebuildWidgets();
@@ -376,7 +376,8 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         if (suggest != null) {
             if (event.isEscape()) {
                 suggest = null;
@@ -390,14 +391,15 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             remove();
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(event.key(), event.scancode(), event.modifiers());
     }
 
     private boolean onView(double x, double y) { return !script && flow != null && x >= leftPos + VIEW_X && x < leftPos + VIEW_X + VIEW_W && y >= topPos + VIEW_Y && y < topPos + VIEW_Y + VIEW_H; }
     private double flowX(double x) { return x - leftPos - VIEW_X - panX; }
     private double flowY(double y) { return y - topPos - VIEW_Y - panY; }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (suggest != null) {
             if (suggest.over(event.x(), event.y())) {
                 suggest.click(event.y());
@@ -411,7 +413,7 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             return true;
         }
         if (!event.isLeftMouse() || !onView(event.x(), event.y())) {
-            boolean done = super.mouseClicked(event, doubleClick);
+            boolean done = super.mouseClicked(event.x(), event.y(), event.button());
             if (written && box != null) setFocused(box);
             written = false;
             return done;
@@ -426,14 +428,16 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         }
         return true;
     }
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!panning) return super.mouseDragged(event, dx, dy);
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (!panning) return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
         pan(dx, dy);
         return true;
     }
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         panning = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(event.x(), event.y(), event.button());
     }
     private boolean onDrawer(double x, double y) {
         return drawerOpen && x >= leftPos + imageWidth - 2 && x < leftPos + imageWidth - 2 + DRAWER
@@ -450,7 +454,7 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             return true;
         }
         if (!onView(x, y)) return super.mouseScrolled(x, y, scrollX, scrollY);
-        if (minecraft.hasShiftDown()) pan(scrollY * 16, 0);
+        if (hasShiftDown()) pan(scrollY * 16, 0);
         else pan(scrollX * 16, scrollY * 16);
         return true;
     }

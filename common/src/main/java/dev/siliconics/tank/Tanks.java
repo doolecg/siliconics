@@ -10,7 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Tanks for fluid. Those that touch work as one, and a data cable makes what they hold part of network storage. */
@@ -29,9 +29,9 @@ public final class Tanks {
     public static final Reg.Entry<DataComponentType<Held>> HELD = Reg.component("tank_fluid", Held.CODEC, ByteBufCodecs.fromCodecWithRegistries(Held.CODEC));
 
     public static final Reg.Entry<TankBlock> TANK = Reg.bareBlock("fluid_tank", TankBlock::new,
-            () -> BlockBehaviour.Properties.of().strength(2, 6).sound(BlockSoundSets.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
-                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, near) -> false));
-    static { Reg.item("fluid_tank", p -> new TankItem(TANK.get(), p.useBlockDescriptionPrefix())); }
+            () -> BlockBehaviour.Properties.of().strength(2, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+    static { Reg.item("fluid_tank", p -> new TankItem(TANK.get(), p)); }
     public static final Reg.Entry<BlockEntityType<TankEntity>> TYPE = Reg.entity("fluid_tank", TankEntity::new, TANK);
     public static final Reg.Entry<MenuType<TankMenu>> MENU = Reg.menu("fluid_tank", TankMenu::new);
 

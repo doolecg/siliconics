@@ -23,8 +23,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A tape library: slots for backup tapes, and the device that writes them. */
@@ -48,8 +48,8 @@ public final class TapeLibraryEntity extends MachineEntity implements Container,
     public TapeLibrary library() { return library; }
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out, items, true); energy.save(out); }
-    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in, items); energy.load(in); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true, out.registries()); energy.save(out); }
+    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
     @Override public int getContainerSize() { return TAPES; }

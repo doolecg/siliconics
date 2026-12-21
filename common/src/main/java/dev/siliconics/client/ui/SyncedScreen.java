@@ -1,18 +1,18 @@
 package dev.siliconics.client.ui;
 
 import dev.siliconics.Text;
+import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
@@ -38,7 +38,11 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     public static Consumer<SyncedMenu> back = menu -> {};
     private int tabs;
 
-    protected SyncedScreen(M menu, Inventory inventory, Component title, int width, int height) { super(menu, inventory, title, width, height); }
+    protected SyncedScreen(M menu, Inventory inventory, Component title, int width, int height) {
+        super(menu, inventory, title);
+        imageWidth = width;
+        imageHeight = height;
+    }
 
     /** Adds buttons, tabs and text boxes. Called each time the window is sized. */
     protected void build() {}
@@ -56,7 +60,6 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         super.init();
         if (drawerOpen) {
             leftPos = Math.max(0, Math.min(leftPos, width - imageWidth - DRAWER + 2));
-            updateScreenPositions();
         }
         lights.clear();
         buttons.clear();
@@ -108,7 +111,9 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     /** True while the pointer is in this part of the window. */
     protected final boolean over(int x, int y, int w, int h) { return isHovering(x, y, w, h); }
     private boolean isHovering(int x, int y, int w, int h) {
-        double mx = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) - leftPos, my = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) - topPos;
+        var window = minecraft.getWindow();
+        double mx = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth() - leftPos,
+                my = minecraft.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight() - topPos;
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
     protected final void tip(GuiGraphicsExtractor g, List<Component> lines) { if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, g.mouseX(), g.mouseY()); }
@@ -116,14 +121,19 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     /** Places on the screen that other windows, such as JEI's item list, must leave free. */
     public List<Rect2i> covered() {
         List<Rect2i> out = new ArrayList<>();
-        for (UiButton b : buttons) if (b.isVisible() && (b.getX() < leftPos || b.getRight() > leftPos + imageWidth)) out.add(new Rect2i(b.getX(), b.getY(), b.getWidth(), b.getHeight()));
+        for (UiButton b : buttons) if (b.visible && (b.getX() < leftPos || b.getRight() > leftPos + imageWidth)) out.add(new Rect2i(b.getX(), b.getY(), b.getWidth(), b.getHeight()));
         if (drawerOpen) out.add(new Rect2i(leftPos + imageWidth - 2, topPos + TITLE + 2, DRAWER, drawerHeight()));
         return out;
     }
     public Rect2i window() { return new Rect2i(leftPos, topPos, imageWidth, imageHeight); }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
+    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        super.render(gui, mouseX, mouseY, partialTick);
+        renderTooltip(gui, mouseX, mouseY);
+    }
+
+    @Override protected final void renderBg(GuiGraphics gui, float partialTick, int mouseX, int mouseY) {
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         for (UiButton b : buttons) b.refresh();
         g.pose().pushMatrix();
         g.pose().translate(leftPos, topPos);
@@ -142,7 +152,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
 
     private int lightsLeft() { return imageWidth - 6 - lights.size() * LIGHT; }
 
-    @Override protected void extractLabels(GuiGraphicsExtractor g) {
+    @Override protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         int x = lightsLeft();
         Theme.text(g, font, Theme.fit(font, heading(), x - 12), 8, 6, Theme.DARK);
         for (Light l : lights) {
@@ -157,16 +168,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         drawOver(g, g.mouseX() - leftPos, g.mouseY() - topPos);
     }
 
-    /**
-     * The game puts the slots of a section in one group that reaches from the first to the last of them and comes before our
-     * buttons, so it would take every click between two slots. Whatever else is there is asked first.
-     */
-    @Override public Optional<GuiEventListener> getChildAt(double x, double y) {
-        for (GuiEventListener child : children()) if (!(child instanceof SlotGroup) && child.isMouseOver(x, y)) return Optional.of(child);
-        return super.getChildAt(x, y);
-    }
-
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (drawerHeight() > 0 && !lights.isEmpty() && event.isLeftMouse() && over(lightsLeft(), 3, lights.size() * LIGHT, 14)) {
             drawerOpen = !drawerOpen;
             rebuildWidgets();
@@ -175,6 +178,6 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         // A click anywhere else takes the cursor out of a text box.
         GuiEventListener focused = getFocused();
         if (focused != null && !focused.isMouseOver(event.x(), event.y())) setFocused(null);
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 }

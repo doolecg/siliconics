@@ -43,7 +43,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
@@ -51,8 +50,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -379,18 +378,18 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
             open(player);
             return true;
         }
-        if (!allows(player, Right.MANAGE)) player.sendOverlayMessage(Component.translatable("siliconics.refused.manage"));
+        if (!allows(player, Right.MANAGE)) player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
         else if (!fits) {
             ItemStack out = card.removeItemNoUpdate(0);
             setChanged();
-            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
         } else if (fit(held)) held.shrink(1);
-        else player.sendOverlayMessage(Text.of("plate.full"));
+        else player.displayClientMessage(Text.of("plate.full"), true);
         return true;
     }
     private void open(ServerPlayer player) {
         if (allows(player, Right.VIEW)) Platform.GET.openMenu(player, this, buf -> buf.writeBlockPos(cable.getBlockPos()));
-        else player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+        else player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
     }
 
     @Override public List<ItemStack> contents() {

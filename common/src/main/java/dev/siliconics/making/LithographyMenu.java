@@ -33,8 +33,7 @@ public final class LithographyMenu extends MachineMenu {
         this.machine = machine;
         for (int i = 0; i < Lithography.SLOTS; i++) {
             int slot = i;
-            machineSlot(i, AT[i][0], AT[i][1], i == Lithography.OUTPUT ? Slot.Section.RESULT : Slot.Section.CONTAINER,
-                    stack -> Lithography.takes(inventory.player.level(), slot, stack));
+            machineSlot(i, AT[i][0], AT[i][1], stack -> Lithography.takes(inventory.player.level(), slot, stack));
         }
         playerSlots(inventory, 8, 84);
     }

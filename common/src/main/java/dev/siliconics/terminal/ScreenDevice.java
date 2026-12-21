@@ -34,7 +34,7 @@ abstract class ScreenDevice extends NetDevice {
     /** Opens a screen for someone who may look at this network. */
     final boolean show(ServerPlayer player, MenuConstructor menu, Consumer<RegistryFriendlyByteBuf> extra) {
         if (!networks().allows(player, id(), Right.VIEW)) {
-            player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return true;
         }
         Platform.GET.openMenu(player, new SimpleMenuProvider(menu, name()), extra);

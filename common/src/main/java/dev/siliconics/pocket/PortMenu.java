@@ -43,7 +43,7 @@ public final class PortMenu extends SyncedMenu {
     PortMenu(int id, Inventory inventory, @Nullable WorldSocket port) {
         super(Pockets.PORT_MENU.get(), id, inventory);
         this.port = port;
-        addSlot(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y, Slot.Section.CONTAINER) {
+        addSlot(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Automation.POWER_CARD.get()) && mayChange(); }
             @Override public boolean mayPickup(Player who) { return mayChange(); }
             @Override public int getMaxStackSize() { return 1; }

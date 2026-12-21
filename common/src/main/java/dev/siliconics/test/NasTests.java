@@ -440,7 +440,7 @@ final class NasTests {
                 var at = net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(20, 2, 10)));
                 ItemEntity dropped = new ItemEntity(h.getLevel(), at.x, at.y, at.z, drive);
                 h.getLevel().addFreshEntity(dropped);
-                dropped.hurtServer(h.getLevel(), h.getLevel().damageSources().lava(), 1_000);
+                dropped.hurt(h.getLevel().damageSources().lava(), 1_000);
                 source.setItem(0, Bench.stack("hdd", 1));
                 r.after(3, () -> {
                     r.b.same(source.restore(backup), 100, "items restored after the drive burnt");

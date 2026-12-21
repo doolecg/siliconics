@@ -9,17 +9,17 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiPipeline;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /** Colours and pictures shared by all screens. Pictures are named regions of one sheet, listed in {@code textures/gui/widgets.json}. */
 public final class Theme {
     public static final int TEXT = 0xFFECEFF1, DIM = 0xFFA9B1B9, DARK = 0xFF16181C, PANEL = 0xFF3B4048, SLOT = 0xFF212429, EDGE = 0xFF4D535C,
             OK = 0xFF5FC48A, WARN = 0xFFE2B04A, BAD = 0xFFE0605A, LINK = 0xFF5AA9E6, QUANTUM = 0xFFB99BE0, COPPER = 0xFFA85A2A, GOLD = 0xFFDCB754;
 
-    private static final Identifier SHEET = Siliconics.id("textures/gui/widgets.png");
+    private static final ResourceLocation SHEET = Siliconics.id("textures/gui/widgets.png");
     private record Region(int x, int y, int w, int h, int left, int top, int right, int bottom) {}
     private static Map<String, Region> regions;
     private static int sheetW = 256, sheetH = 256;

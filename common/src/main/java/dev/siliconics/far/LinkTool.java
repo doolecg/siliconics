@@ -1,5 +1,6 @@
 package dev.siliconics.far;
 
+import java.util.List;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Reg;
@@ -15,23 +16,22 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 
 /** Use on a block, then on a link. */
 public final class LinkTool extends HandTool {
     /** A block a link may be bound to, as it was when the player pointed at it. */
-    public record Target(GlobalPos pos, Identifier block) {
+    public record Target(GlobalPos pos, ResourceLocation block) {
         static final Codec<Target> CODEC = RecordCodecBuilder.create(i -> i.group(
-                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), Identifier.CODEC.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
+                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), ResourceLocation.CODEC.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Target> STREAM = StreamCodec.composite(
-                GlobalPos.STREAM_CODEC, Target::pos, Identifier.STREAM_CODEC, Target::block, Target::new);
+                GlobalPos.STREAM_CODEC, Target::pos, ResourceLocation.STREAM_CODEC, Target::block, Target::new);
     }
 
     static final Reg.Entry<DataComponentType<Target>> TARGET = Reg.component("link_target", Target.CODEC, Target.STREAM);
@@ -64,12 +64,13 @@ public final class LinkTool extends HandTool {
         return InteractionResult.SUCCESS;
     }
 
-    private static void say(ServerPlayer player, Component what) { player.sendOverlayMessage(what); }
+    private static void say(ServerPlayer player, Component what) { player.displayClientMessage(what, true); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, lines, flag);
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
+        super.appendHoverText(stack, context, tooltip, flag);
         Target t = stack.get(TARGET.get());
-        if (t != null) lines.accept(Text.of("link.tool_target", Component.translatable(net.minecraft.util.Util.makeDescriptionId("block", t.block())),
+        if (t != null) lines.accept(Text.of("link.tool_target", Component.translatable(net.minecraft.Util.makeDescriptionId("block", t.block())),
                 t.pos().pos().getX(), t.pos().pos().getY(), t.pos().pos().getZ()).copy().withStyle(ChatFormatting.GRAY));
     }
 }

@@ -53,7 +53,7 @@ public final class ComputerMenu extends SyncedMenu {
     }
 
     private final class PartSlot extends Slot {
-        PartSlot(int index, int x, int y) { super(parts, index, x, y, Section.CONTAINER); }
+        PartSlot(int index, int x, int y) { super(parts, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) {
             PartSpec p = Part.of(player.registryAccess(), stack);
             return p != null && mayChange() && Computer.fits(getContainerSlot(), p, board());

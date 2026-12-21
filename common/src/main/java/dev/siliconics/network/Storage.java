@@ -29,7 +29,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -83,7 +83,7 @@ public final class Storage extends Saves.Data {
     private long nextSave;
     private VaultSave loaded = new VaultSave(List.of(), List.of(), List.of());
     private Vault vault;
-    private SavedDataStorage files;
+    private DimensionDataStorage files;
     private @Nullable Path folder;
     private final Set<UUID> busy = new LinkedHashSet<>();
 
@@ -92,9 +92,9 @@ public final class Storage extends Saves.Data {
 
     static Storage of(MinecraftServer server) { return of(server.overworld().getDataStorage(), Saves.folder(server)); }
     /** The drives saved in a world's data folder. */
-    public static Storage of(SavedDataStorage files) { return of(files, null); }
+    public static Storage of(DimensionDataStorage files) { return of(files, null); }
     /** @param folder where the files lie, so that one that cannot be read is copied before anything else happens */
-    public static Storage of(SavedDataStorage files, @Nullable Path folder) {
+    public static Storage of(DimensionDataStorage files, @Nullable Path folder) {
         Storage s = FILE.of(files, folder);
         s.files = files;
         s.folder = folder;
@@ -158,7 +158,7 @@ public final class Storage extends Saves.Data {
         if (unsaved && now >= nextSave) {
             unsaved = false;
             nextSave = now + 20L * SAVE_SECONDS.get();
-            files.scheduleSave();
+            files.save();
         }
     }
 }

@@ -14,8 +14,10 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -31,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class Reg {
     public static final class Entry<T> implements Supplier<T> {
         public final ResourceKey<? extends Registry<?>> registry;
-        public final Identifier id;
+        public final ResourceLocation id;
         private final Supplier<? extends T> make;
         private T value;
 
@@ -69,13 +71,13 @@ public final class Reg {
 
     /** A block without an item. */
     public static <B extends Block> Entry<B> bareBlock(String name, Function<BlockBehaviour.Properties, B> make, Supplier<BlockBehaviour.Properties> properties) {
-        return add(Registries.BLOCK, name, () -> make.apply(properties.get().setId(ResourceKey.create(Registries.BLOCK, Siliconics.id(name)))));
+        return add(Registries.BLOCK, name, () -> make.apply(properties.get()));
     }
 
     /** A block with a plain item that goes in the creative tab. */
     public static <B extends Block> Entry<B> block(String name, Function<BlockBehaviour.Properties, B> make, Supplier<BlockBehaviour.Properties> properties) {
         Entry<B> block = bareBlock(name, make, properties);
-        item(name, p -> new BlockItem(block.get(), p.useBlockDescriptionPrefix()));
+        item(name, p -> new BlockItem(block.get(), p));
         return block;
     }
 
@@ -87,14 +89,19 @@ public final class Reg {
 
     /** An item that does not appear in the creative tab. */
     public static <I extends Item> Entry<I> hiddenItem(String name, Function<Item.Properties, I> make) {
-        return add(Registries.ITEM, name, () -> make.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Siliconics.id(name)))));
+        return add(Registries.ITEM, name, () -> make.apply(new Item.Properties()));
     }
 
     public static Entry<Item> item(String name) { return item(name, Item::new); }
 
+    /** Makes a block entity. The game's own interface for this is not public on 1.21.1. */
+    @FunctionalInterface
+    public interface EntityFactory<E extends BlockEntity> { E create(BlockPos pos, BlockState state); }
+
     @SafeVarargs
-    public static <E extends BlockEntity> Entry<BlockEntityType<E>> entity(String name, BlockEntityType.BlockEntitySupplier<E> make, Supplier<? extends Block>... blocks) {
-        Entry<BlockEntityType<E>> e = add(Registries.BLOCK_ENTITY_TYPE, name, () -> new BlockEntityType<>(make, Arrays.stream(blocks).<Block>map(Supplier::get).collect(Collectors.toUnmodifiableSet())));
+    public static <E extends BlockEntity> Entry<BlockEntityType<E>> entity(String name, EntityFactory<E> make, Supplier<? extends Block>... blocks) {
+        Entry<BlockEntityType<E>> e = add(Registries.BLOCK_ENTITY_TYPE, name,
+                () -> Platform.GET.blockEntityType(make, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)));
         ENTITIES.add(e);
         return e;
     }
@@ -107,10 +114,12 @@ public final class Reg {
         return add(Registries.DATA_COMPONENT_TYPE, name, () -> DataComponentType.<T>builder().persistent(codec).networkSynchronized(stream).build());
     }
 
-    /** A component that changes while the item is held, so a change must not play the swap animation again. */
+    /**
+     * A component that changes while the item is held, so a change must not play the swap animation again. On 1.21.1 the
+     * item that carries it says so in {@code shouldCauseReequipAnimation}.
+     */
     public static <T> Entry<DataComponentType<T>> changingComponent(String name, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> stream) {
-        return add(Registries.DATA_COMPONENT_TYPE, name,
-                () -> DataComponentType.<T>builder().persistent(codec).networkSynchronized(stream).ignoreSwapAnimation().build());
+        return component(name, codec, stream);
     }
 
     public static Entry<SoundEvent> sound(String name) {

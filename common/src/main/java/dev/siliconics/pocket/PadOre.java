@@ -9,7 +9,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -30,10 +30,10 @@ public record PadOre(String block, int weight) {
     static List<Block> pick(RegistryAccess registries, RandomSource random, int count) {
         List<Choice> all = new ArrayList<>();
         int total = 0;
-        for (PadOre entry : registries.lookupOrThrow(REGISTRY)) {
+        for (PadOre entry : registries.registryOrThrow(REGISTRY)) {
             List<Block> blocks = new ArrayList<>();
-            if (entry.block.startsWith("#")) BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, Identifier.parse(entry.block.substring(1)))).forEach(h -> blocks.add(h.value()));
-            else BuiltInRegistries.BLOCK.getOptional(Identifier.parse(entry.block)).ifPresent(blocks::add);
+            if (entry.block.startsWith("#")) BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, ResourceLocation.parse(entry.block.substring(1)))).forEach(h -> blocks.add(h.value()));
+            else BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(entry.block)).ifPresent(blocks::add);
             if (blocks.isEmpty()) continue;
             all.add(new Choice(blocks, entry.weight));
             total += entry.weight;

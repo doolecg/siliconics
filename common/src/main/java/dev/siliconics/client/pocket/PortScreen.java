@@ -8,9 +8,9 @@ import dev.siliconics.pocket.PortMode;
 import dev.siliconics.pocket.WorldSocket;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -116,9 +116,10 @@ final class PortScreen extends SyncedScreen<PortMenu> {
         }
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         int sample = at(SAMPLE_Y);
-        if (sample < 0) return super.mouseClicked(event, doubleClick);
+        if (sample < 0) return super.mouseClicked(event.x(), event.y(), event.button());
         menu.send(PortMenu.SAMPLE, buf -> buf.writeVarInt(sample));
         return true;
     }

@@ -23,9 +23,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.LevelData;
 import org.jspecify.annotations.Nullable;
 
 /** Runs the practice world: which chapter and step it has reached, whether the step is done, and what its player is told. Does nothing in any other world. */
@@ -135,8 +133,8 @@ public final class Practice extends Saves.Data {
         player.getInventory().clearContent();
         ServerLevel level = player.level().getServer().overworld();
         BlockPos stand = tour() ? new BlockPos(-20, Builder.Y, 8) : room.spot(Room.WIDE / 2, Room.DEEP - 2);
-        player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, Set.of(), 180, 10, true);
-        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), stand, 180, 0), true), false);
+        player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, Set.of(), 180, 10);
+        player.setRespawnPosition(level.dimension(), stand, 180, true, false);
         // They stay as they are when the player comes back, until the player asks for them anew.
         stages = tour() && (again || stations != Stations.VERSION) ? new ArrayList<>(Stations.STAGES) : List.of();
         if (!stages.isEmpty()) stations = 0;
@@ -155,7 +153,7 @@ public final class Practice extends Saves.Data {
             String[] part = item.split(" ");
             ItemStack stack = Builder.stack(part[0], Integer.parseInt(part[1]));
             if (stack.is(Wifi.PORTABLE.get())) PortableTerminalItem.setEnergy(stack, Wifi.capacity());
-            player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(stack);
         }
     }
 

@@ -9,8 +9,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import top.theillusivec4.curios.api.CuriosApi;
 
 /** The portable terminal as a charger of any mod sees it. */
@@ -46,14 +44,13 @@ public final class LoaderWifiTests {
     private static void portableChargesInAnyCharger(GameTestHelper h) {
         Bench b = new Bench(h);
         ItemStack portable = new ItemStack(Wifi.PORTABLE.get());
-        var store = ItemAccess.forStack(portable).getCapability(Capabilities.Energy.ITEM);
+        var store = portable.getCapability(Capabilities.EnergyStorage.ITEM);
         b.check(store != null, "the portable terminal offers no energy store");
-        b.same(store.getCapacityAsLong(), Wifi.capacity(), "capacity");
-        try (Transaction tx = Transaction.openRoot()) {
-            b.same(store.insert(Wifi.capacity() + 500, tx), Wifi.capacity(), "taken from the charger");
-            b.same(store.extract(100, tx), 0, "given away");
-            tx.commit();
-        }
+        b.same(store.getMaxEnergyStored(), Wifi.capacity(), "capacity");
+        b.same(store.receiveEnergy(Wifi.capacity() + 500, true), Wifi.capacity(), "that the charger would give");
+        b.same(PortableTerminalItem.energy(portable), 0, "charge after only asking");
+        b.same(store.receiveEnergy(Wifi.capacity() + 500, false), Wifi.capacity(), "taken from the charger");
+        b.same(store.extractEnergy(100, false), 0, "given away");
         b.same(PortableTerminalItem.energy(portable), Wifi.capacity(), "charge in the terminal");
         h.succeed();
     }

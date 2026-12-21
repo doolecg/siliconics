@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
 import dev.siliconics.platform.Platform;
 import java.util.List;
@@ -17,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /** A case for cards, modules and recipe sticks. While it is carried, its contents show beside the screen of every plate and card. */
@@ -62,7 +63,8 @@ public final class CardHolder extends Item {
         return ItemStack.EMPTY;
     }
 
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer p) {
             ItemStack holder = p.getItemInHand(hand);
             Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> new CardHolderMenu(id, inventory, holder), holder.getHoverName()), buf -> {});
@@ -70,9 +72,10 @@ public final class CardHolder extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
-        List<ItemStack> in = stack.getOrDefault(Automation.HELD.get(), ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
+        List<ItemStack> in = stack.getOrDefault(Automation.HELD.get(), ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).toList();
         if (!in.isEmpty()) lines.accept(Text.of("card_holder.holds", in.stream().mapToInt(ItemStack::getCount).sum()).copy().withStyle(ChatFormatting.AQUA));
     }
 }

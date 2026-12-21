@@ -11,8 +11,8 @@ import dev.siliconics.gear.MapView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
@@ -210,17 +210,19 @@ final class MapScreen extends SyncedScreen<MapMenu> {
         return n == null ? Text.of("map.unknown") : Gear.name(n.name(), n.kind());
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (event.isLeftMouse() && onMap(event.x() - leftPos, event.y() - topPos)) {
             pressed = true;
             dragged = false;
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!pressed) return super.mouseDragged(event, dx, dy);
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (!pressed) return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
         moved = true;
         panX += dx;
         panY += dy;
@@ -229,8 +231,9 @@ final class MapScreen extends SyncedScreen<MapMenu> {
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (!pressed) return super.mouseReleased(event);
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (!pressed) return super.mouseReleased(event.x(), event.y(), event.button());
         pressed = false;
         MapView.Node node = dragged ? null : nodeAt(event.x() - leftPos, event.y() - topPos);
         if (node != null) menu.send(MapMenu.OPEN, buf -> buf.writeVarLong(node.id()));

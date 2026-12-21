@@ -1,5 +1,7 @@
 package dev.siliconics.cable;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.CableType;
 import dev.siliconics.network.DeviceHost;
@@ -18,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -101,7 +102,8 @@ public final class CableItem extends HandTool {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown() || !stack.has(Cables.LAYING.get())) return InteractionResult.PASS;
         stack.remove(Cables.LAYING.get());
@@ -113,8 +115,9 @@ public final class CableItem extends HandTool {
         return c == null ? super.getName(stack) : Component.translatable("item.siliconics.dyed_cable", Component.translatable("color.minecraft." + c.getName()), super.getName(stack));
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, lines, flag);
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
+        super.appendHoverText(stack, context, tooltip, flag);
         if (type.carriesData()) lines.accept(Component.translatable("item.siliconics.cable.speed", (int) type.gb, type.maxLength).withStyle(ChatFormatting.GRAY));
         else lines.accept(Component.translatable("item.siliconics.cable.length", type.maxLength).withStyle(ChatFormatting.GRAY));
     }

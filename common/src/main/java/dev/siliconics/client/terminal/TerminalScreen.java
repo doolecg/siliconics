@@ -21,12 +21,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.CharacterEvent;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -180,7 +181,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         super.containerTick();
         if (menu.rows() != rows(menu.kind)) {
             menu.relayout(rows(menu.kind));
-            minecraft.gui.setScreen(new TerminalScreen(menu, inventory, title));
+            minecraft.setScreen(new TerminalScreen(menu, inventory, title));
             return;
         }
         if (maker != null) {
@@ -286,8 +287,9 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         }
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        super.extractRenderState(g);
+    @Override public void render(GuiGraphics gui, int mx, int my, float partialTick) {
+        super.render(gui, mx, my, partialTick);
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mx, my);
         int mouseX = g.mouseX() - leftPos, mouseY = g.mouseY() - topPos;
         if (page == Page.GRID) {
             Entries.Entry e = at(cell(mouseX, mouseY));
@@ -508,7 +510,8 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     // ------------------------------------------------------------------ input
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         double x = event.x() - leftPos, y = event.y() - topPos;
         if (page != Page.GRID) {
             pane.click(x, y);
@@ -520,7 +523,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 drag(y);
                 return true;
             }
-            return super.mouseClicked(event, doubleClick);
+            return super.mouseClicked(event.x(), event.y(), event.button());
         }
         setFocused(null);
         Entries.Entry e = at(cell);
@@ -541,18 +544,20 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     private void drag(double y) { scroll = (int) Math.round(Math.max(0, Math.min(1, (y - TOP - 7) / (menu.rows() * CELL - 15))) * maxScroll()); }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         double x = event.x() - leftPos;
         if (page == Page.GRID && event.isLeftMouse() && x >= BAR && x < BAR + 12) {
             drag(event.y() - topPos);
             return true;
         }
-        return page != Page.GRID || super.mouseDragged(event, dx, dy);
+        return page != Page.GRID || super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         // A release over the list must not reach the game, which would read it as putting the cursor stack down.
-        return page != Page.GRID || cell(event.x() - leftPos, event.y() - topPos) >= 0 || super.mouseReleased(event);
+        return page != Page.GRID || cell(event.x() - leftPos, event.y() - topPos) >= 0 || super.mouseReleased(event.x(), event.y(), event.button());
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
@@ -564,8 +569,9 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         return true;
     }
 
-    @Override public boolean keyPressed(KeyEvent event) {
-        if (page == Page.GRID) return super.keyPressed(event);
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+        if (page == Page.GRID) return super.keyPressed(event.key(), event.scancode(), event.modifiers());
         if (event.isEscape()) {
             if (page == Page.JOBS) closeJobs();
             else if (page == Page.FILES) closeFiles();
@@ -582,8 +588,9 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         return true;
     }
 
-    @Override public boolean charTyped(CharacterEvent event) {
-        if (page == Page.GRID) return super.charTyped(event);
+    @Override public boolean charTyped(char codePoint, int modifiers) {
+        CharacterEvent event = new CharacterEvent(codePoint, modifiers);
+        if (page == Page.GRID) return super.charTyped((char) event.codepoint(), event.modifiers());
         int digit = event.codepoint() - '0';
         if (page == Page.AMOUNT && digit >= 0 && digit <= 9) {
             amount = Math.max(1, Math.min(100_000_000, (freshAmount ? 0 : amount * 10) + digit));

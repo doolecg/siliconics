@@ -7,9 +7,9 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.security.AccessMenu;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
+import dev.siliconics.mc.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -79,14 +79,15 @@ final class AccessScreen extends SyncedScreen<AccessMenu> {
         name.setVisible(!logTab);
     }
 
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         if (name.isFocused() && !event.isEscape()) {
             if (event.isConfirmation()) add();
-            else name.keyPressed(event);
+            else name.keyPressed(event.key(), event.scancode(), event.modifiers());
             // The inventory key must reach the box and not close the screen.
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(event.key(), event.scancode(), event.modifiers());
     }
 
     @Override public boolean mouseScrolled(double x, double y, double across, double down) {

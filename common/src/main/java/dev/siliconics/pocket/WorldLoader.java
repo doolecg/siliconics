@@ -40,8 +40,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -175,7 +175,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else if (!served()) unserved();
         else if (!disk().is(Pockets.DISK.get()) || world() != null) refuse("no_blank", null);
         else if (p == null) refuse(pad.fault(), null);
-        else if (p.low().getY() + height() > level.getMaxY()) refuse("too_high", null);
+        else if (p.low().getY() + height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
         else if (Mover.count(level, p.low(), size) == 0) refuse("nothing", null);
         else if (!ported(level, p, size)) refuse("no_port", null);
         else if (Mover.problem(level, p.low(), size, ownerOr(by)) instanceof Mover.Problem problem) refuse(problem.why(), problem.at());
@@ -188,7 +188,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
             energy.extract(fe, true);
             disk().set(Pockets.WORLD.get(), w);
             Pockets.hold(level.getServer(), w.id());
-            for (Entity e : inside) if (e instanceof ServerPlayer player) player.sendOverlayMessage(Text.of("pocket.inside"));
+            for (Entity e : inside) if (e instanceof ServerPlayer player) player.displayClientMessage(Text.of("pocket.inside"), true);
             return done(level, "stored");
         }
         return false;
@@ -202,7 +202,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else if (!served()) unserved();
         else if (p == null) refuse(pad.fault(), null);
         else if (p.width() < w.width() || p.depth() < w.depth()) refuse("pad_small", null);
-        else if (p.low().getY() + w.height() > level.getMaxY()) refuse("too_high", null);
+        else if (p.low().getY() + w.height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
         else if (!p.mayBuild(level, ownerOr(by))) refuse("protected", p.low());
         else if (inTheWay(level, p, w) instanceof BlockPos at) refuse("in_the_way", at);
         else {
@@ -264,7 +264,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, this); }
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         energy.save(out);
         out.putInt("height", height);
         out.putBoolean("on", on);
@@ -272,7 +272,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         energy.load(in);
         height = Math.max(1, in.getIntOr("height", 4));
         on = in.getBooleanOr("on", true);

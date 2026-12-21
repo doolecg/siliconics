@@ -1,5 +1,6 @@
 package dev.siliconics.far;
 
+import net.minecraft.world.level.LevelAccessor;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.security.Protection;
@@ -17,7 +18,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -56,7 +56,7 @@ public final class DishBlock extends MachineBlock {
     }
     @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext c) {
         BlockPos above = c.getClickedPos().above();
-        return above.getY() < c.getLevel().getMaxY() && c.getLevel().getBlockState(above).canBeReplaced(c) ? defaultBlockState() : null;
+        return above.getY() < (c.getLevel().getMaxBuildHeight() - 1) && c.getLevel().getBlockState(above).canBeReplaced(c) ? defaultBlockState() : null;
     }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext context) { return lower(s) ? FOOT : HEAD; }
     @Override public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return lower(state) ? super.newBlockEntity(pos, state) : null; }
@@ -67,14 +67,14 @@ public final class DishBlock extends MachineBlock {
     }
 
     // Either half goes when the other does. Only the lower half has loot, so one dish drops.
-    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction towards, BlockPos other, BlockState otherState, RandomSource random) {
+    @Override protected BlockState updateShape(BlockState state, Direction towards, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos other) {
         if (towards == (lower(state) ? Direction.UP : Direction.DOWN) && !(otherState.is(this) && otherState.getValue(HALF) != state.getValue(HALF))) return Blocks.AIR.defaultBlockState();
-        return super.updateShape(state, level, ticks, pos, towards, other, otherState, random);
+        return super.updateShape(state, towards, otherState, level, pos, other);
     }
 
     @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // In creative mode the lower half would drop itself when the upper one is broken.
-        if (!level.isClientSide() && player.preventsBlockDrops() && !lower(state) && level.getBlockState(pos.below()).is(this)) level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 35);
+        if (!level.isClientSide() && player.isCreative() && !lower(state) && level.getBlockState(pos.below()).is(this)) level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 35);
         return super.playerWillDestroy(level, pos, state, player);
     }
 
@@ -82,7 +82,7 @@ public final class DishBlock extends MachineBlock {
         // The upper half holds no block entity, so protection is checked on the lower half.
         if (!level.isClientSide() && !lower(state) && player instanceof ServerPlayer p
                 && level.getBlockEntity(pos.below()) instanceof MachineEntity m && !Protection.mayBreak(p, m)) {
-            p.sendOverlayMessage(Component.translatable("siliconics.refused.rewire"));
+            p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
             level.sendBlockUpdated(pos, state, state, 3);
             return false;
         }

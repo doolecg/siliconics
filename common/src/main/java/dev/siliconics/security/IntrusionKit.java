@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -43,7 +43,7 @@ final class IntrusionKit extends CablePart {
     @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
         if (!player.getUUID().equals(hacker)) return false;
         String problem = Hacks.resume(player, this);
-        if (problem != null) player.sendOverlayMessage(Component.translatable(problem));
+        if (problem != null) player.displayClientMessage(Component.translatable(problem), true);
         return true;
     }
     @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty(); }

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import dev.siliconics.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,10 +26,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 
 /** Holds nine recipe sticks and offers their crafting table recipes to craft jobs. */
 public final class Fabricator extends MachineEntity implements MenuProvider {
@@ -39,7 +39,7 @@ public final class Fabricator extends MachineEntity implements MenuProvider {
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return RecipeStick.read(stack) != null; }
         @Override public void setChanged() { super.setChanged(); Fabricator.this.setChanged(); CraftRunner.changed(device().network()); }
         @Override public boolean stillValid(Player player) {
-            return !Fabricator.this.isRemoved() && player.isWithinBlockInteractionRange(getBlockPos(), 4);
+            return !Fabricator.this.isRemoved() && player.canInteractWithBlock(getBlockPos(), 4);
         }
     };
     private final Device device = new Device();
@@ -50,10 +50,10 @@ public final class Fabricator extends MachineEntity implements MenuProvider {
     SimpleContainer sticks() { return sticks; }
 
     @Override protected NetDevice device() { return device; }
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out, sticks.getItems()); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), sticks.getItems(), true, out.registries()); }
     @Override protected void load(ValueInput in) {
         sticks.getItems().clear();
-        ContainerHelper.loadAllItems(in, sticks.getItems());
+        ContainerHelper.loadAllItems(in.tag(), sticks.getItems(), in.registries());
     }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, sticks); }
 
@@ -69,9 +69,9 @@ public final class Fabricator extends MachineEntity implements MenuProvider {
         Map<ResKey, Long> emptied = new LinkedHashMap<>();
         for (Ingredient in : r.inputs()) {
             var item = Keys.item(in.options().getFirst());
-            ItemStackTemplate left = item == null ? null : item.getCraftingRemainder();
-            ResKey key = left == null ? null : keys.of(left.create());
-            if (key != null) emptied.merge(key, in.count() * left.count(), Long::sum);
+            ItemStack left = item == null ? ItemStack.EMPTY : Platform.GET.remainder(new ItemStack(item));
+            ResKey key = left.isEmpty() ? null : keys.of(left);
+            if (key != null) emptied.merge(key, in.count() * left.getCount(), Long::sum);
         }
         if (emptied.isEmpty()) return r;
         Map<ResKey, Long> extras = new LinkedHashMap<>();

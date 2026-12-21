@@ -5,28 +5,24 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.tank.TankEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Draws the fluid in a tank. Faces between two blocks of the same fluid are left out, so joined tanks show one body of it. */
-final class TankRenderer implements BlockEntityRenderer<TankEntity, TankRenderer.State> {
+final class TankRenderer implements BlockEntityRenderer<TankEntity> {
     /** Just behind the pane, which lies a sixteenth in. */
     private static final float IN = 1.05f / 16;
     private static final int BRIGHT = 0xF000F0;
 
-    static final class State extends BlockEntityRenderState {
+    private static final class State {
         @Nullable TextureAtlasSprite sprite;
         int colour;
         boolean glows;
@@ -37,10 +33,13 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity, TankRenderer
 
     TankRenderer(BlockEntityRendererProvider.Context context) {}
 
-    @Override public State createRenderState() { return new State(); }
+    @Override public void render(TankEntity tank, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        State state = new State();
+        read(tank, state);
+        draw(state, pose, buffers, light);
+    }
 
-    @Override public void extractRenderState(TankEntity tank, State state, float partialTicks, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
-        BlockEntityRenderer.super.extractRenderState(tank, state, partialTicks, camera, breaking);
+    private static void read(TankEntity tank, State state) {
         Fluid fluid = tank.shownFluid();
         state.sprite = null;
         if (fluid == null || tank.shown() <= 0 || !(tank.getLevel() instanceof ClientLevel level)) return;
@@ -56,13 +55,11 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity, TankRenderer
         state.top = state.beside[Direction.UP.ordinal()] > 0 ? 1 : floor + (float) tank.shown() / TankEntity.STEPS * (1 - IN - floor);
     }
 
-    @Override public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+    private static void draw(State state, PoseStack pose, MultiBufferSource buffers, int around) {
         TextureAtlasSprite sprite = state.sprite;
         if (sprite == null) return;
-        float[] beside = state.beside.clone();
-        float top = state.top;
-        int colour = state.colour, light = state.glows ? BRIGHT : state.lightCoords;
-        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(sprite.atlasLocation()), (at, buffer) -> new Body(at, buffer, sprite, colour, light, top, beside).draw());
+        int light = state.glows ? BRIGHT : around;
+        new Body(pose.last(), buffers.getBuffer(RenderType.entityTranslucentCull(sprite.atlasLocation())), sprite, state.colour, light, state.top, state.beside).draw();
     }
 
     private record Body(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int colour, int light, float top, float[] beside) {

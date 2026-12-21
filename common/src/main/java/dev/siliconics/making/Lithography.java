@@ -19,8 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** The lithography machine. It turns wafers into chips, and does the extra jobs other features add to {@link #JOBS}. */
@@ -111,7 +111,7 @@ public final class Lithography extends PoweredMachine {
         var input = new LithographyRecipe.Input(wafer, extra, mask);
         return recipes.getRecipeFor(input, level).map(holder -> {
             LithographyRecipe r = holder.value();
-            return new Work(r.input().count(), r.second().map(LithographyRecipe.Portion::count).orElse(0), r.assemble(input), r.energy(), r.ticks(), r.clean());
+            return new Work(r.input().count(), r.second().map(LithographyRecipe.Portion::count).orElse(0), r.assemble(input, level.registryAccess()), r.energy(), r.ticks(), r.clean());
         }).orElse(null);
     }
 

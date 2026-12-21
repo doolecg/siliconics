@@ -22,7 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -41,7 +41,7 @@ final class GuideTests {
         SharedGameTests.add("guidebookGivenOnceWhenAsked", 20, GuideTests::guidebookGivenOnceWhenAsked);
     }
 
-    private static boolean exists(String item) { return BuiltInRegistries.ITEM.containsKey(Identifier.parse(item)); }
+    private static boolean exists(String item) { return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item)); }
 
     private static void everyLinkWorks(GameTestHelper h) {
         GuideIndex book = GuideIndex.bundled();
@@ -80,7 +80,7 @@ final class GuideTests {
 
     /** Vanilla pictures are only in the client's files, so only our own can be looked for here. */
     private static boolean picture(String texture) {
-        Identifier id = Identifier.parse(texture);
+        ResourceLocation id = ResourceLocation.parse(texture);
         return !id.getNamespace().equals(Siliconics.ID) || GuideTests.class.getResource("/assets/" + id.getNamespace() + "/" + id.getPath()) != null;
     }
 
@@ -107,7 +107,7 @@ final class GuideTests {
         GuideIndex.bundled().pages().forEach((id, page) -> {
             for (GuideBlock block : page.blocks()) {
                 if (!(block instanceof GuideBlock.Recipe r)) continue;
-                if (!GuideRecipes.cards(h.getLevel().getServer(), r.byId(), Identifier.parse(r.id())).isEmpty()) found[0]++;
+                if (!GuideRecipes.cards(h.getLevel().getServer(), r.byId(), ResourceLocation.parse(r.id())).isEmpty()) found[0]++;
                 else bad.add(id + ": no recipe " + r.id());
             }
         });
@@ -118,8 +118,8 @@ final class GuideTests {
 
     private static void everyBlockHasAPage(GameTestHelper h) {
         List<String> bad = new ArrayList<>();
-        for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
-            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.getValue(id)) == null) bad.add(id.getPath());
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
+            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.get(id)) == null) bad.add(id.getPath());
         }
         h.assertTrue(bad.isEmpty(), "no page for " + bad);
         h.assertTrue("cables".equals(GuideIndex.pageFor(item("siliconics:cat5e_cable"))), "the cable leads to " + GuideIndex.pageFor(item("siliconics:cat5e_cable")));
@@ -127,7 +127,7 @@ final class GuideTests {
         h.succeed();
     }
 
-    private static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
     private static void everySceneLoads(GameTestHelper h) {
         GuideIndex book = GuideIndex.bundled();
@@ -206,13 +206,13 @@ final class GuideTests {
         h.assertValueEqual(cable.getFirst().inputs().size(), 9, "grid slots");
         h.assertValueEqual(GuideRecipes.cards(server, false, Siliconics.id("insulation")).size(), 2, "both recipes for insulation");
         h.assertValueEqual(GuideRecipes.cards(server, true, Siliconics.id("insulation_from_wool")).getFirst().output().getCount(), 8, "recipe by id");
-        var smelted = GuideRecipes.cards(server, true, Identifier.withDefaultNamespace("stone"));
+        var smelted = GuideRecipes.cards(server, true, ResourceLocation.withDefaultNamespace("stone"));
         h.assertTrue(!smelted.isEmpty() && smelted.getFirst().type().getPath().equals("smelting") && smelted.getFirst().inputs().size() == 1, "smelting is not shown");
         h.assertTrue(GuideRecipes.cards(server, false, Siliconics.id("nothing_of_the_kind")).isEmpty(), "a recipe out of nothing");
 
-        GuideRecipes.register(Identifier.withDefaultNamespace("campfire_cooking"), recipe -> new GuideRecipes.Card(Identifier.withDefaultNamespace("campfire_cooking"),
+        GuideRecipes.register(ResourceLocation.withDefaultNamespace("campfire_cooking"), recipe -> new GuideRecipes.Card(ResourceLocation.withDefaultNamespace("campfire_cooking"),
                 ItemStack.EMPTY, 1, List.of(), new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF), List.of(Component.literal("own drawing"))));
-        var own = GuideRecipes.cards(server, true, Identifier.withDefaultNamespace("cooked_beef_from_campfire_cooking"));
+        var own = GuideRecipes.cards(server, true, ResourceLocation.withDefaultNamespace("cooked_beef_from_campfire_cooking"));
         h.assertTrue(own.size() == 1 && own.getFirst().notes().getFirst().getString().equals("own drawing"), "a registered drawer is not used");
 
         var buf = Packets.unpack(server.registryAccess(), Packets.pack(server.registryAccess(), out -> GuideRecipes.write(out, cable)));

@@ -1,22 +1,24 @@
 [versions]
-minecraft = "26.4.1"
-neoform = "26.4.1-1"
-neoforge = "26.4.1.3-beta"
+minecraft = "1.21.1"
+neoform = "1.21.1-20240808.144430"
+neoforge = "21.1.268"
+parchment-minecraft = "1.21.1"
+parchment = "2024.11.17"
 moddev = "2.0.151"
 junit = "5.13.4"
-jei = "32.5.0.15"
-jade = "TGzBmrcQ"
-curios = "kSx3HRFK"
+jei = "19.76.1.484"
+jade = "j3kLnyzH"
+curios = "8lywiRts"
 
 [libraries]
-# JEI 32.5.0.15 asks for 0.7.3, which refuses Minecraft 26.4.1.
-jei-config = { module = "net.mezzdev.config:mezz_config-26.4-neoforge", version = "0.7.5" }
+# Minecraft 26.x ships these annotations; 1.21.1 does not, and they are only needed to compile.
+jspecify = { module = "org.jspecify:jspecify", version = "1.0.0" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
-jei-common-api = { module = "mezz.jei:jei-26.4-common-api", version.ref = "jei" }
-jei-neoforge-api = { module = "mezz.jei:jei-26.4-neoforge-api", version.ref = "jei" }
-jei-neoforge = { module = "mezz.jei:jei-26.4-neoforge", version.ref = "jei" }
+jei-common-api = { module = "mezz.jei:jei-1.21.1-common-api", version.ref = "jei" }
+jei-neoforge-api = { module = "mezz.jei:jei-1.21.1-neoforge-api", version.ref = "jei" }
+jei-neoforge = { module = "mezz.jei:jei-1.21.1-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
 

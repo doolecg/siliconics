@@ -1,83 +1,134 @@
 package dev.siliconics.neoforge.client;
 
-import dev.siliconics.Packets;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.siliconics.Siliconics;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.SiliconicsClient;
-import dev.siliconics.making.LithographyRecipe;
-import dev.siliconics.nas.RecoveryRecipe;
-import net.minecraft.client.KeyMapping;
+import dev.siliconics.mc.Gizmos;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.minecraft.core.Registry;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
-import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
+import org.jspecify.annotations.Nullable;
 
 @Mod(value = Siliconics.ID, dist = Dist.CLIENT)
 public final class SiliconicsNeoForgeClient {
     public SiliconicsNeoForgeClient(IEventBus bus, ModContainer container) {
         SiliconicsClient.init();
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        bus.addListener(SiliconicsNeoForgeClient::register);
-        bus.addListener((RegisterKeyMappingsEvent e) -> {
-            ClientReg.KEYS.stream().map(KeyMapping::getCategory).distinct().forEach(e::registerCategory);
-            ClientReg.KEYS.forEach(e::register);
+        ClientReg.blocks = SiliconicsNeoForgeClient::drawBlock;
+        ClientReg.fluids = new ClientReg.Fluids() {
+            @Override public TextureAtlasSprite still(Fluid fluid) {
+                return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(IClientFluidTypeExtensions.of(fluid).getStillTexture());
+            }
+            @Override public int tint(Fluid fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos at) {
+                IClientFluidTypeExtensions look = IClientFluidTypeExtensions.of(fluid);
+                return level == null || at == null ? look.getTintColor() : look.getTintColor(fluid.defaultFluidState(), level, at);
+            }
+        };
+
+        bus.addListener(SiliconicsNeoForgeClient::screens);
+        bus.addListener(SiliconicsNeoForgeClient::renderers);
+        bus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
+            e.register(Siliconics.id("boxes"), BoxStateModel.LOADER);
+            e.register(Siliconics.id("connected"), ConnectedModel.LOADER);
         });
-        bus.addListener((RegisterClientPayloadHandlersEvent e) ->
-                e.register(Packets.ToClient.TYPE, (message, context) -> Packets.receive(message, context.player().registryAccess())));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> ClientReg.TICK.forEach(Runnable::run));
-        // Before JEI reads them, which it does from the same event.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RecipesReceivedEvent e) -> {
-            LithographyRecipe.received(e.getRecipeMap());
-            RecoveryRecipe.received(e.getRecipeMap());
-        });
-        bus.addListener((RegisterHudLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), g -> {
-            if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) ClientReg.HUD.forEach(h -> h.accept(g));
+        bus.addListener((RegisterKeyMappingsEvent e) -> ClientReg.KEYS.forEach(e::register));
+        bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {
+            if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>)) hud(g);
         }));
+
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            ClientReg.TICK.forEach(Runnable::run);
+            Gizmos.endTick();
+        });
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) Gizmos.draw(e.getModelViewMatrix(), e.getCamera().getPosition());
+        });
         // With a chest or machine open it is drawn after the screen, which would darken it.
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
-            if (e.getScreen() instanceof AbstractContainerScreen<?>) ClientReg.HUD.forEach(h -> h.accept(e.getGuiGraphics()));
+            if (e.getScreen() instanceof AbstractContainerScreen<?>) hud(e.getGuiGraphics());
         });
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> ClientReg.OPENED.forEach(o -> o.accept(e.getScreen(), e::addListener)));
         NeoForge.EVENT_BUS.addListener((ItemTooltipEvent e) -> {
             // Without a player the game is only building its search index, where these lines do not belong.
             if (e.getEntity() != null) ClientReg.TOOLTIPS.forEach(t -> t.accept(e.getItemStack(), e.getToolTip()));
         });
-        bus.addListener((RegisterPictureInPictureRenderersEvent e) -> ClientReg.pictures().forEach(p -> picture(e, p)));
-        ClientReg.submitPicture = (graphics, make) -> graphics.submitPictureInPictureRenderState(make.apply(graphics.peekScissorStack()));
-        ClientReg.modelParts = (model, level, pos, state, random, out) -> model.collectParts(level, pos, state, random, out);
     }
 
-    private static <T extends PictureInPictureRenderState> void picture(RegisterPictureInPictureRenderersEvent event, ClientReg.Picture<T> picture) {
-        event.register(picture.state(), picture.renderer());
+    private static void hud(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        var window = mc.getWindow();
+        int x = (int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth());
+        int y = (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight());
+        GuiGraphicsExtractor extractor = new GuiGraphicsExtractor(g, x, y);
+        ClientReg.HUD.forEach(h -> h.accept(extractor));
+    }
+
+    /** Draws a block outside the world's own meshing, as the guide's scenes do, with the layers its model asks for at that place. */
+    private static void drawBlock(BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose, MultiBufferSource buffers, RandomSource random) {
+        if (state.getRenderShape() != RenderShape.MODEL) return;
+        var blocks = Minecraft.getInstance().getBlockRenderer();
+        BakedModel model = blocks.getBlockModel(state);
+        ModelData data = model.getModelData(level, pos, state, ModelData.EMPTY);
+        long seed = state.getSeed(pos);
+        random.setSeed(seed);
+        for (RenderType type : model.getRenderTypes(state, random, data)) {
+            random.setSeed(seed);
+            blocks.renderBatched(state, pos, level, pose, buffers.getBuffer(RenderTypeHelper.getEntityRenderType(type, false)), true, random, data, type);
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void register(RegisterEvent e) {
-        if (e.getRegistryKey().equals(ClientRegistries.MENU_SCREEN)) ClientReg.screens().forEach((id, screen) -> Registry.register((Registry) e.getRegistry(), id, screen));
-        if (e.getRegistryKey().equals(ClientRegistries.BLOCK_ENTITY_RENDERER)) ClientReg.renderers().forEach((id, r) -> Registry.register((Registry) e.getRegistry(), id, r));
-        if (e.getRegistryKey().equals(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE)) {
-            Registry.register((Registry) e.getRegistry(), Siliconics.id("boxes"), BoxStateModel.Unbaked.CODEC);
-            Registry.register((Registry) e.getRegistry(), Siliconics.id("connected"), ConnectedModel.Unbaked.CODEC);
-        }
+    private static void screens(RegisterMenuScreensEvent e) {
+        ClientReg.screens().forEach((id, screen) -> {
+            MenuType menu = BuiltInRegistries.MENU.get(id);
+            MenuScreens.ScreenConstructor constructor = (m, inventory, title) -> ((ClientReg.ScreenFactory) screen).create(m, inventory, title);
+            e.register(menu, constructor);
+        });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+        ClientReg.renderers().forEach((id, renderer) -> {
+            BlockEntityType<BlockEntity> type = (BlockEntityType<BlockEntity>) BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id);
+            e.registerBlockEntityRenderer(type, (BlockEntityRendererProvider) renderer);
+        });
     }
 }

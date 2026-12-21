@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,12 +41,12 @@ abstract class PoweredMachine extends MachineEntity implements WorldlyContainer,
 
     @Override protected void save(ValueOutput out) {
         energy.save(out);
-        ContainerHelper.saveAllItems(out, items);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
     }
     @Override protected void load(ValueInput in) {
         energy.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
     }
 
     @Override public int getContainerSize() { return items.size(); }

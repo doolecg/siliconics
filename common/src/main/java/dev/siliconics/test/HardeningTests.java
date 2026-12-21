@@ -49,7 +49,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 
 /** Long random runs, a server that is killed, and a very large network. */
 final class HardeningTests {
@@ -215,7 +215,7 @@ final class HardeningTests {
             b.same(moved[0], 300, "items stored");
             var server = h.getLevel().getServer();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var drive = Storage.of(new SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id);
+            var drive = Storage.of(new DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key), 300, "items in the files");
         }));
@@ -240,7 +240,7 @@ final class HardeningTests {
 
         static Probe at(GameTestHelper h, Bench b, BlockPos pos) {
             h.setBlock(pos, Blocks.CHEST);
-            Probe p = new Probe(h.getBlockEntity(pos, BlockEntity.class));
+            Probe p = new Probe(BlockEntity.class.cast(h.getBlockEntity(pos)));
             b.networks().attach(p);
             return p;
         }

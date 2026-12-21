@@ -15,7 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,8 +23,8 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
+import dev.siliconics.mc.GizmoStyle;
+import dev.siliconics.mc.Gizmos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -91,8 +91,8 @@ public final class PracticeClient {
             state = null;
             return;
         }
-        while (OPEN.consumeClick()) if (state != null && mc.gui.screen() == null) mc.gui.setScreen(new PracticeScreen());
-        if (state == null || mc.gui.hud.isHidden()) return;
+        while (OPEN.consumeClick()) if (state != null && mc.screen == null) mc.setScreen(new PracticeScreen());
+        if (state == null || mc.options.hideGui) return;
         for (BlockPos at : state.marks) Gizmos.cuboid(new AABB(at).inflate(0.02), GizmoStyle.stroke(Theme.WARN, 3)).setAlwaysOnTop();
     }
 
@@ -100,9 +100,9 @@ public final class PracticeClient {
     private static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         State s = state;
-        if (s == null || mc.gui.hud.isHidden() || mc.getDebugOverlay().showDebugScreen()) return;
+        if (s == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
         // A screen this wide needs the room more than the task does.
-        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && (g.guiWidth() - WIDEST_SCREEN) / 2 < WIDTH + MARGIN) return;
+        if (mc.screen instanceof AbstractContainerScreen<?> && (g.guiWidth() - WIDEST_SCREEN) / 2 < WIDTH + MARGIN) return;
         Font font = mc.font;
         Course.Chapter course = s.course();
         Component key = OPEN.getTranslatedKeyMessage();
@@ -142,11 +142,11 @@ public final class PracticeClient {
     public static void enter(Screen back) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getLevelSource().levelExists(FOLDER)) {
-            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.gui.setScreen(back));
+            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.setScreen(back));
             return;
         }
         Practice.making = true;
-        LevelSettings settings = new LevelSettings(text("world").getString(), GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+        LevelSettings settings = new LevelSettings(text("world").getString(), GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(FOLDER, settings, new WorldOptions(1, false, false),
                 r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), back);
     }

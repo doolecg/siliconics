@@ -33,7 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -254,8 +254,8 @@ final class PocketTests {
         WorldLoader l = loader(b, "world_disk");
         BlockPos pos = h.absolutePos(PAD.offset(2, 0, 2));
         ArmorStand stand = new ArmorStand(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) {
-            @Override public @org.jspecify.annotations.Nullable Entity teleport(TeleportTransition move) {
-                return move.newLevel().dimension().equals(Pockets.LEVEL) ? null : super.teleport(move);
+            @Override public @org.jspecify.annotations.Nullable Entity changeDimension(DimensionTransition move) {
+                return move.newLevel().dimension().equals(Pockets.LEVEL) ? null : super.changeDimension(move);
             }
         };
         stand.setNoGravity(true);
@@ -286,7 +286,7 @@ final class PocketTests {
         port(b, PAD.offset(1, 2, 1), Direction.DOWN);
         long first = b.computer(one).id(), second = b.computer(two).id();
         b.fine(b.cable(one, Direction.EAST, two, Direction.WEST));
-        h.spawn(EntityTypes.ARMOR_STAND, PAD.offset(2, 0, 2));
+        h.spawn(EntityType.ARMOR_STAND, PAD.offset(2, 0, 2));
         h.runAfterDelay(START, () -> {
             Pocket p = stored(b, l);
             b.same(p.width(), WIDE, "width");
@@ -365,9 +365,8 @@ final class PocketTests {
             b.player.setPos(Vec3.atBottomCenterOf(h.absolutePos(PAD.offset(2, 0, 2))));
             stored(b, l);
             b.check(b.player.level().dimension().equals(Pockets.LEVEL), "the player was left behind");
-            // Nobody can be hurt before their game has loaded the other dimension, and this player has no game to say so.
+            // Nobody can be hurt while they change dimension, and this player has no game to say that it has finished.
             b.player.hasChangedDimension();
-            for (int i = 0; i < 60; i++) b.player.connection.tickClientLoadTimeout();
             b.check(!Pockets.mayTravel(b.player, net.minecraft.world.level.Level.OVERWORLD), "the player may walk out of the world");
             h.runAfterDelay(Pockets.STOP_SECONDS.get() * 20 + 40, () -> {
                 b.check(b.player.isAlive(), "the player died while the disk lay in the loader");
@@ -656,7 +655,7 @@ final class PocketTests {
         served(b);
         WorldLoader l = loader(b, "fluid_disk");
         ItemStack disk = Bench.stack("fluid_disk", 1);
-        disk.set(Pockets.FLUID.get(), net.minecraft.resources.Identifier.withDefaultNamespace("water"));
+        disk.set(Pockets.FLUID.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("water"));
         l.setItem(0, disk);
         h.runAfterDelay(START + 40, () -> {
             b.same(count(h, s -> !s.getFluidState().isEmpty()), 0, "water on a pad with no rim");

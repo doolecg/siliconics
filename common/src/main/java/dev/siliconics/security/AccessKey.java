@@ -36,7 +36,7 @@ final class AccessKey extends HandTool {
                 if (!all.isEmpty()) device = all.getFirst();
             }
         }
-        if (device == null || device.id() == 0) player.sendOverlayMessage(Component.translatable("siliconics.access.nothing"));
+        if (device == null || device.id() == 0) player.displayClientMessage(Component.translatable("siliconics.access.nothing"), true);
         else AccessMenu.open(player, device);
         return InteractionResult.SUCCESS;
     }

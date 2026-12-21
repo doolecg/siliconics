@@ -7,9 +7,8 @@ import dev.siliconics.Reg;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -40,11 +39,11 @@ public final class Guide {
         Packets.onServer(RECIPES, (player, buf) -> {
             if (!mayAsk(player)) return;
             boolean byId = buf.readBoolean();
-            Identifier id = Identifier.STREAM_CODEC.decode(buf);
+            ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
             var cards = GuideRecipes.cards(player.level().getServer(), byId, id);
             Packets.send(player, RECIPES, out -> {
                 out.writeBoolean(byId);
-                Identifier.STREAM_CODEC.encode(out, id);
+                ResourceLocation.STREAM_CODEC.encode(out, id);
                 GuideRecipes.write(out, cards);
             });
         });
@@ -64,6 +63,6 @@ public final class Guide {
     public static void joined(ServerPlayer player) {
         if (!GIVE_ON_JOIN.get() || !player.addTag(GIVEN)) return;
         // Drops the book at their feet if there is no room.
-        player.getInventory().placeItemBackInInventory(new ItemStack(BOOK.get()), Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(new ItemStack(BOOK.get()));
     }
 }

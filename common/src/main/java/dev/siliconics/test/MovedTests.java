@@ -23,7 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -56,7 +56,7 @@ final class MovedTests {
 
     private static void sableTakesDataFirst(GameTestHelper h) {
         Bench b = new Bench(h);
-        TagKey<Block> tag = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("sable", "silent_assembly_removal"));
+        TagKey<Block> tag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("sable", "silent_assembly_removal"));
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Siliconics.ID) || !(block instanceof EntityBlock)) continue;
             b.check(block.defaultBlockState().is(tag), block + " is not in the tag for Sable");

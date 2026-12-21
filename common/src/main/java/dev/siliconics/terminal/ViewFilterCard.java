@@ -1,5 +1,7 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Platform;
@@ -21,7 +23,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /** Fitted in a terminal, it limits the list to the kinds of its sample items. */
@@ -35,7 +36,7 @@ public final class ViewFilterCard extends Item {
         Set<String> items = new HashSet<>(), fluids = new HashSet<>();
         for (ItemStack card : cards) {
             if (!card.is(Terminals.VIEW_CARD.get())) continue;
-            card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().forEach(sample -> {
+            card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).forEach(sample -> {
                 items.add(BuiltInRegistries.ITEM.getKey(sample.getItem()).toString());
                 // A filled bucket stands for its fluid as well.
                 var held = Platform.GET.drain(sample);
@@ -46,7 +47,8 @@ public final class ViewFilterCard extends Item {
         return key -> (key.kind() == ResKey.Kind.ITEM ? items : fluids).contains(key.id());
     }
 
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer p) {
             ItemStack card = p.getItemInHand(hand);
             Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> new ViewCardMenu(id, inventory, hand), card.getHoverName()),
@@ -55,8 +57,9 @@ public final class ViewFilterCard extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        var samples = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
+        var samples = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).toList();
         if (samples.isEmpty()) lines.accept(Text.of("view_card.blank").copy().withStyle(ChatFormatting.GRAY));
         samples.forEach(s -> lines.accept(s.getHoverName().copy().withStyle(ChatFormatting.GRAY)));
     }

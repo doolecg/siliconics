@@ -22,13 +22,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Opens the book, from its item, a key or a tooltip, and keeps the recipes the server has sent. */
 public final class GuideClient {
-    public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Siliconics.id("guide"));
+    public static final String CATEGORY = "key.category.siliconics.guide";
     private static final KeyMapping OPEN = new KeyMapping("key.siliconics.guide", InputConstants.UNKNOWN.getValue(), CATEGORY);
     /** Held while a tooltip is up, to see that item at work, or to read about it if it has no scene. */
     private static final KeyMapping ITEM = new KeyMapping("key.siliconics.guide_item", InputConstants.KEY_G, CATEGORY);
@@ -44,11 +44,10 @@ public final class GuideClient {
     public static void init() {
         ClientReg.KEYS.add(OPEN);
         ClientReg.KEYS.add(ITEM);
-        ClientReg.picture(SceneRenderState.class, SceneRenderer::new);
         Guide.open = GuideClient::open;
         Packets.onClient(Guide.RECIPES, buf -> {
             boolean byId = buf.readBoolean();
-            Identifier id = Identifier.STREAM_CODEC.decode(buf);
+            ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
             CARDS.put(key(byId, id.toString()), GuideRecipes.read(buf));
         });
         ClientReg.TOOLTIPS.add((stack, lines) -> {
@@ -67,11 +66,11 @@ public final class GuideClient {
     private static void tick() {
         now++;
         Minecraft mc = Minecraft.getInstance();
-        while (OPEN.consumeClick()) if (mc.gui.screen() == null) open(null);
+        while (OPEN.consumeClick()) if (mc.screen == null) open(null);
         // With a screen open the game does not follow key mappings, so the keyboard is asked.
         InputConstants.Key key = InputConstants.getKey(ITEM.saveString().split(":")[0]);
-        boolean down = !ITEM.isUnbound() && key.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(key.getValue());
-        if (!down || pointed.isEmpty() || now - pointedAt > 2 || mc.gui.screen() == null) {
+        boolean down = !ITEM.isUnbound() && key.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+        if (!down || pointed.isEmpty() || now - pointedAt > 2 || mc.screen == null) {
             held = 0;
         } else if (held < HOLD && ++held == HOLD) {
             show(pointed);
@@ -90,28 +89,28 @@ public final class GuideClient {
             open(book.page(id(stack)));
             return;
         }
-        Screen from = mc.gui.screen();
+        Screen from = mc.screen;
         if (from instanceof AbstractContainerScreen<?>) {
             if (mc.player != null) mc.player.closeContainer();
             from = null;
         }
         CARDS.clear();
-        mc.gui.setScreen(new SceneScreen(book, scenes, stack.copyWithCount(1), from));
+        mc.setScreen(new SceneScreen(book, scenes, stack.copyWithCount(1), from));
     }
 
     /** Opens the book at a page, or where it was last closed. */
     public static void open(@Nullable String page) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (mc.gui.screen() instanceof GuideScreen book) {
+        if (mc.screen instanceof GuideScreen book) {
             if (page != null) book.go(page);
             return;
         }
         // Closes a chest or machine on the server too, which replacing its screen would not do.
-        if (mc.player != null && mc.gui.screen() instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
+        if (mc.player != null && mc.screen instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
         // Recipes may have changed with the data packs since the book was last open.
         CARDS.clear();
-        mc.gui.setScreen(new GuideScreen(book(), page));
+        mc.setScreen(new GuideScreen(book(), page));
     }
 
     /** The book in the reader's language, from the resource packs. */
@@ -150,7 +149,7 @@ public final class GuideClient {
             CARDS.put(key, null);
             Packets.sendToServer(player.registryAccess(), Guide.RECIPES, out -> {
                 out.writeBoolean(byId);
-                Identifier.STREAM_CODEC.encode(out, Identifier.parse(id));
+                ResourceLocation.STREAM_CODEC.encode(out, ResourceLocation.parse(id));
             });
         }
         return CARDS.get(key);

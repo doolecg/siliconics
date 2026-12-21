@@ -51,7 +51,7 @@ public final class MatterMenu extends SyncedMenu {
     static MatterMenu replicator(int id, Inventory inventory, Replicator machine) { return new MatterMenu(Quantum.REPLICATOR_MENU.get(), id, inventory, machine, true, 26, 44); }
 
     private class Guarded extends Slot {
-        Guarded(Container from, int index, int x) { super(from, index, x, SLOT_Y, Section.CONTAINER); }
+        Guarded(Container from, int index, int x) { super(from, index, x, SLOT_Y); }
         @Override public boolean mayPlace(ItemStack stack) { return allows(Right.INSERT) && (machine == null || machine.canPlaceItem(getContainerSlot(), stack)); }
         @Override public boolean mayPickup(Player who) { return allows(Right.TAKE); }
     }

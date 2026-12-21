@@ -258,7 +258,7 @@ public final class Shots {
         return new LayState.Point(pos(a, i).relative(side), Optional.of(side.getOpposite()), 0.5);
     }
     private static net.minecraft.world.item.ItemStack stack(String item, int count) {
-        var id = net.minecraft.resources.Identifier.parse(item.contains(":") ? item : "siliconics:" + item);
+        var id = net.minecraft.resources.ResourceLocation.parse(item.contains(":") ? item : "siliconics:" + item);
         return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new IllegalArgumentException("no item " + id)), count);
     }
 

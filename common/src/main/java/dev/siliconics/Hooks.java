@@ -4,13 +4,11 @@ import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import java.util.function.BiConsumer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
 
 /** Game events the loader passes on. Features add themselves during registration. */
 public final class Hooks {
@@ -26,9 +24,6 @@ public final class Hooks {
 
     /** A player is crafting: once for each ingredient that is about to be used up. */
     public static final List<BiConsumer<ServerPlayer, ItemStack>> CRAFTED = new ArrayList<>();
-
-    /** Recipe types whose recipes every client is sent. */
-    public static final List<Supplier<? extends RecipeType<?>>> SYNCED_RECIPES = new ArrayList<>();
 
     private Hooks() {}
 

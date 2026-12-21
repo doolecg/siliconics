@@ -49,7 +49,7 @@ public final class MapMenu extends SyncedMenu {
     /** Opens the map of the network a device is in, if the player may look at it. */
     public static boolean open(ServerPlayer player, NetDevice d) {
         if (d.id() == 0 || !d.networks().allows(player, d.id(), Right.VIEW)) {
-            player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return false;
         }
         player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new MapMenu(id, inventory, d), Text.of("map.title")));

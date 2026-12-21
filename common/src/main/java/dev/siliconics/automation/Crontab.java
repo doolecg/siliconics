@@ -25,14 +25,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -105,7 +105,7 @@ public final class Crontab {
     /** The clock of the world. Where the sun stands still the computer counts by itself. */
     public long clock() {
         ServerLevel level = computer.level();
-        return level.getGameRules().get(GameRules.ADVANCE_TIME) ? level.getOverworldClockTime() : level.getGameTime();
+        return level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? level.getDayTime() : level.getGameTime();
     }
 
     // ------------------------------------------------------------------ running
@@ -434,7 +434,7 @@ public final class Crontab {
                 yield key -> key.id().startsWith(start);
             }
             case TAG -> {
-                Identifier id = Identifier.tryParse(what.name());
+                ResourceLocation id = ResourceLocation.tryParse(what.name());
                 if (id == null) yield key -> false;
                 if (what.fluid()) {
                     TagKey<Fluid> tag = TagKey.create(Registries.FLUID, id);

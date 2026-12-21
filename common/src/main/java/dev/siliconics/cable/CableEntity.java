@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import net.minecraft.core.HolderLookup;
 import dev.siliconics.Saves;
 import dev.siliconics.block.BoxCache;
 import dev.siliconics.block.BoxSource;
@@ -32,14 +33,13 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
+import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -47,10 +47,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.TagValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -234,8 +234,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
 
     /** Called when the block itself is removed: cuts everything in it. */
-    @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        super.preRemoveSideEffects(pos, state);
+    /** Call from the block\'s {@code onRemove} when it is replaced by another block, before the block entity goes. */
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) return;
         Networks n = Networks.of(server.getServer());
         List<Strand> cut = List.copyOf(strands);
@@ -386,8 +386,9 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
     }
 
-    @Override protected void saveAdditional(ValueOutput out) {
-        super.saveAdditional(out);
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ValueOutput out = ValueOutput.of(tag, registries);
+        super.saveAdditional(tag, registries);
         Saves.write(out);
         saveLook(out);
         out.putLong("at", getBlockPos().asLong());
@@ -406,8 +407,9 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
     }
 
-    @Override protected void loadAdditional(ValueInput in) {
-        super.loadAdditional(in);
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ValueInput in = ValueInput.of(tag, registries);
+        super.loadAdditional(tag, registries);
         Saves.read(in, this, () -> read(in));
     }
 
@@ -450,7 +452,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         saveLook(out);
         return out.buildResult();

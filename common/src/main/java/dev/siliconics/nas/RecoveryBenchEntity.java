@@ -30,8 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** Repairs failed drives and broken parts for materials. It starts by itself when all it needs is there. */
@@ -76,7 +76,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
 
     public @Nullable RecoveryRecipe recipe(ServerLevel level) {
         if (items.get(INPUT).isEmpty()) return null;
-        return level.recipeAccess().getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).map(RecipeHolder::value).orElse(null);
+        return level.getRecipeManager().getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).map(RecipeHolder::value).orElse(null);
     }
 
     private static @Nullable Drive drive(ServerLevel level, ItemStack stack) {
@@ -169,8 +169,8 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
         return out;
     }
 
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out, items, true); energy.save(out); out.putInt("progress", progress); }
-    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in, items); energy.load(in); progress = in.getIntOr("progress", 0); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true, out.registries()); energy.save(out); out.putInt("progress", progress); }
+    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); progress = in.getIntOr("progress", 0); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
     @Override public int getContainerSize() { return SLOTS; }

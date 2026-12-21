@@ -16,7 +16,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jspecify.annotations.Nullable;
 
 /** What failed while its owner was away, saved with the world until they join, and then said once. */
@@ -37,17 +37,17 @@ public final class Notices extends Saves.Data {
     public static void register() { Hooks.PLAYER_JOINED.add(Notices::joined); }
 
     public static Notices of(MinecraftServer server) { return FILE.of(server); }
-    public static Notices of(SavedDataStorage files) { return FILE.of(files, null); }
+    public static Notices of(DimensionDataStorage files) { return FILE.of(files, null); }
 
     /** Where a thing is, in the words of a notice. */
     public static Component drive(Component where, Level level, BlockPos pos) {
-        return Text.of("notice.drive", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().identifier().toString());
+        return Text.of("notice.drive", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
     }
     public static Component bay(Component where, int bay, Level level, BlockPos pos) {
-        return Text.of("notice.bay", bay, where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().identifier().toString());
+        return Text.of("notice.bay", bay, where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
     }
     public static Component array(Component where, Level level, BlockPos pos) {
-        return Text.of("notice.array", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().identifier().toString());
+        return Text.of("notice.array", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
     }
 
     /** Says the line now if the owner is here, or keeps it for when they join. Nothing is done without an owner. */

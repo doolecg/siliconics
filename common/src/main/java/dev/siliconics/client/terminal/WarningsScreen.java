@@ -6,7 +6,7 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.terminal.Warnings;
 import dev.siliconics.terminal.WarningsMenu;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 

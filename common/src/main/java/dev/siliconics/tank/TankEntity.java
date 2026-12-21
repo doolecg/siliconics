@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.chat.Component;
@@ -36,8 +36,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** One block of a tank. What it holds is its share of a {@link Pool}, and only up to date while it is in none or that has settled. */
@@ -192,7 +192,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         shown = height(amount);
     }
 
-    @Override protected void applyImplicitComponents(DataComponentGetter components) {
+    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         Tanks.Held held = components.get(Tanks.HELD.get());
         if (held == null || held.fluid().kind() != ResKey.Kind.FLUID || held.amount() <= 0) return;

@@ -1,5 +1,7 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.mc.SimpleRecipeSerializer;
+import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -12,12 +14,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeBookCategories;
-import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -46,12 +44,10 @@ public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Re
             Result.CODEC.listOf().optionalFieldOf("results", List.of()).forGetter(RecoveryRecipe::results),
             Codec.intRange(1, 1_000_000).optionalFieldOf("ticks", 200).forGetter(RecoveryRecipe::ticks)).apply(i, RecoveryRecipe::new));
 
-    static RecipeSerializer<RecoveryRecipe> serializer() { return new RecipeSerializer<>(CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC.codec())); }
+    static RecipeSerializer<RecoveryRecipe> serializer() { return new SimpleRecipeSerializer<>(CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC.codec())); }
 
-    /** The recipes the server sent, which is all a client knows of them. */
-    private static volatile Collection<RecipeHolder<RecoveryRecipe>> received = List.of();
-    public static void received(RecipeMap map) { received = map.byType(NasFeature.RECOVERY.get()); }
-    public static Collection<RecipeHolder<RecoveryRecipe>> received() { return received; }
+    /** Every recovery recipe known on this side. On 1.21.1 the client is sent every recipe. */
+    public static Collection<RecipeHolder<RecoveryRecipe>> all(Level level) { return level.getRecipeManager().getAllRecipesFor(NasFeature.RECOVERY.get()); }
 
     public boolean repairs() { return results.isEmpty(); }
 
@@ -62,12 +58,12 @@ public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Re
     }
 
     @Override public boolean matches(SingleRecipeInput in, Level level) { return input.test(in.item()); }
-    @Override public ItemStack assemble(SingleRecipeInput in) { return repairs() ? in.item().copy() : new ItemStack(results.getFirst().item()); }
+    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return repairs() ? ItemStack.EMPTY : new ItemStack(results.getFirst().item()); }
+    @Override public ItemStack assemble(SingleRecipeInput in, HolderLookup.Provider registries) { return repairs() ? in.item().copy() : new ItemStack(results.getFirst().item()); }
     @Override public boolean isSpecial() { return true; }
     @Override public boolean showNotification() { return false; }
-    @Override public String group() { return ""; }
+    @Override public String getGroup() { return ""; }
     @Override public RecipeSerializer<RecoveryRecipe> getSerializer() { return NasFeature.RECOVERY_SERIALIZER.get(); }
     @Override public RecipeType<RecoveryRecipe> getType() { return NasFeature.RECOVERY.get(); }
-    @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-    @Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
+    @Override public boolean canCraftInDimensions(int width, int height) { return true; }
 }

@@ -5,7 +5,8 @@ import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Practice;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 
 /** The list of chapters, and help for a player who is stuck. */
@@ -36,8 +37,9 @@ final class PracticeScreen extends Screen {
 
     private static boolean current(int chapter) { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
+    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(gui, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         Theme.draw(g, "panel", left, top, WIDTH, tall);
         Theme.text(g, font, title, left + 8, top + 7, Theme.DARK);
         Theme.draw(g, "inset", left + 8, top + 20, WIDTH - 16, Course.CHAPTERS.size() * ROW + 6);

@@ -2,51 +2,65 @@ package dev.siliconics.neoforge.client;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonParseException;
 import dev.siliconics.core.clean.Joined;
 import dev.siliconics.core.look.Relief;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import java.util.function.Function;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockElementFace;
+import net.minecraft.client.renderer.block.model.BlockFaceUV;
+import net.minecraft.client.renderer.block.model.FaceBakery;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ResolvableModel;
-import net.minecraft.client.resources.model.SimpleModelWrapper;
-import net.minecraft.client.resources.model.cuboid.CuboidFace;
-import net.minecraft.client.resources.model.cuboid.FaceBakery;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.QuadCollection;
-import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
-import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
+import net.neoforged.neoforge.client.RenderTypeGroup;
+import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A block whose faces run on into neighbouring blocks of the same kind, chosen quarter by quarter. The frame around a joined area
  * stands out from it.
  */
-public final class ConnectedModel implements DynamicBlockStateModel {
-    /**
-     * The texture may be a plain identifier or, as vanilla glass declares it, a sprite with force_translucent.
-     *
-     * @param relief how far each of the sixteen rows inside the frame lies behind it
-     */
-    public record Unbaked(Material texture, List<Double> relief) implements CustomUnbakedBlockStateModel {
-        public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Material.CODEC.fieldOf("texture").forGetter(Unbaked::texture),
-                Codec.DOUBLE.listOf(16, 16).fieldOf("relief").forGetter(Unbaked::relief)).apply(i, Unbaked::new));
-        @Override public MapCodec<Unbaked> codec() { return CODEC; }
-        @Override public void resolveDependencies(ResolvableModel.Resolver resolver) {}
-        @Override public BlockStateModel bake(ModelBaker baker) { return new ConnectedModel(baker, texture, relief); }
+public final class ConnectedModel implements IDynamicBakedModel {
+    /** Reads a model file that names the texture and, for each of the sixteen rows inside the frame, how far it lies behind it. */
+    public static final IGeometryLoader<Geometry> LOADER = (json, context) -> {
+        var rows = GsonHelper.getAsJsonArray(json, "relief");
+        if (rows.size() != 16) throw new JsonParseException("relief needs 16 rows, not " + rows.size());
+        List<Double> relief = new ArrayList<>();
+        rows.forEach(r -> relief.add(r.getAsDouble()));
+        return new Geometry(ResourceLocation.parse(GsonHelper.getAsString(json, "texture")), List.copyOf(relief));
+    };
+
+    public record Geometry(ResourceLocation texture, List<Double> relief) implements IUnbakedGeometry<Geometry> {
+        @Override public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            RenderTypeGroup group = context.getRenderTypeHint() == null ? RenderTypeGroup.EMPTY : context.getRenderType(context.getRenderTypeHint());
+            return new ConnectedModel(t -> sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture.withSuffix(t.suffix()))), relief,
+                    group.isEmpty() ? null : ChunkRenderTypeSet.of(group.block()));
+        }
     }
 
     /** Which way a face's texture runs: the world direction of increasing u and of increasing v. */
@@ -60,44 +74,46 @@ public final class ConnectedModel implements DynamicBlockStateModel {
             new Axes(Direction.EAST, Direction.NORTH, Direction.DOWN));
     private static final int TILES = Joined.Tile.values().length;
 
-    private record Key(ConnectedModel model, long tiles) {}
+    private static final ModelProperty<Long> TILES_HERE = new ModelProperty<>();
+    private static final FaceBakery FACE_BAKERY = new FaceBakery();
 
-    // Every quad is baked up front, because chunks are meshed on several threads and the baker is not made for that.
+    /** The quads of one way of joining, by the side they are culled against; the last list is never culled. */
+    private record Part(List<List<BakedQuad>> sides) {}
+
+    // Every quad is baked up front, so that meshing chunks on several threads only picks among them.
     private final List<List<List<List<BakedQuad>>>> quarters = new ArrayList<>();
     private final List<List<List<BakedQuad>>> whole = new ArrayList<>();
-    private final Cache<Long, BlockStateModelPart> parts = CacheBuilder.newBuilder().maximumSize(4_096).softValues().build();
-    private final Material.Baked particle;
-    private final int materialFlags;
+    private final Cache<Long, Part> parts = CacheBuilder.newBuilder().maximumSize(4_096).softValues().build();
+    private final TextureAtlasSprite particle;
+    private final @Nullable ChunkRenderTypeSet renderTypes;
 
-    private ConnectedModel(ModelBaker baker, Material texture, List<Double> relief) {
-        Material.Baked[] materials = new Material.Baked[TILES];
-        for (Joined.Tile t : Joined.Tile.values()) {
-            materials[t.ordinal()] = baker.materials().get(texture.withSuffix(t.suffix()), () -> "siliconics connected");
-        }
+    private ConnectedModel(Function<Joined.Tile, TextureAtlasSprite> sprites, List<Double> relief, @Nullable ChunkRenderTypeSet renderTypes) {
+        this.renderTypes = renderTypes;
+        TextureAtlasSprite[] materials = new TextureAtlasSprite[TILES];
+        for (Joined.Tile t : Joined.Tile.values()) materials[t.ordinal()] = sprites.apply(t);
         particle = materials[Joined.Tile.BASE.ordinal()];
         for (Axes a : FACES) {
             List<List<BakedQuad>> all = new ArrayList<>();
             List<List<List<BakedQuad>>> parts = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
             for (Joined.Tile t : Joined.Tile.values()) {
                 Relief.Depth depth = (u, v) -> t.frame(u, v) ? 0 : relief.get(Math.floorMod(v, 16));
-                Material.Baked material = materials[t.ordinal()];
-                all.add(quads(baker, a, Relief.cut(0, 0, 16, 16, depth), material));
+                TextureAtlasSprite material = materials[t.ordinal()];
+                all.add(quads(a, Relief.cut(0, 0, 16, 16, depth), material));
                 for (int q = 0; q < 4; q++) {
                     int u = (q & 1) * 8, v = (q >> 1) * 8;
-                    parts.get(q).add(quads(baker, a, Relief.cut(u, v, u + 8, v + 8, depth), material));
+                    parts.get(q).add(quads(a, Relief.cut(u, v, u + 8, v + 8, depth), material));
                 }
             }
             whole.add(all);
             quarters.add(parts);
         }
-        materialFlags = part(0).materialFlags();
     }
 
-    private static List<BakedQuad> quads(ModelBaker baker, Axes a, List<Relief.Piece> pieces, Material.Baked material) {
-        return pieces.stream().map(p -> quad(baker, a, p, material)).toList();
+    private static List<BakedQuad> quads(Axes a, List<Relief.Piece> pieces, TextureAtlasSprite material) {
+        return pieces.stream().map(p -> quad(a, p, material)).toList();
     }
 
-    private static BakedQuad quad(ModelBaker baker, Axes a, Relief.Piece p, Material.Baked material) {
+    private static BakedQuad quad(Axes a, Relief.Piece p, TextureAtlasSprite material) {
         Vector3f from = new Vector3f(), to = new Vector3f();
         span(from, to, a.right(), p.u0(), p.u1());
         span(from, to, a.down(), p.v0(), p.v1());
@@ -114,9 +130,8 @@ public final class ConnectedModel implements DynamicBlockStateModel {
         boolean upright = p.edge() == Relief.Edge.LEFT || p.edge() == Relief.Edge.RIGHT;
         Direction.Axis along = (upright ? a.down() : a.right()).getAxis();
         boolean straight = p.edge() == Relief.Edge.FRONT || (FACES.get(side.ordinal()).down().getAxis() == along) == upright;
-        CuboidFace face = new CuboidFace(null, -1, "", new CuboidFace.UVs((float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]),
-                straight ? com.mojang.math.Quadrant.R0 : com.mojang.math.Quadrant.R90);
-        return FaceBakery.bakeQuad(baker, from, to, face, material, side, BlockModelRotation.IDENTITY, null, null, 0);
+        BlockElementFace face = new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {(float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]}, straight ? 0 : 90));
+        return FACE_BAKERY.bakeQuad(from, to, face, material, side, BlockModelRotation.X0_Y0, null, true);
     }
 
     /** Sets one direction of a box, from distances counted along it. */
@@ -159,8 +174,9 @@ public final class ConnectedModel implements DynamicBlockStateModel {
         return (same >> (centre + neighbour) & 1) != 0 && (same >> (centre + neighbour + front) & 1) == 0;
     }
 
-    private BlockStateModelPart part(long tiles) {
-        QuadCollection.Builder quads = new QuadCollection.Builder();
+    private Part part(long tiles) {
+        List<List<BakedQuad>> quads = new ArrayList<>();
+        for (int i = 0; i <= FACES.size(); i++) quads.add(new ArrayList<>());
         long covered = tiles & 63, rest = tiles >> 6;
         // The key was built first face first, so it unpacks from the last one.
         for (int f = FACES.size() - 1; f >= 0; f--) {
@@ -176,23 +192,34 @@ public final class ConnectedModel implements DynamicBlockStateModel {
                 for (int q = 0; q < 4; q++) add(quads, f, !hidden, quarters.get(f).get(q).get(tile[q]));
             }
         }
-        return new SimpleModelWrapper(quads.build(), true, particle);
+        return new Part(quads.stream().map(List::copyOf).toList());
     }
 
-    private static void add(QuadCollection.Builder quads, int face, boolean always, List<BakedQuad> some) {
-        for (BakedQuad q : some) if (always) quads.addUnculledFace(q); else quads.addCulledFace(FACES.get(face).face(), q);
+    private static void add(List<List<BakedQuad>> quads, int face, boolean always, List<BakedQuad> some) {
+        quads.get(always ? FACES.size() : FACES.get(face).face().ordinal()).addAll(some);
     }
 
-    @Override public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> output) {
-        long tiles = tiles(level, pos, state);
-        BlockStateModelPart part = parts.getIfPresent(tiles);
-        if (part == null) parts.put(tiles, part = part(tiles));
-        output.add(part);
+    @Override public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        return data.derive().with(TILES_HERE, tiles(level, pos, state)).build();
     }
 
-    @Override public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
-        return new Key(this, tiles(level, pos, state));
+    @Override public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType renderType) {
+        Long tiles = data.get(TILES_HERE);
+        // Without a place, as when drawn on its own, the block shows no joins.
+        long key = tiles == null ? 0 : tiles;
+        Part part = parts.getIfPresent(key);
+        if (part == null) parts.put(key, part = part(key));
+        return part.sides().get(side == null ? FACES.size() : side.ordinal());
     }
-    @Override public Material.Baked particleMaterial() { return particle; }
-    @Override public int materialFlags() { return materialFlags; }
+
+    @Override public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
+        return renderTypes != null ? renderTypes : IDynamicBakedModel.super.getRenderTypes(state, random, data);
+    }
+    @Override public boolean useAmbientOcclusion() { return true; }
+    @Override public boolean isGui3d() { return true; }
+    @Override public boolean usesBlockLight() { return true; }
+    @Override public boolean isCustomRenderer() { return false; }
+    @Override public TextureAtlasSprite getParticleIcon() { return particle; }
+    @Override public ItemTransforms getTransforms() { return ItemTransforms.NO_TRANSFORMS; }
+    @Override public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
 }

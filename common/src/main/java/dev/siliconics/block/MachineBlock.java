@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -54,7 +54,7 @@ public class MachineBlock extends Block implements EntityBlock {
     }
 
     /** Steel casing: pickaxe, quick to break, resists explosions like iron. */
-    public static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(BlockSoundSets.METAL); }
+    public static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(SoundType.METAL); }
 
     /** Turns a shape that faces north to face {@code to}. */
     public static VoxelShape turn(VoxelShape north, Direction to) {
@@ -72,7 +72,7 @@ public class MachineBlock extends Block implements EntityBlock {
     }
 
     /** Registers a machine block, its item and its block entity under one name. */
-    public static <E extends MachineEntity> Machine<E> machine(String name, BlockEntityType.BlockEntitySupplier<E> entity, boolean ticks, @Nullable VoxelShape shape) {
+    public static <E extends MachineEntity> Machine<E> machine(String name, Reg.EntityFactory<E> entity, boolean ticks, @Nullable VoxelShape shape) {
         @SuppressWarnings("unchecked") Reg.Entry<BlockEntityType<E>>[] type = new Reg.Entry[1];
         Reg.Entry<MachineBlock> block = Reg.block(name, p -> new MachineBlock(p, () -> type[0].get(), ticks, shape), () -> shape == null ? steel() : steel().noOcclusion());
         type[0] = Reg.entity(name, entity, block);
@@ -94,6 +94,12 @@ public class MachineBlock extends Block implements EntityBlock {
         return ticks && !level.isClientSide() ? (l, p, s, be) -> { if (be instanceof MachineEntity m) m.serverTick((ServerLevel) l); } : null;
     }
 
+    /** The block entity's own removal: runs when this block is replaced by another, while the block entity is still there. */
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (!moved && !state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity m) m.preRemoveSideEffects(pos, state);
+        super.onRemove(state, level, pos, now, moved);
+    }
+
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
         super.setPlacedBy(level, pos, state, by, stack);
         if (by instanceof Player p && level.getBlockEntity(pos) instanceof MachineEntity m) m.owner(p.getUUID());
@@ -109,7 +115,7 @@ public class MachineBlock extends Block implements EntityBlock {
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
         if (level.isClientSide()) return level.setBlock(pos, fluid.createLegacyBlock(), 11);
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof MachineEntity m && !Protection.mayBreak(p, m)) {
-            p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("siliconics.refused.rewire"));
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("siliconics.refused.rewire"), true);
             level.sendBlockUpdated(pos, state, state, 3);
             return false;
         }

@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -130,7 +130,7 @@ public abstract class NetDevice {
         if (crashLogged) return;
         crashLogged = true;
         Siliconics.LOG.error("{} of {} at {} {} {} in {} (network {}) stopped after an error and will try again in {} seconds", what, kind(), pos().getX(), pos().getY(), pos().getZ(),
-                level().dimension().identifier(), network == null ? 0 : network.id, RETRY / 20, error);
+                level().dimension().location(), network == null ? 0 : network.id, RETRY / 20, error);
     }
     /** For the network: an error in one of its calls into the device, which clears itself when the device next works. */
     final void stopped(String what, Throwable error) {

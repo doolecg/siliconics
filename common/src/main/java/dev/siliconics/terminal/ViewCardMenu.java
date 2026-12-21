@@ -9,7 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -29,7 +29,7 @@ public final class ViewCardMenu extends SyncedMenu {
         NonNullList<ItemStack> items = samples.getItems();
         card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
         for (int i = 0; i < ViewFilterCard.SAMPLES; i++) {
-            addSlot(new Slot(samples, i, 8 + i % 9 * 18, 22 + i / 9 * 18, Slot.Section.CONTAINER) {
+            addSlot(new Slot(samples, i, 8 + i % 9 * 18, 22 + i / 9 * 18) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
                 @Override public boolean mayPickup(Player player) { return false; }
             });
@@ -39,13 +39,13 @@ public final class ViewCardMenu extends SyncedMenu {
     /** The client's copy. */
     ViewCardMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) { this(id, inventory, buf.readEnum(InteractionHand.class)); }
 
-    @Override public void clicked(int slot, int button, ContainerInput input, Player player) {
+    @Override public void clicked(int slot, int button, ClickType input, Player player) {
         if (slot < 0 || slot >= ViewFilterCard.SAMPLES) {
             super.clicked(slot, button, input, player);
             return;
         }
-        if (input != ContainerInput.PICKUP && input != ContainerInput.QUICK_MOVE || !stillValid(player)) return;
-        ItemStack held = input == ContainerInput.PICKUP ? getCarried() : ItemStack.EMPTY;
+        if (input != ClickType.PICKUP && input != ClickType.QUICK_MOVE || !stillValid(player)) return;
+        ItemStack held = input == ClickType.PICKUP ? getCarried() : ItemStack.EMPTY;
         set(slot, held);
     }
 

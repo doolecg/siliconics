@@ -1,5 +1,7 @@
 package dev.siliconics.wifi;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.cable.CableEntity;
@@ -17,7 +19,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -25,7 +26,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -76,10 +76,10 @@ public final class PortableTerminalItem extends HandTool {
         NetDevice device = linkable(context, player);
         if (device == null) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) {
-            if (!device.networks().allows(p, device.id(), Right.VIEW)) p.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            if (!device.networks().allows(p, device.id(), Right.VIEW)) p.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             else {
                 stack.set(Wifi.LINK.get(), device.id());
-                p.sendOverlayMessage(Text.of("wifi.linked"));
+                p.displayClientMessage(Text.of("wifi.linked"), true);
             }
         }
         return InteractionResult.SUCCESS;
@@ -96,7 +96,8 @@ public final class PortableTerminalItem extends HandTool {
     }
 
     // ------------------------------------------------------------------ opening
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer p) open(p, p.getItemInHand(hand));
         return InteractionResult.SUCCESS;
     }
@@ -106,7 +107,7 @@ public final class PortableTerminalItem extends HandTool {
         if (player.containerMenu != player.inventoryMenu || player.isSpectator()) return;
         ItemStack best = player.getMainHandItem().is(Wifi.PORTABLE.get()) ? player.getMainHandItem() : ItemStack.EMPTY;
         for (ItemStack stack : carriedBy(player)) if (best.isEmpty() || !ready(best) && ready(stack)) best = stack;
-        if (best.isEmpty()) player.sendOverlayMessage(Text.of("portable.none"));
+        if (best.isEmpty()) player.displayClientMessage(Text.of("portable.none"), true);
         else open(player, best);
     }
 
@@ -116,12 +117,12 @@ public final class PortableTerminalItem extends HandTool {
         PortableAccess access = new PortableAccess(player, stack);
         String problem = access.problem();
         if (problem != null) {
-            player.sendOverlayMessage(Text.of(problem));
+            player.displayClientMessage(Text.of(problem), true);
             return;
         }
         NetDevice point = access.device();
         if (point == null || !point.networks().allows(player, point.id(), Right.VIEW)) {
-            player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return;
         }
         access.pay();
@@ -130,15 +131,24 @@ public final class PortableTerminalItem extends HandTool {
     }
 
     // ------------------------------------------------------------------ looks
+    /** NeoForge asks this by name. A charge that rises or falls in the hand must not swing the terminal down and up again. */
+    public boolean shouldCauseReequipAnimation(ItemStack from, ItemStack to, boolean slotChanged) {
+        if (slotChanged || !from.is(to.getItem())) return true;
+        ItemStack a = from.copy(), b = to.copy();
+        a.remove(Wifi.ENERGY.get());
+        b.remove(Wifi.ENERGY.get());
+        return !ItemStack.isSameItemSameComponents(a, b);
+    }
     @Override public boolean isBarVisible(ItemStack stack) { return true; }
     @Override public int getBarWidth(ItemStack stack) { return Math.round(BAR * (float) energy(stack) / Wifi.capacity()); }
     @Override public int getBarColor(ItemStack stack) {
         float share = (float) energy(stack) / Wifi.capacity();
-        return ARGB.opaque(share > 0.5f ? 0x57C25C : share > 0.2f ? 0xE0A63A : 0xD9534F);
+        return 0xFF000000 | (share > 0.5f ? 0x57C25C : share > 0.2f ? 0xE0A63A : 0xD9534F);
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, lines, flag);
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
+        super.appendHoverText(stack, context, tooltip, flag);
         lines.accept(Text.of("portable.charge", Text.percent((double) energy(stack) / Wifi.capacity())).copy().withStyle(ChatFormatting.GRAY));
         if (stack.has(Wifi.LINK.get())) lines.accept(Text.of("portable.linked").copy().withStyle(ChatFormatting.GRAY));
     }

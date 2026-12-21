@@ -5,8 +5,8 @@ import dev.siliconics.network.PowerGrid;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import java.util.List;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**

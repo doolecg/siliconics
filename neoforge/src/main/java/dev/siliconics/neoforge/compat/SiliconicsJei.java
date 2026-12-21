@@ -22,12 +22,12 @@ import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /** JEI finds this class by its annotation, so without JEI nothing ever loads it. */
 @JeiPlugin
 public final class SiliconicsJei implements IModPlugin {
-    @Override public Identifier getPluginUid() { return Siliconics.id("jei"); }
+    @Override public ResourceLocation getPluginUid() { return Siliconics.id("jei"); }
 
     /** Machines whose work is not a list of recipes get a page that says what they do. */
     @Override public void registerRecipes(IRecipeRegistration registration) {

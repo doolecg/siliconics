@@ -35,7 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -156,8 +156,8 @@ final class TerminalTests {
 
         void grid(int cell, ItemStack stack) { menu.getSlot(TerminalMenu.gridSlot(cell)).set(stack); }
         ItemStack grid(int cell) { return menu.getSlot(TerminalMenu.gridSlot(cell)).getItem(); }
-        void result(ContainerInput how) { menu.clicked(TerminalMenu.RESULT, 0, how, who.player); }
-        void slot(int index, int button, ContainerInput how) { menu.clicked(index, button, how, who.player); }
+        void result(ClickType how) { menu.clicked(TerminalMenu.RESULT, 0, how, who.player); }
+        void slot(int index, int button, ClickType how) { menu.clicked(index, button, how, who.player); }
         /** The menu slot that shows this slot of the player's inventory. */
         int own(int inventorySlot) {
             for (int i = 0; i < menu.slots.size(); i++) {
@@ -169,7 +169,8 @@ final class TerminalTests {
         ItemStack carried() { return menu.getCarried(); }
         long holds(net.minecraft.world.item.Item item) {
             long n = menu.getCarried().is(item) ? menu.getCarried().getCount() : 0;
-            for (ItemStack s : who.player.getInventory()) if (s.is(item)) n += s.getCount();
+            var inventory = who.player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) if (inventory.getItem(i).is(item)) n += inventory.getItem(i).getCount();
             return n;
         }
     }
@@ -254,14 +255,14 @@ final class TerminalTests {
         d.ready(() -> {
             d.b.player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 40));
             Open o = d.open(d.b);
-            o.slot(o.own(0), 0, ContainerInput.QUICK_MOVE);
+            o.slot(o.own(0), 0, ClickType.QUICK_MOVE);
             d.b.same(d.count("minecraft:cobblestone"), 40, "stored");
             d.b.check(d.b.player.getInventory().getItem(0).isEmpty(), "the stack stayed behind");
             // With nowhere to put it, it stays with the player.
             d.computer.removeItem(Computer.SATA, 1);
             h.runAfterDelay(3, () -> {
                 d.b.player.getInventory().setItem(0, new ItemStack(Items.DIRT, 40));
-                o.slot(o.own(0), 0, ContainerInput.QUICK_MOVE);
+                o.slot(o.own(0), 0, ClickType.QUICK_MOVE);
                 d.b.same(d.b.player.getInventory().getItem(0).getCount(), 40, "dirt kept");
                 h.succeed();
             });
@@ -299,7 +300,7 @@ final class TerminalTests {
 
         static Offers join(Desk d, Recipe... recipes) {
             d.h.setBlock(new BlockPos(9, 1, 10), Blocks.CHEST);
-            Offers o = new Offers(d.h.getBlockEntity(new BlockPos(9, 1, 10), BlockEntity.class), recipes);
+            Offers o = new Offers(BlockEntity.class.cast(d.h.getBlockEntity(new BlockPos(9, 1, 10))), recipes);
             d.b.networks().attach(o);
             d.b.networks().bridge(d.b.networks().newRunId(), d.computer, o, 1);
             return o;
@@ -327,7 +328,7 @@ final class TerminalTests {
         Desk d = new Desk(h, "crafting_terminal");
         d.ready(() -> {
             d.h.setBlock(new BlockPos(9, 1, 10), Blocks.CHEST);
-            Flaky f = new Flaky(d.h.getBlockEntity(new BlockPos(9, 1, 10), BlockEntity.class), planks(d, true));
+            Flaky f = new Flaky(BlockEntity.class.cast(d.h.getBlockEntity(new BlockPos(9, 1, 10))), planks(d, true));
             d.b.networks().attach(f);
             d.b.networks().bridge(d.b.networks().newRunId(), d.computer, f, 1);
             Open o = d.open(d.b);
@@ -433,13 +434,13 @@ final class TerminalTests {
             Open o = d.open(d.b);
             o.grid(0, new ItemStack(Items.OAK_PLANKS));
             o.grid(3, new ItemStack(Items.OAK_PLANKS));
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             d.b.same(o.carried().getCount(), 4, "sticks");
             d.b.same(o.grid(0).getCount() + o.grid(3).getCount(), 2, "planks in the grid");
             d.b.same(d.count("minecraft:oak_planks"), 8, "planks stored");
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             d.b.same(o.carried().getCount(), 8, "sticks");
-            o.result(ContainerInput.QUICK_MOVE);
+            o.result(ClickType.QUICK_MOVE);
             // Ten stored and two in the grid make at most six crafts of four sticks, two of which are done.
             d.b.same(o.holds(Items.STICK), 24, "sticks after shift");
             d.b.same(d.count("minecraft:oak_planks"), 0, "planks stored");
@@ -461,13 +462,13 @@ final class TerminalTests {
                 }
             };
             cake.run();
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             d.b.check(o.carried().is(Items.CAKE), "no cake");
             d.b.same(d.count("minecraft:bucket"), 3, "empty buckets stored after a refill");
             d.b.check(o.grid(0).is(Items.MILK_BUCKET), "the grid was not refilled");
             o.menu.setCarried(ItemStack.EMPTY);
             cake.run();
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             // No more milk is stored, so the empty buckets stay where the full ones were.
             d.b.check(o.grid(0).is(Items.BUCKET) && o.grid(2).is(Items.BUCKET), "the buckets are gone");
             h.succeed();
@@ -482,7 +483,7 @@ final class TerminalTests {
             worn.setDamageValue(200);
             o.grid(0, worn.copy());
             o.grid(1, worn.copy());
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             d.b.check(o.carried().is(Items.IRON_PICKAXE) && o.carried().getDamageValue() < 200, "not repaired: " + o.carried());
             d.b.check(o.grid(0).isEmpty() && o.grid(1).isEmpty(), "the worn tools stayed");
             h.succeed();
@@ -496,12 +497,12 @@ final class TerminalTests {
             ItemStack full = Bench.stack("nas_4", 1);
             var inside = net.minecraft.core.NonNullList.withSize(4, ItemStack.EMPTY);
             inside.set(0, Bench.stack("hdd", 1));
-            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
-            net.minecraft.world.ContainerHelper.saveAllItems(out, inside);
+            var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+            net.minecraft.world.ContainerHelper.saveAllItems(out.tag(), inside, true, out.registries());
             full.set(dev.siliconics.rack.Rack.UNIT.get(), net.minecraft.world.item.component.CustomData.of(out.buildResult()));
             String[] around = {"minecraft:netherite_scrap", "chip_elite", "minecraft:netherite_scrap", "minecraft:iron_ingot", null, "minecraft:iron_ingot", "minecraft:netherite_scrap", "network_chip", "minecraft:netherite_scrap"};
             for (int i = 0; i < around.length; i++) o.grid(i, around[i] == null ? full : Bench.stack(around[i], 1));
-            o.result(ContainerInput.PICKUP);
+            o.result(ClickType.PICKUP);
             d.b.check(o.carried().is(Bench.stack("nas_8", 1).getItem()), "not upgraded: " + o.carried());
             d.b.same(o.holds(Bench.stack("hdd", 1).getItem()), 1, "drives handed back");
             h.succeed();
@@ -542,8 +543,8 @@ final class TerminalTests {
                 o.menu.setCarried(ItemStack.EMPTY);
                 o.grid(0, new ItemStack(Items.OAK_PLANKS));
                 o.grid(3, new ItemStack(Items.OAK_PLANKS));
-                o.result(ContainerInput.PICKUP);
-                o.slot(TerminalMenu.gridSlot(0), 0, ContainerInput.PICKUP);
+                o.result(ClickType.PICKUP);
+                o.slot(TerminalMenu.gridSlot(0), 0, ClickType.PICKUP);
                 o.send(TerminalMenu.CLEAR_INVENTORY);
                 d.b.check(o.carried().isEmpty(), "taken from the grid: " + o.carried());
                 d.b.same(o.holds(Items.OAK_PLANKS), 0, "planks taken");
@@ -551,7 +552,7 @@ final class TerminalTests {
                 d.b.same(o.grid(0).getCount(), 1, "the grid");
                 // Without the right to insert, nothing goes in either.
                 other.player.getInventory().setItem(0, new ItemStack(Items.DIRT, 5));
-                o.slot(o.own(0), 0, ContainerInput.QUICK_MOVE);
+                o.slot(o.own(0), 0, ClickType.QUICK_MOVE);
                 d.b.same(d.count("minecraft:dirt"), 0, "dirt stored");
                 d.b.same(other.player.getInventory().countItem(Items.DIRT), 5, "dirt kept");
                 h.succeed();
@@ -573,7 +574,7 @@ final class TerminalTests {
                 o.send(TerminalMenu.WRITE_STICK);
                 o.send(999);
                 o.send(TerminalMenu.CLICK);
-                o.slot(TerminalMenu.RESULT, 0, ContainerInput.PICKUP);
+                o.slot(TerminalMenu.RESULT, 0, ClickType.PICKUP);
                 d.b.check(o.carried().isEmpty(), "something came out of nothing: " + o.carried());
                 // Too far away to use the screen.
                 d.b.player.setPos(d.b.player.getX() + 20, d.b.player.getY(), d.b.player.getZ());
@@ -588,7 +589,7 @@ final class TerminalTests {
     /** Clicks a sample into a pattern terminal, as a player with that item in hand does. */
     private static void sample(Open o, int slot, net.minecraft.world.item.Item item, int count) {
         o.menu.setCarried(new ItemStack(item, count));
-        o.slot(slot, 0, ContainerInput.PICKUP);
+        o.slot(slot, 0, ClickType.PICKUP);
         o.who.same(o.carried().getCount(), count, "items in hand");
         o.menu.setCarried(ItemStack.EMPTY);
     }
@@ -742,10 +743,10 @@ final class TerminalTests {
             o.menu.getSlot(TerminalMenu.WRITTEN).set(ItemStack.EMPTY);
             o.send(TerminalMenu.MODE, buf -> buf.writeBoolean(true));
             o.menu.setCarried(new ItemStack(Items.WATER_BUCKET));
-            o.slot(TerminalMenu.GHOST_INPUT, 1, ContainerInput.PICKUP);
+            o.slot(TerminalMenu.GHOST_INPUT, 1, ClickType.PICKUP);
             o.menu.setCarried(ItemStack.EMPTY);
             sample(o, TerminalMenu.GHOST_INPUT + 1, Items.COMPASS, 1);
-            o.slot(TerminalMenu.GHOST_INPUT + 1, 1, ContainerInput.QUICK_MOVE);
+            o.slot(TerminalMenu.GHOST_INPUT + 1, 1, ClickType.QUICK_MOVE);
             sample(o, TerminalMenu.GHOST_OUTPUT, Items.CLAY_BALL, 4);
             o.send(TerminalMenu.MAKER, buf -> buf.writeUtf("mixer"));
             o.send(TerminalMenu.WRITE_STICK);
@@ -774,7 +775,7 @@ final class TerminalTests {
             Open o = d.open(d.b);
             sample(o, TerminalMenu.GHOST_INPUT, Items.DIAMOND, 5);
             o.menu.getSlot(TerminalMenu.STICK).set(new ItemStack(RecipeStick.ITEM.get(), 2));
-            var again = (dev.siliconics.terminal.TerminalEntity) reload(h, h.getBlockEntity(T, BlockEntity.class));
+            var again = (dev.siliconics.terminal.TerminalEntity) reload(h, BlockEntity.class.cast(h.getBlockEntity(T)));
             d.b.check(again.terminal().draft().samples.getItem(0).is(Items.DIAMOND), "the samples were lost in a save");
             h.getLevel().destroyBlock(h.absolutePos(T), false);
             h.runAfterDelay(2, () -> {
@@ -909,7 +910,7 @@ final class TerminalTests {
             Side down = Side.ALL[Direction.DOWN.ordinal()];
             ((dev.siliconics.terminal.TerminalPart) cable.part(down)).device().grid().setItem(TerminalAccess.STICK, new ItemStack(RecipeStick.ITEM.get()));
 
-            var block = (dev.siliconics.terminal.TerminalEntity) reload(h, h.getBlockEntity(T, BlockEntity.class));
+            var block = (dev.siliconics.terminal.TerminalEntity) reload(h, BlockEntity.class.cast(h.getBlockEntity(T)));
             d.b.same(block.terminal().grid().getItem(4).getCount(), 5, "diamonds after loading");
             d.b.check(block.terminal().cards().getItem(2).is(Terminals.VIEW_CARD.get()), "the card was lost");
             var again = (dev.siliconics.terminal.TerminalPart) ((CableEntity) reload(h, cable)).part(down);

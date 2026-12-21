@@ -25,7 +25,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -71,7 +71,7 @@ public final class Pockets {
     public static final TagKey<Fluid> PAD_FLUIDS = TagKey.create(Registries.FLUID, Siliconics.id("pad_fluids"));
 
     public static final Reg.Entry<DataComponentType<Pocket>> WORLD = Reg.component("world", Pocket.CODEC, Pocket.STREAM);
-    public static final Reg.Entry<DataComponentType<Identifier>> FLUID = Reg.component("pad_fluid", Identifier.CODEC, Identifier.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> FLUID = Reg.component("pad_fluid", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
 
     /** Which world of a computer comes first. It is kept on the disk, so it stays with the world. */
     public static final Reg.Entry<DataComponentType<Integer>> PRIORITY = Reg.component("world_priority", Codec.INT, ByteBufCodecs.VAR_INT);
@@ -217,7 +217,7 @@ public final class Pockets {
             data.setDirty();
             p.chunks().forEach(c -> Platform.GET.loadChunk(level, p.corner(), c, true));
         }
-        p.chunks().forEach(c -> level.getChunk(c.x(), c.z()));
+        p.chunks().forEach(c -> level.getChunk(c.x, c.z));
         return level;
     }
     private static void unload(ServerLevel level, PocketData data, Pocket p) {
@@ -265,7 +265,7 @@ public final class Pockets {
             GlobalPos to = data.gone(id);
             ServerLevel there = to == null ? null : server.getLevel(to.dimension());
             if (there != null) bring(player, there, clear(there, to.pos()));
-            else if (!free) bring(player, server.overworld(), server.overworld().getRespawnData().pos());
+            else if (!free) bring(player, server.overworld(), server.overworld().getSharedSpawnPos());
             return;
         }
         if (!free && player.isAlive() && !p.holds(player.blockPosition()) && !p.holds(player.blockPosition().above())) {
@@ -276,8 +276,8 @@ public final class Pockets {
         int spent = LEFT.merge(player.getUUID(), 1, Integer::sum), most = STOP_SECONDS.get() * 20;
         if (spent > most) {
             // A player whose game is still loading cannot be hurt yet, so this goes on until it works.
-            if (player.hurtServer(level, new DamageSource(level.registryAccess().getOrThrow(STOPPED)), Float.MAX_VALUE)) LEFT.remove(player.getUUID());
-        } else if (spent % 20 == 1) player.sendOverlayMessage(Text.of("pocket.stopping", (most - spent) / 20 + 1));
+            if (player.hurt(new DamageSource(level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(STOPPED)), Float.MAX_VALUE)) LEFT.remove(player.getUUID());
+        } else if (spent % 20 == 1) player.displayClientMessage(Text.of("pocket.stopping", (most - spent) / 20 + 1), true);
     }
     /** The lowest place at or above this one where a player can stand. */
     private static BlockPos clear(ServerLevel level, BlockPos at) {
@@ -289,7 +289,7 @@ public final class Pockets {
     }
     private static void bring(ServerPlayer player, ServerLevel level, BlockPos at) {
         moving = true;
-        try { player.teleportTo(level, at.getX() + .5, at.getY(), at.getZ() + .5, Set.of(), player.getYRot(), player.getXRot(), true); } finally { moving = false; }
+        try { player.teleportTo(level, at.getX() + .5, at.getY(), at.getZ() + .5, Set.of(), player.getYRot(), player.getXRot()); } finally { moving = false; }
     }
 
     /** Players in a world now. */

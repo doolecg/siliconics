@@ -12,35 +12,30 @@ import dev.siliconics.guide.GuideScene;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.TagValueInput;
 import org.jspecify.annotations.Nullable;
 
 /** The blocks of one moment of a scene, as the block models see a world. */
 final class SceneWorld implements BlockAndTintGetter {
-    /** Cached model parts for one block of this step, since block states never change within a step. */
-    record Baked(List<BlockStateModelPart> parts, boolean seeThrough) {}
-
     final Map<BlockPos, BlockState> states = new LinkedHashMap<>();
-    final Map<BlockPos, Baked> baked = new HashMap<>();
     private final Map<BlockPos, BlockEntity> entities = new HashMap<>();
     /** When each block that is new in this step comes into view, in ticks after the step began. */
     private final Map<BlockPos, Integer> arrivals = new HashMap<>();
@@ -55,7 +50,7 @@ final class SceneWorld implements BlockAndTintGetter {
                 CompoundTag tag = cube.data() == null ? new CompoundTag() : cube.data().copy();
                 cube.parts().forEach((side, kind) -> {
                     if (PartKind.byId(kind) == null) return;
-                    CompoundTag part = tag.getCompoundOrEmpty("part_" + side.getName());
+                    CompoundTag part = tag.getCompound("part_" + side.getName());
                     part.putString("kind", kind);
                     tag.put("part_" + side.getName(), part);
                 });
@@ -108,7 +103,7 @@ final class SceneWorld implements BlockAndTintGetter {
     }
 
     private static void load(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) {
-        entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag));
+        entity.loadWithComponents(tag, registries);
     }
 
     private CableEntity cable(BlockPos at) {
@@ -119,8 +114,25 @@ final class SceneWorld implements BlockAndTintGetter {
     @Override public BlockState getBlockState(BlockPos pos) { return states.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
     @Override public FluidState getFluidState(BlockPos pos) { return Fluids.EMPTY.defaultFluidState(); }
     @Override public int getHeight() { return 32; }
-    @Override public int getMinY() { return 0; }
-    @Override public CardinalLighting cardinalLighting() { return CardinalLighting.DEFAULT; }
-    @Override public LevelLightEngine getLightEngine() { return LevelLightEngine.EMPTY; }
+    @Override public int getMinBuildHeight() { return 0; }
+    /** The shading of the overworld, so that blocks look as they do in a world under the sky. */
+    @Override public float getShade(Direction side, boolean shade) {
+        if (!shade) return 1;
+        return switch (side) {
+            case DOWN -> 0.5f;
+            case UP -> 1;
+            case NORTH, SOUTH -> 0.8f;
+            case WEST, EAST -> 0.6f;
+        };
+    }
+    /** Without block or sky light of its own: {@link #getBrightness} gives every place full light. */
+    private final LevelLightEngine light = new LevelLightEngine(new LightChunkGetter() {
+        @Override public @Nullable LightChunk getChunkForLighting(int x, int z) { return null; }
+        @Override public BlockGetter getLevel() { return SceneWorld.this; }
+    }, false, false);
+    @Override public LevelLightEngine getLightEngine() { return light; }
+    /** In full light, as if the scene stood in the sun. */
+    @Override public int getBrightness(LightLayer layer, BlockPos pos) { return 15; }
+    @Override public int getRawBrightness(BlockPos pos, int darkening) { return 15; }
     @Override public int getBlockTint(BlockPos pos, ColorResolver color) { return -1; }
 }

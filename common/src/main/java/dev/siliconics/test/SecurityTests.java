@@ -352,14 +352,14 @@ final class SecurityTests {
         ServerPlayer op = join(h);
         h.runAfterDelay(5, () -> {
             var players = h.getLevel().getServer().getPlayerList();
-            players.op(op.nameAndId());
+            players.op(op.getGameProfile());
             boolean before = AccessMenu.OPERATORS.get();
             AccessMenu.OPERATORS.bind(() -> false);
             boolean shut = AccessMenu.open(op, c);
             AccessMenu.OPERATORS.bind(() -> true);
             boolean open = AccessMenu.open(op, c);
             AccessMenu.OPERATORS.bind(() -> before);
-            players.deop(op.nameAndId());
+            players.deop(op.getGameProfile());
             b.check(!shut, "an operator got in although the setting is off");
             b.check(open, "an operator was refused");
             h.succeed();
@@ -404,9 +404,10 @@ final class SecurityTests {
             b.same(logged(b, other.id()).size(), 50, "events seen from another device of the network");
 
             var server = h.getLevel().getServer();
-            server.overworld().getDataStorage().saveAndJoin();
+            server.overworld().getDataStorage().save();
+            dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var files = new net.minecraft.world.level.storage.SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess());
+            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
             b.same(SecurityData.of(files).log(b.networks(), c.id()).size(), 50, "events after a restart");
 
             b.networks().cut(b.bundle(CELL).strands().getFirst().run(), h.getLevel(), h.absolutePos(CELL), false);

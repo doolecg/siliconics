@@ -1,5 +1,7 @@
 package dev.siliconics.cable;
 
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
@@ -36,18 +38,18 @@ public final class Crimper extends HandTool {
     }
 
     /** Colours the jacket of one whole run. */
-    static InteractionResult dye(ItemStack dye, CableEntity c, Strand s, Player player) {
-        if (!s.type().carriesPower || !s.type().carriesData()) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        int colour = dye.get(DataComponents.DYE).getId();
-        if (s.colour() == colour) return InteractionResult.TRY_WITH_EMPTY_HAND;
+    static ItemInteractionResult dye(ItemStack dye, CableEntity c, Strand s, Player player) {
+        if (!s.type().carriesPower || !s.type().carriesData()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int colour = ((DyeItem) dye.getItem()).getDyeColor().getId();
+        if (s.colour() == colour) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer p) {
             Networks n = Networks.of(p.level().getServer());
             var run = n.run(s.run());
-            if (run == null || !n.allows(p, run.plugs().getFirst().device(), Right.REWIRE)) return InteractionResult.FAIL;
+            if (run == null || !n.allows(p, run.plugs().getFirst().device(), Right.REWIRE)) return ItemInteractionResult.FAIL;
             n.recolour(s.run(), colour);
             if (!p.isCreative()) dye.shrink(1);
             p.level().playSound(null, c.getBlockPos(), SoundEvents.DYE_USE, SoundSource.BLOCKS, 1, 1);
         }
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.SUCCESS;
     }
 }

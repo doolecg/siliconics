@@ -10,9 +10,9 @@ import dev.siliconics.far.Far;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
+import dev.siliconics.mc.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -98,9 +98,10 @@ public final class DishScreen extends SyncedScreen<DishMenu> {
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
 
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         // Otherwise the inventory key would close the screen while a name is typed.
-        if (name.canConsumeInput() && !event.isEscape()) { name.keyPressed(event); return true; }
-        return super.keyPressed(event);
+        if (name.canConsumeInput() && !event.isEscape()) { name.keyPressed(event.key(), event.scancode(), event.modifiers()); return true; }
+        return super.keyPressed(event.key(), event.scancode(), event.modifiers());
     }
 }

@@ -22,10 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.storage.TagValueInput;
 
 final class CableTests {
     private CableTests() {}
@@ -69,8 +67,8 @@ final class CableTests {
         });
         int lost = 0;
         for (int i = 0; i < 3_000 && thrown.get() == null; i++) {
-            seen.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, new CompoundTag()));
-            seen.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, full));
+            seen.loadWithComponents(new CompoundTag(), registries);
+            seen.loadWithComponents(full, registries);
             // The drawing that was under way has to end first, because what it leaves behind is the question.
             for (int until = drawn.get() + 2; drawn.get() < until && thrown.get() == null; ) Thread.onSpinWait();
             if (seen.boxes().isEmpty()) lost++;

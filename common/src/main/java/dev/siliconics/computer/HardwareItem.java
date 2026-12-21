@@ -1,5 +1,6 @@
 package dev.siliconics.computer;
 
+import java.util.List;
 import dev.siliconics.Text;
 import dev.siliconics.core.sim.PartSpec;
 import java.util.Locale;
@@ -9,13 +10,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 /** An item that goes in a computer. Its tooltip gives its figures, which come from its {@link Part} file. */
 public class HardwareItem extends Item {
     public HardwareItem(Properties properties) { super(properties.stacksTo(16)); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
         PartSpec p = Part.of(context.registries(), stack);
         if (p != null) describe(p, l -> lines.accept(l.copy().withStyle(ChatFormatting.GRAY)));
     }

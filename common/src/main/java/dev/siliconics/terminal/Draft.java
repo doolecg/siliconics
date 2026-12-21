@@ -4,8 +4,8 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 
 /** The recipe being put together in a pattern terminal. Its stacks are samples, so they never drop and nothing is used up. */
 public final class Draft {
@@ -54,7 +54,7 @@ public final class Draft {
     }
 
     void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out, samples.getItems(), true);
+        ContainerHelper.saveAllItems(out.tag(), samples.getItems(), true, out.registries());
         out.putBoolean("processing", processing);
         out.putString("maker", maker);
         out.putString("file", file);
@@ -63,7 +63,7 @@ public final class Draft {
     void load(ValueInput in) {
         NonNullList<ItemStack> items = samples.getItems();
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         processing = in.getBooleanOr("processing", false);
         maker = in.getStringOr("maker", "");
         file = in.getStringOr("file", "");

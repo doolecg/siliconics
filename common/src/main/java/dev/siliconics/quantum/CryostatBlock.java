@@ -1,5 +1,7 @@
 package dev.siliconics.quantum;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -14,7 +16,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -46,7 +47,7 @@ public final class CryostatBlock extends MachineBlock {
     @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
-        return pos.getY() < level.getMaxY() && level.getBlockState(pos.above()).canBeReplaced(context) ? super.getStateForPlacement(context) : null;
+        return pos.getY() < (level.getMaxBuildHeight() - 1) && level.getBlockState(pos.above()).canBeReplaced(context) ? super.getStateForPlacement(context) : null;
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
@@ -56,24 +57,23 @@ public final class CryostatBlock extends MachineBlock {
 
     @Override public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return upper(state) ? null : super.newBlockEntity(pos, state); }
 
-    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction toNeighbour,
-                                               BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+    @Override protected BlockState updateShape(BlockState state, Direction toNeighbour, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         Direction other = upper(state) ? Direction.DOWN : Direction.UP;
         if (toNeighbour == other && !(neighbour.is(this) && neighbour.getValue(HALF) != state.getValue(HALF))) return Blocks.AIR.defaultBlockState();
-        return super.updateShape(state, level, ticks, pos, toNeighbour, neighbourPos, neighbour, random);
+        return super.updateShape(state, toNeighbour, neighbour, level, pos, neighbourPos);
     }
 
     @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // In creative mode nothing drops, so the lower block has to go before the update would drop it.
-        if (!level.isClientSide() && player.preventsBlockDrops() && upper(state) && level.getBlockState(pos.below()).is(this)) {
+        if (!level.isClientSide() && player.isCreative() && upper(state) && level.getBlockState(pos.below()).is(this)) {
             level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 35);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     /** The capacitor and the shell are built against it, so a held block is placed and does not open its screen. */
-    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return stack.getItem() instanceof BlockItem ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return stack.getItem() instanceof BlockItem ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         BlockPos main = upper(state) ? pos.below() : pos;

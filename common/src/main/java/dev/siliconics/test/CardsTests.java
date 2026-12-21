@@ -115,7 +115,7 @@ final class CardsTests {
     private static final BlockPos A = new BlockPos(5, 1, 10), B = new BlockPos(5, 1, 17);
 
     // ------------------------------------------------------------------ helpers
-    private static <T extends BlockEntity> T be(GameTestHelper h, BlockPos pos, Class<T> type) { return h.getBlockEntity(pos, type); }
+    private static <T extends BlockEntity> T be(GameTestHelper h, BlockPos pos, Class<T> type) { return type.cast(h.getBlockEntity(pos)); }
     private static Container chest(GameTestHelper h, BlockPos pos) { return (Container) h.getLevel().getBlockEntity(h.absolutePos(pos)); }
     private static void put(GameTestHelper h, BlockPos pos, Block block) { h.setBlock(pos, block.defaultBlockState()); }
 
@@ -893,9 +893,10 @@ final class CardsTests {
             var server = h.getLevel().getServer();
             var overworld = server.overworld();
             Job.Saved before = b.network(l.computer).jobs().jobs().getFirst().save();
-            overworld.getDataStorage().saveAndJoin();
+            overworld.getDataStorage().save();
+            dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var files = new net.minecraft.world.level.storage.SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess());
+            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
             var jobs = Networks.saved(files).jobs(l.computer.id()).jobs();
             b.same(jobs.size(), 1, "jobs after a restart");
             b.check(jobs.getFirst().save().equals(before), "the job changed: " + jobs.getFirst().save());
@@ -1321,7 +1322,7 @@ final class CardsTests {
         b.same(left + fitted, 3, "cards in all");
         int seen = -1;
         for (int i = HOLDER_SLOT + 27; i < menu.slots.size(); i++) if (menu.getSlot(i).getItem() == holder) seen = i;
-        menu.clicked(seen, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, b.player);
+        menu.clicked(seen, 0, net.minecraft.world.inventory.ClickType.PICKUP, b.player);
         b.check(menu.getCarried().isEmpty(), "the holder was taken from under its own slots");
         first.set(Bench.stack("item_card", 2));
         // A config stick takes its cards from the holder as well.

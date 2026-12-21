@@ -3,113 +3,114 @@ package dev.siliconics.neoforge;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Faces;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
+import java.util.function.LongSupplier;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.resource.Resource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link Faces.Access} as a loader handler: one slot for each thing on offer and an empty one at the end to put into.
- * What a transaction takes or puts is held, and moves when the outermost transaction commits. Above zero in
- * {@code pending} is put in, below zero taken out; one kind goes only one way in one transaction.
+ * A move that is not simulated happens at once, since 1.21.1 has no transactions to wait for.
  */
-final class AccessHandler<T extends Resource> extends SnapshotJournal<Map<ResKey, Long>> implements ResourceHandler<T> {
+final class AccessHandler {
     private final Faces.Access access;
-    private final Function<T, @Nullable ResKey> toKey;
-    private final Function<ResKey, T> toResource;
-    private final T none;
-    private Map<ResKey, Long> pending = Map.of();
+    private final Keys keys;
+    private final LongSupplier clock;
     private List<ResKey> slots = List.of();
+    private long listed = Long.MIN_VALUE;
 
-    private AccessHandler(Faces.Access access, Function<T, @Nullable ResKey> toKey, Function<ResKey, T> toResource, T none) {
+    private AccessHandler(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
         this.access = access;
-        this.toKey = toKey;
-        this.toResource = toResource;
-        this.none = none;
+        keys = Keys.in(registries);
+        this.clock = clock;
     }
 
-    static AccessHandler<ItemResource> items(Faces.Access access, RegistryAccess registries) {
-        Keys keys = Keys.in(registries);
-        return new AccessHandler<>(access, r -> keys.of(r.getItem(), r.getComponentsPatch()), key -> {
-            ItemStack stack = keys.stack(key, 1);
-            return stack.isEmpty() ? ItemResource.EMPTY : ItemResource.of(stack);
-        }, ItemResource.EMPTY);
-    }
-    static AccessHandler<FluidResource> fluids(Faces.Access access, RegistryAccess registries) {
-        Keys keys = Keys.in(registries);
-        return new AccessHandler<>(access, r -> keys.of(r.getFluid(), r.getComponentsPatch()), key -> {
-            Fluid fluid = Keys.fluid(key);
-            DataComponentPatch patch = fluid == null ? null : keys.patch(key);
-            return patch == null ? FluidResource.EMPTY : FluidResource.of(fluid, patch);
-        }, FluidResource.EMPTY);
-    }
-
-    @Override protected Map<ResKey, Long> createSnapshot() { return pending; }
-    @Override protected void revertToSnapshot(Map<ResKey, Long> snapshot) {
-        pending.forEach((key, now) -> {
-            long then = snapshot.getOrDefault(key, 0L);
-            if (now != then) access.hold(key, Math.abs(then) - Math.abs(now), now > 0);
-        });
-        pending = snapshot;
-    }
-    @Override protected void onRootCommit(Map<ResKey, Long> original) {
-        Map<ResKey, Long> done = pending;
-        pending = Map.of();
-        done.forEach((key, n) -> access.move(key, Math.abs(n), n > 0));
-    }
-
-    /** The list only changes between transactions, so that a pipe finds each thing where it saw it. */
+    /** The list only changes between ticks, so that a pipe that asks and then takes finds each thing where it saw it. */
     private List<ResKey> slots() {
-        if (pending.isEmpty()) slots = access.offered();
+        long now = clock.getAsLong();
+        if (now != listed) {
+            listed = now;
+            slots = access.offered();
+        }
         return slots;
     }
     private @Nullable ResKey at(int index) {
-        List<ResKey> now = pending.isEmpty() && slots.isEmpty() ? slots() : slots;
+        List<ResKey> now = slots();
         return index >= 0 && index < now.size() ? now.get(index) : null;
     }
 
-    @Override public int size() { return slots().size() + 1; }
-    @Override public T getResource(int index) {
-        ResKey key = getAmountAsLong(index) <= 0 ? null : at(index);
-        return key == null ? none : toResource.apply(key);
-    }
-    @Override public long getAmountAsLong(int index) {
-        ResKey key = at(index);
-        return key == null ? 0 : Math.max(0, access.stored(key) + Math.min(0, pending.getOrDefault(key, 0L)));
-    }
-    @Override public long getCapacityAsLong(int index, T resource) { return Integer.MAX_VALUE; }
-    @Override public boolean isValid(int index, T resource) { return !resource.isEmpty(); }
-
-    @Override public int insert(int index, T resource, int amount, TransactionContext tx) { return change(resource, amount, true, tx); }
-    public int insert(T resource, int amount, TransactionContext tx) { return change(resource, amount, true, tx); }
-    @Override public int extract(int index, T resource, int amount, TransactionContext tx) {
-        ResKey key = at(index);
-        return key != null && key.equals(resource.isEmpty() ? null : toKey.apply(resource)) ? change(resource, amount, false, tx) : 0;
-    }
-    public int extract(T resource, int amount, TransactionContext tx) { return change(resource, amount, false, tx); }
-
-    private int change(T resource, int amount, boolean in, TransactionContext tx) {
-        ResKey key = resource.isEmpty() || amount <= 0 ? null : toKey.apply(resource);
-        if (key == null) return 0;
-        long waiting = pending.getOrDefault(key, 0L);
-        if (in ? waiting < 0 : waiting > 0) return 0;
-        int n = (int) Math.min(amount, access.can(key, amount, in));
+    private long move(ResKey key, long amount, boolean in, boolean simulate) {
+        long n = Math.min(amount, access.can(key, amount, in));
         if (n <= 0) return 0;
-        updateSnapshots(tx);
-        access.hold(key, n, in);
-        pending = new LinkedHashMap<>(pending);
-        pending.put(key, waiting + (in ? n : -n));
+        if (!simulate) {
+            access.hold(key, n, in);
+            access.move(key, n, in);
+        }
         return n;
+    }
+
+    static IItemHandler items(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
+        AccessHandler a = new AccessHandler(access, registries, clock);
+        return new IItemHandler() {
+            @Override public int getSlots() { return a.slots().size() + 1; }
+            /** No more than a stack is shown, since other mods take what a slot shows to fit in one. */
+            @Override public ItemStack getStackInSlot(int slot) {
+                ResKey key = a.at(slot);
+                if (key == null) return ItemStack.EMPTY;
+                ItemStack like = a.keys.stack(key, 1);
+                return like.isEmpty() ? like : like.copyWithCount((int) Math.min(like.getMaxStackSize(), access.stored(key)));
+            }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                ResKey key = stack.isEmpty() ? null : a.keys.of(stack);
+                if (key == null) return stack;
+                return stack.copyWithCount(stack.getCount() - (int) a.move(key, stack.getCount(), true, simulate));
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                ResKey key = a.at(slot);
+                if (key == null || amount <= 0) return ItemStack.EMPTY;
+                ItemStack like = a.keys.stack(key, 1);
+                if (like.isEmpty()) return ItemStack.EMPTY;
+                return like.copyWithCount((int) a.move(key, Math.min(amount, like.getMaxStackSize()), false, simulate));
+            }
+            @Override public int getSlotLimit(int slot) { return Integer.MAX_VALUE; }
+            @Override public boolean isItemValid(int slot, ItemStack stack) { return !stack.isEmpty(); }
+        };
+    }
+
+    static IFluidHandler fluids(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
+        AccessHandler a = new AccessHandler(access, registries, clock);
+        return new IFluidHandler() {
+            private @Nullable ResKey key(FluidStack stack) { return stack.isEmpty() ? null : a.keys.of(stack.getFluid(), stack.getComponentsPatch()); }
+            private FluidStack stack(@Nullable ResKey key, long amount) {
+                Fluid fluid = key == null || amount <= 0 ? null : Keys.fluid(key);
+                DataComponentPatch patch = fluid == null ? null : a.keys.patch(key);
+                return patch == null ? FluidStack.EMPTY : new FluidStack(fluid.builtInRegistryHolder(), (int) Math.min(Integer.MAX_VALUE, amount), patch);
+            }
+            @Override public int getTanks() { return a.slots().size() + 1; }
+            @Override public FluidStack getFluidInTank(int tank) {
+                ResKey key = a.at(tank);
+                return key == null ? FluidStack.EMPTY : stack(key, access.stored(key));
+            }
+            @Override public int getTankCapacity(int tank) { return Integer.MAX_VALUE; }
+            @Override public boolean isFluidValid(int tank, FluidStack stack) { return !stack.isEmpty(); }
+            @Override public int fill(FluidStack resource, FluidAction action) {
+                ResKey key = key(resource);
+                return key == null ? 0 : (int) a.move(key, resource.getAmount(), true, action.simulate());
+            }
+            @Override public FluidStack drain(FluidStack resource, FluidAction action) {
+                ResKey key = key(resource);
+                return key == null ? FluidStack.EMPTY : stack(key, a.move(key, resource.getAmount(), false, action.simulate()));
+            }
+            @Override public FluidStack drain(int maxDrain, FluidAction action) {
+                ResKey key = a.at(0);
+                return key == null || maxDrain <= 0 ? FluidStack.EMPTY : stack(key, a.move(key, maxDrain, false, action.simulate()));
+            }
+        };
     }
 }

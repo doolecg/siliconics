@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.scores.PlayerTeam;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +15,8 @@ final class Defence {
     static String name(MinecraftServer server, UUID id) {
         ServerPlayer online = server.getPlayerList().getPlayer(id);
         if (online != null) return online.getScoreboardName();
-        return server.services().nameToIdCache().get(id).map(NameAndId::name).orElseGet(() -> id.toString().substring(0, 8));
+        var cache = server.getProfileCache();
+        return (cache == null ? java.util.Optional.<com.mojang.authlib.GameProfile>empty() : cache.get(id)).map(com.mojang.authlib.GameProfile::getName).orElseGet(() -> id.toString().substring(0, 8));
     }
 
     static boolean defends(MinecraftServer server, UUID owner, ServerPlayer player) {

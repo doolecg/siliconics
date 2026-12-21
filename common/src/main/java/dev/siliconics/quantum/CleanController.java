@@ -31,8 +31,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** Sits in the middle of a ceiling, finds the room below it and keeps count of how clean that room is. */
@@ -189,13 +189,13 @@ public final class CleanController extends MachineEntity implements MenuProvider
 
     private void drawOutline(ServerLevel level) {
         if (viewer == null || !(check instanceof RoomCheck.Fault f) || !(level.getPlayerByUUID(viewer) instanceof ServerPlayer to)) return;
-        DustParticleOptions dust = new DustParticleOptions(OUTLINE_COLOUR, 0.7f);
+        DustParticleOptions dust = new DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(OUTLINE_COLOUR).toVector3f(), 0.7f);
         for (int axis = 0; axis < 3; axis++) for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) for (int step = 0; step <= 4; step++) {
             double[] p = new double[3];
             p[axis] = step / 4.0;
             p[(axis + 1) % 3] = a;
             p[(axis + 2) % 3] = b;
-            level.sendParticles(to, dust, true, true, f.at().x() + p[0], f.at().y() + p[1], f.at().z() + p[2], 1, 0, 0, 0, 0);
+            level.sendParticles(to, dust, true, f.at().x() + p[0], f.at().y() + p[1], f.at().z() + p[2], 1, 0, 0, 0, 0);
         }
     }
 

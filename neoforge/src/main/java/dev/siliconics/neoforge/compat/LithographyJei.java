@@ -5,6 +5,9 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.making.Making;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.client.Minecraft;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -14,15 +17,15 @@ import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
-import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -30,20 +33,20 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 @JeiPlugin
 public final class LithographyJei implements IModPlugin {
     /** Made when asked for, because the game's recipe type does not exist before registration. */
-    static IRecipeHolderType<LithographyRecipe> type() { return IRecipeType.create(Making.RECIPE_TYPE.get()); }
+    static RecipeType<RecipeHolder<LithographyRecipe>> type() { return RecipeType.createFromVanilla(Making.RECIPE_TYPE.get()); }
 
-    @Override public Identifier getPluginUid() { return Siliconics.id("lithography"); }
+    @Override public ResourceLocation getPluginUid() { return Siliconics.id("lithography"); }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(type(), LithographyRecipe.received().stream().toList());
+        registration.addRecipes(type(), List.copyOf(LithographyRecipe.all(Minecraft.getInstance().level)));
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addCraftingStation(type(), Making.LITHOGRAPHY.block().get());
+        registration.addRecipeCatalysts(type(), Making.LITHOGRAPHY.block().get());
     }
 
     private static final class Category implements IRecipeCategory<RecipeHolder<LithographyRecipe>> {
@@ -51,7 +54,7 @@ public final class LithographyJei implements IModPlugin {
 
         Category(IGuiHelper gui) { icon = gui.createDrawableItemLike(Making.LITHOGRAPHY.block().get()); }
 
-        @Override public IRecipeType<RecipeHolder<LithographyRecipe>> getRecipeType() { return type(); }
+        @Override public RecipeType<RecipeHolder<LithographyRecipe>> getRecipeType() { return type(); }
         @Override public Component getTitle() { return Component.translatable("jei.siliconics.lithography"); }
         @Override public IDrawable getIcon() { return icon; }
         @Override public int getWidth() { return 140; }
@@ -63,14 +66,15 @@ public final class LithographyJei implements IModPlugin {
         @Override public void setRecipe(IRecipeLayoutBuilder layout, RecipeHolder<LithographyRecipe> holder, IFocusGroup focuses) {
             LithographyRecipe r = holder.value();
             layout.addInputSlot(LEFT - 18, 2).setStandardSlotBackground()
-                    .addItemStacks(r.input().ingredient().items().map(i -> new ItemStack(i, r.input().count())).toList());
+                    .addItemStacks(Arrays.stream(r.input().ingredient().getItems()).map(i -> i.copyWithCount(r.input().count())).toList());
             r.second().ifPresent(p -> layout.addInputSlot(LEFT - 18, 37).setStandardSlotBackground()
-                    .addItemStacks(p.ingredient().items().map(i -> new ItemStack(i, p.count())).toList()));
-            layout.addSlot(mezz.jei.api.recipe.RecipeIngredientRole.CRAFTING_STATION, LEFT + 38, 1).setStandardSlotBackground().add(new ItemStack(r.mask()));
-            layout.addOutputSlot(LEFT + 104, 37).setStandardSlotBackground().add(r.result());
+                    .addItemStacks(Arrays.stream(p.ingredient().getItems()).map(i -> i.copyWithCount(p.count())).toList()));
+            layout.addSlot(mezz.jei.api.recipe.RecipeIngredientRole.CATALYST, LEFT + 38, 1).setStandardSlotBackground().addItemStack(new ItemStack(r.mask()));
+            layout.addOutputSlot(LEFT + 104, 37).setStandardSlotBackground().addItemStack(r.result());
         }
 
-        @Override public void draw(RecipeHolder<LithographyRecipe> holder, IRecipeSlotsView slots, GuiGraphicsExtractor g, double mouseX, double mouseY) {
+        @Override public void draw(RecipeHolder<LithographyRecipe> holder, IRecipeSlotsView slots, GuiGraphics gui, double mouseX, double mouseY) {
+            GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, (int) mouseX, (int) mouseY);
             Diagram.LITHOGRAPHY.draw(g, LEFT, 0, progress(holder.value().ticks()));
         }
 

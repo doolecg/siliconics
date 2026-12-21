@@ -7,8 +7,8 @@ import dev.siliconics.core.security.Hack;
 import dev.siliconics.security.HackMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -55,14 +55,15 @@ final class HackScreen extends SyncedScreen<HackMenu> {
         return -1;
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         int at = pointed();
         if (at >= 0 && event.isLeftMouse() && menu.goal == Hack.Goal.TAKE) {
             int hash = menu.entries.get(at).hash();
             menu.send(HackMenu.TAKE, buf -> { buf.writeVarInt(at); buf.writeInt(hash); });
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {

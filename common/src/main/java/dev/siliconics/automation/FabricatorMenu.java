@@ -29,7 +29,7 @@ public final class FabricatorMenu extends SyncedMenu {
         super(Automation.FABRICATOR_MENU.get(), id, inventory);
         this.fabricator = fabricator;
         for (int i = 0; i < Fabricator.STICKS; i++) {
-            addSlot(new Slot(sticks, i, LEFT + i % 3 * 18 + 1, TOP + i / 3 * 18 + 1, Slot.Section.CONTAINER) {
+            addSlot(new Slot(sticks, i, LEFT + i % 3 * 18 + 1, TOP + i / 3 * 18 + 1) {
                 @Override public boolean mayPlace(ItemStack stack) { return mayChange() && RecipeStick.read(stack) != null; }
                 @Override public boolean mayPickup(Player who) { return mayChange(); }
                 @Override public int getMaxStackSize() { return 1; }
@@ -42,7 +42,7 @@ public final class FabricatorMenu extends SyncedMenu {
 
     @Override public ItemStack quickMoveStack(Player who, int index) { return mayChange() ? super.quickMoveStack(who, index) : ItemStack.EMPTY; }
     @Override public boolean stillValid(Player player) {
-        return fabricator == null || !fabricator.isRemoved() && player.isWithinBlockInteractionRange(fabricator.getBlockPos(), 4);
+        return fabricator == null || !fabricator.isRemoved() && player.canInteractWithBlock(fabricator.getBlockPos(), 4);
     }
     @Override protected void write(RegistryFriendlyByteBuf buf) {}
     @Override public void read(RegistryFriendlyByteBuf buf) {}

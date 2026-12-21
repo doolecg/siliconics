@@ -28,7 +28,7 @@ import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -116,7 +116,7 @@ public final class Networks extends Saves.Data {
     }
 
     /** The networks as they are saved, for reading them back. */
-    public static Networks saved(SavedDataStorage files) { return FILE.of(files, null); }
+    public static Networks saved(DimensionDataStorage files) { return FILE.of(files, null); }
 
     /** The networks of this world. */
     public static Networks of(MinecraftServer server) {
@@ -532,7 +532,7 @@ public final class Networks extends Saves.Data {
         if (device == 0) return true;
         Access a = access(device);
         if (Access.NOBODY.equals(a.owner())) return true;
-        if (player instanceof ServerPlayer p && p.isCreative() && server.getPlayerList().isOp(p.nameAndId())) return true;
+        if (player instanceof ServerPlayer p && p.isCreative() && server.getPlayerList().isOp(p.getGameProfile())) return true;
         var team = player.getTeam();
         return a.allows(player.getUUID(), team == null ? null : team.getName(), right);
     }

@@ -45,7 +45,7 @@ final class Coverage {
             if (problem == null || !why.equals("siliconics.hack.own")) problem = why;
         }
         if (problem == null) return false;
-        player.sendOverlayMessage(Component.translatable(problem));
+        player.displayClientMessage(Component.translatable(problem), true);
         return true;
     }
 }

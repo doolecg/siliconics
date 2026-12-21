@@ -43,8 +43,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.Prediction;
+import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
@@ -57,10 +56,10 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.TagValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
@@ -248,11 +247,11 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         List<Run> all = d == null ? List.of() : leadsOf(d);
         if (all.isEmpty()) return false;
         if (!p.mayInteract(p.level(), getBlockPos()) || !d.networks().allows(p, d.id(), Right.REWIRE)) {
-            p.sendOverlayMessage(Component.translatable("siliconics.refused.rewire"));
+            p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
             return true;
         }
         d.networks().cut(all.getLast().id(), null, null, false);
-        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()), Prediction.SERVER_ONLY);
+        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()));
         changedLook();
         return true;
     }
@@ -329,7 +328,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
 
     /** Opens the screen of a unit, or says why not. Either way the unit has been answered for. */
     private boolean show(ServerPlayer player, NetDevice device, MenuConstructor menu, Consumer<RegistryFriendlyByteBuf> extra) {
-        if (!device.networks().allows(player, device.id(), Right.VIEW)) player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+        if (!device.networks().allows(player, device.id(), Right.VIEW)) player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
         else Platform.GET.openMenu(player, new SimpleMenuProvider(menu, device.name()), extra);
         return true;
     }
@@ -365,7 +364,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
 
     // ------------------------------------------------------------------ rights
     private boolean owns(ServerPlayer player) {
-        return owner() == null || owner().equals(player.getUUID()) || player.isCreative() && player.level().getServer().getPlayerList().isOp(player.nameAndId());
+        return owner() == null || owner().equals(player.getUUID()) || player.isCreative() && player.level().getServer().getPlayerList().isOp(player.getGameProfile());
     }
     /** An empty rack is its owner's. A rack with units asks each of them; looking needs only one that may be looked at. */
     @Override public boolean allows(ServerPlayer player, Right right) {
@@ -420,7 +419,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         TagValueOutput plain = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, server.registryAccess());
         make(f.type, f.at).device.save(plain);
         if (tag.equals(carried(plain))) return stack;
-        int things = tag.getListOrEmpty("Items").size();
+        int things = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).size();
         stack.set(Rack.UNIT.get(), CustomData.of(tag));
         if (things > 0) {
             stack.set(DataComponents.MAX_STACK_SIZE, 1);
@@ -434,7 +433,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         CompoundTag tag = out.buildResult();
         for (String place : List.of("device", "to", "runs", "holders")) tag.remove(place);
         // An empty unit has no use for these, and they would keep it from stacking with a new one.
-        if (tag.getListOrEmpty("Items").isEmpty()) for (String past : List.of("last_snapshot", "celsius", "job", "unsaid")) tag.remove(past);
+        if (tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty()) for (String past : List.of("last_snapshot", "celsius", "job", "unsaid")) tag.remove(past);
         return tag;
     }
 
@@ -460,14 +459,14 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
                 panel.forget(f.at);
             }
         }
-        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead, Prediction.SERVER_ONLY);
+        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead);
         release(f.device);
         ItemStack stack = pack(f, server);
         n.remove(f.device);
         units[f.at] = null;
         // A screen still open on the unit must not hand out a second copy of what went into the item.
         if (f.device instanceof Container c) c.clearContent();
-        player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+        player.getInventory().placeItemBackInInventory(stack);
         settle(f.type);
         return null;
     }

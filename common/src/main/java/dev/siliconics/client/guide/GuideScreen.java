@@ -17,13 +17,14 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
+import dev.siliconics.mc.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -137,9 +138,10 @@ final class GuideScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void extractBackground(GuiGraphicsExtractor g) {
-        super.extractBackground(g);
-        partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(gui, mouseX, mouseY, partialTick);
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
+        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         hits.clear();
         back.active = !history.isEmpty();
         Theme.draw(g, "panel", left, top, wide, tall);
@@ -359,7 +361,7 @@ final class GuideScreen extends Screen {
 
     private int picture(GuiGraphicsExtractor g, GuideBlock.Picture picture, int x, int y, int width) {
         int w = Math.min(width, picture.width()), h = picture.height() * w / picture.width();
-        g.blit(GuiPipeline.TEXTURED, Identifier.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
+        g.blit(GuiPipeline.TEXTURED, ResourceLocation.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
         return y + h;
     }
 
@@ -418,12 +420,13 @@ final class GuideScreen extends Screen {
         GuideScene scene = book.scenes().get(block.id());
         if (scene == null) return note(g, Component.translatable("siliconics.guide.missing", block.id()), x, y, width);
         ScenePlayer player = scenes.computeIfAbsent(block.id(), id -> new ScenePlayer(scene));
-        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.gui.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
+        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
     }
 
     // ------------------------------------------------------------------ input
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) return true;
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (super.mouseClicked(event.x(), event.y(), event.button())) return true;
         for (Hit hit : hits) {
             if (hit.press() != null && hit.contains(event.x(), event.y())) {
                 hit.press().run();
@@ -434,15 +437,17 @@ final class GuideScreen extends Screen {
         return turning != null;
     }
 
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (turning == null) return super.mouseDragged(event, dx, dy);
+    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
+        if (turning == null) return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
         turning.drag(dx, dy);
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         turning = null;
-        return super.mouseReleased(event);
+        return super.mouseReleased(event.x(), event.y(), event.button());
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {

@@ -18,13 +18,19 @@ public final class RoomBlocks {
     public static final class Wall extends Block {
         Wall(Properties properties) { super(properties); }
         @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { CleanRooms.changed(level, pos); }
-        @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) { CleanRooms.changed(level, pos); }
+        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            super.onRemove(state, level, pos, now, moved);
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { CleanRooms.changed(server, pos); }
+        }
     }
 
     public static final class Glass extends TransparentBlock {
         Glass(Properties properties) { super(properties); }
         @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { CleanRooms.changed(level, pos); }
-        @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) { CleanRooms.changed(level, pos); }
+        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            super.onRemove(state, level, pos, now, moved);
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { CleanRooms.changed(server, pos); }
+        }
     }
 
     public static final class Door extends DoorBlock {
@@ -34,6 +40,9 @@ public final class RoomBlocks {
             // Both halves change, so only the lower one is heard.
             if (old.is(this) && state.getValue(HALF) == DoubleBlockHalf.LOWER && !old.getValue(OPEN).equals(state.getValue(OPEN))) Sounds.play(level, pos, Sounds.DOOR);
         }
-        @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) { CleanRooms.changed(level, pos); }
+        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            super.onRemove(state, level, pos, now, moved);
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { CleanRooms.changed(server, pos); }
+        }
     }
 }

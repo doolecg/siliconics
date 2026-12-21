@@ -9,8 +9,8 @@ import dev.siliconics.network.Network;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**

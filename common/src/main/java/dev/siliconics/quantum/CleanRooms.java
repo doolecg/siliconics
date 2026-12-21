@@ -27,13 +27,13 @@ public final class CleanRooms {
 
     static void add(CleanController c) {
         LOADED.computeIfAbsent(c.getLevel().dimension(), k -> new HashMap<>())
-                .computeIfAbsent(ChunkPos.pack(c.getBlockPos()), k -> new LinkedHashSet<>()).add(c);
+                .computeIfAbsent(ChunkPos.asLong(c.getBlockPos()), k -> new LinkedHashSet<>()).add(c);
     }
 
     static void remove(CleanController c) {
         var chunks = LOADED.get(c.getLevel().dimension());
         if (chunks == null) return;
-        long key = ChunkPos.pack(c.getBlockPos());
+        long key = ChunkPos.asLong(c.getBlockPos());
         Set<CleanController> here = chunks.get(key);
         if (here != null && here.remove(c) && here.isEmpty()) chunks.remove(key);
     }
@@ -44,9 +44,9 @@ public final class CleanRooms {
     static @Nullable CleanController cleanRoom(ServerLevel level, BlockPos pos, BlockPos also) {
         var chunks = LOADED.get(level.dimension());
         if (chunks == null) return null;
-        ChunkPos chunk = ChunkPos.containing(pos);
+        ChunkPos chunk = new ChunkPos(pos);
         for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
-            for (CleanController c : chunks.getOrDefault(ChunkPos.pack(chunk.x() + x, chunk.z() + z), Set.of())) {
+            for (CleanController c : chunks.getOrDefault(ChunkPos.asLong(chunk.x + x, chunk.z + z), Set.of())) {
                 if (c.getLevel() == level && !c.isRemoved() && c.inside(pos) && c.inside(also) && c.clean()) return c;
             }
         }
@@ -61,9 +61,9 @@ public final class CleanRooms {
         if (level.isClientSide()) return;
         var chunks = LOADED.get(level.dimension());
         if (chunks == null) return;
-        ChunkPos chunk = ChunkPos.containing(pos);
+        ChunkPos chunk = new ChunkPos(pos);
         for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
-            for (CleanController c : chunks.getOrDefault(ChunkPos.pack(chunk.x() + x, chunk.z() + z), Set.of())) {
+            for (CleanController c : chunks.getOrDefault(ChunkPos.asLong(chunk.x + x, chunk.z + z), Set.of())) {
                 if (c.getLevel() == level) c.blockChanged(pos);
             }
         }

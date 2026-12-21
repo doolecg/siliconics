@@ -8,7 +8,7 @@ import dev.siliconics.guide.GuideScene;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -109,7 +109,7 @@ final class ScenePlayer {
         double scale = Projection.fit(zoom * (from.zoom() + (to.zoom() - from.zoom()) * turn), width, height, size.getX(), size.getY(), size.getZ());
         Projection p = new Projection(nowYaw, nowPitch, scale, cx, cy, cz);
         SceneWorld drawn = world;
-        ClientReg.submitPicture.accept(g, scissor -> new SceneRenderState(drawn, time, x, y, x + width, y + height, (float) scale, nowYaw, nowPitch, cx, cy, cz, scissor));
+        SceneRenderer.draw(g, new SceneRenderState(drawn, time, x, y, x + width, y + height, (float) scale, nowYaw, nowPitch, cx, cy, cz));
         // Marks go over the picture.
         g.nextStratum();
         g.enableScissor(x, y, x + width, y + height);

@@ -19,9 +19,9 @@ record GridCraft(RecipeHolder<CraftingRecipe> recipe, ItemStack result, Crafting
         for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getItem(i));
         CraftingInput.Positioned placed = CraftingInput.ofPositioned(3, 3, cells);
         if (placed.input().isEmpty()) return null;
-        Optional<RecipeHolder<CraftingRecipe>> found = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, placed.input(), level);
+        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, placed.input(), level);
         if (found.isEmpty()) return null;
-        ItemStack result = found.get().value().assemble(placed.input());
+        ItemStack result = found.get().value().assemble(placed.input(), level.registryAccess());
         return result.isEmpty() ? null : new GridCraft(found.get(), result, placed);
     }
 

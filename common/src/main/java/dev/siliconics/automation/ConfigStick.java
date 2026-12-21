@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
@@ -14,7 +16,6 @@ import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -56,21 +57,22 @@ public final class ConfigStick extends HandTool {
     }
 
     /** With a card in the other hand: sneaking copies it, otherwise the copied card is set up on it. */
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         ItemStack stick = player.getItemInHand(hand);
         ItemStack card = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if (!(card.getItem() instanceof CardItem)) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         if (p.isSecondaryUseActive()) {
             stick.set(Automation.COPY.get(), new Copy(false, List.of(entry(0, card))));
-            p.sendOverlayMessage(Text.of("config_stick.copied"));
+            p.displayClientMessage(Text.of("config_stick.copied"), true);
         } else {
             Copy copy = stick.get(Automation.COPY.get());
             Entry entry = copy == null ? null : copy.cards().stream().filter(e -> card.is(e.card())).findFirst().orElse(null);
-            if (entry == null) p.sendOverlayMessage(Text.of("config_stick.blank"));
+            if (entry == null) p.displayClientMessage(Text.of("config_stick.blank"), true);
             // Modules written on a stack would be in every card of it.
-            else if (card.getCount() > 1) p.sendOverlayMessage(Text.of("config_stick.one_card"));
-            else p.sendOverlayMessage(Text.of(dress(p, card, entry) ? "config_stick.pasted" : "config_stick.missing"));
+            else if (card.getCount() > 1) p.displayClientMessage(Text.of("config_stick.one_card"), true);
+            else p.displayClientMessage(Text.of(dress(p, card, entry) ? "config_stick.pasted" : "config_stick.missing"), true);
         }
         return InteractionResult.SUCCESS;
     }
@@ -81,17 +83,17 @@ public final class ConfigStick extends HandTool {
     }
 
     public static void copy(ServerPlayer player, ItemStack stick, PortPlate plate) {
-        if (!plate.allows(player, Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return; }
+        if (!plate.allows(player, Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return; }
         List<Entry> cards = new ArrayList<>();
         for (int i = 0; i < PortPlate.SLOTS; i++) if (!plate.card(i).isEmpty()) cards.add(entry(i, plate.card(i)));
         stick.set(Automation.COPY.get(), new Copy(true, cards));
-        player.sendOverlayMessage(Text.of("config_stick.copied"));
+        player.displayClientMessage(Text.of("config_stick.copied"), true);
     }
 
     public static void paste(ServerPlayer player, ItemStack stick, PortPlate plate) {
         Copy copy = stick.get(Automation.COPY.get());
-        if (copy == null) { player.sendOverlayMessage(Text.of("config_stick.blank")); return; }
-        if (!plate.allows(player, Right.MANAGE)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.manage")); return; }
+        if (copy == null) { player.displayClientMessage(Text.of("config_stick.blank"), true); return; }
+        if (!plate.allows(player, Right.MANAGE)) { player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true); return; }
         boolean all = true;
         for (Entry e : copy.cards()) {
             int slot = copy.whole() ? e.slot() : slotFor(plate, e.card());
@@ -105,7 +107,7 @@ public final class ConfigStick extends HandTool {
             all &= dress(player, plate.card(slot), e);
         }
         plate.cardsChanged();
-        player.sendOverlayMessage(Text.of(all ? "config_stick.pasted" : "config_stick.missing"));
+        player.displayClientMessage(Text.of(all ? "config_stick.pasted" : "config_stick.missing"), true);
     }
 
     private static int slotFor(PortPlate plate, Item card) {
@@ -137,7 +139,7 @@ public final class ConfigStick extends HandTool {
             else modules.add(found);
         }
         CardItem.setModules(card, modules);
-        had.forEach(s -> player.getInventory().placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        had.forEach(s -> player.getInventory().placeItemBackInInventory(s));
 
         if (((CardItem) card.getItem()).kind != CardKind.MACHINE) return all;
         List<ItemStack> old = new ArrayList<>(CardItem.sticks(card)), sticks = new ArrayList<>();
@@ -152,7 +154,7 @@ public final class ConfigStick extends HandTool {
             else sticks.add(found);
         }
         CardItem.setSticks(card, sticks);
-        old.forEach(s -> player.getInventory().placeItemBackInInventory(s, Prediction.SERVER_ONLY));
+        old.forEach(s -> player.getInventory().placeItemBackInInventory(s));
         return all;
     }
 }

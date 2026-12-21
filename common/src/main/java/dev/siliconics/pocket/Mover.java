@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -32,8 +32,11 @@ import org.jspecify.annotations.Nullable;
 final class Mover {
     private Mover() {}
 
-    /** Nothing drops, spills, or reacts while only half of the blocks have been moved. */
-    private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+    /**
+     * Nothing drops, spills, or reacts while only half of the blocks have been moved. 1.21.1 has no flag that skips the
+     * removal of a block, so blocks are told they are moved, as by a piston, and lose their block entity before they go.
+     */
+    private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_MOVE_BY_PISTON;
 
     private record Piece(BlockPos at, BlockState state, @Nullable CompoundTag data) {}
     private record Arrival(Piece piece, BlockPos at, BlockState previous, @Nullable BlockEntity entity) {}
@@ -99,7 +102,7 @@ final class Mover {
         List<Rider> travellers = new ArrayList<>();
         Map<UUID, Entity> arrivedEntities = new HashMap<>();
         if (from != to && things.stream().flatMap(Entity::getSelfAndPassengers)
-                .map(Entity::getUUID).anyMatch(to.getEntityManager()::isLoaded)) return false;
+                .map(Entity::getUUID).anyMatch(id -> to.getEntity(id) != null)) return false;
         boolean complete = false;
         try {
             for (Arrival arrival : arrivals) {
@@ -111,6 +114,8 @@ final class Mover {
                 }
             }
             for (Arrival arrival : arrivals) {
+                // A container that still had its block entity would drop what it holds, which has already gone with it.
+                if (arrival.piece().data() != null) from.removeBlockEntity(arrival.piece().at());
                 if (!from.setBlock(arrival.piece().at(), Blocks.AIR.defaultBlockState(), SILENT)) return false;
                 cleared.add(arrival);
             }
@@ -125,7 +130,7 @@ final class Mover {
                 moved.add(arrived);
                 // A loaded plot can accept entities before its chunks start tracking them.
                 for (int i = first; i < travellers.size(); i++) {
-                    if (!to.getEntityManager().isLoaded(travellers.get(i).id())) return false;
+                    if (to.getEntity(travellers.get(i).id()) == null) return false;
                 }
             }
             complete = true;
@@ -134,7 +139,7 @@ final class Mover {
                 for (Arrival arrival : placed) to.setBlock(arrival.at(), arrival.previous(), SILENT);
                 for (Arrival arrival : cleared) restore(from, arrival.piece());
                 Vec3i back = low.subtract(dest);
-                if (from == to) for (Entity entity : moved) teleport(entity, from, back, TeleportTransition.DO_NOTHING);
+                if (from == to) for (Entity entity : moved) teleport(entity, from, back, DimensionTransition.DO_NOTHING);
                 else returnTravellers(from, to, back, travellers, arrivedEntities);
             }
         }
@@ -155,18 +160,18 @@ final class Mover {
     private static void returnTravellers(ServerLevel from, ServerLevel to, Vec3i back, List<Rider> travellers, Map<UUID, Entity> arrivals) {
         for (Rider rider : travellers) {
             Entity entity = arrivals.get(rider.id());
-            if (entity != null && entity.level() == to && !entity.isRemoved()) teleport(entity, from, back, TeleportTransition.DO_NOTHING);
+            if (entity != null && entity.level() == to && !entity.isRemoved()) teleport(entity, from, back, DimensionTransition.DO_NOTHING);
         }
         for (Rider rider : travellers) {
             if (rider.vehicle() == null) continue;
             Entity entity = from.getEntity(rider.id()), vehicle = from.getEntity(rider.vehicle());
-            if (entity != null && vehicle != null && entity.getVehicle() != vehicle) entity.startRiding(vehicle, true, false);
+            if (entity != null && vehicle != null && entity.getVehicle() != vehicle) entity.startRiding(vehicle, true);
         }
     }
 
-    private static @Nullable Entity teleport(Entity entity, ServerLevel to, Vec3i by, TeleportTransition.PostTeleportTransition after) {
+    private static @Nullable Entity teleport(Entity entity, ServerLevel to, Vec3i by, DimensionTransition.PostDimensionTransition after) {
         Vec3 pos = entity.position().add(by.getX(), by.getY(), by.getZ());
-        return entity.teleport(new TeleportTransition(to, pos, entity.getDeltaMovement(),
+        return entity.changeDimension(new DimensionTransition(to, pos, entity.getDeltaMovement(),
                 entity.getYRot(), entity.getXRot(), after));
     }
 
@@ -180,7 +185,7 @@ final class Mover {
     private static void settle(ServerLevel level, BlockPos at, BoundingBox area, Block block) {
         for (Direction d : Direction.values()) {
             BlockPos beside = at.relative(d);
-            if (!area.isInside(beside)) level.neighborChanged(beside, block, null);
+            if (!area.isInside(beside)) level.neighborChanged(beside, block, at);
         }
     }
 }

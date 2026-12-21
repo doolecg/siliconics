@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
@@ -20,7 +22,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /** A card for a port plate. Its settings, modules and recipe sticks are data on the stack. */
@@ -51,7 +52,7 @@ public final class CardItem extends Item {
     public static void setSticks(ItemStack card, List<ItemStack> sticks) { put(card, Automation.STICKS.get(), sticks); }
 
     private static List<ItemStack> items(ItemStack card, DataComponentType<ItemContainerContents> type) {
-        return card.getOrDefault(type, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
+        return card.getOrDefault(type, ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).toList();
     }
     private static void put(ItemStack card, DataComponentType<ItemContainerContents> type, List<ItemStack> items) {
         if (items.stream().allMatch(ItemStack::isEmpty)) card.remove(type);
@@ -83,7 +84,8 @@ public final class CardItem extends Item {
     }
 
     /** Opens the settings of the card in the hand. Sneaking gets past whatever the player looks at. */
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer p) {
             ItemStack card = p.getItemInHand(hand);
             Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> new PlateMenu(id, inventory, hand), card.getHoverName()),
@@ -92,7 +94,8 @@ public final class CardItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
         lines.accept(Text.of("card.configure").copy().withStyle(ChatFormatting.DARK_GRAY));
         if (!stack.has(Automation.SETTINGS.get())) return;

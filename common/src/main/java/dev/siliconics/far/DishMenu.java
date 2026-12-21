@@ -115,7 +115,7 @@ public final class DishMenu extends SyncedMenu {
             }
             default -> { return; }
         }
-        if (problem != null) player.sendOverlayMessage(Component.translatable(problem));
+        if (problem != null) player.displayClientMessage(Component.translatable(problem), true);
         age = 0;
         syncSoon();
     }

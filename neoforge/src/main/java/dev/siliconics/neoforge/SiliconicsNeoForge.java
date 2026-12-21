@@ -12,8 +12,12 @@ import dev.siliconics.test.LoaderCardsTests;
 import dev.siliconics.test.LoaderWifiTests;
 import dev.siliconics.test.SharedGameTests;
 import net.minecraft.core.Registry;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
-import net.minecraft.gametest.framework.TestData;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -23,7 +27,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
@@ -32,7 +35,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(Siliconics.ID)
@@ -44,14 +47,14 @@ public final class SiliconicsNeoForge {
             // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
             // Those of Curios are there because it writes to every player who joins.
             var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
+                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
             SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
             SharedGameTests.register();
             LoaderCardsTests.register(bus);
             LoaderWifiTests.register();
         }
         NeoForgeConfig config = new NeoForgeConfig();
-        container.registerConfig(ModConfig.Type.SYNCED, config.server);
+        container.registerConfig(ModConfig.Type.SERVER, config.server);
         container.registerConfig(ModConfig.Type.CLIENT, config.client);
         bus.addListener(config::reloaded);
 
@@ -59,9 +62,9 @@ public final class SiliconicsNeoForge {
         bus.addListener(SiliconicsNeoForge::payloads);
         bus.addListener((RegisterTicketControllersEvent e) -> e.register(NeoForgePlatform.CHUNKS));
         bus.addListener((RegisterCapabilitiesEvent e) -> NeoForgeFaces.register(e));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(Part.REGISTRY, Part.CODEC, Part.CODEC));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(MatterCost.REGISTRY, MatterCost.CODEC));
-        bus.addListener((NewDatapackRegistryEvent e) -> e.worldRegistry(PadOre.REGISTRY, PadOre.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(Part.REGISTRY, Part.CODEC, Part.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(MatterCost.REGISTRY, MatterCost.CODEC));
+        bus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(PadOre.REGISTRY, PadOre.CODEC));
         if (tests) bus.addListener(SiliconicsNeoForge::gameTests);
 
         IEventBus game = NeoForge.EVENT_BUS;
@@ -84,7 +87,6 @@ public final class SiliconicsNeoForge {
         game.addListener(NeoForgePlatform::joining);
         game.addListener((EntityTravelToDimensionEvent e) -> { if (!Pockets.mayTravel(e.getEntity(), e.getDimension())) e.setCanceled(true); });
         game.addListener((RegisterCommandsEvent e) -> Hooks.run(Hooks.COMMANDS, e.getDispatcher()));
-        game.addListener((OnDatapackSyncEvent e) -> Hooks.SYNCED_RECIPES.forEach(type -> e.sendRecipes(type.get())));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -96,16 +98,27 @@ public final class SiliconicsNeoForge {
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
         var channel = e.registrar("1");
-        channel.playToClient(Packets.ToClient.TYPE, Packets.ToClient.CODEC);
+        // Only a client receives this, and only a client has listeners for its channels.
+        channel.playToClient(Packets.ToClient.TYPE, Packets.ToClient.CODEC, (message, context) -> Packets.receive(message, context.player().registryAccess()));
         channel.playToServer(Packets.ToServer.TYPE, Packets.ToServer.CODEC, (message, context) -> Packets.receive(message, (ServerPlayer) context.player()));
     }
 
     private static void gameTests(RegisterGameTestsEvent e) {
-        var environment = e.registerEnvironment(Siliconics.id("default"));
-        // Tests of one environment run side by side in one world, so a test that must be alone gets its own.
-        var alone = e.registerEnvironment(Siliconics.id("alone"));
-        for (SharedGameTests.Test t : SharedGameTests.all()) {
-            e.registerTest(t.id(), new FunctionGameTestInstance(t.function(), new TestData<>(t.alone() ? alone : environment, Siliconics.id(t.structure()), t.ticks(), 0, true)));
+        try {
+            e.register(SiliconicsNeoForge.class.getDeclaredMethod("tests"));
+        } catch (NoSuchMethodException missing) {
+            throw new IllegalStateException(missing);
         }
+    }
+
+    /** Tests of one batch run side by side in one world, so a test that must be alone gets a batch of its own. */
+    @GameTestGenerator
+    public static Collection<TestFunction> tests() {
+        List<TestFunction> out = new ArrayList<>();
+        for (SharedGameTests.Test t : SharedGameTests.all()) {
+            String batch = t.alone() ? Siliconics.ID + "_alone_" + t.id().getPath() : Siliconics.ID;
+            out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true, t.function()));
+        }
+        return out;
     }
 }

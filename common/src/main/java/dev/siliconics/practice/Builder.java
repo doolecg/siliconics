@@ -32,10 +32,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -60,16 +61,16 @@ public class Builder {
     final ServerLevel level;
     public final Networks networks;
 
-    Builder(ServerPlayer p) { this.p = p; level = p.level(); networks = Networks.of(level.getServer()); }
+    Builder(ServerPlayer p) { this.p = p; level = p.serverLevel(); networks = Networks.of(level.getServer()); }
 
     public static BlockPos at(int x) { return new BlockPos(x, Y, 0); }
     public void run(String command) {
-        level.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), command);
+        level.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(Commands.LEVEL_OWNERS), command);
     }
     public static void fine(String problem) { if (problem != null) throw new IllegalStateException(problem); }
 
     public static ItemStack stack(String item, int count) {
-        Identifier id = Identifier.parse(item.contains(":") ? item : "siliconics:" + item);
+        ResourceLocation id = ResourceLocation.parse(item.contains(":") ? item : "siliconics:" + item);
         return new ItemStack(BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new IllegalArgumentException("no item " + id)), count);
     }
     public static String full(String item) { return item.contains(":") ? item : "minecraft:" + item; }

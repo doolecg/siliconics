@@ -15,11 +15,10 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -75,7 +74,7 @@ public final class AccessPoint extends CablePart {
         if (held.is(Wifi.RANGE_MODULE.get())) {
             if (!permits(player, Right.REWIRE)) return true;
             if (modules >= Wifi.MAX_MODULES.get()) {
-                player.sendOverlayMessage(Text.of("wifi.full"));
+                player.displayClientMessage(Text.of("wifi.full"), true);
                 return true;
             }
             modules++;
@@ -87,7 +86,7 @@ public final class AccessPoint extends CablePart {
         if (player.isSecondaryUseActive() && modules > 0) {
             if (!permits(player, Right.REWIRE)) return true;
             modules--;
-            player.getInventory().placeItemBackInInventory(new ItemStack(Wifi.RANGE_MODULE.get()), Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(new ItemStack(Wifi.RANGE_MODULE.get()));
             fitted(player);
             return true;
         }
@@ -97,7 +96,7 @@ public final class AccessPoint extends CablePart {
 
     private boolean permits(ServerPlayer player, Right right) {
         if (device.networks().allows(player, device.id(), right)) return true;
-        player.sendOverlayMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)));
+        player.displayClientMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
         return false;
     }
 
@@ -105,7 +104,7 @@ public final class AccessPoint extends CablePart {
         cable.setChanged();
         tell(player);
     }
-    private void tell(ServerPlayer player) { player.sendOverlayMessage(Text.of("wifi.range", range(), modules, Wifi.MAX_MODULES.get())); }
+    private void tell(ServerPlayer player) { player.displayClientMessage(Text.of("wifi.range", range(), modules, Wifi.MAX_MODULES.get()), true); }
 
     @Override public List<ItemStack> contents() {
         if (modules == 0) return List.of();

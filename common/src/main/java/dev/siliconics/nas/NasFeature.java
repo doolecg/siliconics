@@ -1,7 +1,6 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.Config;
-import dev.siliconics.Hooks;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import java.util.UUID;
@@ -56,5 +55,5 @@ public final class NasFeature {
     static MachineBlock.Machine<NasEntity> block(int bays) { return bays <= 4 ? NAS_4 : bays <= 8 ? NAS_8 : NAS_12; }
 
     /** Loads this class, so its entries are in the list when the registries open. */
-    public static void register() { Hooks.SYNCED_RECIPES.add(RECOVERY); }
+    public static void register() {}
 }

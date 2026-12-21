@@ -11,7 +11,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -40,12 +40,12 @@ public record MatterCost(String item, long pellets, long fe) {
 
     /** The cost of making one of this item. An entry for the item counts before one for a tag, and the dearest tag counts. */
     static Cost of(RegistryAccess registries, ItemStack stack) {
-        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         @Nullable Cost byItem = null, byTag = null;
-        for (MatterCost entry : registries.lookupOrThrow(REGISTRY)) {
+        for (MatterCost entry : registries.registryOrThrow(REGISTRY)) {
             Cost cost = new Cost(entry.pellets, entry.fe);
             if (entry.item.equals(id.toString())) byItem = cost;
-            else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, Identifier.parse(entry.item.substring(1))))
+            else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(entry.item.substring(1))))
                     && (byTag == null || cost.fe() > byTag.fe())) byTag = cost;
         }
         return Matter.cost(Rarity.values()[Math.min(stack.getRarity().ordinal(), Rarity.values().length - 1)], byItem != null ? byItem : byTag, Quantum.matterSettings());

@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.security.Right;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
@@ -57,24 +57,29 @@ public final class CableBlock extends Block implements EntityBlock {
         return c.shape();
     }
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { CableEntity c = at(level, pos); return c == null ? Shapes.empty() : c.shape(); }
-    @Override protected VoxelShape getOcclusionShape(BlockState state) { return Shapes.empty(); }
-    @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+    @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return Shapes.empty(); }
+    /** Cuts what the cable carried when it is replaced by another block, while its block entity is still there. */
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (!moved && !state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof CableEntity c) c.preRemoveSideEffects(pos, state);
+        super.onRemove(state, level, pos, now, moved);
+    }
+    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
 
-    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         CableEntity c = at(level, pos);
         CableEntity.Target t = c == null ? null : c.target(player);
-        if (t == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (t.strand() != null && stack.get(net.minecraft.core.component.DataComponents.DYE) != null) return Crimper.dye(stack, c, t.strand(), player);
-        if (t.part() == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (player instanceof ServerPlayer p) return t.part().use(p, stack, hit) ? InteractionResult.SUCCESS_SERVER : InteractionResult.TRY_WITH_EMPTY_HAND;
-        return t.part().wants(player, stack) ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (t == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (t.strand() != null && stack.getItem() instanceof net.minecraft.world.item.DyeItem) return Crimper.dye(stack, c, t.strand(), player);
+        if (t.part() == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (player instanceof ServerPlayer p) return t.part().use(p, stack, hit) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return t.part().wants(player, stack) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         CableEntity c = at(level, pos);
         CableEntity.Target t = c == null ? null : c.target(player);
         if (t == null || t.part() == null) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) return t.part().use(p, ItemStack.EMPTY, hit) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) return t.part().use(p, ItemStack.EMPTY, hit) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         return t.part().wants(player, ItemStack.EMPTY) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
@@ -122,13 +127,13 @@ public final class CableBlock extends Block implements EntityBlock {
         return true;
     }
 
-    @Override protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
+    @Override protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
         CableEntity c = at(level, pos);
         if (c != null && c.conduit()) return;
         super.onExplosionHit(state, level, pos, explosion, onHit);
     }
 
-    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moved) {
+    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         CableEntity c = at(level, pos);
         if (c != null && !level.isClientSide()) for (CablePart p : List.copyOf(c.parts())) p.neighbourChanged();
     }
@@ -142,7 +147,7 @@ public final class CableBlock extends Block implements EntityBlock {
     }
     @Override protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) { return getSignal(state, level, pos, direction); }
 
-    @Override protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         CableEntity c = at(level, pos);
         if (c == null) return ItemStack.EMPTY;
         if (!c.strands().isEmpty()) return CableItem.stack(c.strands().getFirst().type(), c.strands().getFirst().colour(), 1);

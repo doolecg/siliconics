@@ -14,14 +14,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.item.ItemModelResolver;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,39 +33,35 @@ import org.jspecify.annotations.Nullable;
  * Draws what the item displays of a cable block show. It is the only thing in the mod drawn each frame, so it does nothing for
  * a cable without a lit display, or beyond the configured distance.
  */
-final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayRenderer.State> {
+final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     private static final int FULL_BRIGHT = 0xF000F0, WHITE = 0xFFFFFFFF;
     /** Blocks from the middle of the cable block to the front of a screen, and a hair more so that nothing flickers. */
     private static final float FRONT = 0.504f;
     private static final float ICON = 0.42f, FLAT = 0.004f, LETTERS = 0.013f;
 
-    static final class State extends BlockEntityRenderState {
-        final List<Shown> screens = new ArrayList<>();
-    }
-
     /** One screen: an icon, or a letter for a fluid that has no bucket, and the number under it. */
-    private record Shown(Direction side, ItemStackRenderState icon, @Nullable FormattedCharSequence letter, FormattedCharSequence count) {}
+    private record Shown(Direction side, ItemStack icon, @Nullable FormattedCharSequence letter, FormattedCharSequence count) {}
 
-    /** Cached per display part so unchanged screens do not rebuild render states or formatted text every frame. */
+    /** Cached per display part so unchanged screens do not rebuild their icon or formatted text every frame. */
     private static final class Cached {
         ItemStack item = ItemStack.EMPTY;
         @Nullable Fluid fluid;
         long count = Long.MIN_VALUE;
-        @Nullable ItemStackRenderState icon;
+        @Nullable ItemStack icon;
         @Nullable FormattedCharSequence letter;
         @Nullable Shown shown;
     }
 
-    private final ItemModelResolver items;
+    private final ItemRenderer items;
     private final Font font;
     private final Map<DisplayPart, Cached> cache = new WeakHashMap<>();
+    private final List<Shown> screens = new ArrayList<>();
 
     DisplayRenderer(BlockEntityRendererProvider.Context context) {
-        items = context.itemModelResolver();
-        font = context.font();
+        items = context.getItemRenderer();
+        font = context.getFont();
     }
 
-    @Override public State createRenderState() { return new State(); }
     @Override public int getViewDistance() { return Wifi.DISPLAY_DISTANCE.get().intValue(); }
     @Override public boolean shouldRender(CableEntity cable, Vec3 camera) {
         for (CablePart part : cable.parts()) {
@@ -80,10 +72,13 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
 
     private static boolean shows(DisplayPart display) { return display.lit() && (!display.item().isEmpty() || display.fluid() != null); }
 
-    @Override public void extractRenderState(CableEntity cable, State state, float partialTicks, Vec3 camera,
-                                             ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
-        BlockEntityRenderer.super.extractRenderState(cable, state, partialTicks, camera, breaking);
-        state.screens.clear();
+    @Override public void render(CableEntity cable, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        read(cable);
+        for (Shown shown : screens) draw(cable, shown, pose, buffers);
+    }
+
+    private void read(CableEntity cable) {
+        screens.clear();
         for (Side side : Side.ALL) {
             if (!(cable.part(side) instanceof DisplayPart display) || !shows(display)) continue;
             Cached c = cache.computeIfAbsent(display, d -> new Cached());
@@ -91,12 +86,10 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
             ItemStack item = display.item();
             if (c.icon == null || c.fluid != fluid || !ItemStack.matches(c.item, item)) {
                 ItemStack stack = fluid == null ? item
-                        : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
-                ItemStackRenderState icon = new ItemStackRenderState();
-                items.updateForTopItem(icon, stack, ItemDisplayContext.GUI, cable.getLevel(), null, (int) cable.getBlockPos().asLong());
+                        : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
                 c.item = item.copy();
                 c.fluid = fluid;
-                c.icon = icon;
+                c.icon = stack;
                 c.letter = fluid != null && stack.isEmpty()
                         ? text(BuiltInRegistries.FLUID.getKey(fluid).getPath().substring(0, 1).toUpperCase(Locale.ROOT)) : null;
                 c.shown = null;
@@ -106,7 +99,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
                 String count = fluid == null ? Text.brief(c.count) : buckets(c.count);
                 c.shown = new Shown(Direction.values()[side.ordinal()], c.icon, c.letter, text(count));
             }
-            state.screens.add(c.shown);
+            screens.add(c.shown);
         }
     }
 
@@ -117,38 +110,36 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity, DisplayR
         return (whole < 10 ? Text.number(millibuckets / 1000.0) : Text.brief(whole)) + " B";
     }
 
-    @Override public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        for (Shown shown : state.screens) {
-            pose.pushPose();
-            pose.translate(0.5f, 0.5f, 0.5f);
-            // Turned so that towards the player is +z and up is +y.
-            switch (shown.side()) {
-                case NORTH -> pose.rotateDegrees(Axis.YP, 180);
-                case EAST -> pose.rotateDegrees(Axis.YP, 90);
-                case WEST -> pose.rotateDegrees(Axis.YP, -90);
-                case UP -> pose.rotateDegrees(Axis.XP, -90);
-                case DOWN -> pose.rotateDegrees(Axis.XP, 90);
-                case SOUTH -> {}
-            }
-            pose.translate(0, 0, FRONT);
-            if (shown.letter() == null) {
-                pose.pushPose();
-                pose.translate(0, 0.07f, 0);
-                pose.scale(ICON, ICON, FLAT);
-                shown.icon().submit(pose, out, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
-                pose.popPose();
-            } else line(pose, out, shown.letter(), 0.14f, LETTERS * 2);
-            line(pose, out, shown.count(), -0.16f, LETTERS);
-            pose.popPose();
+    private void draw(CableEntity cable, Shown shown, PoseStack pose, MultiBufferSource buffers) {
+        pose.pushPose();
+        pose.translate(0.5f, 0.5f, 0.5f);
+        // Turned so that towards the player is +z and up is +y.
+        switch (shown.side()) {
+            case NORTH -> pose.mulPose(Axis.YP.rotationDegrees(180));
+            case EAST -> pose.mulPose(Axis.YP.rotationDegrees(90));
+            case WEST -> pose.mulPose(Axis.YP.rotationDegrees(-90));
+            case UP -> pose.mulPose(Axis.XP.rotationDegrees(-90));
+            case DOWN -> pose.mulPose(Axis.XP.rotationDegrees(90));
+            case SOUTH -> {}
         }
+        pose.translate(0, 0, FRONT);
+        if (shown.letter() == null) {
+            pose.pushPose();
+            pose.translate(0, 0.07f, 0);
+            pose.scale(ICON, ICON, FLAT);
+            items.renderStatic(shown.icon(), ItemDisplayContext.GUI, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, cable.getLevel(), (int) cable.getBlockPos().asLong());
+            pose.popPose();
+        } else line(pose, buffers, shown.letter(), 0.14f, LETTERS * 2);
+        line(pose, buffers, shown.count(), -0.16f, LETTERS);
+        pose.popPose();
     }
 
     /** One line of text, centred, with its top at this height above the middle of the screen. */
-    private void line(PoseStack pose, SubmitNodeCollector out, FormattedCharSequence line, float top, float scale) {
+    private void line(PoseStack pose, MultiBufferSource buffers, FormattedCharSequence line, float top, float scale) {
         pose.pushPose();
         pose.translate(0, top, 0.002f);
         pose.scale(scale, -scale, scale);
-        out.submitText(pose, -font.width(line) / 2f, 0, line, false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, WHITE, 0, 0);
+        font.drawInBatch(line, -font.width(line) / 2f, 0, WHITE, false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
         pose.popPose();
     }
 }

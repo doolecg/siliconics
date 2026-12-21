@@ -42,22 +42,24 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.common.IOUtilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jspecify.annotations.Nullable;
 
 public final class NeoForgePlatform implements Platform {
@@ -75,7 +77,7 @@ public final class NeoForgePlatform implements Platform {
         // A player without the mod's channel, such as one another mod fakes, cannot be sent to.
         if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
     }
-    @Override public void toServer(CustomPacketPayload payload) { ClientPacketDistributor.sendToServer(payload); }
+    @Override public void toServer(CustomPacketPayload payload) { PacketDistributor.sendToServer(payload); }
     @Override public void facesChanged(Level level, BlockPos pos) { level.invalidateCapabilities(pos); }
     @Override public CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items) {
         return CreativeModeTab.builder().title(title).icon(icon).displayItems((parameters, output) -> items.accept(output::accept)).build();
@@ -84,40 +86,29 @@ public final class NeoForgePlatform implements Platform {
     /** The class that names Curios is only loaded when Curios is there. */
     @Override public List<ItemStack> worn(Player player) { return modLoaded("curios") ? CuriosWorn.by(player) : List.of(); }
 
+    /** Works on a copy of one of them, so the stack itself is never changed. */
     @Override public @Nullable Drained drain(ItemStack container) {
-        ItemStacksResourceHandler one = single(container);
-        var fluids = one == null ? null : ItemAccess.forHandlerIndexStrict(one, 0).getCapability(Capabilities.Fluid.ITEM);
+        IFluidHandlerItem fluids = single(container);
         if (fluids == null) return null;
-        for (int i = 0; i < fluids.size(); i++) {
-            FluidResource held = fluids.getResource(i);
+        for (int i = 0; i < fluids.getTanks(); i++) {
+            FluidStack held = fluids.getFluidInTank(i);
             if (held.isEmpty()) continue;
-            // Never committed: this only asks what would happen.
-            try (Transaction tx = Transaction.openRoot()) {
-                int out = fluids.extract(i, held, Integer.MAX_VALUE, tx);
-                if (out > 0) return new Drained(held.getFluid(), held.getComponentsPatch(), out, only(one));
-            }
+            FluidStack out = fluids.drain(held.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.EXECUTE);
+            if (!out.isEmpty() && FluidStack.isSameFluidSameComponents(out, held)) return new Drained(out.getFluid(), out.getComponentsPatch(), out.getAmount(), fluids.getContainer());
         }
         return null;
     }
 
     @Override public @Nullable Filled fill(ItemStack container, Fluid fluid, DataComponentPatch patch, long max) {
-        ItemStacksResourceHandler one = single(container);
-        var fluids = one == null || max <= 0 ? null : ItemAccess.forHandlerIndexStrict(one, 0).getCapability(Capabilities.Fluid.ITEM);
+        IFluidHandlerItem fluids = max <= 0 ? null : single(container);
         if (fluids == null) return null;
-        try (Transaction tx = Transaction.openRoot()) {
-            int in = fluids.insert(FluidResource.of(fluid, patch), (int) Math.min(Integer.MAX_VALUE, max), tx);
-            return in > 0 ? new Filled(only(one), in) : null;
-        }
+        int in = fluids.fill(new FluidStack(fluid.builtInRegistryHolder(), (int) Math.min(Integer.MAX_VALUE, max), patch), IFluidHandler.FluidAction.EXECUTE);
+        return in > 0 ? new Filled(fluids.getContainer(), in) : null;
     }
 
-    private static @Nullable ItemStacksResourceHandler single(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        ItemStacksResourceHandler one = new ItemStacksResourceHandler(1);
-        one.set(0, ItemResource.of(stack), 1);
-        return one;
+    private static @Nullable IFluidHandlerItem single(ItemStack stack) {
+        return stack.isEmpty() ? null : FluidUtil.getFluidHandler(stack.copyWithCount(1)).orElse(null);
     }
-
-    private static ItemStack only(ItemStacksResourceHandler one) { return one.getResource(0).toStack(one.getAmountAsInt(0)); }
 
     /** Protection mods judge the owner, who need not be online. */
     private static FakePlayer standIn(ServerLevel level, UUID owner) { return FakePlayerFactory.get(level, new GameProfile(owner, "[Siliconics]")); }
@@ -179,28 +170,33 @@ public final class NeoForgePlatform implements Platform {
     }
 
     @Override public @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack) {
-        FluidStack held = FluidUtil.getFirstStackContained(stack);
+        FluidStack held = FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
         return held.isEmpty() ? null : Keys.in(registries).of(held.getFluid(), held.getComponentsPatch());
     }
 
     @Override public boolean loadChunk(ServerLevel level, BlockPos owner, ChunkPos chunk, boolean on) {
-        return CHUNKS.forceChunk(level, owner, chunk.x(), chunk.z(), on, true);
+        return CHUNKS.forceChunk(level, owner, chunk.x, chunk.z, on, true);
     }
 
     @Override public Neighbour neighbour(ServerLevel level, BlockPos pos, Direction side) {
-        var items = BlockCapabilityCache.create(Capabilities.Item.BLOCK, level, pos, side);
-        var fluids = BlockCapabilityCache.create(Capabilities.Fluid.BLOCK, level, pos, side);
-        var energy = BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, side);
+        var items = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, level, pos, side);
+        var fluids = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, level, pos, side);
+        var energy = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, pos, side);
+        // What a block hands out and will not take back is dropped where it stands, rather than lost.
+        Consumer<ItemStack> spill = stack -> {
+            Siliconics.LOG.warn("Dropped {} at {}: the block there would not take it back", stack, pos);
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+        };
         return new Neighbour() {
-            private @Nullable ResourceHandler<ItemResource> lastItems;
-            private @Nullable ResourceHandler<FluidResource> lastFluids;
-            private @Nullable EnergyHandler lastEnergy;
+            private @Nullable IItemHandler lastItems;
+            private @Nullable IFluidHandler lastFluids;
+            private @Nullable IEnergyStorage lastEnergy;
             private @Nullable ResourcePort itemPort, fluidPort;
             private @Nullable EnergyPort energyPort;
 
             @Override public @Nullable ResourcePort items() {
                 var now = items.getCapability();
-                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess()); }
+                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess(), spill); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
@@ -215,4 +211,11 @@ public final class NeoForgePlatform implements Platform {
             }
         };
     }
+
+    @Override public ItemStack remainder(ItemStack stack) { return stack.getCraftingRemainingItem(); }
+    @Override public <E extends BlockEntity> BlockEntityType<E> blockEntityType(dev.siliconics.Reg.EntityFactory<E> make, Block... blocks) {
+        return BlockEntityType.Builder.of(make::create, blocks).build(null);
+    }
+    @Override public int burnTime(ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
+    @Override public void waitForSaves() { IOUtilities.waitUntilIOWorkerComplete(); }
 }

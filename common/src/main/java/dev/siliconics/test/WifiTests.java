@@ -36,7 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -208,7 +208,7 @@ final class WifiTests {
             tick(p);
             s.b.check(isOpen(p), "it closed inside the range");
             menu.setCarried(new ItemStack(Items.STICK, 5));
-            menu.clicked(TerminalMenu.gridSlot(0), 0, ContainerInput.PICKUP, p);
+            menu.clicked(TerminalMenu.gridSlot(0), 0, ClickType.PICKUP, p);
             menu.setCarried(new ItemStack(Items.APPLE, 3));
             s.stand(p, 20);
             tick(p);
@@ -288,17 +288,17 @@ final class WifiTests {
             s.put("minecraft:stick", 3);
             TerminalMenu menu = open(s, p);
             menu.setCarried(new ItemStack(Items.DIAMOND, 7));
-            menu.clicked(TerminalMenu.gridSlot(4), 0, ContainerInput.PICKUP, p);
+            menu.clicked(TerminalMenu.gridSlot(4), 0, ClickType.PICKUP, p);
             s.b.check(menu.getCarried().isEmpty(), "the grid did not take the diamonds");
 
             // The terminal cannot be moved, dropped or put inside itself while it is what the screen works from.
             int own = slotOf(menu, portable);
             s.b.check(own >= 0, "the terminal is not among the slots");
-            menu.clicked(own, 0, ContainerInput.PICKUP, p);
+            menu.clicked(own, 0, ClickType.PICKUP, p);
             s.b.check(menu.getCarried().isEmpty(), "the open terminal was picked up");
-            menu.clicked(own, 0, ContainerInput.QUICK_MOVE, p);
-            menu.clicked(own, 0, ContainerInput.THROW, p);
-            menu.clicked(TerminalMenu.gridSlot(0), p.getInventory().getSelectedSlot(), ContainerInput.SWAP, p);
+            menu.clicked(own, 0, ClickType.QUICK_MOVE, p);
+            menu.clicked(own, 0, ClickType.THROW, p);
+            menu.clicked(TerminalMenu.gridSlot(0), p.getInventory().selected, ClickType.SWAP, p);
             s.b.check(p.getMainHandItem() == portable && menu.getSlot(TerminalMenu.gridSlot(0)).getItem().isEmpty(), "the open terminal was moved");
             p.closeContainer();
             s.b.same(s.count("minecraft:diamond"), 0, "diamonds in storage");
@@ -363,7 +363,7 @@ final class WifiTests {
             Consumer<RegistryFriendlyByteBuf> takeStone = buf -> { buf.writeVarInt(1); buf.writeByte(0); buf.writeBoolean(false); };
             send(s, menu, TerminalMenu.CLICK, takeStone);
             s.b.same(menu.getCarried().getCount(), 64, "stone taken in range");
-            menu.clicked(TerminalMenu.gridSlot(0), 0, ContainerInput.PICKUP, p);
+            menu.clicked(TerminalMenu.gridSlot(0), 0, ClickType.PICKUP, p);
 
             // The player has walked off, and the screen has not yet been closed.
             s.stand(p, 30);
@@ -371,8 +371,8 @@ final class WifiTests {
             s.b.check(menu.getCarried().isEmpty(), "stone taken out of range");
             send(s, menu, TerminalMenu.CLEAR_NETWORK, buf -> {});
             send(s, menu, TerminalMenu.CLEAR_INVENTORY, buf -> {});
-            menu.clicked(TerminalMenu.gridSlot(0), 0, ContainerInput.PICKUP, p);
-            menu.clicked(TerminalMenu.gridSlot(0), 0, ContainerInput.QUICK_MOVE, p);
+            menu.clicked(TerminalMenu.gridSlot(0), 0, ClickType.PICKUP, p);
+            menu.clicked(TerminalMenu.gridSlot(0), 0, ClickType.QUICK_MOVE, p);
             s.b.same(s.count("minecraft:stone"), 136, "stone in storage after forged actions");
             s.b.same(menu.getSlot(TerminalMenu.gridSlot(0)).getItem().getCount(), 64, "stone in the grid after forged actions");
             s.b.same(p.getInventory().countItem(Items.STONE), 0, "stone in the inventory after forged actions");
@@ -421,7 +421,7 @@ final class WifiTests {
     }
 
     private static dev.siliconics.network.NetDevice dev(GameTestHelper h, BlockPos pos) {
-        return ((dev.siliconics.terminal.TerminalEntity) h.getBlockEntity(pos, BlockEntity.class)).terminal();
+        return ((dev.siliconics.terminal.TerminalEntity) BlockEntity.class.cast(h.getBlockEntity(pos))).terminal();
     }
 
     // ------------------------------------------------------------------ item display

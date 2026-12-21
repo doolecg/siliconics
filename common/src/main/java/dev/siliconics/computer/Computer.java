@@ -37,8 +37,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A computer built from parts. A tower case holds one, and a rack holds one for each server in it. */
@@ -317,7 +317,7 @@ public class Computer extends NetDevice implements Container {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         out.putBoolean("switched", switched);
         out.putInt("priority", priority);
         out.putInt("take", take);
@@ -330,7 +330,7 @@ public class Computer extends NetDevice implements Container {
     @Override public void load(ValueInput in) {
         super.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         switched = in.getBooleanOr("switched", true);
         priority = in.getIntOr("priority", 0);
         take = in.getIntOr("take", 0);

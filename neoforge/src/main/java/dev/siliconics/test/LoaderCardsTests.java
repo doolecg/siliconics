@@ -24,8 +24,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
+import net.neoforged.neoforge.energy.EnergyStorage;
 
 /**
  * Card tests that need the loader: a protection mod that listens to its events, and blocks that hold energy. The game and this
@@ -34,7 +33,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 public final class LoaderCardsTests {
     private static final Set<BlockPos> PROTECTED = new HashSet<>();
     private static final Set<UUID> ASKED = new HashSet<>();
-    private static final Map<BlockPos, SimpleEnergyHandler> BARRELS = new HashMap<>();
+    private static final Map<BlockPos, EnergyStorage> BARRELS = new HashMap<>();
 
     private LoaderCardsTests() {}
 
@@ -42,9 +41,9 @@ public final class LoaderCardsTests {
         SharedGameTests.add("worldCardRespectsProtection", 200, LoaderCardsTests::worldCardRespectsProtection);
         SharedGameTests.add("powerCardMovesEnergy", 600, LoaderCardsTests::powerCardMovesEnergy);
         SharedGameTests.add("powerCableFeedsBlockThroughPlate", 200, LoaderCardsTests::powerCableFeedsBlockThroughPlate);
-        bus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.Energy.BLOCK,
+        bus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, be, side) -> BARRELS.get(pos), Blocks.BARREL));
-        NeoForge.EVENT_BUS.addListener((BreakBlockEvent e) -> {
+        NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
             if (e.getPlayer() instanceof FakePlayer p && PROTECTED.contains(e.getPos())) { ASKED.add(p.getUUID()); e.setCanceled(true); }
         });
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
@@ -54,9 +53,8 @@ public final class LoaderCardsTests {
 
     private static final BlockPos A = new BlockPos(5, 1, 10), B = new BlockPos(5, 1, 17);
 
-    private static SimpleEnergyHandler barrel(GameTestHelper h, BlockPos pos, int capacity, int stored) {
-        SimpleEnergyHandler store = new SimpleEnergyHandler(capacity);
-        store.set(stored);
+    private static EnergyStorage barrel(GameTestHelper h, BlockPos pos, int capacity, int stored) {
+        EnergyStorage store = new EnergyStorage(capacity, capacity, capacity, stored);
         BARRELS.put(h.absolutePos(pos), store);
         h.setBlock(pos, Blocks.BARREL.defaultBlockState());
         h.getLevel().invalidateCapabilities(h.absolutePos(pos));
@@ -117,25 +115,25 @@ public final class LoaderCardsTests {
 
     private static void powerCardMovesEnergy(GameTestHelper h) {
         Bench b = new Bench(h);
-        SimpleEnergyHandler from = barrel(h, A, 100_000, 5_000), to = barrel(h, B, 100_000, 0);
+        EnergyStorage from = barrel(h, A, 100_000, 5_000), to = barrel(h, B, 100_000, 0);
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         fit(b, plate(b, A, Direction.SOUTH), "power_card", CardSettings.DEFAULT.withMode(Mode.IMPORT));
         fit(b, plate(b, B, Direction.NORTH), "power_card", CardSettings.DEFAULT.withMode(Mode.EXPORT));
         h.succeedWhen(() -> {
-            b.same(to.getAmountAsLong(), 5_000, "FE arrived");
-            b.same(from.getAmountAsLong(), 0, "FE left");
+            b.same(to.getEnergyStored(), 5_000, "FE arrived");
+            b.same(from.getEnergyStored(), 0, "FE left");
         });
     }
 
     private static void powerCableFeedsBlockThroughPlate(GameTestHelper h) {
         Bench b = new Bench(h);
-        SimpleEnergyHandler from = barrel(h, A, 100_000, 3_000), to = barrel(h, B, 100_000, 0);
+        EnergyStorage from = barrel(h, A, 100_000, 3_000), to = barrel(h, B, 100_000, 0);
         b.fine(b.cable(CableType.POWER, -1, A, Direction.SOUTH, B, Direction.NORTH));
         // The import card makes the first barrel a source on the power cable. The second plate has no card at all.
         fit(b, plate(b, A, Direction.SOUTH), "power_card", CardSettings.DEFAULT.withMode(Mode.IMPORT));
         h.succeedWhen(() -> {
-            b.same(to.getAmountAsLong(), 3_000, "FE arrived");
-            b.same(from.getAmountAsLong(), 0, "FE left");
+            b.same(to.getEnergyStored(), 3_000, "FE arrived");
+            b.same(from.getEnergyStored(), 0, "FE left");
         });
     }
 }

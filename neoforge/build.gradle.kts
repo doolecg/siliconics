@@ -11,10 +11,11 @@ evaluationDependsOn(":common")
 val coreMain = core.extensions.getByType<SourceSetContainer>()["main"]
 val commonMain = common.extensions.getByType<SourceSetContainer>()["main"]
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = "$modId-neoforge-${libs.versions.minecraft.get()}"
 
 repositories {
+    mavenCentral { content { includeGroup("org.jspecify") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 }
@@ -25,12 +26,12 @@ dependencies {
     compileOnly(core)
     compileOnly(common)
     compileOnly(libs.jei.common.api)
+    compileOnly(libs.jspecify)
     compileOnly(libs.jei.neoforge.api)
     compileOnly(libs.jade)
     compileOnly(libs.curios)
     if (optionalMods) {
         runtimeOnly(libs.jei.neoforge)
-        runtimeOnly(libs.jei.config)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
     }
@@ -43,6 +44,10 @@ val shots: SourceSet by sourceSets.creating {
 
 neoForge {
     version = libs.versions.neoforge.get()
+    parchment {
+        minecraftVersion = libs.versions.parchment.minecraft.get()
+        mappingsVersion = libs.versions.parchment.asProvider().get()
+    }
     addModdingDependenciesTo(shots)
     val released = mods.create(modId) {
         sourceSet(sourceSets.main.get())

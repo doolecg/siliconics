@@ -17,18 +17,21 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.SavedDataStorage;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.DimensionDataStorage;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,7 +49,7 @@ public final class Saves {
     /** What is being read on this thread: the game that wrote it, and where to note entries that are left out. */
     private record Reading(int game, @Nullable List<String> skipped) {}
     private static final ThreadLocal<Reading> READING = new ThreadLocal<>();
-    private static final Set<SavedDataStorage> HALTED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<DimensionDataStorage> HALTED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Set<BlockEntityType<?>> NEWER = ConcurrentHashMap.newKeySet();
 
     /** Turns the saved form of one format into that of the next. */
@@ -57,11 +60,17 @@ public final class Saves {
         private @Nullable String refusal;
         private List<String> skipped = List.of();
         private boolean read, settled;
+        private @Nullable File<?> file;
 
         /** Whether the file could not be read. What is here is then empty and must not be used as the state of the world. */
         public final boolean refused() { return refusal != null; }
 
         @Override public void setDirty(boolean dirty) { if (refusal == null) super.setDirty(dirty); }
+
+        @Override public final CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            if (file == null) throw new IllegalStateException("Saved data written before it was given its file");
+            return file.write(this, tag, registries);
+        }
 
         private void refuse(String why) {
             super.setDirty(false);
@@ -69,7 +78,7 @@ public final class Saves {
         }
     }
 
-    private static int currentGame() { return SharedConstants.getCurrentVersion().dataVersion().version(); }
+    private static int currentGame() { return SharedConstants.getCurrentVersion().getDataVersion().getVersion(); }
 
     /** The data version of the game that wrote what is being read now. Outside a read it is this game. */
     public static int game() {
@@ -86,7 +95,7 @@ public final class Saves {
 
     /** Whether a file that the networks of this world rest on was refused. They then stay off, so that nothing is built on an empty state. */
     public static boolean halted(MinecraftServer server) { return !HALTED.isEmpty() && halted(server.overworld().getDataStorage()); }
-    public static boolean halted(SavedDataStorage files) { return HALTED.contains(files); }
+    public static boolean halted(DimensionDataStorage files) { return HALTED.contains(files); }
 
     /** Where the game keeps the saved data of a world. */
     public static Path folder(MinecraftServer server) {
@@ -157,19 +166,35 @@ public final class Saves {
 
     // ------------------------------------------------------------------ files
     public static final class File<T extends Data> {
-        private final Identifier id;
+        private final ResourceLocation id;
         private final Supplier<T> fresh;
         private final Codec<T> codec;
         private final Step[] steps;
-        private final SavedDataType<T> type;
+        private final SavedData.Factory<T> type;
+        /** The name of the file in the data folder of the world. */
+        private final String name;
         private boolean halts = true;
 
-        private File(Identifier id, Supplier<T> fresh, Codec<T> codec, Step[] steps) {
+        private File(ResourceLocation id, Supplier<T> fresh, Codec<T> codec, Step[] steps) {
             this.id = id;
             this.fresh = fresh;
             this.codec = codec;
             this.steps = steps;
-            type = new SavedDataType<>(id, fresh, new Versioned(), null);
+            name = id.getNamespace() + "_" + id.getPath().replace('/', '_');
+            Versioned versioned = new Versioned();
+            type = new SavedData.Factory<>(() -> own(fresh.get()), (tag, registries) -> own(versioned.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow()), null);
+        }
+
+        private T own(T data) {
+            ((Data) data).file = this;
+            return data;
+        }
+
+        @SuppressWarnings("unchecked")
+        private CompoundTag write(Data data, CompoundTag tag, HolderLookup.Provider registries) {
+            Tag out = new Versioned().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), (T) data).getOrThrow();
+            if (out instanceof CompoundTag c) tag.merge(c);
+            return tag;
         }
 
         private int format() { return steps.length + 1; }
@@ -181,31 +206,31 @@ public final class Saves {
         }
 
         public T of(MinecraftServer server) {
-            SavedDataStorage files = server.overworld().getDataStorage();
-            T data = files.computeIfAbsent(type);
+            DimensionDataStorage files = server.overworld().getDataStorage();
+            T data = files.computeIfAbsent(type, name);
             if (!((Data) data).settled) settle(data, files, folder(server));
             return data;
         }
 
         /** @param folder where this storage keeps its files, or null if that is not known: a bad file is then not copied */
-        public T of(SavedDataStorage files, @Nullable Path folder) {
-            T data = files.computeIfAbsent(type);
+        public T of(DimensionDataStorage files, @Nullable Path folder) {
+            T data = files.computeIfAbsent(type, name);
             settle(data, files, folder);
             return data;
         }
 
         /** The data if there is a file for it. */
-        public @Nullable T find(SavedDataStorage files, @Nullable Path folder) {
-            T data = files.get(type);
+        public @Nullable T find(DimensionDataStorage files, @Nullable Path folder) {
+            T data = files.get(type, name);
             if (data != null) settle(data, files, folder);
             return data;
         }
 
         /** Runs once for each load, on the thread that loaded and before anything can be saved. */
-        private void settle(Data data, SavedDataStorage files, @Nullable Path folder) {
+        private void settle(Data data, DimensionDataStorage files, @Nullable Path folder) {
             if (data.settled) return;
             data.settled = true;
-            Path file = folder == null ? null : id.withSuffix(".dat").resolveAgainst(folder);
+            Path file = folder == null ? null : folder.resolve(name + ".dat");
             // The game makes a new one when it cannot open a file at all, and would write that over the file.
             if (!data.read && file != null && Files.exists(file)) data.refuse("it is damaged and cannot be opened");
             if (data.refusal == null && data.skipped.isEmpty()) return;

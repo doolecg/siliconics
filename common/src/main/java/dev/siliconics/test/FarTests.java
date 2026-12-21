@@ -112,8 +112,8 @@ final class FarTests {
         return there;
     }
     private static void force(ServerLevel level, BlockPos pos, boolean on) {
-        ChunkPos chunk = ChunkPos.containing(pos);
-        level.setChunkForced(chunk.x(), chunk.z(), on);
+        ChunkPos chunk = new ChunkPos(pos);
+        level.setChunkForced(chunk.x, chunk.z, on);
     }
 
     // ------------------------------------------------------------------ radio
@@ -182,7 +182,7 @@ final class FarTests {
         Bench b = new Bench(h);
         Base a = base(b, new BlockPos(4, 1, 6), "radio_card_basic");
         BlockPos at = h.absolutePos(a.at);
-        ChunkPos chunk = ChunkPos.containing(at);
+        ChunkPos chunk = new ChunkPos(at);
         h.runAfterDelay(30, () -> {
             b.check(loading(h, b, a.at), "the relay is not loading its chunk");
             b.check(!Platform.GET.loadChunk(h.getLevel(), at, chunk, true), "no chunk ticket is held");
@@ -328,9 +328,10 @@ final class FarTests {
             // What a restart does: write the saved data and read it back.
             var server = h.getLevel().getServer();
             var overworld = server.overworld();
-            overworld.getDataStorage().saveAndJoin();
+            overworld.getDataStorage().save();
+            dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var saved = FarData.of(new net.minecraft.world.level.storage.SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess()));
+            var saved = FarData.of(new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess()));
             b.same(saved.partner(a.dish.id()), c.dish.id(), "partner after a restart");
             var bound = saved.bound(link.at());
             b.check(bound != null && bound.pos().pos().equals(h.absolutePos(chest)), "the link forgot its target");

@@ -101,7 +101,7 @@ final class JobWords {
         if (w == null || w.match() != Task.Match.ID) return ItemStack.EMPTY;
         if (w.fluid()) {
             var fluid = Keys.fluid(ResKey.fluid(w.name()));
-            return fluid == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+            return fluid == null ? ItemStack.EMPTY : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
         }
         Item item = Keys.item(ResKey.item(w.name()));
         return item == null ? ItemStack.EMPTY : new ItemStack(item);

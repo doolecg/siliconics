@@ -141,7 +141,7 @@ public final class Laying {
     public static @Nullable String lay(ServerPlayer player, CableType type, int colour, LayState state) { return lay(player, type, colour, state, player.isCreative()); }
     /** @param free lays it without taking cable from the player */
     public static @Nullable String lay(ServerPlayer player, CableType type, int colour, LayState state, boolean free) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         Networks n = Networks.of(level.getServer());
         Result r = route(level, type, state, true);
         if (r.problem() != null) return r.problem();
@@ -295,7 +295,7 @@ public final class Laying {
      * @return why not, or null when done
      */
     public static @Nullable String place(ServerPlayer player, BlockPos pos, Direction direction, PartKind kind, ItemStack from, int run) {
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         Networks n = Networks.of(level.getServer());
         Side side = Side.ALL[direction.ordinal()];
         if (!player.mayInteract(level, pos)) return "siliconics.lay.protected";

@@ -1,5 +1,7 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.block.HandTool;
@@ -67,7 +69,8 @@ public final class LeadItem extends HandTool {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown() || !stack.has(Rack.STARTED.get())) return InteractionResult.PASS;
         stack.remove(Rack.STARTED.get());

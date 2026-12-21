@@ -1,7 +1,7 @@
 package dev.siliconics.making;
 
+import dev.siliconics.mc.SimpleRecipeSerializer;
 import dev.siliconics.Config;
-import dev.siliconics.Hooks;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import net.minecraft.core.registries.Registries;
@@ -34,12 +34,10 @@ public final class Making {
         @Override public String toString() { return "siliconics:lithography"; }
     });
     public static final Reg.Entry<RecipeSerializer<LithographyRecipe>> RECIPE_SERIALIZER =
-            Reg.add(Registries.RECIPE_SERIALIZER, "lithography", () -> new RecipeSerializer<>(LithographyRecipe.MAP_CODEC, LithographyRecipe.STREAM_CODEC));
+            Reg.add(Registries.RECIPE_SERIALIZER, "lithography", () -> new SimpleRecipeSerializer<>(LithographyRecipe.MAP_CODEC, LithographyRecipe.STREAM_CODEC));
 
     private Making() {}
 
     /** Loads this class, so its blocks and items are in the list when the registries open. */
-    public static void register() {
-        Hooks.SYNCED_RECIPES.add(RECIPE_TYPE);
-    }
+    public static void register() {}
 }

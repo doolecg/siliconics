@@ -1,5 +1,8 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Results;
+import net.minecraft.world.InteractionResultHolder;
+import java.util.List;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Keys;
 import dev.siliconics.Reg;
@@ -20,7 +23,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -69,14 +71,16 @@ public final class RecipeStick extends Item {
     }
 
     /** Sneaking wipes the stick, so that it can be written again. */
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private InteractionResult used(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (!player.isSecondaryUseActive() || read(held) == null) return InteractionResult.PASS;
         if (!level.isClientSide()) player.setItemInHand(hand, new ItemStack(ITEM.get(), held.getCount()));
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
         Recipe r = read(stack);
         if (r == null) { lines.accept(Text.of("recipe_stick.blank").copy().withStyle(ChatFormatting.GRAY)); return; }
         if (!(context.registries() instanceof net.minecraft.core.RegistryAccess registries)) return;

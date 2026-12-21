@@ -73,7 +73,7 @@ public final class SwitchMenu extends SyncedMenu {
     public static int height(Switch.Model m) { return inventoryTop(m) + 82; }
 
     private final class PartSlot extends Slot {
-        PartSlot(int index, int x, int y) { super(parts, index, x, y, Section.CONTAINER); }
+        PartSlot(int index, int x, int y) { super(parts, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) {
             if (unit == null) return getContainerSlot() < model.fibre ? stack.is(Gear.TRANSCEIVER.get()) || stack.is(Gear.FAST_TRANSCEIVER.get()) : stack.is(Gear.FIREWALL_MODULE.get());
             return mayHandle(player) && unit.canPlaceItem(getContainerSlot(), stack);

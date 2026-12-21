@@ -27,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -70,7 +70,7 @@ public final class AccessMenu extends SyncedMenu {
     public static boolean open(ServerPlayer player, NetDevice device) {
         long id = device.id();
         if (!mayManage(player, id)) {
-            player.sendOverlayMessage(Component.translatable("siliconics.refused.manage"));
+            player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
             return false;
         }
         Platform.GET.openMenu(player, new SimpleMenuProvider((window, inventory, who) -> new AccessMenu(window, inventory, id), Text.of("access.title")), buf -> {});
@@ -80,7 +80,7 @@ public final class AccessMenu extends SyncedMenu {
     /** The right to manage, or being an operator where the setting lets them. */
     public static boolean mayManage(ServerPlayer player, long device) {
         MinecraftServer server = player.level().getServer();
-        return Networks.of(server).allows(player, device, Right.MANAGE) || OPERATORS.get() && server.getPlayerList().isOp(player.nameAndId());
+        return Networks.of(server).allows(player, device, Right.MANAGE) || OPERATORS.get() && server.getPlayerList().isOp(player.getGameProfile());
     }
 
     @Override public boolean stillValid(Player who) {
@@ -145,12 +145,12 @@ public final class AccessMenu extends SyncedMenu {
         Access next;
         Component line;
         if (action == ADD) {
-            NameAndId found = known(server, buf.readUtf(16).strip());
-            if (found == null) { player.sendOverlayMessage(Text.of("access.unknown")); return; }
+            GameProfile found = known(server, buf.readUtf(16).strip());
+            if (found == null) { player.displayClientMessage(Text.of("access.unknown"), true); return; }
             // The owner holds every right without a grant, and someone listed already keeps what they have.
-            if (found.id().equals(access.owner()) || access.players().containsKey(found.id())) return;
-            next = access.withPlayer(found.id(), Set.of(Right.VIEW));
-            line = Text.of("security.log.added", actor, found.name());
+            if (found.getId().equals(access.owner()) || access.players().containsKey(found.getId())) return;
+            next = access.withPlayer(found.getId(), Set.of(Right.VIEW));
+            line = Text.of("security.log.added", actor, found.getName());
         } else if (action == TOGGLE || action == REMOVE) {
             int type = buf.readByte();
             String key = buf.readUtf(64);
@@ -197,16 +197,18 @@ public final class AccessMenu extends SyncedMenu {
      * A player this server has seen. The game's name cache asks Mojang about a name it does not hold, so only those with a
      * save file here are looked up, and by id.
      */
-    private static @Nullable NameAndId known(MinecraftServer server, String name) {
-        ServerPlayer online = server.getPlayerList().getPlayer(name);
-        if (online != null) return online.nameAndId();
+    private static @Nullable GameProfile known(MinecraftServer server, String name) {
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) return online.getGameProfile();
+        var cache = server.getProfileCache();
+        if (cache == null) return null;
         Path folder = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
         if (!Files.isDirectory(folder)) return null;
         try (Stream<Path> files = Files.list(folder)) {
             return files.map(f -> f.getFileName().toString()).filter(f -> f.length() == 40 && f.endsWith(".dat"))
                     .map(f -> uuid(f.substring(0, 36))).filter(java.util.Objects::nonNull)
-                    .flatMap(id -> server.services().nameToIdCache().get(id).stream())
-                    .filter(p -> p.name().equalsIgnoreCase(name)).findFirst().orElse(null);
+                    .flatMap(id -> cache.get(id).stream())
+                    .filter(p -> name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -24,7 +24,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.Item;
@@ -42,7 +42,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -96,10 +95,10 @@ final class WorldTests {
 
     private static boolean registered(String item) { return BuiltInRegistries.ITEM.containsKey(Siliconics.id(item)); }
 
-    private static ResourceKey<LootTable> table(Identifier id) { return ResourceKey.create(Registries.LOOT_TABLE, id); }
+    private static ResourceKey<LootTable> table(ResourceLocation id) { return ResourceKey.create(Registries.LOOT_TABLE, id); }
 
     /** Rolls a chest table many times and returns everything that came out. */
-    private static List<ItemStack> roll(GameTestHelper h, Identifier id, int times) {
+    private static List<ItemStack> roll(GameTestHelper h, ResourceLocation id, int times) {
         LootTable table = h.getLevel().getServer().reloadableRegistries().getLootTable(table(id));
         h.assertTrue(table != LootTable.EMPTY, "no loot table " + id);
         LootParams params = new LootParams.Builder(h.getLevel())
@@ -110,8 +109,8 @@ final class WorldTests {
         return out;
     }
 
-    private static Set<Identifier> ids(List<ItemStack> stacks) {
-        Set<Identifier> out = new LinkedHashSet<>();
+    private static Set<ResourceLocation> ids(List<ItemStack> stacks) {
+        Set<ResourceLocation> out = new LinkedHashSet<>();
         stacks.forEach(s -> out.add(BuiltInRegistries.ITEM.getKey(s.getItem())));
         return out;
     }
@@ -120,7 +119,7 @@ final class WorldTests {
         for (String ruin : RUINS) {
             List<ItemStack> got = roll(h, Siliconics.id("chests/" + ruin), 200);
             h.assertTrue(!got.isEmpty(), ruin + " chests are always empty");
-            Set<Identifier> items = ids(got);
+            Set<ResourceLocation> items = ids(got);
             for (String broken : BROKEN) {
                 if (registered(broken)) h.assertTrue(items.contains(Siliconics.id(broken)), ruin + " chests never hold " + broken);
             }
@@ -133,10 +132,10 @@ final class WorldTests {
             }
             h.assertTrue(working > 0, ruin + " chests never hold a working part");
             if (ruin.equals("office")) {
-                List<Identifier> starter = List.of("motherboard", "cpu_dual", "ram_4", "hdd", "psu", "cooler").stream()
+                List<ResourceLocation> starter = List.of("motherboard", "cpu_dual", "ram_4", "hdd", "psu", "cooler").stream()
                         .filter(WorldTests::registered).map(Siliconics::id).toList();
                 for (int i = 0; i < 20; i++) {
-                    Set<Identifier> chest = ids(roll(h, Siliconics.id("chests/office"), 1));
+                    Set<ResourceLocation> chest = ids(roll(h, Siliconics.id("chests/office"), 1));
                     h.assertTrue(chest.containsAll(starter), "an office chest is missing a starter part");
                 }
             } else {
@@ -150,8 +149,8 @@ final class WorldTests {
         h.succeed();
     }
 
-    private static CompoundTag read(GameTestHelper h, Identifier template) {
-        Identifier file = Identifier.fromNamespaceAndPath(template.getNamespace(), "structure/" + template.getPath() + ".nbt");
+    private static CompoundTag read(GameTestHelper h, ResourceLocation template) {
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(template.getNamespace(), "structure/" + template.getPath() + ".nbt");
         try (InputStream in = h.getLevel().getServer().getResourceManager().getResourceOrThrow(file).open()) {
             return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
         } catch (IOException e) {
@@ -160,46 +159,46 @@ final class WorldTests {
     }
 
     /** The game turns a block or property it does not know into air or the default without a word, so look at the file itself. */
-    private static void checkPalette(GameTestHelper h, Identifier template) {
-        ListTag palette = read(h, template).getListOrEmpty("palette");
+    private static void checkPalette(GameTestHelper h, ResourceLocation template) {
+        ListTag palette = read(h, template).getList("palette", net.minecraft.nbt.Tag.TAG_COMPOUND);
         h.assertTrue(!palette.isEmpty(), template + " has no blocks");
         for (int i = 0; i < palette.size(); i++) {
-            CompoundTag entry = palette.getCompoundOrEmpty(i);
-            String name = entry.getStringOr("id", "");
-            var block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name));
+            CompoundTag entry = palette.getCompound(i);
+            String name = entry.getString("id");
+            var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name));
             h.assertTrue(!name.isEmpty() && block.isPresent(), template + " holds an unknown block: " + entry);
-            CompoundTag properties = entry.getCompoundOrEmpty("properties");
-            for (String key : properties.keySet()) {
+            CompoundTag properties = entry.getCompound("properties");
+            for (String key : properties.getAllKeys()) {
                 var property = block.get().getStateDefinition().getProperty(key);
-                h.assertTrue(property != null && property.getValue(properties.getStringOr(key, "")).isPresent(), template + " gives " + name + " a property it does not have: " + key);
+                h.assertTrue(property != null && property.getValue(properties.getString(key)).isPresent(), template + " gives " + name + " a property it does not have: " + key);
             }
         }
     }
 
-    private static List<Identifier> templates(String ruin) {
+    private static List<ResourceLocation> templates(String ruin) {
         return List.of(Siliconics.id("ruins/" + ruin + "_1"), Siliconics.id("ruins/" + ruin + "_2"));
     }
 
     private static void ruinsPlaceWithoutErrors(GameTestHelper h) {
         BlockPos corner = h.absolutePos(new BlockPos(1, 1, 1));
         for (String ruin : RUINS) {
-            for (Identifier id : templates(ruin)) {
+            for (ResourceLocation id : templates(ruin)) {
                 checkPalette(h, id);
-                StructureTemplate template = h.getLevel().getStructureTemplateManager().get(id).orElse(null);
+                StructureTemplate template = h.getLevel().getStructureManager().get(id).orElse(null);
                 h.assertTrue(template != null, "no template " + id);
                 var size = template.getSize();
                 h.assertTrue(size.getX() <= 30 && size.getY() <= 15 && size.getZ() <= 30, id + " is too big for the test platform: " + size);
                 h.assertTrue(template.placeInWorld(h.getLevel(), corner, corner, new StructurePlaceSettings(), h.getLevel().getRandom(), 2), id + " did not place");
                 int chests = 0, scrap = 0;
                 for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
-                    Identifier block = BuiltInRegistries.BLOCK.getKey(h.getLevel().getBlockState(pos).getBlock());
+                    ResourceLocation block = BuiltInRegistries.BLOCK.getKey(h.getLevel().getBlockState(pos).getBlock());
                     if (block.getNamespace().equals(Siliconics.ID)) scrap++;
                     // Barrels are furniture and stay empty. Chests are what a player comes for.
                     if (h.getLevel().getBlockState(pos).is(Blocks.CHEST) && h.getLevel().getBlockEntity(pos) instanceof RandomizableContainer chest) {
                         chests++;
                         var key = chest.getLootTable();
                         h.assertTrue(key != null, id + " has a chest with no loot table");
-                        h.assertValueEqual(key.identifier(), Siliconics.id("chests/" + ruin), "loot table of a chest in " + id);
+                        h.assertValueEqual(key.location(), Siliconics.id("chests/" + ruin), "loot table of a chest in " + id);
                     }
                 }
                 h.assertTrue(chests > 0, id + " has no chest");
@@ -225,8 +224,8 @@ final class WorldTests {
             h.assertTrue(block != null, "no block " + name);
             List<ItemStack> drops = new ArrayList<>();
             for (int i = 0; i < 300; i++) drops.addAll(Block.getDrops(block.defaultBlockState(), h.getLevel(), at, null, null, pickaxe));
-            Set<Identifier> items = ids(drops);
-            h.assertTrue(items.contains(Identifier.withDefaultNamespace("iron_nugget")), name + " drops no iron nuggets");
+            Set<ResourceLocation> items = ids(drops);
+            h.assertTrue(items.contains(ResourceLocation.withDefaultNamespace("iron_nugget")), name + " drops no iron nuggets");
             h.assertTrue(!items.contains(Siliconics.id(name)), name + " drops itself without silk touch");
             for (String scrap : List.of("copper_wire", "broken_board", "broken_drive")) {
                 if (registered(scrap) && (scrap.equals("copper_wire") || name.equals("ruined_rack"))) h.assertTrue(items.contains(Siliconics.id(scrap)), name + " never drops " + scrap);
@@ -241,17 +240,17 @@ final class WorldTests {
     }
 
     private static <T> Registry<T> registry(GameTestHelper h, ResourceKey<Registry<T>> key) {
-        return (Registry<T>) h.getLevel().registryAccess().lookupOrThrow(key);
+        return h.getLevel().registryAccess().registryOrThrow(key);
     }
 
     private static Structure structure(GameTestHelper h, String ruin) {
-        Structure s = registry(h, Registries.STRUCTURE).getValue(Siliconics.id(ruin));
+        Structure s = registry(h, Registries.STRUCTURE).get(Siliconics.id(ruin));
         h.assertTrue(s != null, "no structure " + ruin);
         return s;
     }
 
     private static RandomSpreadStructurePlacement placement(GameTestHelper h, String ruin) {
-        StructureSet set = registry(h, Registries.STRUCTURE_SET).getValue(Siliconics.id(ruin));
+        StructureSet set = registry(h, Registries.STRUCTURE_SET).get(Siliconics.id(ruin));
         h.assertTrue(set != null, "no structure set " + ruin);
         h.assertTrue(set.structures().size() == 1 && set.structures().getFirst().structure().value() == structure(h, ruin), "the set " + ruin + " does not place its own structure");
         h.assertTrue(set.placement() instanceof RandomSpreadStructurePlacement, ruin + " is not spread at random");
@@ -260,13 +259,13 @@ final class WorldTests {
 
     private static void generatesIn(GameTestHelper h, String ruin, ResourceKey<Biome> biome, boolean wanted) {
         Holder<Biome> holder = h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome);
-        h.assertTrue(structure(h, ruin).biomes().contains(holder) == wanted, ruin + (wanted ? " does not generate in " : " must not generate in ") + biome.identifier());
+        h.assertTrue(structure(h, ruin).biomes().contains(holder) == wanted, ruin + (wanted ? " does not generate in " : " must not generate in ") + biome.location());
     }
 
     private static void structuresAreRegistered(GameTestHelper h) {
         for (String ruin : RUINS) {
             h.assertTrue(placement(h, ruin).spacing() >= 32, ruin + " is more common than a pillager outpost");
-            h.assertTrue(registry(h, Registries.TEMPLATE_POOL).getValue(Siliconics.id("ruins/" + ruin)) != null, "no template pool for " + ruin);
+            h.assertTrue(registry(h, Registries.TEMPLATE_POOL).get(Siliconics.id("ruins/" + ruin)) != null, "no template pool for " + ruin);
         }
         h.assertTrue(placement(h, "buried_data_centre").spacing() > placement(h, "server_room").spacing(), "the data centre is not the rarest");
         for (String ruin : List.of("office", "server_room")) {
@@ -290,7 +289,7 @@ final class WorldTests {
         var generator = new NoiseBasedChunkGenerator(biomes, access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
         LevelHeightAccessor height = LevelHeightAccessor.create(-64, 384);
         for (long seed : new long[] {1L, 8675309L}) {
-            RandomState random = RandomState.createForGenerator(access.lookupOrThrow(Registries.NOISE), seed, generator, height);
+            RandomState random = RandomState.create(generator.generatorSettings().value(), access.lookupOrThrow(Registries.NOISE), seed);
             for (String ruin : RUINS) {
                 Structure structure = structure(h, ruin);
                 RandomSpreadStructurePlacement spread = placement(h, ruin);
@@ -310,10 +309,9 @@ final class WorldTests {
                 for (int z = -r; z <= r; z++) {
                     if (Math.max(Math.abs(x), Math.abs(z)) != r) continue;
                     ChunkPos chunk = spread.getPotentialStructureChunk(seed, x * spacing, z * spacing);
-                    var start = structure.generate(registry(h, Registries.STRUCTURE).wrapAsHolder(structure), net.minecraft.world.level.Level.OVERWORLD,
-                            h.getLevel().registryAccess(), generator, biomes, random.createClimateSampler(SamplerContext.EMPTY_UNCACHED), random,
-                            h.getLevel().getStructureTemplateManager(), seed, chunk, height, structure.biomes()::contains);
-                    if (start != null) return start.getBoundingBox().getCenter();
+                    var start = structure.generate(h.getLevel().registryAccess(), generator, biomes, random,
+                            h.getLevel().getStructureManager(), seed, chunk, 0, height, structure.biomes()::contains);
+                    if (start.isValid()) return start.getBoundingBox().getCenter();
                 }
             }
         }
@@ -333,15 +331,15 @@ final class WorldTests {
             h.assertTrue(ADVANCEMENTS.containsKey(a.id().getPath()), "unexpected advancement " + a.id());
             var display = a.value().display().orElse(null);
             h.assertTrue(display != null, a.id() + " is not shown");
-            for (var line : List.of(display.title(), display.description())) {
+            for (var line : List.of(display.getTitle(), display.getDescription())) {
                 h.assertTrue(line.getContents() instanceof TranslatableContents t && Language.getInstance().has(t.getKey()), a.id() + " has a line without words: " + line);
             }
-            h.assertTrue(display.icon().item().value() != Items.AIR, a.id() + " has no icon");
-            Set<Identifier> seen = new LinkedHashSet<>();
+            h.assertTrue(!display.getIcon().isEmpty(), a.id() + " has no icon");
+            Set<ResourceLocation> seen = new LinkedHashSet<>();
             AdvancementHolder top = a;
             while (top.value().parent().isPresent()) {
                 h.assertTrue(seen.add(top.id()), a.id() + " is its own ancestor");
-                Identifier parent = top.value().parent().get();
+                ResourceLocation parent = top.value().parent().get();
                 top = loaded.get(parent);
                 h.assertTrue(top != null, a.id() + " hangs from a missing advancement " + parent);
             }
@@ -365,18 +363,18 @@ final class WorldTests {
         h.succeed();
     }
 
-    private static boolean isBroken(Identifier id) { return id.getNamespace().equals(Siliconics.ID) && id.getPath().startsWith("broken_"); }
+    private static boolean isBroken(ResourceLocation id) { return id.getNamespace().equals(Siliconics.ID) && id.getPath().startsWith("broken_"); }
 
     private static void vanillaChestsHoldBrokenParts(GameTestHelper h) {
         boolean any = BROKEN.stream().anyMatch(WorldTests::registered);
         for (String chest : VANILLA_CHESTS) {
-            Set<Identifier> got = ids(roll(h, Identifier.withDefaultNamespace(chest), 300));
+            Set<ResourceLocation> got = ids(roll(h, ResourceLocation.withDefaultNamespace(chest), 300));
             for (String broken : BROKEN) {
                 if (registered(broken)) h.assertTrue(got.contains(Siliconics.id(broken)), chest + " never holds " + broken);
             }
             h.assertTrue(got.stream().anyMatch(id -> id.getNamespace().equals("minecraft")), chest + " lost its own loot");
         }
-        h.assertTrue(roll(h, Identifier.withDefaultNamespace("chests/igloo_chest"), 300).stream().noneMatch(s -> isBroken(BuiltInRegistries.ITEM.getKey(s.getItem()))), "broken parts turn up in an igloo");
+        h.assertTrue(roll(h, ResourceLocation.withDefaultNamespace("chests/igloo_chest"), 300).stream().noneMatch(s -> isBroken(BuiltInRegistries.ITEM.getKey(s.getItem()))), "broken parts turn up in an igloo");
         // While another package still owns the broken parts there is nothing to see, only that the chests roll.
         if (!any) Siliconics.LOG.warn("Broken parts are not registered, so their place in vanilla chests was not checked");
         h.succeed();

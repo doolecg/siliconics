@@ -35,7 +35,7 @@ final class TasksTests {
     }
 
     private static void put(GameTestHelper h, BlockPos at, Block block) { h.setBlock(at, block); }
-    private static Container chest(GameTestHelper h, BlockPos at) { return (Container) h.getBlockEntity(at, BlockEntity.class); }
+    private static Container chest(GameTestHelper h, BlockPos at) { return (Container) BlockEntity.class.cast(h.getBlockEntity(at)); }
     private static PortPlate plate(Bench b, BlockPos block, Direction side) {
         CableEntity c = b.bundle(block.relative(side));
         for (Side s : Side.ALL) if (c != null && c.part(s) instanceof PortPlate p && p.target().equals(b.h.absolutePos(block))) return p;
@@ -206,10 +206,10 @@ final class TasksTests {
             c.tasks().write(7, "# a note");
             c.tasks().write(4, "every day do\nmvoe 1 stick from store to chest");
             state(b, c, 4, Crontab.State.BROKEN);
-            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+            var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
             c.save(out);
             Crontab copy = new Crontab(c);
-            copy.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), out.buildResult()));
+            copy.load(dev.siliconics.mc.TagValueInput.create(dev.siliconics.mc.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), out.buildResult()));
             for (int i = 0; i < Crontab.JOBS; i++) b.check(copy.text(i).equals(c.tasks().text(i)), "job " + (i + 1) + " came back as " + copy.text(i));
             b.check(copy.state(4) == Crontab.State.BROKEN, "a broken line must stay broken");
             c.restart();

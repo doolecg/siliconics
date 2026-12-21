@@ -16,7 +16,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.Item;
@@ -59,7 +59,7 @@ public final class Keys {
         return key(ResKey.Kind.FLUID, fluid, BuiltInRegistries.FLUID.getKey(fluid), patch);
     }
 
-    private synchronized @Nullable ResKey key(ResKey.Kind kind, Object type, Identifier id, DataComponentPatch patch) {
+    private synchronized @Nullable ResKey key(ResKey.Kind kind, Object type, ResourceLocation id, DataComponentPatch patch) {
         if (patch.isEmpty()) return plain.computeIfAbsent(type, t -> new ResKey(kind, id.toString(), ""));
         Patched p = new Patched(type, patch);
         ResKey known = patched.get(p);
@@ -76,7 +76,7 @@ public final class Keys {
 
     private @Nullable DataComponentPatch readPatch(ResKey key) {
         try {
-            return DataComponentPatch.CODEC.parse(ops, TagParser.parseCompoundFully(key.data())).result().orElse(null);
+            return DataComponentPatch.CODEC.parse(ops, TagParser.parseTag(key.data())).result().orElse(null);
         } catch (Exception e) {
             return null;
         }
@@ -87,13 +87,13 @@ public final class Keys {
      * game's own fixes for item stacks, so that what an update renamed is still found. Fluids have no such fixes.
      */
     public static <T> ResKey updated(ResKey key, int from, DynamicOps<T> ops) {
-        int now = SharedConstants.getCurrentVersion().dataVersion().version();
+        int now = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
         if (from >= now || key.kind() != ResKey.Kind.ITEM) return key;
         try {
             CompoundTag stack = new CompoundTag();
             stack.putString("id", key.id());
             stack.putInt("count", 1);
-            if (key.hasData()) stack.put("components", TagParser.parseCompoundFully(key.data()));
+            if (key.hasData()) stack.put("components", TagParser.parseTag(key.data()));
             Dynamic<Tag> fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack.copy()), from, now);
             if (fixed.getValue().equals(stack)) return key;
             Tag parts = fixed.get("components").result().map(Dynamic::getValue).orElse(null);
@@ -120,12 +120,12 @@ public final class Keys {
     }
 
     public static @Nullable Item item(ResKey key) {
-        Identifier id = key.kind() == ResKey.Kind.ITEM ? Identifier.tryParse(key.id()) : null;
+        ResourceLocation id = key.kind() == ResKey.Kind.ITEM ? ResourceLocation.tryParse(key.id()) : null;
         return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != Items.AIR).orElse(null);
     }
 
     public static @Nullable Fluid fluid(ResKey key) {
-        Identifier id = key.kind() == ResKey.Kind.FLUID ? Identifier.tryParse(key.id()) : null;
+        ResourceLocation id = key.kind() == ResKey.Kind.FLUID ? ResourceLocation.tryParse(key.id()) : null;
         return id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
     }
 
@@ -147,7 +147,7 @@ public final class Keys {
     /** An item that stands for this in a filter: the thing itself, or a bucket of the fluid. */
     public ItemStack shown(ResKey key) {
         Fluid fluid = fluid(key);
-        return fluid == null ? stack(key, 1) : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return fluid == null ? stack(key, 1) : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     public Component name(ResKey key) {

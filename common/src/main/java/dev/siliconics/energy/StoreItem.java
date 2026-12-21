@@ -1,5 +1,6 @@
 package dev.siliconics.energy;
 
+import java.util.List;
 import dev.siliconics.Text;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -7,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 
 /** A store of energy in the hand. It keeps its charge and shows it as a bar. */
@@ -24,8 +24,9 @@ final class StoreItem extends BlockItem {
     @Override public int getBarWidth(ItemStack stack) { return (int) Math.clamp(Math.round((double) BAR * charge(stack) / capacity()), 1, BAR); }
     @Override public int getBarColor(ItemStack stack) { return COLOUR; }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, lines, flag);
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        Consumer<Component> lines = tooltip::add;
+        super.appendHoverText(stack, context, tooltip, flag);
         lines.accept(Text.of("machine.energy", Text.count(charge(stack)), Text.count(capacity())).copy().withStyle(ChatFormatting.GRAY));
     }
 }

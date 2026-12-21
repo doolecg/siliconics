@@ -1,5 +1,6 @@
 package dev.siliconics.rack;
 
+import net.minecraft.core.HolderLookup;
 import dev.siliconics.block.BoxCache;
 import dev.siliconics.block.BoxSource;
 import dev.siliconics.block.ModelBox;
@@ -12,18 +13,17 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.util.ProblemReporter;
+import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
+import dev.siliconics.mc.TagValueOutput;
+import dev.siliconics.mc.ValueInput;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
@@ -55,8 +55,9 @@ public final class RackTopEntity extends BlockEntity implements DeviceHost, BoxS
 
     @Override public List<ModelBox> boxes() { return boxes.get(() -> RackLook.boxes(looks, leads, getBlockState().getValue(RackBlock.FACING), true)); }
 
-    @Override protected void loadAdditional(ValueInput in) {
-        super.loadAdditional(in);
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        ValueInput in = ValueInput.of(tag, registries);
+        super.loadAdditional(tag, registries);
         looks = in.read("units", RackLook.CODEC.listOf()).orElse(List.of());
         leads = in.read("leads", RackLook.Lead.CODEC.listOf()).orElse(List.of());
         boxes.changed();
@@ -64,7 +65,7 @@ public final class RackTopEntity extends BlockEntity implements DeviceHost, BoxS
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         RackEntity rack = below();
         out.store("units", RackLook.CODEC.listOf(), rack == null ? List.of() : rack.looks());

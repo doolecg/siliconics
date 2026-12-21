@@ -21,7 +21,7 @@ public final class GuideCards {
         GuideRecipes.register(Siliconics.id("recovery"), recipe -> recovery((RecoveryRecipe) recipe));
     }
 
-    private static List<ItemStack> stacks(Ingredient ingredient, int count) { return ingredient.items().map(i -> new ItemStack(i, count)).toList(); }
+    private static List<ItemStack> stacks(Ingredient ingredient, int count) { return java.util.Arrays.stream(ingredient.getItems()).map(s -> s.copyWithCount(count)).toList(); }
     private static Component seconds(int ticks) { return Component.translatable("siliconics.guide.seconds", Text.number(ticks / 20.0)); }
 
     private static GuideRecipes.Card lithography(LithographyRecipe r) {
@@ -31,7 +31,7 @@ public final class GuideCards {
         inputs.add(List.of(new ItemStack(r.mask())));
         List<Component> notes = new ArrayList<>(List.of(seconds(r.ticks()), Text.of("guide.energy", Text.count(r.energy()))));
         if (r.clean()) notes.add(Text.of("guide.clean"));
-        return new GuideRecipes.Card(Siliconics.id("lithography"), new ItemStack(Making.LITHOGRAPHY.block().get()), inputs.size(), inputs, r.result().create(), notes);
+        return new GuideRecipes.Card(Siliconics.id("lithography"), new ItemStack(Making.LITHOGRAPHY.block().get()), inputs.size(), inputs, r.result().copy(), notes);
     }
 
     private static GuideRecipes.Card recovery(RecoveryRecipe r) {

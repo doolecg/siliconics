@@ -11,11 +11,11 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.KeyEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -72,16 +72,16 @@ final class Suggest {
         if (next.slot() == Typing.Slot.FLUID) {
             // Flowing water is no fluid of its own to a player.
             things(typed, BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                    .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), BuiltInRegistries.ITEM.getOptional(f.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY), f.defaultFluidState().createLegacyBlock().getBlock().getName())), out);
+                    .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), java.util.Optional.of(f.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY), f.defaultFluidState().createLegacyBlock().getBlock().getName())), out);
         }
         // A word that is finished needs no list.
         if (out.isEmpty() || out.size() == 1 && out.getFirst().word.equals(typed)) return null;
         return new Suggest(out, typed, take, font, x, top, bottom, right, floor);
     }
 
-    private static String shorter(Identifier id) { return id.getNamespace().equals("minecraft") ? id.getPath() : id.toString(); }
+    private static String shorter(ResourceLocation id) { return id.getNamespace().equals("minecraft") ? id.getPath() : id.toString(); }
     private static void tags(String typed, List<Entry> out) {
-        BuiltInRegistries.ITEM.getTags().map(t -> t.key().location()).map(id -> "#" + (id.getNamespace().equals("c") ? id.getPath() : id.toString()))
+        BuiltInRegistries.ITEM.getTagNames().map(t -> t.location()).map(id -> "#" + (id.getNamespace().equals("c") ? id.getPath() : id.toString()))
                 .filter(t -> t.contains(typed.substring(1))).sorted(Comparator.comparing((String t) -> !t.startsWith(typed)).thenComparing(String::length).thenComparing(t -> t))
                 .limit(MOST).map(Entry::word).forEach(out::add);
     }

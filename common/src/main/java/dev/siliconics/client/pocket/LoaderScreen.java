@@ -10,7 +10,7 @@ import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.WorldBay;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.MapColor;
@@ -86,7 +86,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
         for (int i = 0; i < menu.map.length; i++) {
             int x = x0 + i % menu.width * cell, y = y0 + i / menu.width * cell;
             g.fill(x, y, x + cell, y + cell, Theme.PANEL);
-            int colour = menu.map[i] == 0 ? 0xFF2B2A3A : MapColor.byId(menu.map[i] & 63).calculateARGBColor(MapColor.Brightness.HIGH);
+            int colour = menu.map[i] == 0 ? 0xFF2B2A3A : argb(MapColor.byId(menu.map[i] & 63).calculateRGBColor(MapColor.Brightness.HIGH));
             int line = cell > 4 ? 1 : 0;
             g.fill(x + line, y + line, x + cell, y + cell, colour);
         }
@@ -95,4 +95,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (over(TANK_X, TANK_Y, 12, 54)) tip(g, List.of(Text.of("machine.energy", Text.count(menu.stored), Text.count(menu.capacity))));
     }
+
+    /** The game gives map colours with red and blue the other way round, as its images keep them. */
+    private static int argb(int abgr) { return abgr & 0xFF00FF00 | (abgr & 0xFF) << 16 | abgr >> 16 & 0xFF; }
 }

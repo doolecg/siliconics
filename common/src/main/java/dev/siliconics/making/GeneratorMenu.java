@@ -23,7 +23,7 @@ public final class GeneratorMenu extends MachineMenu {
     private GeneratorMenu(int id, Inventory inventory, Container inside, @Nullable Generator machine) {
         super(Making.GENERATOR_MENU.get(), id, inventory, inside, machine);
         this.machine = machine;
-        machineSlot(Generator.FUEL, SLOT_X, SLOT_Y, Slot.Section.CONTAINER, Generator::isFuel);
+        machineSlot(Generator.FUEL, SLOT_X, SLOT_Y, Generator::isFuel);
         playerSlots(inventory, 8, 84);
     }
 

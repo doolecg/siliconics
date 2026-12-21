@@ -12,14 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.inventory.SlotWidget;
-import net.minecraft.client.gui.screens.Screen;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -41,9 +39,9 @@ final class NasScreen extends SyncedScreen<NasMenu> {
 
     @Override protected Component heading() { return Component.literal(menu.name); }
 
-    @Override protected void slotClicked(@Nullable SlotWidget widget, int slot, int button, ContainerInput input) {
+    @Override protected void slotClicked(@Nullable Slot widget, int slot, int button, ClickType input) {
         // The bays are hidden on the other tabs, so a shift-click there must not fill one.
-        if (menu.tab != BAYS && input == ContainerInput.QUICK_MOVE) return;
+        if (menu.tab != BAYS && input == ClickType.QUICK_MOVE) return;
         super.slotClicked(widget, slot, button, input);
     }
 
@@ -119,19 +117,20 @@ final class NasScreen extends SyncedScreen<NasMenu> {
     }
 
     /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
-    @Override protected void updateSlotWidgets() {
-        SlotWidget.TooltipProvider other = SlotWidget.defaultTooltip(minecraft);
-        SlotWidget.TooltipProvider inBay = new SlotWidget.TooltipProvider() {
-            @Override public Tooltip forFilledSlot(Slot slot, ItemStack contents) {
-                List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, contents));
-                lines.add(Text.of("nas.eject"));
-                return Tooltip.createForItem(lines, contents);
-            }
-            @Override public Tooltip forEmptySlot(Slot slot) { return Tooltip.create(Text.of("nas.empty_bay")); }
-        };
-        List<SlotWidget> widgets = new ArrayList<>();
-        for (Slot slot : menu.slots) widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, slot.index < menu.bays ? inBay : other));
-        setSlotWidgets(widgets);
+    @Override protected void renderTooltip(GuiGraphics gui, int x, int y) {
+        Slot slot = hoveredSlot;
+        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays) {
+            super.renderTooltip(gui, x, y);
+            return;
+        }
+        ItemStack contents = slot.getItem();
+        if (contents.isEmpty()) {
+            gui.renderTooltip(font, Text.of("nas.empty_bay"), x, y);
+            return;
+        }
+        List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(contents));
+        lines.add(Text.of("nas.eject"));
+        gui.renderTooltip(font, lines, contents.getTooltipImage(), x, y);
     }
 
     // ------------------------------------------------------------------ what the view says

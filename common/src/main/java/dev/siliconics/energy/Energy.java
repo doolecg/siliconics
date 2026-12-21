@@ -33,7 +33,7 @@ public final class Energy {
     private static Reg.Entry<StoreBlock> store(String name, boolean burst) {
         Reg.Entry<StoreBlock> block = Reg.bareBlock(name, p -> new StoreBlock(p, burst ? () -> Energy.CAPACITOR_TYPE.get() : () -> Energy.BANK_TYPE.get(), burst ? Block.box(1, 0, 1, 15, 16, 15) : null),
                 () -> burst ? MachineBlock.steel().noOcclusion() : MachineBlock.steel());
-        Reg.item(name, p -> new StoreItem(block.get(), p.useBlockDescriptionPrefix(), burst));
+        Reg.item(name, p -> new StoreItem(block.get(), p, burst));
         return block;
     }
 

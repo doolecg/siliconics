@@ -36,7 +36,7 @@ public final class CableCover extends HandTool {
         boolean fits = look != null && look.getRenderShape() == RenderShape.MODEL && !(look.getBlock() instanceof EntityBlock)
                 && !(look.getBlock() instanceof CableBlock) && Block.isShapeFullBlock(look.getCollisionShape(level, pos));
         if (!fits || c.cover() != null || c.conduit()) {
-            if (player instanceof ServerPlayer p) p.sendOverlayMessage(Text.of(c.cover() != null || c.conduit() ? "cover.taken" : "cover.needs_block"));
+            if (player instanceof ServerPlayer p) p.displayClientMessage(Text.of(c.cover() != null || c.conduit() ? "cover.taken" : "cover.needs_block"), true);
             return InteractionResult.FAIL;
         }
         if (level instanceof ServerLevel server && player instanceof ServerPlayer p) {

@@ -1,8 +1,8 @@
 package dev.siliconics.client.guide;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** Small things that both the book and its scenes draw. */
@@ -11,7 +11,7 @@ final class Draw {
 
     /** The stack of an item id, empty for an id the game does not have. */
     static ItemStack stack(String item) {
-        return BuiltInRegistries.ITEM.getOptional(Identifier.parse(item)).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(item)).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     /** An item's picture, or a marked box for one that is not there. */

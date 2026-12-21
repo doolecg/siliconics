@@ -44,7 +44,7 @@ public final class Room extends Builder {
         empty(spot(0, 0, 0), spot(WIDE - 1, TALL - 1, DEEP - 1));
         fill(Blocks.SMOOTH_STONE.defaultBlockState(), 0, -1, 0, WIDE - 1, -1, DEEP - 1);
         fill(Blocks.POLISHED_ANDESITE.defaultBlockState(), 0, -1, DEEP - 1, WIDE - 1, -1, DEEP - 1);
-        fill(Blocks.CONCRETE.gray().defaultBlockState(), 0, 0, 0, WIDE - 1, 3, 0);
+        fill(Blocks.GRAY_CONCRETE.defaultBlockState(), 0, 0, 0, WIDE - 1, 3, 0);
     }
     public void fill(BlockState state, int x0, int y0, int z0, int x1, int y1, int z1) {
         fill(state, spot(x0, y0, z0), spot(x1, y1, z1));

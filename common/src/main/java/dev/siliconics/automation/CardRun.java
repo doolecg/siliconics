@@ -36,7 +36,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -52,7 +52,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -703,7 +703,7 @@ final class CardRun {
 
     /** The rule by which the game refills a spring: two more of the same beside it. */
     private static boolean endless(ServerLevel level, BlockPos at, FluidState fluid) {
-        boolean refills = fluid.is(FluidTags.WATER) ? level.getGameRules().get(GameRules.WATER_SOURCE_CONVERSION) : fluid.is(FluidTags.LAVA) && level.getGameRules().get(GameRules.LAVA_SOURCE_CONVERSION);
+        boolean refills = fluid.is(FluidTags.WATER) ? level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION) : fluid.is(FluidTags.LAVA) && level.getGameRules().getBoolean(GameRules.RULE_LAVA_SOURCE_CONVERSION);
         if (!refills) return false;
         int sources = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -745,7 +745,7 @@ final class CardRun {
         ServerLevel level = plate.level();
         BlockPos at = plate.target();
         Fluid fluid = Keys.fluid(key);
-        if (fluid == null || level.getFluidState(at).isSource() || !(BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).orElse(null) instanceof BucketItem bucket)) return false;
+        if (fluid == null || level.getFluidState(at).isSource() || !(java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).orElse(null) instanceof BucketItem bucket)) return false;
         int vlan = settings().vlan();
         if (network.extract(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner) || !bucket.emptyContents(null, level, at, null)) return false;
         network.extract(device(), port(), vlan, key, BUCKET, true);
@@ -796,7 +796,7 @@ final class CardRun {
         BlockState state = level.getBlockState(at);
         signal = switch (Sight.of(settings())) {
             case BLOCK -> !state.isAir() && matches(state) ? 15 : 0;
-            case LEVEL -> state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, at, plate.direction().getOpposite()) : 0;
+            case LEVEL -> state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, at) : 0;
             case GROWN -> grown(state) ? 15 : 0;
             case CHANGE -> seen != null && seen != state && (matches(state) || matches(seen)) ? 15 : 0;
             case CREATURES -> count(level.getEntitiesOfClass(LivingEntity.class, new AABB(at), e -> e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand)).size());

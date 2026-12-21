@@ -23,7 +23,7 @@ final class PlatformTests {
 
     private static Container chest(GameTestHelper h, BlockPos pos) {
         h.setBlock(pos, Blocks.CHEST);
-        return (Container) h.getBlockEntity(pos, BlockEntity.class);
+        return (Container) BlockEntity.class.cast(h.getBlockEntity(pos));
     }
 
     /** Storage that promises eight and then moves five: the chest must change by five as well. */

@@ -8,8 +8,8 @@ import dev.siliconics.rack.RackMenu;
 import dev.siliconics.rack.UnitType;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -77,13 +77,14 @@ final class RackScreen extends SyncedScreen<RackMenu> {
         tip(g, lines);
     }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         int place = event.isLeftMouse() ? placeAt(event.x() - leftPos, event.y() - topPos) : -1;
         RackMenu.View v = place < 0 ? null : at(place);
         if (v != null && hasScreen(v.type())) {
             menu.send(RackMenu.OPEN, buf -> buf.writeVarInt(v.at()));
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 }

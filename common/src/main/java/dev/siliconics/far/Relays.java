@@ -75,7 +75,7 @@ public final class Relays {
 
     private static void load(MinecraftServer server, GlobalPos owner, long chunk, boolean on) {
         ServerLevel level = server.getLevel(owner.dimension());
-        if (level != null) Platform.GET.loadChunk(level, owner.pos(), ChunkPos.unpack(chunk), on);
+        if (level != null) Platform.GET.loadChunk(level, owner.pos(), new ChunkPos(chunk), on);
     }
 
     static void tick(MinecraftServer server) {
@@ -147,12 +147,12 @@ public final class Relays {
             if (!c.on() || radios(c).isEmpty()) continue;
             Networks.Entry entry = n.entry(c.id());
             Relay relay = relays.computeIfAbsent(GlobalPos.of(c.level().dimension(), c.pos()),
-                    at -> new Relay(entry.owner(), new HashSet<>(Set.of(ChunkPos.containing(at.pos()).pack())), new ArrayList<>()));
+                    at -> new Relay(entry.owner(), new HashSet<>(Set.of(ChunkPos.asLong(at.pos()))), new ArrayList<>()));
             relay.dishes().addAll(dishes);
             // The dish may stand in the next chunk, and the link needs it as much as the computer.
             for (Dish d : dishes) {
                 Card card = serving.get(d.id());
-                if (card != null && card.computer() == c) relay.chunks().add(ChunkPos.containing(d.pos()).pack());
+                if (card != null && card.computer() == c) relay.chunks().add(ChunkPos.asLong(d.pos()));
             }
         }
     }

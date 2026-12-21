@@ -1,5 +1,6 @@
 package dev.siliconics.tank;
 
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.security.Right;
@@ -24,7 +25,7 @@ public final class TankBlock extends MachineBlock {
 
     @Override protected boolean skipRendering(BlockState state, BlockState beside, Direction side) { return beside.is(this) || super.skipRendering(state, beside, side); }
     @Override protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
-    @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
 
     /** The tank asked for this, to share out what moved and show the new level. */
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
@@ -32,12 +33,12 @@ public final class TankBlock extends MachineBlock {
     }
 
     /** A full container is emptied into the tank and an empty one is filled from it. */
-    @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!TankEntity.container(stack)) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof TankEntity tank)) return InteractionResult.SUCCESS;
-        if (!tank.allows(p, Right.MANAGE)) { p.sendOverlayMessage(Text.of("refused.manage")); return InteractionResult.SUCCESS; }
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!TankEntity.container(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof TankEntity tank)) return ItemInteractionResult.SUCCESS;
+        if (!tank.allows(p, Right.MANAGE)) { p.displayClientMessage(Text.of("refused.manage"), true); return ItemInteractionResult.SUCCESS; }
         ItemStack left = tank.use(stack);
         if (left != null) player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, left));
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.SUCCESS;
     }
 }

@@ -26,7 +26,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 
 /** Files the mod cannot read in full: names it does not know, damage, a newer format, and formats and games of the past. */
 final class SaveTests {
@@ -60,7 +60,7 @@ final class SaveTests {
         Note(String text, List<Right> rights, Map<ResKey, Long> held) { this.text = text; this.rights = rights; this.held = held; }
     }
 
-    private static int game() { return SharedConstants.getCurrentVersion().dataVersion().version(); }
+    private static int game() { return SharedConstants.getCurrentVersion().getDataVersion().getVersion(); }
 
     /** An empty folder for saved data, beside the world and not in it. */
     private static Path folder(GameTestHelper h, String name) throws IOException {
@@ -71,15 +71,15 @@ final class SaveTests {
         return Files.createDirectories(folder.resolve(Siliconics.ID)).getParent();
     }
 
-    private static SavedDataStorage storage(GameTestHelper h, Path folder) {
-        return new SavedDataStorage(folder, h.getLevel().getServer().getFixerUpper(), h.getLevel().registryAccess());
+    private static DimensionDataStorage storage(GameTestHelper h, Path folder) {
+        return new DimensionDataStorage(folder.toFile(), h.getLevel().getServer().getFixerUpper(), h.getLevel().registryAccess());
     }
 
     /** Writes a file as the game does, with this as its data. */
     private static void write(Path file, String data) throws IOException {
         try {
             CompoundTag root = new CompoundTag();
-            root.put("data", TagParser.parseCompoundFully(data));
+            root.put("data", TagParser.parseTag(data));
             root.putInt("DataVersion", game());
             NbtIo.writeCompressed(root, file);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
@@ -87,7 +87,7 @@ final class SaveTests {
         }
     }
 
-    private static CompoundTag data(Path file) throws IOException { return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data"); }
+    private static CompoundTag data(Path file) throws IOException { return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompound("data"); }
 
     private static void run(GameTestHelper h, IO test) {
         try {
@@ -113,7 +113,7 @@ final class SaveTests {
 
             Path file = folder.resolve(Note.PATH);
             write(file, "{format:2,game:" + game() + ",body:{text:\"hello\",rights:[\"TAKE\",\"FLY\",\"CRAFT\"]}}");
-            SavedDataStorage files = storage(h, folder);
+            DimensionDataStorage files = storage(h, folder);
             Note note = Note.FILE.of(files, folder);
             b.check(!note.refused() && !Saves.halted(files), "the file was refused for one name it did not know");
             b.check(note.rights.equals(List.of(Right.TAKE, Right.CRAFT)), "rights are " + note.rights);
@@ -141,7 +141,7 @@ final class SaveTests {
     private static void refused(GameTestHelper h, Bench b, Path folder, String what) throws IOException {
         Path file = folder.resolve(Note.PATH);
         byte[] before = Files.readAllBytes(file);
-        SavedDataStorage files = storage(h, folder);
+        DimensionDataStorage files = storage(h, folder);
         Note note = Note.FILE.of(files, folder);
         b.check(note.refused(), what + " was read");
         b.check(Saves.halted(files), what + " did not stop the networks");
@@ -149,7 +149,8 @@ final class SaveTests {
         b.check(Files.exists(copy) && Arrays.equals(Files.readAllBytes(copy), before), what + " was not copied");
         note.text = "empty";
         note.setDirty();
-        files.saveAndJoin();
+        files.save();
+        dev.siliconics.platform.Platform.GET.waitForSaves();
         b.check(Arrays.equals(Files.readAllBytes(file), before), what + " was written over");
     }
 
@@ -158,15 +159,16 @@ final class SaveTests {
             // From before formats were counted: the data itself, in its first form.
             Path first = folder(h, "first");
             write(first.resolve(Note.PATH), "{words:\"hello\"}");
-            SavedDataStorage files = storage(h, first);
+            DimensionDataStorage files = storage(h, first);
             Note note = Note.FILE.of(files, first);
             b.check(!note.refused() && note.text.equals("hello"), "the first format was not read: " + note.text);
             note.setDirty();
-            files.saveAndJoin();
+            files.save();
+            dev.siliconics.platform.Platform.GET.waitForSaves();
             CompoundTag saved = data(first.resolve(Note.PATH));
-            b.same(saved.getIntOr("format", 0), 2, "format after saving");
-            b.same(saved.getIntOr("game", 0), game(), "game version after saving");
-            b.check(saved.getCompoundOrEmpty("body").getStringOr("text", "").equals("hello") && !saved.getCompoundOrEmpty("body").contains("words"), "saved as " + saved);
+            b.same(saved.getInt("format"), 2, "format after saving");
+            b.same(saved.getInt("game"), game(), "game version after saving");
+            b.check(saved.getCompound("body").getString("text").equals("hello") && !saved.getCompound("body").contains("words"), "saved as " + saved);
             b.check(!Files.exists(first.resolve(Note.PATH + ".broken")), "a file that was read in full was copied");
 
             // Format 1 from the game before chains were renamed to iron chains, which is data version 4541.

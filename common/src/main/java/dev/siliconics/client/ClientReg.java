@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.siliconics.Reg;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -7,37 +8,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import org.jspecify.annotations.Nullable;
 
 /** Client-only registrations, collected by features and handed to the loader. */
 public final class ClientReg {
-    private static final Map<Identifier, MenuScreens.ScreenConstructor<?, ?>> SCREENS = new LinkedHashMap<>();
-    private static final Map<Identifier, BlockEntityRendererProvider<?, ?>> RENDERERS = new LinkedHashMap<>();
+    /** Makes the screen of a menu. The game's own kind of this is closed to code outside its package. */
+    @FunctionalInterface
+    public interface ScreenFactory<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> { S create(M menu, Inventory inventory, Component title); }
+
+    private static final Map<ResourceLocation, ScreenFactory<?, ?>> SCREENS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, BlockEntityRendererProvider<?>> RENDERERS = new LinkedHashMap<>();
     /** Runs after every client tick, also when no world is open. */
     public static final List<Runnable> TICK = new ArrayList<>();
     /** Adds lines to an item's tooltip. */
@@ -46,32 +46,32 @@ public final class ClientReg {
     public static final List<Consumer<GuiGraphicsExtractor>> HUD = new ArrayList<>();
     /** Called after a screen has laid out its widgets, with what adds another. */
     public static final List<BiConsumer<Screen, Consumer<AbstractWidget>>> OPENED = new ArrayList<>();
-    private static final List<Picture<?>> PICTURES = new ArrayList<>();
 
-    /** A renderer for something of ours that is drawn inside a screen, such as a scene. */
-    public record Picture<T extends PictureInPictureRenderState>(Class<T> state, Supplier<PictureInPictureRenderer<T>> renderer) {}
-
-    /** Adds a picture to the frame being drawn, cut to the open scissor area it is given. Set by the loader. */
-    public static BiConsumer<GuiGraphicsExtractor, Function<@Nullable ScreenRectangle, PictureInPictureRenderState>> submitPicture;
-
-    /** The parts a block model shows at a place in a world. The loader's models may depend on the place. */
+    /** Draws a block as it stands at a place in a world. The loader's models may depend on the place. */
     @FunctionalInterface
-    public interface ModelParts {
-        void collect(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> out);
+    public interface Blocks {
+        void draw(BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose, MultiBufferSource buffers, RandomSource random);
     }
-    public static ModelParts modelParts = (model, level, pos, state, random, out) -> model.collectParts(random, out);
+    /** Set by the loader. */
+    public static Blocks blocks;
+
+    /** How a fluid looks. 1.21.1 keeps this with the loader rather than with the game's models. */
+    public interface Fluids {
+        TextureAtlasSprite still(Fluid fluid);
+        /** The tint of the fluid at a place in a world, or in general when there is no place. White for none. */
+        int tint(Fluid fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos at);
+    }
+    /** Set by the loader. */
+    public static Fluids fluids;
 
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();
 
     private ClientReg() {}
 
-    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, MenuScreens.ScreenConstructor<M, S> screen) { SCREENS.put(menu.id, screen); }
-    public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?, ?> renderer) { RENDERERS.put(type.id, renderer); }
+    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, ScreenFactory<M, S> screen) { SCREENS.put(menu.id, screen); }
+    public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?> renderer) { RENDERERS.put(type.id, renderer); }
 
-    public static <T extends PictureInPictureRenderState> void picture(Class<T> state, Supplier<PictureInPictureRenderer<T>> renderer) { PICTURES.add(new Picture<>(state, renderer)); }
-
-    public static List<Picture<?>> pictures() { return PICTURES; }
-    public static Map<Identifier, MenuScreens.ScreenConstructor<?, ?>> screens() { return SCREENS; }
-    public static Map<Identifier, BlockEntityRendererProvider<?, ?>> renderers() { return RENDERERS; }
+    public static Map<ResourceLocation, ScreenFactory<?, ?>> screens() { return SCREENS; }
+    public static Map<ResourceLocation, BlockEntityRendererProvider<?>> renderers() { return RENDERERS; }
 }

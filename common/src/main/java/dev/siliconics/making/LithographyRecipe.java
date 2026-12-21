@@ -1,5 +1,8 @@
 package dev.siliconics.making;
 
+import dev.siliconics.mc.StreamCodecs;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -10,19 +13,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeBookCategories;
-import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -36,7 +33,7 @@ import net.minecraft.world.level.Level;
  * @param ticks  how long the job takes with enough power
  * @param clean  whether the machine has to stand in a clean room
  */
-public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<Item> mask, int energy, int ticks, boolean clean, ItemStackTemplate result)
+public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<Item> mask, int energy, int ticks, boolean clean, ItemStack result)
         implements Recipe<LithographyRecipe.Input> {
 
     public record Portion(Ingredient ingredient, int count) {
@@ -58,37 +55,30 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
     static final MapCodec<LithographyRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Portion.CODEC.fieldOf("input").forGetter(LithographyRecipe::input),
             Portion.CODEC.optionalFieldOf("second").forGetter(LithographyRecipe::second),
-            Item.CODEC.fieldOf("mask").forGetter(LithographyRecipe::mask),
+            ItemStack.ITEM_NON_AIR_CODEC.fieldOf("mask").forGetter(LithographyRecipe::mask),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("energy").forGetter(LithographyRecipe::energy),
             ExtraCodecs.POSITIVE_INT.fieldOf("ticks").forGetter(LithographyRecipe::ticks),
             Codec.BOOL.optionalFieldOf("clean", false).forGetter(LithographyRecipe::clean),
-            ItemStackTemplate.CODEC.fieldOf("result").forGetter(LithographyRecipe::result)).apply(i, LithographyRecipe::new));
+            ItemStack.CODEC.fieldOf("result").forGetter(LithographyRecipe::result)).apply(i, LithographyRecipe::new));
 
-    static final StreamCodec<RegistryFriendlyByteBuf, LithographyRecipe> STREAM_CODEC = StreamCodec.composite(
+    static final StreamCodec<RegistryFriendlyByteBuf, LithographyRecipe> STREAM_CODEC = StreamCodecs.composite(
             Portion.STREAM_CODEC, LithographyRecipe::input,
             ByteBufCodecs.optional(Portion.STREAM_CODEC), LithographyRecipe::second,
-            Item.STREAM_CODEC, LithographyRecipe::mask,
+            ByteBufCodecs.holderRegistry(Registries.ITEM), LithographyRecipe::mask,
             ByteBufCodecs.VAR_INT, LithographyRecipe::energy,
             ByteBufCodecs.VAR_INT, LithographyRecipe::ticks,
             ByteBufCodecs.BOOL, LithographyRecipe::clean,
-            ItemStackTemplate.STREAM_CODEC, LithographyRecipe::result,
+            ItemStack.STREAM_CODEC, LithographyRecipe::result,
             LithographyRecipe::new);
-
-    /** The recipes the server sent, which is all a client knows of them. */
-    private static volatile Collection<RecipeHolder<LithographyRecipe>> received = List.of();
 
     private static Collection<RecipeHolder<?>> seen;
     private static List<RecipeHolder<LithographyRecipe>> found = List.of();
 
-    public static void received(RecipeMap map) { received = map.byType(Making.RECIPE_TYPE.get()); }
-    public static Collection<RecipeHolder<LithographyRecipe>> received() { return received; }
-
-    /** Every lithography recipe known on this side. */
+    /** Every lithography recipe known on this side. On 1.21.1 the client is sent every recipe, so both sides look alike. */
     @SuppressWarnings("unchecked")
-    public static Collection<RecipeHolder<LithographyRecipe>> all(Level level) {
-        if (!(level instanceof ServerLevel server)) return received;
+    public static synchronized Collection<RecipeHolder<LithographyRecipe>> all(Level level) {
         // Hoppers ask often, so the list is picked out of all recipes only once for each load of the data.
-        Collection<RecipeHolder<?>> loaded = server.recipeAccess().getRecipes();
+        Collection<RecipeHolder<?>> loaded = level.getRecipeManager().getRecipes();
         if (loaded != seen) {
             found = loaded.stream().filter(h -> h.value() instanceof LithographyRecipe).map(h -> (RecipeHolder<LithographyRecipe>) (RecipeHolder<?>) h).toList();
             seen = loaded;
@@ -99,13 +89,13 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
     @Override public boolean matches(Input in, Level level) {
         return input.isIn(in.wafer()) && in.mask().is(mask) && second.map(p -> p.isIn(in.extra())).orElse(in.extra().isEmpty());
     }
-    @Override public ItemStack assemble(Input in) { return result.create(); }
+    @Override public ItemStack assemble(Input in, HolderLookup.Provider registries) { return result.copy(); }
+    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return result; }
     /** Kept out of the recipe book, which cannot show it. */
     @Override public boolean isSpecial() { return true; }
     @Override public boolean showNotification() { return false; }
-    @Override public String group() { return ""; }
+    @Override public String getGroup() { return ""; }
     @Override public RecipeSerializer<LithographyRecipe> getSerializer() { return Making.RECIPE_SERIALIZER.get(); }
     @Override public RecipeType<LithographyRecipe> getType() { return Making.RECIPE_TYPE.get(); }
-    @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-    @Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
+    @Override public boolean canCraftInDimensions(int width, int height) { return true; }
 }

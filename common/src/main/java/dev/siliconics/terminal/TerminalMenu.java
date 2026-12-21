@@ -36,12 +36,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -196,8 +195,8 @@ public final class TerminalMenu extends SyncedMenu {
         List<Slot> fresh = layout();
         int top = inventoryTop();
         for (int i = 0; i < 36; i++) {
-            fresh.add(i < 27 ? new Slot(inventory, 9 + i, INVENTORY_LEFT + i % 9 * 18, top + i / 9 * 18, Slot.Section.INVENTORY)
-                    : new Slot(inventory, i - 27, INVENTORY_LEFT + (i - 27) * 18, top + 58, Slot.Section.HOTBAR));
+            fresh.add(i < 27 ? new Slot(inventory, 9 + i, INVENTORY_LEFT + i % 9 * 18, top + i / 9 * 18)
+                    : new Slot(inventory, i - 27, INVENTORY_LEFT + (i - 27) * 18, top + 58));
         }
         for (int i = 0; i < fresh.size(); i++) {
             fresh.get(i).index = i;
@@ -207,7 +206,7 @@ public final class TerminalMenu extends SyncedMenu {
 
     /** A slot that keeps what is put in it, with the rights of the network in front. */
     private class Stored extends Slot {
-        Stored(Container container, int slot, int x, int y) { super(container, slot, x, y, Slot.Section.CONTAINER); }
+        Stored(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return isActive() && permits(Right.INSERT) && (access == null || access.accepts(stack)); }
         @Override public boolean mayPickup(Player player) { return isActive() && permits(Right.TAKE); }
     }
@@ -219,7 +218,7 @@ public final class TerminalMenu extends SyncedMenu {
     private class Shown extends Slot {
         private final BooleanSupplier active;
         Shown(Container container, int slot, int x, int y, BooleanSupplier active) {
-            super(container, slot, x, y, container == result ? Slot.Section.RESULT : Slot.Section.CONTAINER);
+            super(container, slot, x, y);
             this.active = active;
         }
         @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -326,7 +325,7 @@ public final class TerminalMenu extends SyncedMenu {
     }
 
     // ------------------------------------------------------------------ clicks
-    @Override public void clicked(int slot, int button, ContainerInput input, Player player) {
+    @Override public void clicked(int slot, int button, ClickType input, Player player) {
         if (access != null && movesOpener(slot, button, input)) return;
         if (kind == TerminalKind.PLAIN || slot != RESULT && (slot < GHOST_INPUT || slot >= GHOST_END)) {
             super.clicked(slot, button, input, player);
@@ -337,9 +336,9 @@ public final class TerminalMenu extends SyncedMenu {
     }
 
     /** Whether a click would move the item the screen works from, as a hand-held terminal does. */
-    private boolean movesOpener(int slot, int button, ContainerInput input) {
+    private boolean movesOpener(int slot, int button, ClickType input) {
         if (slot >= 0 && slot < slots.size() && access.isOpener(slots.get(slot).getItem())) return true;
-        return input == ContainerInput.SWAP && button >= 0 && button < inventory.getContainerSize() && access.isOpener(inventory.getItem(button));
+        return input == ClickType.SWAP && button >= 0 && button < inventory.getContainerSize() && access.isOpener(inventory.getItem(button));
     }
 
     @Override public boolean canDragTo(Slot slot) { return !(slot instanceof Shown); }
@@ -349,9 +348,9 @@ public final class TerminalMenu extends SyncedMenu {
      * Sets a sample. In a processing recipe, a right click with a filled container sets its fluid rather than the container,
      * and a sneaking right click on an input marks it as coming back after every run.
      */
-    private void ghost(int index, int button, ContainerInput input) {
+    private void ghost(int index, int button, ClickType input) {
         if (!allows(Right.CRAFT) || index >= GRID && !draft.processing()) return;
-        if (input == ContainerInput.QUICK_MOVE) {
+        if (input == ClickType.QUICK_MOVE) {
             ItemStack there = ghosts.getItem(index);
             if (button == 1 && draft.processing() && index < GRID && !there.isEmpty()) {
                 ItemStack marked = there.copy();
@@ -360,7 +359,7 @@ public final class TerminalMenu extends SyncedMenu {
             } else {
                 ghosts.setItem(index, ItemStack.EMPTY);
             }
-        } else if (input == ContainerInput.PICKUP) {
+        } else if (input == ClickType.PICKUP) {
             ItemStack held = getCarried();
             var fluid = button == 1 && draft.processing() && !held.isEmpty() ? Platform.GET.drain(held.copyWithCount(1)) : null;
             ResKey key = fluid == null ? null : Keys.in(player.registryAccess()).of(fluid.fluid(), fluid.patch());
@@ -411,7 +410,7 @@ public final class TerminalMenu extends SyncedMenu {
         if (want <= 0) return;
         int got = (int) n.extract(null, 0, key, want, true);
         if (got <= 0) return;
-        if (toInventory) inventory.placeItemBackInInventory(one.copyWithCount(got), Prediction.SERVER_ONLY);
+        if (toInventory) inventory.placeItemBackInInventory(one.copyWithCount(got));
         else setCarried(one.copyWithCount(got));
     }
 
@@ -423,7 +422,7 @@ public final class TerminalMenu extends SyncedMenu {
 
     private int room(ItemStack of) {
         int room = 0;
-        for (ItemStack s : inventory.getNonEquipmentItems()) {
+        for (ItemStack s : inventory.items) {
             if (s.isEmpty()) room += of.getMaxStackSize();
             else if (ItemStack.isSameItemSameComponents(s, of)) room += s.getMaxStackSize() - s.getCount();
         }
@@ -472,7 +471,7 @@ public final class TerminalMenu extends SyncedMenu {
             setCarried(into);
         } else {
             setCarried(carried);
-            inventory.placeItemBackInInventory(into, Prediction.SERVER_ONLY);
+            inventory.placeItemBackInInventory(into);
         }
     }
 
@@ -516,38 +515,38 @@ public final class TerminalMenu extends SyncedMenu {
         List<ItemStack> now = copies(from, 0, from == ghosts ? GRID + OUTPUTS : GRID);
         if (same(now, seenGrid)) return;
         seenGrid = now;
-        GridCraft craft = GridCraft.of(p.level(), from);
+        GridCraft craft = GridCraft.of(p.serverLevel(), from);
         result.setItem(0, craft == null ? ItemStack.EMPTY : craft.result());
     }
 
     /** One click on the result: one craft onto the cursor, or with shift up to a stack into the inventory. */
-    private void craft(ServerPlayer p, ContainerInput input) {
+    private void craft(ServerPlayer p, ClickType input) {
         Network n = network();
-        if (n == null || !crafting() || !allows(Right.TAKE) || input != ContainerInput.PICKUP && input != ContainerInput.QUICK_MOVE) return;
+        if (n == null || !crafting() || !allows(Right.TAKE) || input != ClickType.PICKUP && input != ClickType.QUICK_MOVE) return;
         ItemStack first = ItemStack.EMPTY;
         int made = 0;
         do {
-            GridCraft craft = GridCraft.of(p.level(), grid);
+            GridCraft craft = GridCraft.of(p.serverLevel(), grid);
             if (craft == null) break;
             ItemStack out = craft.result();
             if (first.isEmpty()) first = out.copy();
             else if (!ItemStack.isSameItemSameComponents(first, out)) break;
             ItemStack held = getCarried();
-            if (input == ContainerInput.PICKUP) {
+            if (input == ClickType.PICKUP) {
                 if (!held.isEmpty() && (!ItemStack.isSameItemSameComponents(held, out) || held.getCount() + out.getCount() > held.getMaxStackSize())) break;
             } else if (made + out.getCount() > out.getMaxStackSize() || room(out) < out.getCount()) {
                 break;
             }
             made += out.getCount();
-            out.onCraftedBy(p, out.getCount());
+            out.onCraftedBy(p.level(), p, out.getCount());
             for (int i = 0; i < GRID; i++) {
                 ItemStack used = grid.getItem(i).copyWithCount(1);
                 if (!used.isEmpty()) Hooks.CRAFTED.forEach(hook -> hook.accept(p, used));
             }
             use(n, craft);
-            if (input == ContainerInput.QUICK_MOVE) inventory.placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+            if (input == ClickType.QUICK_MOVE) inventory.placeItemBackInInventory(out);
             else setCarried(out.copyWithCount(getCarried().getCount() + out.getCount()));
-        } while (input == ContainerInput.QUICK_MOVE);
+        } while (input == ClickType.QUICK_MOVE);
         preview(p);
     }
 
@@ -573,7 +572,7 @@ public final class TerminalMenu extends SyncedMenu {
                     cell.grow(remainder.getCount());
                 } else {
                     insert(n, remainder, remainder.getCount());
-                    if (!remainder.isEmpty()) inventory.placeItemBackInInventory(remainder, Prediction.SERVER_ONLY);
+                    if (!remainder.isEmpty()) inventory.placeItemBackInInventory(remainder);
                 }
             }
             grid.setItem(i, cell);
@@ -618,7 +617,7 @@ public final class TerminalMenu extends SyncedMenu {
     }
 
     private boolean fromInventory(ItemStack one) {
-        for (ItemStack s : inventory.getNonEquipmentItems()) {
+        for (ItemStack s : inventory.items) {
             if (ItemStack.isSameItemSameComponents(s, one) && (access == null || !access.isOpener(s))) {
                 s.shrink(1);
                 return true;
@@ -636,8 +635,8 @@ public final class TerminalMenu extends SyncedMenu {
         if (!pattern() || !allows(Right.CRAFT)) return;
         if (draft.processing() && draft.maker().isBlank()) { note("no_maker"); return; }
         Recipe recipe = draft.processing()
-                ? RecipeWriter.processing(p.level(), copies(ghosts, 0, GRID), copies(ghosts, GRID, OUTPUTS), draft.maker())
-                : RecipeWriter.crafting(p.level(), ghosts);
+                ? RecipeWriter.processing(p.serverLevel(), copies(ghosts, 0, GRID), copies(ghosts, GRID, OUTPUTS), draft.maker())
+                : RecipeWriter.crafting(p.serverLevel(), ghosts);
         if (recipe == null) { note("no_recipe"); return; }
         ItemStack written = RecipeStick.write(recipe);
         if (!draft.file().isEmpty()) written.set(RecipeStick.FILE.get(), draft.file());

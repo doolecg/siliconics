@@ -7,7 +7,7 @@ import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.ComputerMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -108,7 +108,7 @@ final class ComputerScreen extends SyncedScreen<ComputerMenu> {
             int x0 = t.corners[i], y0 = t.corners[i + 1], dx = t.corners[i + 2] - x0, dy = t.corners[i + 3] - y0, length = Math.max(Math.abs(dx), Math.abs(dy));
             run(g, x0, y0, dx, dy, 0, length, t.wide, colour);
             if (live && menu.running) {
-                int shift = Math.floorMod(minecraft.gui.hud.getGuiTicks() - done, GAP);
+                int shift = Math.floorMod(minecraft.gui.getGuiTicks() - done, GAP);
                 for (int at = shift - GAP; at <= length; at += GAP) run(g, x0, y0, dx, dy, Math.max(0, at), Math.min(length, at + DASH - 1), t.wide, PULSE);
             }
             done += length;

@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.security.Right;
@@ -32,37 +33,40 @@ public final class ShellBlocks {
     private static InteractionResult use(Level level, BlockPos pos, Player player) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Cryostat c = Frame.near(level, pos);
-        if (c == null) p.sendOverlayMessage(Text.of("frame.no_cryostat"));
-        else if (c.fault() instanceof Frame.Fault f) p.sendOverlayMessage(f.text());
+        if (c == null) p.displayClientMessage(Text.of("frame.no_cryostat"), true);
+        else if (c.fault() instanceof Frame.Fault f) p.displayClientMessage(f.text(), true);
         else c.open(p);
         return InteractionResult.SUCCESS;
     }
 
     /** While the shell is open a held block is placed against it, since that is how it gets built. */
-    private static InteractionResult hold(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+    private static ItemInteractionResult hold(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         boolean formed = state.getValue(state.hasProperty(FORMED) ? FORMED : MachineBlock.LIT);
-        return !formed && stack.getItem() instanceof BlockItem ? InteractionResult.PASS : pour(stack, level, pos, player, hand);
+        return !formed && stack.getItem() instanceof BlockItem ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : pour(stack, level, pos, player, hand);
     }
 
     /** A held bucket of water goes into the cooling tank of the computer. */
-    private static InteractionResult pour(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand) {
-        if (Cryostat.holdsWater(stack) == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+    private static ItemInteractionResult pour(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (Cryostat.holdsWater(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(player instanceof ServerPlayer p)) return ItemInteractionResult.SUCCESS;
         Cryostat c = Frame.near(level, pos);
-        if (c == null || !c.formed()) return use(level, pos, player);
-        if (!c.allows(p, Right.MANAGE)) { p.sendOverlayMessage(Text.of("refused.manage")); return InteractionResult.SUCCESS; }
+        if (c == null || !c.formed()) { use(level, pos, player); return ItemInteractionResult.SUCCESS; }
+        if (!c.allows(p, Right.MANAGE)) { p.displayClientMessage(Text.of("refused.manage"), true); return ItemInteractionResult.SUCCESS; }
         ItemStack left = c.pour(stack);
-        if (left == null) p.sendOverlayMessage(Text.of("quantum.coolant_full"));
+        if (left == null) p.displayClientMessage(Text.of("quantum.coolant_full"), true);
         else player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, left));
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.SUCCESS;
     }
 
     public static final class Casing extends Block {
         Casing(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(FORMED, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FORMED); }
         @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { if (!old.is(this)) Frame.changed(level, pos); }
-        @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) { Frame.changed(level, pos); }
-        @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            super.onRemove(state, level, pos, now, moved);
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); }
+        }
+        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
     }
 
@@ -70,14 +74,17 @@ public final class ShellBlocks {
         Glass(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(FORMED, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FORMED); }
         @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { if (!old.is(this)) Frame.changed(level, pos); }
-        @Override protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) { Frame.changed(level, pos); }
-        @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            super.onRemove(state, level, pos, now, moved);
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); }
+        }
+        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
     }
 
     public static final class Port extends MachineBlock {
         Port(Properties properties, Supplier<? extends BlockEntityType<?>> type) { super(properties, type, false, null); }
-        @Override protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
     }
 }

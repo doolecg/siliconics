@@ -10,15 +10,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.Prediction;
+import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.storage.TagValueInput;
+import dev.siliconics.mc.TagValueInput;
 
 /** Registers the server rack, the units that only go in a rack, and what a unit item remembers. */
 public final class Rack {
@@ -64,12 +63,12 @@ public final class Rack {
     public static NonNullList<ItemStack> inside(ItemStack stack, HolderLookup.Provider registries) {
         NonNullList<ItemStack> items = NonNullList.withSize(32, ItemStack.EMPTY);
         CustomData data = stack.get(UNIT.get());
-        if (data != null) ContainerHelper.loadAllItems(TagValueInput.create(ProblemReporter.DISCARDING, registries, data.copyTag()), items);
+        if (data != null) ContainerHelper.loadAllItems(data.copyTag(), items, registries);
         return items;
     }
 
     /** A unit used up as an ingredient gives back what was inside it, so that no drive or module is lost. */
     public static void handBack(ServerPlayer player, ItemStack used) {
-        for (ItemStack stack : inside(used, player.registryAccess())) if (!stack.isEmpty()) player.getInventory().placeItemBackInInventory(stack.copy(), Prediction.SERVER_ONLY);
+        for (ItemStack stack : inside(used, player.registryAccess())) if (!stack.isEmpty()) player.getInventory().placeItemBackInInventory(stack.copy());
     }
 }

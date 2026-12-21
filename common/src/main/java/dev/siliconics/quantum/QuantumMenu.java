@@ -64,7 +64,7 @@ public final class QuantumMenu extends SyncedMenu {
 
     private final class Held extends Slot {
         private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y, Section.CONTAINER); this.from = from; }
+        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
         @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (computer == null || from.canPlaceItem(getContainerSlot(), stack)); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }

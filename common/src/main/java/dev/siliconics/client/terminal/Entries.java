@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,7 +32,7 @@ final class Entries {
     static ItemStack icon(ResKey key) {
         Fluid fluid = Keys.fluid(key);
         if (fluid == null) return keys().stack(key, 1);
-        return BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, ResKey key, int x, int y) {
@@ -83,7 +83,7 @@ final class Entries {
         @Override public List<String> tags() {
             if (tags == null) {
                 ItemStack stack = key().kind() == ResKey.Kind.ITEM ? icon() : ItemStack.EMPTY;
-                tags = stack.isEmpty() ? List.of() : stack.typeHolder().tags().map(t -> t.location().toString()).toList();
+                tags = stack.isEmpty() ? List.of() : stack.getItemHolder().tags().map(t -> t.location().toString()).toList();
             }
             return tags;
         }

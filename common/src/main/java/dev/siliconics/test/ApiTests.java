@@ -87,7 +87,7 @@ final class ApiTests {
         Bench b = new Bench(h);
         Computer c = b.computer(A, "ssd");
         b.machine("fabricator", B, Direction.NORTH);
-        h.getBlockEntity(B, Fabricator.class).setItem(0, CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
+        Fabricator.class.cast(h.getBlockEntity(B)).setItem(0, CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         Resource log = Resource.item("minecraft:oak_log"), planks = Resource.item("minecraft:oak_planks");
         List<SiliconicsEvents.JobStarted> started = new CopyOnWriteArrayList<>();

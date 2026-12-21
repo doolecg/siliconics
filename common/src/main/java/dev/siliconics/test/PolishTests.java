@@ -50,7 +50,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
@@ -63,7 +63,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -135,7 +134,7 @@ public final class PolishTests {
         Set<Item> have = new HashSet<>();
         BuiltInRegistries.ITEM.forEach(item -> { if (!ours(item)) have.add(item); });
         var server = h.getLevel().getServer();
-        Map<Identifier, List<Item>> tables = new LinkedHashMap<>();
+        Map<ResourceLocation, List<Item>> tables = new LinkedHashMap<>();
         server.getResourceManager().listResources("loot_table", id -> id.getNamespace().equals(Siliconics.ID)).forEach((id, resource) -> {
             boolean found = id.getPath().startsWith("loot_table/chests/")
                     || FOUND_IN_RUINS.stream().anyMatch(ruin -> id.getPath().equals("loot_table/blocks/" + ruin + ".json"));
@@ -150,7 +149,6 @@ public final class PolishTests {
         });
         tables.values().forEach(have::addAll);
 
-        var context = SlotDisplayContext.fromLevel(h.getLevel());
         for (boolean grew = true; grew; ) {
             grew = false;
             for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
@@ -161,20 +159,18 @@ public final class PolishTests {
                     needs.add(l.input().ingredient());
                     l.second().ifPresent(p -> needs.add(p.ingredient()));
                     if (!have.contains(l.mask().value())) continue;
-                    gives.add(l.result().item().value());
+                    gives.add(l.result().getItem());
                 } else if (recipe instanceof RecoveryRecipe r) {
                     needs.add(r.input());
                     r.materials().forEach(m -> needs.add(m.item()));
                     r.results().forEach(result -> gives.add(result.item()));
                 } else {
-                    needs.addAll(recipe.placementInfo().ingredients());
-                    for (var display : recipe.display()) {
-                        ItemStack result = display.result().resolveForFirstStack(context);
-                        if (!result.isEmpty()) gives.add(result.getItem());
-                    }
+                    recipe.getIngredients().stream().filter(i -> !i.isEmpty()).forEach(needs::add);
+                    ItemStack result = recipe.getResultItem(server.registryAccess());
+                    if (!result.isEmpty()) gives.add(result.getItem());
                     if (needs.isEmpty()) continue;
                 }
-                if (needs.stream().allMatch(i -> i.items().anyMatch(item -> have.contains(item.value())))) grew |= have.addAll(gives);
+                if (needs.stream().allMatch(i -> java.util.Arrays.stream(i.getItems()).anyMatch(stack -> have.contains(stack.getItem())))) grew |= have.addAll(gives);
             }
         }
         Set<String> missing = new TreeSet<>();
@@ -193,7 +189,7 @@ public final class PolishTests {
         if (!json.isJsonObject()) return;
         JsonObject o = json.getAsJsonObject();
         if (o.has("type") && o.get("type").getAsString().equals("minecraft:item") && o.has("name"))
-            out.add(BuiltInRegistries.ITEM.getValue(Identifier.parse(o.get("name").getAsString())));
+            out.add(BuiltInRegistries.ITEM.get(ResourceLocation.parse(o.get("name").getAsString())));
         o.entrySet().forEach(e -> lootItems(e.getValue(), out));
     }
 
@@ -202,7 +198,7 @@ public final class PolishTests {
         Map<String, String> words = words();
         Set<String> wrong = new TreeSet<>(), models = new HashSet<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (!ours(item)) continue;
             named(words, new ItemStack(item).getHoverName(), "item " + id.getPath(), wrong);
             String path = "items/" + id.getPath() + ".json";
@@ -210,7 +206,7 @@ public final class PolishTests {
             else modelsNamed(asset(path), models);
         }
         for (Block block : BuiltInRegistries.BLOCK) {
-            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Siliconics.ID)) continue;
             named(words, block.getName(), "block " + id.getPath(), wrong);
             String path = "blockstates/" + id.getPath() + ".json";
@@ -259,7 +255,7 @@ public final class PolishTests {
     private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) { return property.getName(state.getValue(property)); }
 
     private static void checkModel(String name, Set<String> wrong) {
-        Identifier id = Identifier.parse(name);
+        ResourceLocation id = ResourceLocation.parse(name);
         if (!id.getNamespace().equals(Siliconics.ID)) return;
         String path = "models/" + id.getPath() + ".json";
         if (!hasAsset(path)) {
@@ -272,7 +268,7 @@ public final class PolishTests {
         model.getAsJsonObject("textures").entrySet().forEach(e -> {
             JsonElement value = e.getValue().isJsonObject() ? e.getValue().getAsJsonObject().get("sprite") : e.getValue();
             if (value == null || value.getAsString().startsWith("#")) return;
-            Identifier texture = Identifier.parse(value.getAsString());
+            ResourceLocation texture = ResourceLocation.parse(value.getAsString());
             if (texture.getNamespace().equals(Siliconics.ID) && !hasAsset("textures/" + texture.getPath() + ".png"))
                 wrong.add("no texture " + texture.getPath() + " for " + name);
         });
@@ -312,7 +308,7 @@ public final class PolishTests {
         JsonObject file = asset("sounds.json").getAsJsonObject();
         Set<String> registered = new TreeSet<>();
         for (var sound : BuiltInRegistries.SOUND_EVENT) {
-            Identifier id = BuiltInRegistries.SOUND_EVENT.getKey(sound);
+            ResourceLocation id = BuiltInRegistries.SOUND_EVENT.getKey(sound);
             if (id.getNamespace().equals(Siliconics.ID)) registered.add(id.getPath());
         }
         for (String id : registered) if (!file.has(id)) wrong.add("sounds.json lacks " + id);
@@ -323,7 +319,7 @@ public final class PolishTests {
             if (!sound.has("subtitle") || !words.containsKey(sound.get("subtitle").getAsString())) wrong.add("no subtitle words for " + e.getKey());
             for (JsonElement variant : sound.getAsJsonArray("sounds")) {
                 String name = variant.isJsonObject() ? variant.getAsJsonObject().get("name").getAsString() : variant.getAsString();
-                Identifier id = Identifier.parse(name);
+                ResourceLocation id = ResourceLocation.parse(name);
                 if (id.getNamespace().equals(Siliconics.ID) && !hasAsset("sounds/" + id.getPath() + ".ogg")) wrong.add("no recording " + name);
             }
             // The cue's own declaration is one mention; a second one is a place that plays it.
@@ -344,9 +340,9 @@ public final class PolishTests {
                             if (entry.isJsonObject()) continue;
                             String value = entry.getAsString();
                             if (value.startsWith("#siliconics:")) {
-                                Identifier tag = Siliconics.id(folder + "/" + value.substring("#siliconics:".length()) + ".json");
+                                ResourceLocation tag = Siliconics.id(folder + "/" + value.substring("#siliconics:".length()) + ".json");
                                 if (!files.containsKey(tag)) wrong.add(file + " names the tag " + value);
-                            } else if (value.startsWith("siliconics:") && !registry.containsKey(Identifier.parse(value))) {
+                            } else if (value.startsWith("siliconics:") && !registry.containsKey(ResourceLocation.parse(value))) {
                                 wrong.add(file + " names " + value);
                             }
                         }
@@ -377,7 +373,7 @@ public final class PolishTests {
         AABB around = new AABB(at).inflate(3);
         Set<String> wrong = new TreeSet<>();
         for (Block block : BuiltInRegistries.BLOCK) {
-            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Siliconics.ID) || NOT_DROPPED.containsKey(id.getPath())) continue;
             h.setBlock(pos.below(), Blocks.STONE);
             h.setBlock(pos, block.defaultBlockState());
@@ -414,7 +410,7 @@ public final class PolishTests {
             Set<String> wrong = new TreeSet<>();
             int opened = 0;
             for (Block block : BuiltInRegistries.BLOCK) {
-                Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
                 if (!id.getNamespace().equals(Siliconics.ID) || !(block.asItem() instanceof BlockItem)) continue;
                 BlockEntity be = b.machine(id.getPath(), pos, Direction.NORTH);
                 if (be instanceof MenuProvider menu) {

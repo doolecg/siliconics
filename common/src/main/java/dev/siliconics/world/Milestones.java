@@ -5,12 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Reg;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
-import net.minecraft.core.Holder;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,9 +43,9 @@ public final class Milestones {
     }
 
     public static final class Trigger extends SimpleCriterionTrigger<Trigger.Wanted> {
-        public record Wanted(Optional<Holder<LootItemCondition>> player, String id) implements SimpleCriterionTrigger.SimpleInstance {
+        public record Wanted(Optional<ContextAwarePredicate> player, String id) implements SimpleCriterionTrigger.SimpleInstance {
             private static final Codec<Wanted> CODEC = RecordCodecBuilder.create(i -> i.group(
-                    LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Wanted::player),
+                    EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Wanted::player),
                     Codec.STRING.fieldOf("id").forGetter(Wanted::id)).apply(i, Wanted::new));
         }
 

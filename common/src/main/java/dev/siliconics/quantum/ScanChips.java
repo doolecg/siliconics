@@ -1,15 +1,15 @@
 package dev.siliconics.quantum;
 
+import java.util.List;
 import dev.siliconics.Text;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import org.jspecify.annotations.Nullable;
 
 /** Scan chips: blank ones, and written ones that name the item a replicator may make. */
@@ -19,7 +19,8 @@ public final class ScanChips {
     public static final class Chip extends Item {
         Chip(Properties properties) { super(properties); }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            Consumer<Component> lines = tooltip::add;
             Item scanned = scanned(stack);
             Component line = scanned == null ? Text.of("scan_chip.blank") : Text.of("scan_chip.holds", new ItemStack(scanned).getHoverName());
             lines.accept(line.copy().withStyle(ChatFormatting.GRAY));
@@ -34,7 +35,7 @@ public final class ScanChips {
 
     /** The item on a written chip, or null for a blank chip, anything else, or an item of a mod that is gone. */
     public static @Nullable Item scanned(ItemStack stack) {
-        Identifier id = stack.is(Quantum.SCAN_CHIP.get()) ? stack.get(Quantum.SCAN.get()) : null;
+        ResourceLocation id = stack.is(Quantum.SCAN_CHIP.get()) ? stack.get(Quantum.SCAN.get()) : null;
         return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }
 

@@ -10,7 +10,7 @@ public final class TankClient {
 
     public static void init() {
         ClientReg.screen(Tanks.MENU, TankScreen::new);
-        BlockEntityRendererProvider<TankEntity, TankRenderer.State> renderer = TankRenderer::new;
+        BlockEntityRendererProvider<TankEntity> renderer = TankRenderer::new;
         ClientReg.renderer(Tanks.TYPE, renderer);
     }
 }

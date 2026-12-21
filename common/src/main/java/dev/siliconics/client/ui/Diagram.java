@@ -1,13 +1,11 @@
 package dev.siliconics.client.ui;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.FluidModel;
+import dev.siliconics.client.ClientReg;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.jspecify.annotations.Nullable;
@@ -54,15 +52,11 @@ public record Diagram(String name, Part... parts) {
 
     /** The blue that plains and forests give their water. */
     private static final int WATER = 0xFF3F76E4;
-    private static FluidModel model(Fluid fluid) { return Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState()); }
-    public static TextureAtlasSprite sprite(Fluid fluid) { return model(fluid).stillMaterial().sprite(); }
+    public static TextureAtlasSprite sprite(Fluid fluid) { return ClientReg.fluids.still(fluid); }
     /** The colour a fluid is drawn in, at a place in a world or in general. */
     public static int colour(Fluid fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos at) {
-        var tint = model(fluid).tintSource();
-        if (tint == null) return 0xFFFFFFFF;
         if (level == null && fluid == Fluids.WATER) return WATER;
-        BlockState block = fluid.defaultFluidState().createLegacyBlock();
-        return 0xFF000000 | (level == null ? tint.color(block) : tint.colorInWorld(block, level, at));
+        return 0xFF000000 | ClientReg.fluids.tint(fluid, level, at);
     }
 
     /** A tall store of energy that fills from the bottom. */

@@ -1,7 +1,7 @@
 package dev.siliconics.platform;
 
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 
 /** A store of energy in a block of this mod. */
 public final class Buffer implements EnergyPort {

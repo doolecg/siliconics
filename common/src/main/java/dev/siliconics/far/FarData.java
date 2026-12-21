@@ -10,9 +10,9 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jspecify.annotations.Nullable;
 
 /** What relays and links have to remember about blocks that may not be loaded. */
@@ -61,7 +61,7 @@ public final class FarData extends Saves.Data {
     }
 
     static FarData of(MinecraftServer server) { return FILE.of(server); }
-    public static FarData of(SavedDataStorage files) { return FILE.of(files, null); }
+    public static FarData of(DimensionDataStorage files) { return FILE.of(files, null); }
 
     /** The dish this one is paired with, or 0. */
     public long partner(long dish) {
@@ -76,5 +76,5 @@ public final class FarData extends Saves.Data {
     /** Whether the relay computer at this place keeps chunks loaded. */
     public boolean loads(GlobalPos computer) { return relays.containsKey(computer); }
 
-    static boolean isLink(Identifier block) { return block.equals(Far.LINK.id); }
+    static boolean isLink(ResourceLocation block) { return block.equals(Far.LINK.id); }
 }

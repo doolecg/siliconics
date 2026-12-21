@@ -43,7 +43,7 @@ final class Pool {
         for (TankEntity t : tanks) {
             t.pool = this;
             if (t.amount > 0) { fluid = t.fluid; stored += t.amount; }
-            if (seen.add(ChunkPos.pack(t.getBlockPos()))) chunks.add(t);
+            if (seen.add(ChunkPos.asLong(t.getBlockPos()))) chunks.add(t);
         }
         // Blocks that were filled apart find their common level.
         moved = true;

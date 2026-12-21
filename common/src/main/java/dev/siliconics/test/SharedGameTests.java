@@ -1,14 +1,11 @@
 package dev.siliconics.test;
 
-import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 
 /** Game tests run by every loader. Each feature has its own class of tests and adds them here. */
 public final class SharedGameTests {
@@ -16,7 +13,7 @@ public final class SharedGameTests {
     public static final String PLATFORM = "platform";
 
     /** @param alone whether it runs with no other test beside it, because it changes what all of them share */
-    public record Test(Identifier id, ResourceKey<Consumer<GameTestHelper>> function, String structure, int ticks, boolean alone) {}
+    public record Test(ResourceLocation id, Consumer<GameTestHelper> function, String structure, int ticks, boolean alone) {}
 
     private static final List<Test> ALL = new ArrayList<>();
 
@@ -66,7 +63,6 @@ public final class SharedGameTests {
 
     private static void add(String name, int ticks, Consumer<GameTestHelper> test, boolean alone) {
         String path = name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
-        Reg.add(Registries.TEST_FUNCTION, path, () -> test);
-        ALL.add(new Test(Siliconics.id(path), ResourceKey.create(Registries.TEST_FUNCTION, Siliconics.id(path)), PLATFORM, ticks, alone));
+        ALL.add(new Test(Siliconics.id(path), test, PLATFORM, ticks, alone));
     }
 }

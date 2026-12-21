@@ -26,8 +26,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -129,18 +129,18 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
         out.putLong(name + "_count", count);
     }
     protected static Item loadItem(ValueInput in, String name) {
-        net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(in.getStringOr(name + "_item", ""));
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(in.getStringOr(name + "_item", ""));
         return id == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
     }
 
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         energy.save(out);
         ejector.save(out);
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         energy.load(in);
         ejector.load(in);
     }

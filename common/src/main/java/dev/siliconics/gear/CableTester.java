@@ -87,16 +87,16 @@ public final class CableTester extends HandTool {
 
     private static void report(ServerPlayer player, Networks networks, @Nullable Strand strand) {
         RunInfo info = strand == null ? null : networks.run(strand.run());
-        if (info == null) { player.sendOverlayMessage(Text.of("tester.empty")); return; }
+        if (info == null) { player.displayClientMessage(Text.of("tester.empty"), true); return; }
         if (!networks.allows(player, info.plugs().getFirst().device(), Right.VIEW)) {
-            player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return;
         }
         Reading reading = read(networks, info.id()).orElse(null);
-        if (reading == null) player.sendOverlayMessage(Text.of("tester.power"));
-        else if (reading.slowest() == null) player.sendOverlayMessage(Text.of("tester.idle", Text.number(reading.gb())));
-        else player.sendOverlayMessage(Text.of("tester.reading", Text.number(reading.gb()), Text.percent(reading.load()),
-                name(networks, reading.slowest().from()), name(networks, reading.slowest().to()), Text.number(reading.slowest().gb())));
+        if (reading == null) player.displayClientMessage(Text.of("tester.power"), true);
+        else if (reading.slowest() == null) player.displayClientMessage(Text.of("tester.idle", Text.number(reading.gb())), true);
+        else player.displayClientMessage(Text.of("tester.reading", Text.number(reading.gb()), Text.percent(reading.load()),
+                name(networks, reading.slowest().from()), name(networks, reading.slowest().to()), Text.number(reading.slowest().gb())), true);
     }
 
     private static Component name(Networks networks, long device) {

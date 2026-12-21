@@ -22,8 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 
 /**
  * A switch, whether it is a block or a unit in a rack. Ports are numbered copper first, then the fibre slots. Its container
@@ -117,7 +117,7 @@ public class Switch extends NetDevice implements Container, MenuProvider {
     }
 
     @Override public boolean open(ServerPlayer player) {
-        if (!networks().allows(player, id(), Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return true; }
+        if (!networks().allows(player, id(), Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return true; }
         Platform.GET.openMenu(player, this, buf -> buf.writeEnum(model));
         return true;
     }
@@ -126,7 +126,7 @@ public class Switch extends NetDevice implements Container, MenuProvider {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out, items, true);
+        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         Map<String, String> named = new HashMap<>();
         labels.forEach((port, text) -> named.put(Integer.toString(port), text));
         out.store("labels", LABELS, named);
@@ -134,7 +134,7 @@ public class Switch extends NetDevice implements Container, MenuProvider {
     @Override public void load(ValueInput in) {
         super.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in, items);
+        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
         labels.clear();
         in.read("labels", LABELS).ifPresent(m -> m.forEach((port, text) -> labels.put(Integer.parseInt(port), text)));
     }

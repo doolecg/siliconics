@@ -16,9 +16,7 @@ import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -83,9 +81,9 @@ final class MakingTests {
     }
 
     private static <I extends RecipeInput, T extends Recipe<I>> ItemStack made(GameTestHelper h, RecipeType<T> type, I input) {
-        var found = h.getLevel().recipeAccess().getRecipeFor(type, input, h.getLevel());
+        var found = h.getLevel().getRecipeManager().getRecipeFor(type, input, h.getLevel());
         h.assertTrue(found.isPresent(), "no recipe takes " + input.getItem(0));
-        return found.get().value().assemble(input);
+        return found.get().value().assemble(input, h.getLevel().registryAccess());
     }
 
     private static void chainMakesChip(GameTestHelper h) {
@@ -150,13 +148,13 @@ final class MakingTests {
         Lithography m = lithography(b, at);
         m.setItem(Lithography.MASK, Bench.stack("mask_basic", 1));
         h.setBlock(over, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-        Container feed = h.getBlockEntity(over, net.minecraft.world.level.block.entity.HopperBlockEntity.class);
+        Container feed = net.minecraft.world.level.block.entity.HopperBlockEntity.class.cast(h.getBlockEntity(over));
         feed.setItem(0, new ItemStack(Items.DIRT));
         feed.setItem(1, Bench.stack("wafer", 1));
         feed.setItem(2, new ItemStack(Items.REDSTONE));
         b.energy(at, 10_000);
         h.runAfterDelay(300, () -> {
-            Container chest = h.getBlockEntity(chestAt, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+            Container chest = net.minecraft.world.level.block.entity.ChestBlockEntity.class.cast(h.getBlockEntity(chestAt));
             b.same(chest.countItem(Bench.stack("chip_basic", 1).getItem()), 1, "chips taken out by the hopper");
             b.same(chest.countItem(Bench.stack("mask_basic", 1).getItem()), 0, "masks taken out by the hopper");
             holds(h, m, Lithography.MASK, "mask_basic", 1, "the mask left the machine");
@@ -393,12 +391,12 @@ final class MakingTests {
             "psu", "psu_gold", "psu_server", "ram_4", "ram_16", "ram_64", "gpu", "gpu_server", "nic", "nic_10g", "nic_100g", "hdd", "hdd_16", "ssd", "nvme", "ssd_enterprise", "tower_case"};
 
     private static void hardwareRecipesLoad(GameTestHelper h) {
-        var recipes = h.getLevel().recipeAccess();
+        var recipes = h.getLevel().getRecipeManager();
         List<String> wanted = new ArrayList<>(List.of(HARDWARE));
         wanted.addAll(List.of("raw_silicon", "raw_silicon_from_sand", "silicon_from_smelting", "silicon_from_blasting", "wafer",
                 "mask_basic", "mask_advanced", "mask_elite", "mask_quantum", "generator", "lithography",
                 "lithography/chip_basic", "lithography/chip_advanced", "lithography/chip_elite", "lithography/chip_quantum", "lithography/network_chip"));
-        for (String name : wanted) h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, Siliconics.id(name))).isPresent(), "no recipe " + name);
+        for (String name : wanted) h.assertTrue(recipes.byKey(Siliconics.id(name)).isPresent(), "no recipe " + name);
         h.succeed();
     }
 
@@ -407,10 +405,10 @@ final class MakingTests {
         if (item == Items.DIAMOND) return 1;
         var id = BuiltInRegistries.ITEM.getKey(item);
         if (!id.getNamespace().equals(Siliconics.ID)) return 0;
-        var recipe = h.getLevel().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id));
+        var recipe = h.getLevel().getRecipeManager().byKey(id);
         if (recipe.isEmpty()) return 0;
         int sum = 0;
-        for (Ingredient i : recipe.get().value().placementInfo().ingredients()) sum += diamonds(h, i.items().findFirst().orElseThrow().value());
+        for (Ingredient i : recipe.get().value().getIngredients()) if (!i.isEmpty()) sum += diamonds(h, i.getItems()[0].getItem());
         return sum;
     }
 

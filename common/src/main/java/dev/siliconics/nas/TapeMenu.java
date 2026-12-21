@@ -35,7 +35,7 @@ public final class TapeMenu extends SyncedMenu {
         this.tapes = tapes;
         this.library = library;
         for (int i = 0; i < TapeLibraryEntity.TAPES; i++) {
-            addSlot(new Slot(tapes, i, LEFT + i * 19 + 1, TOP + 1, Slot.Section.CONTAINER) {
+            addSlot(new Slot(tapes, i, LEFT + i * 19 + 1, TOP + 1) {
                 @Override public boolean mayPlace(ItemStack stack) { return stack.is(NasFeature.TAPE.get()) && mayChange(); }
                 @Override public boolean mayPickup(Player who) { return mayChange(); }
                 @Override public int getMaxStackSize() { return 1; }

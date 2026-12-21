@@ -84,6 +84,17 @@ public interface Platform {
     /** The fluid a bucket or tank item holds, or null. */
     @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack);
 
+    /** What stays behind when one of these is used up in crafting or burnt, such as an empty bucket. */
+    ItemStack remainder(ItemStack stack);
+    /** A block entity type. The game's interface for making one is public only to loaders on 1.21.1. */
+    <E extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityType<E> blockEntityType(
+            dev.siliconics.Reg.EntityFactory<E> make, net.minecraft.world.level.block.Block... blocks);
+
+    /** How many ticks one of these burns for in a furnace, or 0 if it is no fuel. Fuel lives in loader data on 1.21.1. */
+    int burnTime(ItemStack stack);
+    /** Waits until saved data handed to the game has reached its files. The loader writes them on another thread. */
+    void waitForSaves();
+
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);
 }
