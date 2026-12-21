@@ -36,6 +36,7 @@ public final class ComputerCraftTests {
         SharedGameTests.add("ccStorageAndRateLimit", 40, ComputerCraftTests::storage);
         SharedGameTests.add("ccPlacerRights", 40, ComputerCraftTests::rights);
         SharedGameTests.add("ccCraftEvents", 200, ComputerCraftTests::craft);
+        SharedGameTests.add("ccUnstartablePlan", 200, ComputerCraftTests::unstartable);
     }
 
     private static SiliconicsComputerCraft peripheral(GameTestHelper h, BlockPos pos) {
@@ -118,6 +119,27 @@ public final class ComputerCraftTests {
                 b.check(c.events.stream().anyMatch(e -> e.name.equals("siliconics_job_done")), "waiting for completed job");
                 b.same(access.count(Resource.item("minecraft:oak_planks")), 4, "planks made");
                 cc[0].detach(c);
+            });
+        }));
+    }
+
+    private static void unstartable(GameTestHelper h) {
+        Bench b = new Bench(h);
+        b.computer(TOWER, "ssd");
+        TestComputer c = new TestComputer(1003, Map.of());
+        h.runAfterDelay(5, () -> checked(() -> {
+            SiliconicsComputerCraft cc = peripheral(h, TOWER);
+            cc.attach(c);
+            b.check(cc.help(c, Optional.of("plan")).startsWith("plan("), "method help is missing");
+            b.check(cc.jobs(c, FIRST_PAGE).isEmpty(), "jobs started without a request");
+            b.check(!cc.cancel(c, 0), "an invalid job was cancelled");
+            long plan = cc.plan(c, "minecraft:bedrock", 1);
+            long craft = cc.craft(c, "minecraft:bedrock", 1);
+            h.succeedWhen(() -> {
+                b.check(c.has("siliconics_plan_ready", plan), "waiting for the plan");
+                b.check(c.has("siliconics_job_failed", craft), "waiting for the failure");
+                b.check(c.events.stream().noneMatch(e -> e.name.equals("siliconics_job_done")), "an impossible job finished");
+                cc.detach(c);
             });
         }));
     }

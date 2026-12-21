@@ -89,8 +89,8 @@ public final class SiliconicsComputerCraft implements IPeripheral {
 
     private boolean sees(long id) { return network.find().filter(n -> n.networkId() == id).isPresent(); }
 
-    private synchronized void broadcast(String event, Object... args) {
-        for (IComputerAccess computer : computers) computer.queueEvent(event, computer.getAttachmentName(), args[0], args[1]);
+    private synchronized void broadcast(String event, long id, Map<String, Object> details) {
+        for (IComputerAccess computer : computers) computer.queueEvent(event, computer.getAttachmentName(), id, details);
     }
 
     private synchronized void respond(IComputerAccess computer, String event, Object[] args) {
@@ -162,7 +162,7 @@ public final class SiliconicsComputerCraft implements IPeripheral {
             case GAS -> null;
         };
         if (port == null) throw new Refused("target");
-        return access.transfer(port, resource, amount, push);
+        return ComputerNetwork.transfer(access, port, resource, amount, push);
     }
 
     @LuaFunction(mainThread = true)

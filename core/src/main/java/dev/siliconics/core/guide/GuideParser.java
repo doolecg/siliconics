@@ -86,7 +86,8 @@ public final class GuideParser {
         int start = at++;
         while (at < lines.size() && !lines.get(at).startsWith(FENCE)) at++;
         if (at >= lines.size()) throw fail(start, FENCE + " is not closed");
-        out.add(new GuideBlock.Code(List.copyOf(lines.subList(start + 1, at++))));
+        String language = lines.get(start).substring(FENCE.length()).strip();
+        out.add(new GuideBlock.Code(language, List.copyOf(lines.subList(start + 1, at++))));
     }
 
     private void directive(String line) {

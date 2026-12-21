@@ -56,7 +56,7 @@ final class GuideTests {
             for (GuideBlock block : page.blocks()) {
                 if (block instanceof GuideBlock.Scene s && !book.scenes().containsKey(s.id())) bad.add(id + ": no scene " + s.id());
                 if (block instanceof GuideBlock.Picture p && !picture(p.texture())) bad.add(id + ": no picture " + p.texture());
-                if (block instanceof GuideBlock.Code c && !reads(c)) bad.add(id + ": a script the computer cannot read: " + c.lines().getFirst());
+                if (block instanceof GuideBlock.Code c && !c.language().equals("lua") && !reads(c)) bad.add(id + ": a script the computer cannot read: " + c.lines().getFirst());
             }
             if (longWithoutPicture(page)) bad.add(id + ": more than 250 words and nothing to look at");
         });

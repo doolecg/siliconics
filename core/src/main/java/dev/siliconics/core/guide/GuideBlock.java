@@ -13,7 +13,9 @@ public sealed interface GuideBlock {
     record Picture(String texture, int width, int height) implements GuideBlock {}
     record Scene(String id) implements GuideBlock {}
     /** Lines a player can type, drawn as they are. */
-    record Code(List<String> lines) implements GuideBlock {}
+    record Code(String language, List<String> lines) implements GuideBlock {
+        public Code(List<String> lines) { this("", lines); }
+    }
     /** Rows of cells. The first row is the heading row. */
     record Table(List<List<List<Span>>> rows) implements GuideBlock {}
 }

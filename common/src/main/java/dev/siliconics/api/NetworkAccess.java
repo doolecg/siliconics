@@ -1,17 +1,19 @@
 package dev.siliconics.api;
 
 import dev.siliconics.core.craft.Job;
+import dev.siliconics.core.storage.Store;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
-import dev.siliconics.platform.ResourcePort;
 import dev.siliconics.terminal.Terminals;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import net.minecraft.world.entity.player.Player;
@@ -121,8 +123,9 @@ public final class NetworkAccess {
         Network n = network(Permission.VIEW);
         if (n == null) return new Capacity(0, 0, 0);
         long used = 0, capacity = 0;
+        Set<Store> counted = Collections.newSetFromMap(new IdentityHashMap<>());
         for (var m : n.mounts()) {
-            if (!m.store().online()) continue;
+            if (!m.self() || !m.store().online() || !counted.add(m.store())) continue;
             used += m.store().usedKb();
             capacity += m.store().capacityKb();
         }
@@ -136,6 +139,15 @@ public final class NetworkAccess {
         if (n == null) return List.of();
         List<Stored> out = new ArrayList<>(n.index().types());
         n.index().each((key, amount) -> out.add(new Stored(Resource.of(key), amount)));
+        return out;
+    }
+
+    /** One page from the existing storage index, filtering by registry ID. Needs VIEW. */
+    public List<Stored> storedPage(String filter, int offset, int limit) {
+        Network n = network(Permission.VIEW);
+        if (n == null) return List.of();
+        List<Stored> out = new ArrayList<>();
+        n.index().page(key -> key.id().contains(filter), offset, limit, (key, amount) -> out.add(new Stored(Resource.of(key), amount)));
         return out;
     }
 
@@ -168,13 +180,6 @@ public final class NetworkAccess {
         Network n = network(Permission.TAKE);
         if (n == null || amount <= 0) return 0;
         return n.extract(networks.device(device), 0, resource.key(), amount, !simulate);
-    }
-
-    /** Transfers one resource to or from a transactional port, using the network's link and storage limits. */
-    public long transfer(ResourcePort port, Resource resource, long amount, boolean push) {
-        if (amount <= 0) return 0;
-        if (push) return port.fill(resource.key(), amount, (key, wanted, commit) -> extract(resource, wanted, !commit));
-        return port.take(resource.key()::equals, amount, (key, offered, commit) -> insert(resource, offered, !commit));
     }
 
     // ------------------------------------------------------------------ crafting

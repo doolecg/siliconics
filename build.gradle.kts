@@ -40,12 +40,19 @@ abstract class CheckImports : DefaultTask() {
 }
 
 val loaders = listOf("net.neoforged", "net.fabricmc")
-mapOf("core" to loaders + listOf("net.minecraft", "com.mojang"), "common" to loaders).forEach { (name, packages) ->
+mapOf(
+    "core" to loaders + listOf("net.minecraft", "com.mojang"),
+    "common" to loaders,
+    "neoforge" to listOf("dan200.computercraft", "import dev.siliconics.neoforge.compat.SiliconicsComputerCraft"),
+).forEach { (name, packages) ->
     project(":$name") {
         val check = tasks.register<CheckImports>("checkImports") {
             group = "verification"
             description = "Checks that $name does not use a package it must not know about."
-            sources.from(fileTree("src/main/java") { include("**/*.java") })
+            sources.from(fileTree("src/main/java") {
+                include("**/*.java")
+                if (name == "neoforge") exclude("**/compat/**", "**/test/**")
+            })
             forbidden.set(packages)
             report.set(layout.buildDirectory.file("checkImports.txt"))
         }

@@ -1,12 +1,14 @@
 package dev.siliconics.integration;
 
+import dev.siliconics.Siliconics;
 import dev.siliconics.api.CraftPlan;
 import dev.siliconics.api.JobInfo;
 import dev.siliconics.api.NetworkAccess;
 import dev.siliconics.api.Permission;
 import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
-import dev.siliconics.api.Stored;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.platform.ResourcePort;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -15,7 +17,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
-import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -96,10 +97,8 @@ public final class ComputerNetwork {
     }
 
     public List<Map<String, Object>> list(Optional<String> filter, Optional<Integer> page) {
-        Stream<Stored> stored = require(Permission.VIEW).stored().stream();
-        String query = filter.orElse("");
-        return stored.filter(s -> s.resource().id().contains(query)).sorted(Comparator.comparing(Stored::resource, RESOURCE_ORDER))
-                .skip(offset(page)).limit(PAGE_SIZE).map(s -> resource(s.resource(), s.amount())).toList();
+        return require(Permission.VIEW).storedPage(filter.orElse(""), offset(page), PAGE_SIZE)
+                .stream().map(s -> resource(s.resource(), s.amount())).toList();
     }
 
     public List<Map<String, Object>> craftable(Optional<String> filter, Optional<Integer> page) {
@@ -113,6 +112,12 @@ public final class ComputerNetwork {
     }
 
     public long count(String name) { return require(Permission.VIEW).count(parse(name)); }
+
+    public static long transfer(NetworkAccess access, ResourcePort port, Resource resource, long amount, boolean push) {
+        ResKey key = new ResKey(ResKey.Kind.valueOf(resource.kind().name()), resource.id(), resource.components());
+        if (push) return port.fill(key, amount, (ignored, wanted, commit) -> access.extract(resource, wanted, !commit));
+        return port.take(key::equals, amount, (ignored, offered, commit) -> access.insert(resource, offered, !commit));
+    }
 
     public boolean cancel(long id) { return require(Permission.CRAFT).cancel(id); }
 
@@ -132,7 +137,7 @@ public final class ComputerNetwork {
             if (current.isEmpty() || failure != null || result.isEmpty()) {
                 event.accept("siliconics_job_failed", new Object[]{request, Map.of("reason", "plan_failed")});
             } else if (start) {
-                Optional<JobInfo> job = current.get().start(result.get());
+                Optional<JobInfo> job = start(current.get(), result.get());
                 event.accept("siliconics_plan_ready", new Object[]{request, plan(result.get(), job)});
                 if (job.isEmpty()) event.accept("siliconics_job_failed", new Object[]{request, Map.of("reason", "start_failed")});
             } else {
@@ -140,6 +145,15 @@ public final class ComputerNetwork {
             }
         }));
         return request;
+    }
+
+    private static Optional<JobInfo> start(NetworkAccess access, CraftPlan plan) {
+        try {
+            return access.start(plan);
+        } catch (RuntimeException e) {
+            Siliconics.LOG.error("Could not start peripheral craft on network {}", access.networkId(), e);
+            return Optional.empty();
+        }
     }
 
     private static int offset(Optional<Integer> page) {
@@ -156,7 +170,7 @@ public final class ComputerNetwork {
             name = name.substring(name.indexOf(':') + 1);
         }
         Identifier id = name.length() <= 256 ? Identifier.tryParse(name) : null;
-        if (id == null) throw new Refused("resource");
+        if (id == null || id.getPath().isEmpty()) throw new Refused("resource");
         return new Resource(kind, id.toString(), "");
     }
 
