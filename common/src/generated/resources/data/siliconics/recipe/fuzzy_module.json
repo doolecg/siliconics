@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "qwq",
+    " c "
+  ],
+  "key": {
+    "q": "minecraft:quartz",
+    "w": "#minecraft:wool",
+    "c": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:fuzzy_module"
+  }
+}

@@ -1,0 +1,66 @@
+# The lines the overlay adds when Jade is installed: one look at each kind of thing.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -4 -60 -4 40 -54 8 air
+cmd fill -4 -61 -4 40 -61 8 smooth_stone
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 13 ssd
+feed 0 -60 0
+place 4 -60 0 south nas_4
+put 4 -60 0 0 hdd
+put 4 -60 0 1 hdd
+feed 4 -60 0
+lay cat5e -1 0 -60 0 east 4 -60 0 west
+place 8 -60 0 south generator
+put 8 -60 0 0 minecraft:coal 4
+place 12 -60 0 south lithography
+place 16 -60 0 south clean_controller
+place 20 -60 0 south dish
+place 24 -60 0 south cryostat
+wait 60
+hud on
+look 0.5 -58.5 2.5 180 30
+wait 30
+shot jade_computer
+look 2.5 -58.5 2 180 35
+wait 30
+shot jade_cable
+look 4.5 -58.5 2.5 180 30
+wait 30
+shot jade_nas
+look 8.5 -58.5 2.5 180 30
+wait 30
+shot jade_generator
+look 12.5 -58.5 2.5 180 30
+wait 30
+shot jade_lithography
+look 16.5 -58.5 2.5 180 30
+wait 30
+shot jade_controller
+look 20.5 -58.5 2.5 180 20
+wait 30
+shot jade_dish
+look 24.5 -58.5 2.5 180 12
+wait 30
+shot jade_cryostat
+hold port_plate 1
+use 2 -60 0 up
+wait 10
+hold item_card 1
+use 2 -60 0 up
+hold fluid_card 1
+use 2 -60 0 up
+hold power_card 1
+use 2 -60 0 up
+hold redstone_card 1
+use 2 -60 0 up
+hold minecraft:air
+look 2.5 -58.3 1.6 180 41
+wait 30
+shot jade_plate

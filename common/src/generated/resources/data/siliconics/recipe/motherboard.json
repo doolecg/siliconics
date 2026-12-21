@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "dbd",
+    "wqw",
+    "iii"
+  ],
+  "key": {
+    "d": "minecraft:diamond",
+    "b": "siliconics:chip_basic",
+    "w": "siliconics:copper_wire",
+    "q": "minecraft:quartz",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "siliconics:motherboard"
+  }
+}

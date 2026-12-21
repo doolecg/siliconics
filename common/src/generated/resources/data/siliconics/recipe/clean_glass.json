@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ggg",
+    "gsg",
+    "ggg"
+  ],
+  "key": {
+    "g": "minecraft:glass",
+    "s": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:clean_glass",
+    "count": 8
+  }
+}

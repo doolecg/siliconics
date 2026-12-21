@@ -1,0 +1,159 @@
+package dev.siliconics;
+
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
+import dev.siliconics.core.ResKey;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import org.jspecify.annotations.Nullable;
+
+/** Turns items and fluids into network keys and back. Both ways are cached, because cards and terminals ask all the time. */
+public final class Keys {
+    private static final int CACHE = 8_192;
+    private static final Map<RegistryAccess, Keys> BY_REGISTRIES = new WeakHashMap<>();
+
+    private record Patched(Object type, DataComponentPatch patch) {}
+
+    private final DynamicOps<Tag> ops;
+    private final Map<Object, ResKey> plain = new IdentityHashMap<>();
+    private final Map<Patched, ResKey> patched = lru();
+    private final Map<ResKey, ItemStack> stacks = lru();
+    private final Map<ResKey, DataComponentPatch> patches = lru();
+
+    private Keys(RegistryAccess registries) { ops = registries.createSerializationContext(NbtOps.INSTANCE); }
+
+    private static <K, V> Map<K, V> lru() {
+        return new LinkedHashMap<>(256, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<K, V> eldest) { return size() > CACHE; }
+        };
+    }
+
+    public static synchronized Keys in(RegistryAccess registries) { return BY_REGISTRIES.computeIfAbsent(registries, Keys::new); }
+
+    /** The key of this stack, or null for an empty stack or one whose data cannot be saved. */
+    public @Nullable ResKey of(ItemStack stack) { return stack.isEmpty() ? null : of(stack.getItem(), stack.getComponentsPatch()); }
+
+    public @Nullable ResKey of(Item item, DataComponentPatch patch) {
+        return item == Items.AIR ? null : key(ResKey.Kind.ITEM, item, BuiltInRegistries.ITEM.getKey(item), patch);
+    }
+
+    public @Nullable ResKey of(Fluid fluid, DataComponentPatch patch) {
+        return key(ResKey.Kind.FLUID, fluid, BuiltInRegistries.FLUID.getKey(fluid), patch);
+    }
+
+    private synchronized @Nullable ResKey key(ResKey.Kind kind, Object type, Identifier id, DataComponentPatch patch) {
+        if (patch.isEmpty()) return plain.computeIfAbsent(type, t -> new ResKey(kind, id.toString(), ""));
+        Patched p = new Patched(type, patch);
+        ResKey known = patched.get(p);
+        if (known != null) return known;
+        // Refusing data that cannot be written and read back is safer than storing the item without it.
+        Tag tag = DataComponentPatch.CODEC.encodeStart(ops, patch).result().orElse(null);
+        if (tag == null) return null;
+        ResKey key = new ResKey(kind, id.toString(), tag.toString());
+        if (!patch.equals(readPatch(key))) return null;
+        patched.put(p, key);
+        patches.put(key, patch);
+        return key;
+    }
+
+    private @Nullable DataComponentPatch readPatch(ResKey key) {
+        try {
+            return DataComponentPatch.CODEC.parse(ops, TagParser.parseCompoundFully(key.data())).result().orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * The key of an item as this game names it, for one that a game with an older data version saved. It goes through the
+     * game's own fixes for item stacks, so that what an update renamed is still found. Fluids have no such fixes.
+     */
+    public static <T> ResKey updated(ResKey key, int from, DynamicOps<T> ops) {
+        int now = SharedConstants.getCurrentVersion().dataVersion().version();
+        if (from >= now || key.kind() != ResKey.Kind.ITEM) return key;
+        try {
+            CompoundTag stack = new CompoundTag();
+            stack.putString("id", key.id());
+            stack.putInt("count", 1);
+            if (key.hasData()) stack.put("components", TagParser.parseCompoundFully(key.data()));
+            Dynamic<Tag> fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack.copy()), from, now);
+            if (fixed.getValue().equals(stack)) return key;
+            Tag parts = fixed.get("components").result().map(Dynamic::getValue).orElse(null);
+            String data = "";
+            if (parts instanceof CompoundTag extra && !extra.isEmpty()) {
+                // Read and written by this game, so that the text is the same as for a stack that comes in today.
+                DataComponentPatch patch = DataComponentPatch.CODEC.parse(ops, NbtOps.INSTANCE.convertTo(ops, extra)).result().orElse(null);
+                Tag written = patch == null ? null : DataComponentPatch.CODEC.encodeStart(ops, patch).result().map(t -> ops.convertTo(NbtOps.INSTANCE, t)).orElse(null);
+                data = patch == null || written == null ? extra.toString() : patch.isEmpty() ? "" : written.toString();
+            }
+            return new ResKey(key.kind(), fixed.get("id").asString(key.id()), data);
+        } catch (Exception e) {
+            Siliconics.LOG.warn("Could not bring the saved item {} up to date", key.id(), e);
+            return key;
+        }
+    }
+
+    /** The extra data of a key, or null if this game cannot read it, for example because a mod was removed. */
+    public synchronized @Nullable DataComponentPatch patch(ResKey key) {
+        if (!key.hasData()) return DataComponentPatch.EMPTY;
+        DataComponentPatch known = patches.get(key);
+        if (known == null && (known = readPatch(key)) != null) patches.put(key, known);
+        return known;
+    }
+
+    public static @Nullable Item item(ResKey key) {
+        Identifier id = key.kind() == ResKey.Kind.ITEM ? Identifier.tryParse(key.id()) : null;
+        return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != Items.AIR).orElse(null);
+    }
+
+    public static @Nullable Fluid fluid(ResKey key) {
+        Identifier id = key.kind() == ResKey.Kind.FLUID ? Identifier.tryParse(key.id()) : null;
+        return id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
+    }
+
+    /** A new stack of this key, or an empty stack if the item no longer exists. */
+    public synchronized ItemStack stack(ResKey key, int count) {
+        ItemStack known = stacks.get(key);
+        if (known == null) {
+            Item item = item(key);
+            DataComponentPatch patch = item == null ? null : patch(key);
+            if (patch == null) return ItemStack.EMPTY;
+            known = new ItemStack(item);
+            known.applyComponents(patch);
+            stacks.put(key, known);
+        }
+        return known.copyWithCount(count);
+    }
+
+    /** The name a player knows this thing by. Things this game no longer has show their id. */
+    /** An item that stands for this in a filter: the thing itself, or a bucket of the fluid. */
+    public ItemStack shown(ResKey key) {
+        Fluid fluid = fluid(key);
+        return fluid == null ? stack(key, 1) : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    public Component name(ResKey key) {
+        Fluid fluid = fluid(key);
+        if (fluid != null) return fluid.defaultFluidState().createLegacyBlock().getBlock().getName();
+        ItemStack stack = stack(key, 1);
+        return stack.isEmpty() ? Component.literal(key.id()) : stack.getHoverName();
+    }
+}

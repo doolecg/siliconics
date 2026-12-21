@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "qhq",
+    " c "
+  ],
+  "key": {
+    "q": "minecraft:quartz",
+    "h": "minecraft:chest",
+    "c": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:stack_module"
+  }
+}

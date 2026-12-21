@@ -1,0 +1,35 @@
+{
+  "parent": "siliconics:root",
+  "display": {
+    "icon": {
+      "id": "siliconics:ruined_rack"
+    },
+    "title": {
+      "translate": "advancements.siliconics.ruins_found.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.ruins_found.description"
+    }
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "structures": [
+                "siliconics:office",
+                "siliconics:server_room",
+                "siliconics:radio_hut",
+                "siliconics:buried_data_centre"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

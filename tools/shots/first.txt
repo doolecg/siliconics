@@ -1,0 +1,65 @@
+# The first look: computer, its screen, cables and the connected clean room textures.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -12 -60 -12 12 -50 12 air
+cmd fill -12 -61 -12 12 -61 12 smooth_stone
+place 0 -60 0 south tower_case
+place 4 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+put 0 -60 0 8 nic_100g
+put 0 -60 0 9 nic_10g
+put 4 -60 0 0 motherboard_server
+put 4 -60 0 1 cpu_octo
+put 4 -60 0 2 cooler_liquid
+put 4 -60 0 3 psu_gold
+put 4 -60 0 4 ram_16
+put 4 -60 0 13 ssd
+put 4 -60 0 14 hdd
+put 4 -60 0 8 nic_100g
+put 4 -60 0 9 nic_10g
+feed 0 -60 0
+feed 4 -60 0
+lay cat5e -1 0 -60 0 east 4 -60 0 west
+lay cat6a 14 0 -60 0 up 4 -60 0 up
+lay fibre 3 0 -60 0 north 4 -60 0 north
+lay power -1 0 -60 0 north 4 -60 0 north
+look 2.5 -58.2 3.6 180 25
+wait 60
+hud off
+shot world_front
+hud on
+look 2.2 -58.9 2.2 180 17
+wait 10
+shot follow
+look 2.5 -57.5 -3 0 32
+wait 20
+shot world_back
+hud on
+use 0 -60 0 south
+wait 20
+shot computer
+hover 30 50
+wait 5
+shot computer_hover
+click 172 8
+wait 5
+shot computer_drawer
+close
+
+# Laying a cable: the first port is clicked, then the pointer rests on the second.
+place 8 -60 3 west tower_case
+hold cat5e_cable 64
+use 4 -60 0 up
+look 6.5 -57.5 5.5 -160 45
+wait 20
+shot preview
+cmd siliconics profile
+wait 10
+shot profile

@@ -1,0 +1,220 @@
+{
+  "variants": {
+    "half=lower,lit=false,turn=0": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=0": {
+      "model": "siliconics:block/dish_head_0"
+    },
+    "half=lower,lit=true,turn=0": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=0": {
+      "model": "siliconics:block/dish_head_0"
+    },
+    "half=lower,lit=false,turn=1": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=1": {
+      "model": "siliconics:block/dish_head_1"
+    },
+    "half=lower,lit=true,turn=1": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=1": {
+      "model": "siliconics:block/dish_head_1"
+    },
+    "half=lower,lit=false,turn=2": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=2": {
+      "model": "siliconics:block/dish_head_2"
+    },
+    "half=lower,lit=true,turn=2": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=2": {
+      "model": "siliconics:block/dish_head_2"
+    },
+    "half=lower,lit=false,turn=3": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=3": {
+      "model": "siliconics:block/dish_head_3"
+    },
+    "half=lower,lit=true,turn=3": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=3": {
+      "model": "siliconics:block/dish_head_3"
+    },
+    "half=lower,lit=false,turn=4": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=4": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 90
+    },
+    "half=lower,lit=true,turn=4": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=4": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 90
+    },
+    "half=lower,lit=false,turn=5": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=5": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 90
+    },
+    "half=lower,lit=true,turn=5": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=5": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 90
+    },
+    "half=lower,lit=false,turn=6": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=6": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 90
+    },
+    "half=lower,lit=true,turn=6": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=6": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 90
+    },
+    "half=lower,lit=false,turn=7": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=7": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 90
+    },
+    "half=lower,lit=true,turn=7": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=7": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 90
+    },
+    "half=lower,lit=false,turn=8": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=8": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 180
+    },
+    "half=lower,lit=true,turn=8": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=8": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 180
+    },
+    "half=lower,lit=false,turn=9": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=9": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 180
+    },
+    "half=lower,lit=true,turn=9": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=9": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 180
+    },
+    "half=lower,lit=false,turn=10": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=10": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 180
+    },
+    "half=lower,lit=true,turn=10": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=10": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 180
+    },
+    "half=lower,lit=false,turn=11": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=11": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 180
+    },
+    "half=lower,lit=true,turn=11": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=11": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 180
+    },
+    "half=lower,lit=false,turn=12": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=12": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 270
+    },
+    "half=lower,lit=true,turn=12": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=12": {
+      "model": "siliconics:block/dish_head_0",
+      "y": 270
+    },
+    "half=lower,lit=false,turn=13": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=13": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 270
+    },
+    "half=lower,lit=true,turn=13": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=13": {
+      "model": "siliconics:block/dish_head_1",
+      "y": 270
+    },
+    "half=lower,lit=false,turn=14": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=14": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 270
+    },
+    "half=lower,lit=true,turn=14": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=14": {
+      "model": "siliconics:block/dish_head_2",
+      "y": 270
+    },
+    "half=lower,lit=false,turn=15": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=false,turn=15": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 270
+    },
+    "half=lower,lit=true,turn=15": {
+      "model": "siliconics:block/dish_base"
+    },
+    "half=upper,lit=true,turn=15": {
+      "model": "siliconics:block/dish_head_3",
+      "y": 270
+    }
+  }
+}

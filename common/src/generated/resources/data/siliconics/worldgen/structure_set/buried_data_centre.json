@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 80,
+    "separation": 32,
+    "salt": 1460281004
+  },
+  "structures": [
+    {
+      "structure": "siliconics:buried_data_centre",
+      "weight": 1
+    }
+  ]
+}

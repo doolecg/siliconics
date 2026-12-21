@@ -1,0 +1,101 @@
+package dev.siliconics.client.terminal;
+
+import dev.siliconics.Keys;
+import dev.siliconics.Text;
+import dev.siliconics.client.ui.Theme;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.core.terminal.Browse;
+import dev.siliconics.core.terminal.Mirror;
+import java.util.List;
+import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+
+/** How keys look on the client: their pictures, names and the words a search can find them by. */
+final class Entries {
+    private Entries() {}
+
+    private static Keys keys() { return Keys.in(Minecraft.getInstance().level.registryAccess()); }
+
+    /** True for an item that this game has no stack for, for instance because its mod was removed. */
+    static boolean unknown(ResKey key) { return key.kind() == ResKey.Kind.ITEM && keys().stack(key, 1).isEmpty(); }
+
+    static Component name(ResKey key) { return unknown(key) ? Text.of("terminal.unknown_item", key.id()) : keys().name(key); }
+
+    /** The stack drawn for a key. A fluid is shown as its bucket. Empty if there is no picture. */
+    static ItemStack icon(ResKey key) {
+        Fluid fluid = Keys.fluid(key);
+        if (fluid == null) return keys().stack(key, 1);
+        return BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    static void draw(GuiGraphicsExtractor g, Font font, ResKey key, int x, int y) {
+        ItemStack icon = icon(key);
+        if (!icon.isEmpty()) g.item(icon, x, y);
+        else Theme.text(g, font, Component.literal(name(key).getString(1)), x + 5, y + 4, Theme.TEXT);
+    }
+
+    /** A count with its unit: fluids are stored in thousandths of a bucket. */
+    static String amount(ResKey key, long count) {
+        return key.kind() == ResKey.Kind.ITEM ? Text.count(count) : Text.number(count / 1_000.0) + " B";
+    }
+
+    /** One entry of the list, with the text a search looks at. The tooltip is only built if a search asks for it. */
+    static final class Entry implements Browse.Item {
+        final Mirror.Entry mirrored;
+        private String name, tooltip;
+        private List<String> tags;
+        private ItemStack icon;
+        private Component letter;
+
+        Entry(Mirror.Entry mirrored) { this.mirrored = mirrored; }
+
+        ResKey key() { return mirrored.key(); }
+
+        ItemStack icon() {
+            if (icon == null) icon = Entries.icon(key());
+            return icon;
+        }
+
+        void draw(GuiGraphicsExtractor g, Font font, int x, int y) {
+            ItemStack stack = icon();
+            if (!stack.isEmpty()) g.item(stack, x, y);
+            else {
+                if (letter == null) letter = Component.literal(Entries.name(key()).getString(1));
+                Theme.text(g, font, letter, x + 5, y + 4, Theme.TEXT);
+            }
+        }
+
+        @Override public String name() {
+            if (name == null) name = Entries.name(key()).getString();
+            return name;
+        }
+        @Override public String mod() {
+            String id = key().id();
+            return id.substring(0, Math.max(0, id.indexOf(':')));
+        }
+        @Override public List<String> tags() {
+            if (tags == null) {
+                ItemStack stack = key().kind() == ResKey.Kind.ITEM ? icon() : ItemStack.EMPTY;
+                tags = stack.isEmpty() ? List.of() : stack.typeHolder().tags().map(t -> t.location().toString()).toList();
+            }
+            return tags;
+        }
+        @Override public String tooltip() {
+            if (tooltip == null) {
+                ItemStack stack = key().kind() == ResKey.Kind.ITEM ? icon() : ItemStack.EMPTY;
+                tooltip = Entries.unknown(key()) ? name() + "\n" + Text.of("terminal.unknown_mod", mod()).getString()
+                        : stack.isEmpty() ? name() : Screen.getTooltipFromItem(Minecraft.getInstance(), stack).stream().map(Component::getString).collect(Collectors.joining("\n"));
+            }
+            return tooltip;
+        }
+        @Override public long count() { return mirrored.count(); }
+        @Override public boolean craftable() { return mirrored.craftable(); }
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " g ",
+    "gmg",
+    " g "
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "m": "siliconics:mask_basic"
+  },
+  "result": {
+    "id": "siliconics:mask_advanced"
+  }
+}

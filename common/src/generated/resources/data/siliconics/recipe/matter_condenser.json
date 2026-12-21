@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ncn",
+    "epe",
+    "nqn"
+  ],
+  "key": {
+    "n": "minecraft:netherite_ingot",
+    "c": "siliconics:chip_quantum",
+    "e": "minecraft:popped_chorus_fruit",
+    "p": "minecraft:piston",
+    "q": "minecraft:quartz"
+  },
+  "result": {
+    "id": "siliconics:matter_condenser"
+  }
+}

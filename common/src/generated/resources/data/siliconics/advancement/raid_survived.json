@@ -1,0 +1,22 @@
+{
+  "parent": "siliconics:advanced_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:nas_4"
+    },
+    "title": {
+      "translate": "advancements.siliconics.raid_survived.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.raid_survived.description"
+    }
+  },
+  "criteria": {
+    "survived": {
+      "trigger": "siliconics:event",
+      "conditions": {
+        "id": "raid_survived"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " w ",
+    "ene",
+    "ixi"
+  ],
+  "key": {
+    "w": "siliconics:copper_wire",
+    "e": "siliconics:chip_elite",
+    "n": "siliconics:network_chip",
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:wifi_ap"
+  }
+}

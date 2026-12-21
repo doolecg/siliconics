@@ -1,0 +1,118 @@
+world Siliconics Example
+# Builds the example world. Copy the save it leaves in run/shots/saves to try it.
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 4000
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+look 10 -56 8 180 10
+wait 40
+example ground
+wait 10
+example chips
+example starter
+example base
+example automation
+example rack
+example quantum
+example relay
+example worlds
+wait 60
+example fill
+wait 20
+wait 40
+example stock
+example wall
+wait 10
+example show
+cmd item replace entity @s hotbar.1 with siliconics:portable_terminal[siliconics:portable_energy=100000]
+cmd item replace entity @s hotbar.0 with siliconics:guidebook
+cmd item replace entity @s hotbar.2 with siliconics:crimper
+cmd item replace entity @s hotbar.3 with siliconics:cat6a_cable 64
+cmd item replace entity @s hotbar.4 with siliconics:power_cable 64
+cmd item replace entity @s hotbar.5 with siliconics:recipe_stick 16
+wait 300
+example load
+wait 1000
+example done
+wait 10
+example check
+hud off
+look 10 -58.4 8 180 10
+wait 20
+look -35 -57 6 180 15
+wait 60
+shot ex_chips
+look -22 -57 6 180 15
+wait 60
+shot ex_start
+look -33.5 -58.6 2.6 180 25
+wait 30
+shot ex_bench
+look -20.2 -58.9 1.6 150 20
+wait 30
+shot ex_socket_case
+look -8.6 -58 2 150 30
+wait 30
+shot ex_socket_switch
+look -6.5 -58.5 3 180 15
+wait 30
+shot ex_faces
+look -7 -56.5 8 180 15
+wait 60
+shot ex_base
+look 4.9 -58.2 2 180 10
+wait 30
+shot ex_screens
+look 14 -56.5 7 180 15
+wait 60
+shot ex_auto
+look 27 -57 6 180 15
+wait 60
+shot ex_rack
+look 30.3 -57.5 -2 115 25
+wait 30
+shot ex_rack_back
+look 43 -56.5 9 180 12
+wait 60
+shot ex_quantum
+look 40.5 -58.4 -1.6 180 15
+wait 30
+shot ex_cryostat
+look 57 -57 8 180 15
+wait 60
+shot ex_relay
+look 95 -55.5 12 180 15
+wait 60
+shot ex_worlds
+look 57 -57 -44 180 15
+wait 60
+shot ex_relay_far
+hud on
+look 82.5 -58.4 1.5 180 20
+wait 20
+use 82 -60 -2 south
+wait 40
+shot ex_worlds_terminal
+close
+look 0.5 -58.4 3 180 25
+wait 20
+use 0 -60 0 south
+wait 40
+shot ex_terminal
+close
+look -5.5 -58.4 3 180 25
+use -6 -60 0 south
+wait 40
+shot ex_nas
+close
+look -9.5 -58.4 3 180 25
+use -10 -60 0 south
+wait 40
+shot ex_server
+close
+cmd gamerule send_command_feedback true
+cmd tp @s -19.5 -60 8.5 180 5
+cmd effect clear @s
+wait 100

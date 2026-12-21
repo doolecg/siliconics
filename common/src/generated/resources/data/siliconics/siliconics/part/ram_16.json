@@ -1,0 +1,8 @@
+{
+  "type": "ram",
+  "tier": 2,
+  "stats": {
+    "gb": 16.0,
+    "watts": 5.0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ppp",
+    "rar",
+    " i "
+  ],
+  "key": {
+    "p": "minecraft:glass_pane",
+    "r": "minecraft:redstone_lamp",
+    "a": "siliconics:chip_basic",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "siliconics:warning_monitor"
+  }
+}

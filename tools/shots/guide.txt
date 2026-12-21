@@ -1,0 +1,84 @@
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -14 -61 -12 18 -61 14 smooth_stone
+cmd kill @e[type=slime]
+hold guidebook
+look 0 -58 0 180 0
+wait 10
+useitem
+wait 30
+shot guide_home
+page first_computer
+wait 40
+shot guide_first_computer
+scroll 250 120 -8
+wait 10
+shot guide_first_computer_2
+page laying_cable
+wait 40
+shot guide_laying_cable
+scroll 250 120 -8
+wait 10
+shot guide_laying_cable_2
+page bundles
+wait 40
+shot guide_bundles
+scroll 250 120 -8
+wait 10
+shot guide_bundles_2
+page port_plates
+wait 40
+shot guide_port_plates
+scroll 250 120 -8
+wait 10
+shot guide_port_plates_2
+page raid
+wait 40
+shot guide_raid
+scroll 250 120 -8
+wait 10
+shot guide_raid_2
+page relays
+wait 40
+shot guide_relays
+scroll 250 120 -8
+wait 10
+shot guide_relays_2
+page vlans
+wait 40
+shot guide_vlans
+scroll 250 120 -8
+wait 10
+shot guide_vlans_2
+page clean_room
+wait 40
+shot guide_clean_room
+scroll 250 120 -8
+wait 10
+shot guide_clean_room_2
+page cryostat
+wait 40
+shot guide_cryostat
+scroll 250 120 -8
+wait 10
+shot guide_cryostat_2
+page chips
+wait 40
+shot guide_chips
+scroll 250 120 -8
+wait 10
+shot guide_chips_2
+page recovery
+wait 40
+shot guide_recovery
+scroll 250 120 -8
+wait 10
+shot guide_recovery_2
+page slow
+wait 40
+shot guide_slow
+scroll 250 120 -8
+wait 10
+shot guide_slow_2

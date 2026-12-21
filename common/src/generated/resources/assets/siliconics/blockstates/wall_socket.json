@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/wall_socket"
+    },
+    "facing=east": {
+      "model": "siliconics:block/wall_socket",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/wall_socket",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/wall_socket",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "g",
+    "w"
+  ],
+  "key": {
+    "g": "minecraft:glass_pane",
+    "w": "siliconics:copper_wire"
+  },
+  "result": {
+    "id": "siliconics:rj45_plug",
+    "count": 4
+  }
+}

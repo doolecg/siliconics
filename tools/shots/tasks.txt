@@ -1,0 +1,123 @@
+# The jobs of a computer: nodes, the script, a mistake, the list of hosts and the guide page.
+cmd time set day
+cmd gamerule spawn_mobs false
+cmd gamerule send_command_feedback false
+cmd fill -8 -60 -8 8 -54 8 air
+cmd fill -8 -61 -8 8 -61 8 smooth_stone
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 8 nic_10g
+put 0 -60 0 13 ssd
+feed 0 -60 0
+place 4 -60 0 south minecraft:barrel
+lay cat6a 9 0 -60 0 up 4 -60 0 up
+wait 60
+look 4.5 -57 2.5 180 50
+wait 10
+hold item_card 1
+use 4 -59 0 up
+wait 10
+hold minecraft:air
+use 4 -59 0 up
+wait 20
+click 180 50
+wait 10
+click 150 165
+type ironbox
+wait 20
+shot plate_named
+close
+look 1.5 -57.5 4 180 35
+use 0 -60 0 south
+wait 60
+shot computer
+click -12 78
+wait 20
+shot jobs_empty
+click -12 102
+click -12 102
+click -12 102
+wait 20
+shot jobs_nodes
+click 180 75
+wait 5
+shot jobs_if
+click 174 116
+wait 5
+click 260 70
+wait 5
+shot jobs_step
+click -12 78
+wait 5
+shot jobs_script
+# an empty job: the buttons write it, and the list comes up while typing
+click 30 92
+wait 5
+shot script_empty
+click 248 178
+wait 5
+click 330 178
+wait 5
+shot script_buttons
+key 40 13
+type move 16 ir
+wait 5
+shot script_items
+key 81 1073741905
+key 43 9
+type f
+wait 5
+shot script_words
+key 43 9
+type s
+key 43 9
+key 43 9
+wait 5
+shot script_places
+type ir
+key 43 9
+wait 20
+shot script_wrong
+click -12 78
+click 30 107
+click 200 90
+click 125 178
+wait 10
+# a field of a node
+click -12 54
+wait 5
+click 180 75
+wait 10
+shot jobs_fields
+click 240 178
+key 42 8
+key 42 8
+key 42 8
+wait 5
+shot jobs_field_items
+click -12 126
+wait 10
+shot jobs_hosts
+click -12 146
+wait 20
+shot guide_tasks
+page first_script
+wait 20
+shot guide_first_script
+scroll 250 120 -6
+wait 10
+shot guide_first_script_2
+page script_examples
+wait 20
+shot guide_examples
+page script_faults
+wait 20
+shot guide_faults
+page commands
+wait 20
+shot guide_commands
+close

@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 1460281001
+  },
+  "structures": [
+    {
+      "structure": "siliconics:office",
+      "weight": 1
+    }
+  ]
+}

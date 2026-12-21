@@ -1,0 +1,40 @@
+# Energy stores and a whole quantum computer in the open. The pads are in worlds.txt.
+cmd time set day
+cmd gamerule send_command_feedback false
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd gamemode creative
+cmd fill -16 -61 -16 16 -61 16 smooth_stone
+cmd fill -16 -60 -16 16 -50 16 air
+cmd fill -1 -60 -9 1 -56 -7 siliconics:quantum_casing
+cmd fill 0 -59 -8 0 -57 -8 air
+cmd fill 0 -59 -7 0 -58 -7 siliconics:quantum_glass
+cmd fill -1 -59 -8 -1 -58 -8 siliconics:quantum_glass
+place 0 -59 -8 south cryostat
+place 0 -57 -8 south capacitor
+feed 0 -57 -8
+place 1 -60 -7 south quantum_port
+place 4 -60 -8 south battery_bank
+place 5 -60 -8 south battery_bank
+place 4 -59 -8 south battery_bank
+place 5 -59 -8 south battery_bank
+place 7 -60 -8 south capacitor
+feed 4 -60 -8
+feed 5 -60 -8
+feed 4 -59 -8
+feed 7 -60 -8
+lay heavy -1 4 -60 -8 south 1 -60 -7 south
+wait 60
+hold minecraft:air
+hud off
+look 3 -56.5 -1 175 15
+wait 20
+shot machine
+look 6 -57.6 -4.5 175 25
+wait 10
+shot stores
+hud on
+use 5 -60 -8 south
+wait 20
+shot store_screen
+close

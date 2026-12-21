@@ -1,0 +1,29 @@
+{
+  "parent": "siliconics:quantum_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:qpu"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_qpu.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_qpu.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "qpu": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliconics:qpu"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_right",
+  "textures": {
+    "bottom": "siliconics:block/clean_door_bottom",
+    "top": "siliconics:block/clean_door_top"
+  }
+}

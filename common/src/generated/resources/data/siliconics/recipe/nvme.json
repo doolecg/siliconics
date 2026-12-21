@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "geg",
+    "ese",
+    "geg"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "e": "siliconics:chip_elite",
+    "s": "siliconics:ssd"
+  },
+  "result": {
+    "id": "siliconics:nvme"
+  }
+}

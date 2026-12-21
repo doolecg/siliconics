@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gag"
+  ],
+  "key": {
+    "g": "minecraft:glass",
+    "a": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "siliconics:glass_fibre",
+    "count": 6
+  }
+}

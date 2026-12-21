@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "eqe",
+    "qcq",
+    "ggg"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "q": "siliconics:qsfp_transceiver",
+    "c": "siliconics:nic_100g",
+    "g": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "siliconics:nic_800g"
+  }
+}

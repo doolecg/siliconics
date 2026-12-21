@@ -1,0 +1,9 @@
+{
+  "type": "radio",
+  "tier": 2,
+  "stats": {
+    "range": 2000.0,
+    "link": 1.0,
+    "watts": 10.0
+  }
+}

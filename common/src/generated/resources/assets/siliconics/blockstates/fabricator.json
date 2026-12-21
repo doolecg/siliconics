@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/fabricator"
+    },
+    "facing=east": {
+      "model": "siliconics:block/fabricator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/fabricator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/fabricator",
+      "y": 270
+    }
+  }
+}

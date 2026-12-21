@@ -1,0 +1,559 @@
+package dev.siliconics.automation;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.siliconics.Keys;
+import dev.siliconics.Siliconics;
+import dev.siliconics.Text;
+import dev.siliconics.block.ModelBox;
+import dev.siliconics.cable.CableBlock;
+import dev.siliconics.cable.CableEntity;
+import dev.siliconics.cable.CablePart;
+import dev.siliconics.core.CableType;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.core.Side;
+import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.core.net.NetGraph;
+import dev.siliconics.core.security.Right;
+import dev.siliconics.network.CraftRunner;
+import dev.siliconics.network.GraphCodecs;
+import dev.siliconics.network.Mount;
+import dev.siliconics.network.NetDevice;
+import dev.siliconics.network.Network;
+import dev.siliconics.network.PowerGrid;
+import dev.siliconics.platform.Buffer;
+import dev.siliconics.platform.EnergyPort;
+import dev.siliconics.platform.Faces;
+import dev.siliconics.platform.Platform;
+import dev.siliconics.platform.ResourcePort;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
+
+/** The flat plate where cables meet a block. Cards inside it decide what moves. */
+public final class PortPlate extends CablePart implements MenuProvider {
+    /** Cards are kept in groups of four: one for every cable, one for each port, and one for the cable the plate is tapped into. */
+    public static final int CARDS = 4, PORTS = 9, GROUPS = PORTS + 2, SLOTS = CARDS * GROUPS;
+
+    /** What a plate item carries: its cards, and whether it came from a cable for nothing. */
+    public record Kept(List<ItemStack> cards, boolean free) {
+        static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ItemStack.OPTIONAL_CODEC.listOf().fieldOf("cards").forGetter(Kept::cards), Codec.BOOL.fieldOf("free").forGetter(Kept::free)).apply(i, Kept::new));
+        // Data components are compared, and stacks do not compare by themselves.
+        @Override public boolean equals(Object o) { return o instanceof Kept k && k.free == free && ItemStack.listMatches(k.cards, cards); }
+        @Override public int hashCode() { return ItemStack.hashStackList(cards) * 31 + Boolean.hashCode(free); }
+    }
+
+    public enum Light { OK, WAITING, CUT }
+
+    private final SimpleContainer cards = new SimpleContainer(SLOTS) {
+        @Override public int getMaxStackSize() { return 1; }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.getItem() instanceof CardItem; }
+        @Override public void setChanged() { super.setChanged(); cardsChanged(); }
+    };
+    private final CardRun[] runs = new CardRun[SLOTS];
+    private final Device device;
+    private final Buffer power = new Buffer(20L * Automation.FEED.get(), () -> this.cable.setChanged());
+    private final Map<Direction, Platform.Neighbour> neighbours = new EnumMap<>(Direction.class);
+    /** What the machine handed over by itself, until a job or storage takes it. */
+    private final Map<ResKey, Long> tray = new LinkedHashMap<>();
+    private static final int TRAY_KINDS = 9, TRAY_ITEMS = 64, TRAY_FLUID = 16_000;
+    private boolean byHand, powerRun;
+    /** The cards that stopped after an error, by slot. */
+    private long broken;
+    /** Whether a task of a computer holds the signal on. */
+    private boolean held;
+    private Light light = Light.CUT;
+    private int signal;
+    private double carry;
+
+    public PortPlate(CableEntity cable, Side side) {
+        super(cable, side, Automation.PLATE);
+        this.device = new Device(cable, side.ordinal());
+        for (int i = 0; i < SLOTS; i++) runs[i] = new CardRun(this, i);
+    }
+
+    @Override public NetDevice device() { return device; }
+
+    // ------------------------------------------------------------------ cards
+    /** The port that the cards of a group keep to. The first group uses them all. */
+    static int port(int group) { return group == 0 ? NetGraph.ANY : group == GROUPS - 1 ? NetGraph.TAP : group - 1; }
+    /** The run that serves a group of cards, or 0 if there is none. */
+    int runOf(int group) { return group == 0 ? 0 : device.networks().graph().runAt(device.id(), port(group)); }
+    boolean holds(int group) {
+        for (int i = 0; i < CARDS; i++) if (!card(group * CARDS + i).isEmpty()) return true;
+        return false;
+    }
+    /** The name of a device, where a plate goes by the block it lies on. */
+    public static Component nameOf(@Nullable NetDevice device) {
+        if (device == null) return Text.of("plate.tab.far");
+        if (!device.customName().isEmpty()) return device.name();
+        return device.host instanceof CableEntity c && c.part(Side.ALL[device.slot]) instanceof PortPlate p ? p.targetName() : device.name();
+    }
+    Component targetName() { return level().isLoaded(target()) ? level().getBlockState(target()).getBlock().getName() : device.name(); }
+
+    public SimpleContainer cards() { return cards; }
+    public ItemStack card(int slot) { return cards.getItem(slot); }
+
+    /** Puts one card from the stack into the first free slot of those that use every cable. */
+    public boolean fit(ItemStack card) {
+        if (!(card.getItem() instanceof CardItem)) return false;
+        for (int i = 0; i < CARDS; i++) {
+            if (!card(i).isEmpty()) continue;
+            cards.setItem(i, card.split(1));
+            return true;
+        }
+        return false;
+    }
+
+    /** Takes out the last card. An empty plate that no cable holds goes with it. */
+    public ItemStack takeLast() {
+        for (int i = SLOTS - 1; i >= 0; i--) {
+            if (card(i).isEmpty()) continue;
+            ItemStack out = cards.removeItemNoUpdate(i);
+            cards.setChanged();
+            vanishIfBare();
+            return out;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    void vanishIfBare() {
+        if (temporary() && cable.strands().stream().noneMatch(s -> s.plugs(side))) cable.remove(this, false, false);
+    }
+
+    /** Call after changing a card in place. */
+    void cardsChanged() {
+        if (!(cable.getLevel() instanceof ServerLevel) || cable.part(side) != this) return;
+        sync();
+        device.changed();
+        // A machine card opens the plate to what the machine pushes out.
+        Platform.GET.facesChanged(level(), cable.getBlockPos());
+        for (CardRun r : runs) r.due = 0;
+        device.wake(1);
+    }
+
+    /** One line for each card, for any overlay that lists what a plate does. */
+    public List<Component> summary() {
+        List<Component> out = new ArrayList<>();
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack card = card(i);
+            if (!(card.getItem() instanceof CardItem item)) continue;
+            Component line = item.kind.modes().isEmpty() ? card.getHoverName()
+                    : Text.of("plate.line", card.getHoverName(), Component.translatable(item.kind.modeKey(CardItem.settings(card).mode())));
+            out.add(runs[i].why.problem() ? Text.of("plate.line.why", line, Text.of(runs[i].why.key())) : line);
+        }
+        return out;
+    }
+
+    public Light light() { return light; }
+    /** Why the card in this slot moved nothing at its last run. */
+    public Why why(int slot) { return slot < 0 || slot >= SLOTS ? Why.WORKED : runs[slot].why; }
+
+    // ------------------------------------------------------------------ the block touched
+    ServerLevel level() { return (ServerLevel) cable.getLevel(); }
+    /** A lasting view of one side of the block touched. */
+    Platform.Neighbour neighbour(Direction side) {
+        return neighbours.computeIfAbsent(side, s -> Platform.GET.neighbour(level(), target(), s));
+    }
+    Platform.Neighbour neighbour(CardSettings settings) { return neighbour(settings.side().orElse(direction().getOpposite())); }
+
+    /** The redstone signal around the plate and its block, leaving out what cables give, so that loops cannot hold themselves. */
+    int inputSignal() {
+        ServerLevel level = level();
+        BlockPos at = target(), own = cable.getBlockPos();
+        int in = level.getBlockState(at).getSignal(level, at, direction());
+        for (BlockPos around : List.of(at, own)) {
+            for (Direction d : Direction.values()) {
+                BlockPos next = around.relative(d);
+                if (next.equals(at) || next.equals(own) || level.getBlockState(next).getBlock() instanceof CableBlock) continue;
+                in = Math.max(in, level.getSignal(next, d));
+            }
+        }
+        return in;
+    }
+
+    @Override public int signal() { return signal; }
+
+    @Override public void neighbourChanged() {
+        for (CardRun r : runs) { r.due = 0; r.pulse(); }
+        device.wake(1);
+    }
+
+    /** Works out the signal of all sense and receiving cards and tells the block when it changed. */
+    private void giveSignal() {
+        int now = held ? 15 : 0;
+        for (CardRun r : runs) now = Math.max(now, r.signal());
+        if (now == signal) return;
+        signal = now;
+        cable.lookChanged();
+        level().updateNeighborsAt(target(), cable.getBlockState().getBlock());
+    }
+
+    /** Holds the signal of this plate on, or lets go of it. */
+    void hold(boolean on) {
+        if (held == on) return;
+        held = on;
+        cable.setChanged();
+        giveSignal();
+    }
+
+    // ------------------------------------------------------------------ results handed over
+    @Override public Faces.@Nullable Intake intake() {
+        for (CardRun r : runs) if (r.kind() == CardKind.MACHINE) return this::arrive;
+        return null;
+    }
+    private long arrive(ResKey key, long amount, boolean commit) {
+        if (commit) {
+            tray.merge(key, amount, Long::sum);
+            CraftRunner.holds(device.network(), device);
+            cable.setChanged();
+            device.wake(1);
+            return amount;
+        }
+        if (device.network() == null || tray.size() >= TRAY_KINDS && !tray.containsKey(key)) return 0;
+        return Math.max(0, Math.min(amount, (key.kind() == ResKey.Kind.ITEM ? TRAY_ITEMS : TRAY_FLUID) - tray.getOrDefault(key, 0L)));
+    }
+    private void leave(ResKey key, long n) {
+        if (n <= 0) return;
+        tray.computeIfPresent(key, (k, had) -> had <= n ? null : had - n);
+        for (CardRun r : runs) r.returned(key, n);
+        if (tray.isEmpty() && device.network() != null) CraftRunner.holdsNothing(device.network(), device);
+        cable.setChanged();
+    }
+    /** Stores what no job waits for. */
+    private void emptyTray(Network network) {
+        for (ResKey key : List.copyOf(tray.keySet())) {
+            if (!network.jobs().awaits(key)) leave(key, network.insert(device, 0, key, tray.get(key), true));
+        }
+    }
+    private List<ItemStack> trayItems() {
+        List<ItemStack> out = new ArrayList<>();
+        if (cable.getLevel() == null) return out;
+        Keys keys = Keys.in(cable.getLevel().registryAccess());
+        tray.forEach((key, n) -> {
+            if (key.kind() != ResKey.Kind.ITEM) return;
+            ItemStack one = keys.stack(key, 1);
+            // An item of a mod that is gone has no stack. It stays in the tray's saved data, and is not dropped as empty stacks.
+            if (one.isEmpty()) return;
+            int most = one.getMaxStackSize();
+            for (long left = n; left > 0; left -= most) out.add(keys.stack(key, (int) Math.min(left, most)));
+        });
+        return out;
+    }
+
+    // ------------------------------------------------------------------ clicks
+    @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty() || held.getItem() instanceof CardItem; }
+
+    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
+        boolean card = held.getItem() instanceof CardItem;
+        if (!card && !held.isEmpty()) return false;
+        if (card || player.isSecondaryUseActive()) {
+            if (!allows(player, Right.MANAGE)) player.sendOverlayMessage(Component.translatable("siliconics.refused.manage"));
+            else if (card) {
+                // In creative mode too, or the card would be in the hand and in the plate.
+                if (!fit(held)) player.sendOverlayMessage(Text.of("plate.full"));
+            } else {
+                ItemStack out = takeLast();
+                if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
+            }
+            return true;
+        }
+        open(player);
+        return true;
+    }
+
+    boolean allows(ServerPlayer player, Right right) { return device.networks().allows(player, device.id(), right); }
+
+    void open(ServerPlayer player) {
+        if (!allows(player, Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return; }
+        Platform.GET.openMenu(player, this, (RegistryFriendlyByteBuf buf) -> PlateMenu.open(buf, null, player));
+    }
+
+    @Override public Component getDisplayName() { return device.name(); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new PlateMenu(id, inventory, this); }
+
+    // ------------------------------------------------------------------ the plate as an item
+    private boolean empty() { return cards.isEmpty(); }
+    @Override public boolean temporary() { return !byHand && empty() && tray.isEmpty(); }
+
+    @Override public List<ItemStack> contents() {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) out.add(card(i).copy());
+        out.addAll(trayItems());
+        return out;
+    }
+
+    @Override public List<ItemStack> drops(boolean careful) {
+        ItemStack plate = new ItemStack(kind.item().get());
+        if (careful) {
+            List<ItemStack> out = trayItems();
+            if (empty()) {
+                if (byHand) out.add(plate);
+                return out;
+            }
+            List<ItemStack> held = new ArrayList<>();
+            int last = 0;
+            for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) last = i + 1;
+            for (int i = 0; i < last; i++) held.add(card(i).copy());
+            plate.set(Automation.PLATE_CARDS.get(), new Kept(held, !byHand));
+            out.add(plate);
+            return out;
+        }
+        List<ItemStack> out = new ArrayList<>(contents());
+        if (byHand) out.add(plate);
+        return out;
+    }
+
+    @Override public void restore(ItemStack from) {
+        Kept kept = from.get(Automation.PLATE_CARDS.get());
+        // A plate that a cable made for nothing stays that way, or taking it off would mint plates.
+        byHand = kept == null || !kept.free();
+        if (kept != null) for (int i = 0; i < Math.min(SLOTS, kept.cards().size()); i++) cards.getItems().set(i, kept.cards().get(i).copy());
+    }
+
+    // ------------------------------------------------------------------ look and saving
+    @Override public List<ModelBox> boxes() {
+        String led = switch (light) { case OK -> "green"; case WAITING -> "amber"; case CUT -> "red"; };
+        return List.of(ModelBox.of(2, 2, 0, 14, 14, 1.2, "block/part/port_plate"),
+                // In the middle of the top edge, the one place no plug covers.
+                ModelBox.lamp(7, 13, 9, 14, 1.2, Side.SOUTH, "block/part/led_" + led, true));
+    }
+
+    @Override public void saveLook(ValueOutput out) {
+        for (int i = 0; i < SLOTS; i++) if (!card(i).isEmpty()) out.store("card" + i, ItemStack.OPTIONAL_CODEC, card(i));
+        out.putByte("light", (byte) light.ordinal());
+        out.putBoolean("by_hand", byHand);
+    }
+    @Override public void loadLook(ValueInput in) {
+        for (int i = 0; i < SLOTS; i++) cards.getItems().set(i, in.read("card" + i, ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+        light = Light.values()[Math.floorMod(in.getByteOr("light", (byte) Light.CUT.ordinal()), Light.values().length)];
+        byHand = in.getBooleanOr("by_hand", false);
+    }
+    /** Cards that name a face of the block go on meaning the same one. */
+    @Override protected void turned(UnaryOperator<Direction> turn) {
+        for (int i = 0; i < SLOTS; i++) {
+            CardSettings s = CardItem.settings(card(i));
+            CardSettings now = s.withSide(s.side().map(turn)).withMachine(s.machine().turned(turn));
+            if (!now.equals(s)) CardItem.set(card(i), now);
+        }
+    }
+    @Override public void save(ValueOutput out) {
+        power.save(out);
+        if (held) out.putBoolean("held", true);
+        if (!tray.isEmpty()) out.store("tray", GraphCodecs.AMOUNTS, tray);
+        for (CardRun r : runs) if (!r.owed.isEmpty()) out.store("owed" + r.slot, GraphCodecs.AMOUNTS, r.owed);
+    }
+    @Override public void load(ValueInput in) {
+        power.load(in);
+        held = in.getBooleanOr("held", false);
+        tray.clear();
+        in.read("tray", GraphCodecs.AMOUNTS).ifPresent(tray::putAll);
+        for (CardRun r : runs) {
+            r.owed.clear();
+            in.read("owed" + r.slot, GraphCodecs.AMOUNTS).ifPresent(r.owed::putAll);
+        }
+    }
+
+    // ------------------------------------------------------------------ the device
+    private void look() {
+        boolean fitted = false, working = false;
+        for (CardRun r : runs) {
+            if (card(r.slot).isEmpty()) continue;
+            fitted = true;
+            working |= r.working;
+        }
+        boolean linked = !device.networks().graph().runsOf(device.id()).isEmpty();
+        Light now = !linked ? Light.CUT : fitted && !working ? Light.WAITING : Light.OK;
+        if (now == light) return;
+        light = now;
+        sync();
+    }
+
+    /** Moves what the power cable brought on into the block. */
+    private void feed() {
+        if (power.stored() <= 0) return;
+        EnergyPort block = neighbour(direction().getOpposite()).energy();
+        if (block != null) EnergyPort.move(power, block, Automation.FEED.get());
+    }
+
+    static List<PortPlate> all(Network network) { return network.all(Device.class).stream().map(Device::plate).toList(); }
+
+    /** Visits every card of every plate in a network. */
+    static void each(Network network, Consumer<CardRun> seen) {
+        for (PortPlate plate : all(network)) {
+            for (CardRun r : plate.runs) if (!plate.card(r.slot).isEmpty()) seen.accept(r);
+        }
+    }
+
+    private final class Device extends NetDevice implements CraftRunner.Maker, TaskHost {
+        Device(CableEntity host, int slot) { super(host, slot); }
+
+        @Override public NetDevice device() { return this; }
+        @Override public @Nullable ResourcePort port(String side, boolean fluid) {
+            Platform.Neighbour at = neighbour(switch (side) {
+                case "" -> PortPlate.this.direction().getOpposite();
+                case "top" -> Direction.UP;
+                case "bottom" -> Direction.DOWN;
+                default -> Objects.requireNonNull(Direction.byName(side));
+            });
+            return fluid ? at.fluids() : at.items();
+        }
+        @Override public boolean signalled() { return inputSignal() > 0; }
+        @Override public boolean hold(boolean on) { PortPlate.this.hold(on); return true; }
+        @Override public long closed(LongSupplier move) { return PlateStore.closed(PortPlate.this, move); }
+        @Override public boolean same(TaskHost other) { return other instanceof Device d && d.plate().level() == PortPlate.this.level() && d.plate().target().equals(target()); }
+
+        PortPlate plate() { return PortPlate.this; }
+
+        @Override public String kind() { return "item." + Siliconics.ID + ".port_plate"; }
+        @Override public int ports() { return PORTS; }
+        @Override public int powerPorts() { return PORTS; }
+
+        @Override public double wants() {
+            if (!powerRun || power.stored() >= power.capacity() / 2 || first(CardKind.POWER, Mode.IMPORT) != null) return 0;
+            EnergyPort block = neighbour(PortPlate.this.direction().getOpposite()).energy();
+            return block == null || block.insert(1, false) <= 0 ? 0 : Automation.FEED.get() * PowerGrid.WATTS_PER_FE.get();
+        }
+
+        @Override public void powered(double watts) {
+            double fe = watts / PowerGrid.WATTS_PER_FE.get() + carry;
+            long whole = (long) fe;
+            carry = fe - whole;
+            if (whole > 0) power.insert(whole, true);
+            feed();
+        }
+
+        /** An import card makes the block a source for the power cables of this plate. */
+        @Override public @Nullable EnergyPort source() {
+            if (cable.getLevel() == null) return null;
+            CardRun from = first(CardKind.POWER, Mode.IMPORT);
+            EnergyPort block = from == null ? null : neighbour(CardItem.settings(card(from.slot))).energy();
+            return block == null ? null : new EnergyPort() {
+                @Override public long stored() { return block.stored(); }
+                @Override public long capacity() { return block.capacity(); }
+                @Override public long insert(long amount, boolean commit) { return 0; }
+                @Override public long extract(long amount, boolean commit) { return block.extract(amount, commit); }
+            };
+        }
+
+        private @Nullable CardRun first(CardKind kind, Mode mode) {
+            for (CardRun r : runs) if (r.is(kind, mode) && r.enabled()) return r;
+            return null;
+        }
+
+        /** Stores of other mods are fed through a plate, so it takes the thick cable as well. */
+        @Override public boolean accepts(CableType type) { return true; }
+        @Override public List<Mount> mounts() {
+            List<Mount> out = new ArrayList<>();
+            for (CardRun r : runs) r.mount(network(), out);
+            return out;
+        }
+
+        @Override public void joined(Network network) {
+            if (!tray.isEmpty()) CraftRunner.holds(network, this);
+            powerRun = networks().graph().runsOf(id()).stream().anyMatch(r -> !r.type().carriesData());
+            wake(1);
+        }
+
+        @Override public int work(Network network, long now) {
+            int next = SLEEP;
+            for (CardRun r : runs) {
+                if (card(r.slot).isEmpty()) { r.clear(); broken &= ~(1L << r.slot); continue; }
+                if (now >= r.due) runCard(r, network, now);
+                int gap = (int) Math.max(1, r.due - now);
+                next = next == SLEEP ? gap : Math.min(next, gap);
+            }
+            if (broken == 0 && crashed() != null) recovered();
+            feed();
+            emptyTray(network);
+            if (power.stored() > 0 || !tray.isEmpty()) next = next == SLEEP ? 5 : Math.min(next, 5);
+            giveSignal();
+            look();
+            return next;
+        }
+
+        /** One card that throws is stopped for a while and the others go on, so a bad block of another mod costs one card and not the plate. */
+        private void runCard(CardRun r, Network network, long now) {
+            long began = System.nanoTime();
+            try {
+                r.run(network, now);
+                broken &= ~(1L << r.slot);
+            } catch (RuntimeException | LinkageError e) {
+                crashed("Card " + (r.slot + 1), e);
+                broken |= 1L << r.slot;
+                r.due = now + RETRY;
+            }
+            r.spent += System.nanoTime() - began;
+        }
+
+        @Override public void window() {
+            super.window();
+            for (CardRun r : runs) r.window();
+        }
+
+        @Override public @Nullable Component busiest() {
+            CardRun worst = null;
+            for (CardRun r : runs) if (r.cost > 0 && (worst == null || r.cost > worst.cost)) worst = r;
+            return worst == null ? null : Text.of("profile.card", card(worst.slot).getHoverName(), worst.slot + 1, String.format(java.util.Locale.UK, "%.3f", worst.cost / 1e6));
+        }
+
+        @Override public List<Recipe> recipes() {
+            List<Recipe> out = new ArrayList<>();
+            for (CardRun r : runs) out.addAll(r.recipes());
+            return out;
+        }
+        @Override public List<Recipe> known() {
+            List<Recipe> out = new ArrayList<>();
+            for (CardRun r : runs) out.addAll(r.known());
+            return out;
+        }
+        @Override public List<ItemStack> sticks() {
+            List<ItemStack> out = new ArrayList<>();
+            for (CardRun r : runs) if (r.kind() == CardKind.MACHINE) out.addAll(CardItem.sticks(card(r.slot)));
+            return out;
+        }
+        @Override public int priority(Recipe recipe) {
+            int out = Integer.MIN_VALUE;
+            for (CardRun r : runs) if (r.known().stream().anyMatch(k -> k.id().equals(recipe.id()) && k.maker().equalsIgnoreCase(recipe.maker()))) out = Math.max(out, r.settings().priority());
+            return out;
+        }
+        @Override public boolean send(Network network, Recipe recipe) { return send(network, recipe, 1) > 0; }
+        @Override public long send(Network network, Recipe recipe, long count) {
+            long sent = 0;
+            for (CardRun r : runs) if (sent < count) sent += r.send(recipe, count - sent);
+            return sent;
+        }
+        @Override public long collect(ResKey key, long max) {
+            long got = Math.min(max, tray.getOrDefault(key, 0L));
+            leave(key, got);
+            for (CardRun r : runs) if (got < max) got += r.collect(key, max - got);
+            return got;
+        }
+
+        @Override public boolean open(ServerPlayer player) { PortPlate.this.open(player); return true; }
+    }
+}

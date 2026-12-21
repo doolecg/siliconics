@@ -1,0 +1,29 @@
+{
+  "parent": "siliconics:elite_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:chip_quantum"
+    },
+    "title": {
+      "translate": "advancements.siliconics.quantum_chip.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.quantum_chip.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "chip": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliconics:chip_quantum"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

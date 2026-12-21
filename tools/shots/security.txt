@@ -1,0 +1,81 @@
+# Rights, a break-in, wall terminals, covers and the clean suit.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -60 -8 14 -50 8 air
+cmd fill -8 -61 -8 14 -61 8 smooth_stone
+place 0 -60 0 south tower_case
+place 7 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 13 ssd
+put 7 -60 0 0 motherboard_server
+put 7 -60 0 1 cpu_octo
+put 7 -60 0 2 cooler_liquid
+put 7 -60 0 3 psu_gold
+put 7 -60 0 4 ram_16
+feed 0 -60 0
+feed 7 -60 0
+lay cat5e -1 0 -60 0 east 7 -60 0 west
+wait 40
+hold wall_terminal
+use 2 -60 0 south
+hold crafting_wall_terminal
+use 3 -60 0 south
+cmd item replace entity @s weapon.offhand with minecraft:oak_planks 8
+hold cable_cover 8
+use 4 -60 0 south
+use 5 -60 0 south
+cmd item replace entity @s weapon.offhand with minecraft:air
+hold item_display
+use 1 -60 0 south
+hold minecraft:air
+wait 30
+hud off
+look 3.0 -58.9 3.0 180 14
+wait 20
+shot wall_terminals
+hud on
+look 2.5 -59.4 2.4 180 2
+wait 5
+use 2 -60 0 south
+wait 20
+shot screen_wall_terminal
+close
+hold minecraft:cobblestone 64
+look 1.5 -59.4 2.4 180 2
+use 1 -60 0 south
+wait 10
+hold minecraft:cobblestone 64
+use 1 -60 0 south
+wait 10
+hold access_key
+use 0 -60 0 south
+wait 20
+shot screen_access
+close
+option security.hacking true
+option security.onlyWhileOwnerOnline false
+stranger 0 -60 0
+hold intrusion_kit
+look 6.5 -59.2 1.6 180 30
+use 6 -60 0 south
+wait 30
+shot screen_hack
+wait 640
+shot screen_hack_open
+close
+cmd item replace entity @s armor.head with siliconics:clean_suit_helmet
+cmd item replace entity @s armor.chest with siliconics:clean_suit_chestplate
+cmd item replace entity @s armor.legs with siliconics:clean_suit_leggings
+cmd item replace entity @s armor.feet with siliconics:clean_suit_boots
+hold clean_door
+cmd gamemode survival
+wait 5
+inventory
+wait 20
+shot suit
+close

@@ -1,0 +1,66 @@
+package dev.siliconics.automation;
+
+import dev.siliconics.Config;
+import dev.siliconics.Reg;
+import dev.siliconics.block.MachineBlock;
+import dev.siliconics.cable.CableEntity;
+import dev.siliconics.cable.Laying;
+import dev.siliconics.cable.PartKind;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+
+/** Port plates, the cards that go in them, the fabricator, the card holder, the config stick and the cable cover. */
+public final class Automation {
+    public static final Config.Option<Integer> FLUID = Config.number("cards.fluidPerMove", 250, 1, 64_000, "Thousandths of a bucket a fluid card moves in one run without stack modules.");
+    static final Config.Option<Integer>
+            ITEMS = Config.number("cards.itemsPerMove", 1, 1, 64, "Items a card moves in one run without stack modules."),
+            ITEMS_MOST = Config.number("cards.itemsPerMoveMost", 64, 1, 4_096, "Items a card moves in one run at most."),
+            STACK_FACTOR = Config.number("cards.stackModuleFactor", 4, 1, 64, "Each stack module multiplies what a card moves in one run by this."),
+            FE = Config.number("cards.fePerMove", 500, 1, 1_000_000, "FE a power card moves in one run without stack modules."),
+            GB_STEP = Config.number("cards.gbPerStep", 10, 1, 10_000, "Each this many Gb of a plate's fastest link lets its cards move cards.itemsPerMoveMost more in one run."),
+            SPEED_TICKS = Config.number("cards.ticksPerSpeedModule", 1, 0, 20, "Ticks each speed module takes off the wait between two runs of a busy card."),
+            PROGRAM = Config.number("tasks.itemsPerTick", 64, 1, 65_536, "Items a scheduled task of a computer moves in one tick at most. For fluids it is this many times cards.fluidPerMove.");
+    /** Also what a world port gives its blocks. */
+    public static final Config.Option<Integer> FEED = Config.number("plate.feedFePerTick", 1_000, 1, 1_000_000, "FE per tick a plate gives its block from a power cable.");
+
+    public static final Reg.Entry<DataComponentType<CardSettings>> SETTINGS = Reg.component("card_settings", CardSettings.CODEC, ByteBufCodecs.fromCodecWithRegistries(CardSettings.CODEC));
+    public static final Reg.Entry<DataComponentType<ItemContainerContents>> MODULES = Reg.component("card_modules", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ItemContainerContents>> STICKS = Reg.component("card_sticks", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<PortPlate.Kept>> PLATE_CARDS = Reg.component("plate_cards", PortPlate.Kept.CODEC, ByteBufCodecs.fromCodecWithRegistries(PortPlate.Kept.CODEC));
+    public static final Reg.Entry<DataComponentType<ConfigStick.Copy>> COPY = Reg.component("card_copy", ConfigStick.Copy.CODEC, ByteBufCodecs.fromCodecWithRegistries(ConfigStick.Copy.CODEC));
+    public static final Reg.Entry<DataComponentType<ItemContainerContents>> HELD = Reg.component("card_holder", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
+
+    public static final PartKind PLATE = PartKind.add("port_plate", PortPlate::new);
+    public static final Reg.Entry<Item> BLANK_CARD = Reg.item("blank_card");
+    public static final Reg.Entry<CardItem> ITEM_CARD = card("item_card", CardKind.ITEM), FLUID_CARD = card("fluid_card", CardKind.FLUID),
+            POWER_CARD = card("power_card", CardKind.POWER), REDSTONE_CARD = card("redstone_card", CardKind.REDSTONE),
+            MACHINE_CARD = card("machine_card", CardKind.MACHINE), WORLD_CARD = card("world_card", CardKind.WORLD);
+    public static final Reg.Entry<Item> SPEED_MODULE = Reg.item("speed_module"), STACK_MODULE = Reg.item("stack_module"),
+            FUZZY_MODULE = Reg.item("fuzzy_module"), EXTRA_FILTER_MODULE = Reg.item("extra_filter_module");
+    public static final Reg.Entry<ConfigStick> CONFIG_STICK = Reg.item("config_stick", p -> new ConfigStick(p.stacksTo(1)));
+    public static final Reg.Entry<CardHolder> CARD_HOLDER = Reg.item("card_holder", p -> new CardHolder(p.stacksTo(1)));
+    public static final Reg.Entry<CableCover> COVER = Reg.item("cable_cover", CableCover::new);
+    public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, null);
+
+    public static final Reg.Entry<MenuType<PlateMenu>> PLATE_MENU = Reg.menu("port_plate", PlateMenu::new);
+    public static final Reg.Entry<MenuType<FabricatorMenu>> FABRICATOR_MENU = Reg.menu("fabricator", FabricatorMenu::new);
+    public static final Reg.Entry<MenuType<CardHolderMenu>> HOLDER_MENU = Reg.menu("card_holder", CardHolderMenu::new);
+
+    private Automation() {}
+
+    private static Reg.Entry<CardItem> card(String name, CardKind kind) { return Reg.item(name, p -> new CardItem(p, kind)); }
+
+    static boolean isModule(ItemStack stack) {
+        return stack.is(SPEED_MODULE.get()) || stack.is(STACK_MODULE.get()) || stack.is(FUZZY_MODULE.get()) || stack.is(EXTRA_FILTER_MODULE.get());
+    }
+
+    public static void register() {
+        RecipeFiles.register();
+        Laying.plate = () -> PLATE;
+        CableEntity.coverItem = () -> new ItemStack(COVER.get());
+    }
+}

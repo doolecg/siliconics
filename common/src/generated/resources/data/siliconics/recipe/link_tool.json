@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " p ",
+    " ic",
+    "i  "
+  ],
+  "key": {
+    "p": "minecraft:ender_pearl",
+    "c": "siliconics:chip_advanced",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "siliconics:link_tool"
+  }
+}

@@ -1,0 +1,75 @@
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -14 -61 -12 18 -61 14 smooth_stone
+cmd kill @e[type=slime]
+cmd fill -3 -60 -3 3 -56 3 siliconics:clean_wall hollow
+cmd fill -2 -56 -2 2 -56 2 siliconics:clean_filter
+cmd fill -3 -59 -2 -3 -57 2 siliconics:clean_glass
+cmd fill -2 -59 3 -1 -57 3 siliconics:clean_glass
+cmd fill 2 -59 3 2 -57 3 siliconics:clean_glass
+cmd setblock 1 -59 3 air
+cmd setblock 1 -58 3 air
+hold clean_door 1
+look 1 -57.4 7 180 20
+use 1 -60 3 up
+cmd setblock 0 -56 0 air
+place 0 -56 0 south clean_controller
+feed 0 -56 0
+cmd setblock -1 -59 -1 air
+hold cryostat 1
+use -1 -60 -1 up
+feed -1 -59 -1
+hold qpu 1
+place 1 -59 -1 south replicator
+feed 1 -59 -1
+place 6 -60 0 south matter_condenser
+feed 6 -60 0
+place 8 -60 0 south scanner
+feed 8 -60 0
+put 8 -60 0 0 minecraft:diamond 64
+place 10 -60 0 south entangled_link
+cmd item replace entity @s armor.head with siliconics:clean_suit_helmet
+cmd item replace entity @s armor.chest with siliconics:clean_suit_chestplate
+cmd item replace entity @s armor.legs with siliconics:clean_suit_leggings
+cmd item replace entity @s armor.feet with siliconics:clean_suit_boots
+hold minecraft:air
+wait 60
+hud off
+look -2 -56.5 9 200 18
+shot q_room
+look 8 -58.3 4 180 25
+shot q_machines
+look 1.5 -57.6 2 150 25
+wait 5
+shot q_inside
+look 0.5 -57.6 -0.2 135 40
+wait 5
+shot q_cryostat
+hud on
+use -1 -59 -1 south
+wait 20
+shot q_scr_cryo
+close
+wait 3
+use 1 -59 -1 south
+wait 20
+shot q_scr_repl
+close
+wait 3
+use 0 -56 0 down
+wait 20
+shot q_scr_ctrl
+close
+look 8 -58.3 4 180 25
+wait 5
+use 8 -60 0 south
+wait 20
+shot q_scr_scan
+close
+wait 3
+use 6 -60 0 south
+wait 20
+shot q_scr_cond
+close

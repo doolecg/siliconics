@@ -1,0 +1,25 @@
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -61 -8 12 -61 8 smooth_stone
+place 0 -60 0 south lithography
+place 2 -60 0 south generator
+put 0 -60 0 0 wafer 16
+put 0 -60 0 1 minecraft:redstone 16
+put 0 -60 0 2 mask_basic
+feed 0 -60 0
+put 2 -60 0 0 minecraft:coal 10
+look 1.5 -58.2 3 180 25
+wait 60
+hud off
+shot making_world
+hud on
+use 0 -60 0 south
+wait 20
+shot lithography
+hover 60 8
+close
+use 2 -60 0 south
+wait 20
+shot generator
+close

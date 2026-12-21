@@ -1,0 +1,75 @@
+package dev.siliconics.far;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.siliconics.Reg;
+import dev.siliconics.Text;
+import dev.siliconics.block.HandTool;
+import dev.siliconics.core.security.Right;
+import dev.siliconics.network.Networks;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+
+/** Use on a block, then on a link. */
+public final class LinkTool extends HandTool {
+    /** A block a link may be bound to, as it was when the player pointed at it. */
+    public record Target(GlobalPos pos, Identifier block) {
+        static final Codec<Target> CODEC = RecordCodecBuilder.create(i -> i.group(
+                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), Identifier.CODEC.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
+        static final StreamCodec<RegistryFriendlyByteBuf, Target> STREAM = StreamCodec.composite(
+                GlobalPos.STREAM_CODEC, Target::pos, Identifier.STREAM_CODEC, Target::block, Target::new);
+    }
+
+    static final Reg.Entry<DataComponentType<Target>> TARGET = Reg.component("link_target", Target.CODEC, Target.STREAM);
+
+    LinkTool(Properties properties) { super(properties); }
+
+    static void register() {}
+
+    @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
+        if (!(context.getPlayer() instanceof ServerPlayer player) || !(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        BlockPos pos = context.getClickedPos();
+        Target saved = stack.get(TARGET.get());
+        if (level.getBlockEntity(pos) instanceof LinkEntity link) {
+            if (player.isSecondaryUseActive()) {
+                if (Networks.of(level.getServer()).allows(player, link.device().id(), Right.REWIRE) && player.mayInteract(level, pos)) {
+                    Links.unbind(level.getServer(), link.at());
+                    say(player, Text.of("link.unbound"));
+                } else say(player, Text.of("refused.rewire"));
+                return InteractionResult.SUCCESS;
+            }
+            if (saved != null) {
+                String problem = Links.bind(player, link, saved);
+                if (problem == null) stack.remove(TARGET.get());
+                say(player, Component.translatable(problem == null ? "siliconics.link.bound" : problem));
+                return InteractionResult.SUCCESS;
+            }
+        }
+        stack.set(TARGET.get(), Links.targetOf(level, pos));
+        say(player, Text.of("link.saved"));
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void say(ServerPlayer player, Component what) { player.sendOverlayMessage(what); }
+
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, lines, flag);
+        Target t = stack.get(TARGET.get());
+        if (t != null) lines.accept(Text.of("link.tool_target", Component.translatable(net.minecraft.util.Util.makeDescriptionId("block", t.block())),
+                t.pos().pos().getX(), t.pos().pos().getY(), t.pos().pos().getZ()).copy().withStyle(ChatFormatting.GRAY));
+    }
+}

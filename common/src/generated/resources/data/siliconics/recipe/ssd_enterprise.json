@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "vsv",
+    "ggg"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "n": "minecraft:netherite_scrap",
+    "v": "siliconics:nvme",
+    "s": "siliconics:ssd",
+    "g": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "siliconics:ssd_enterprise"
+  }
+}

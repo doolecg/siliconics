@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " d ",
+    "nmn",
+    " d "
+  ],
+  "key": {
+    "d": "minecraft:diamond",
+    "n": "minecraft:netherite_scrap",
+    "m": "siliconics:mask_advanced"
+  },
+  "result": {
+    "id": "siliconics:mask_elite"
+  }
+}

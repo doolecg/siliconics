@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "n n",
+    " s ",
+    "n n"
+  ],
+  "key": {
+    "n": "minecraft:iron_nugget",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "siliconics:cable_cover",
+    "count": 8
+  }
+}

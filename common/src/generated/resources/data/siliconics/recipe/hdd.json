@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iqi",
+    "idi",
+    "ibi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "q": "minecraft:quartz",
+    "d": "minecraft:diamond",
+    "b": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:hdd"
+  }
+}

@@ -1,0 +1,57 @@
+# The card holder beside a plate, the order of a card, many recipe sticks, and the two numbers of a store.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd fill -4 -61 -4 12 -61 6 smooth_stone
+cmd kill @e[type=slime]
+place 3 -60 0 south tower_case
+place 9 -60 0 south minecraft:chest
+place 6 -60 0 south nas_4
+place 1 -60 0 south lithography
+lay cat6a 3 3 -60 0 up 9 -60 0 up
+wait 20
+cmd item replace entity @p inventory.0 with siliconics:card_holder[siliconics:card_holder=[{slot:0,item:{id:"siliconics:item_card",count:6}},{slot:1,item:{id:"siliconics:machine_card",count:2}},{slot:2,item:{id:"siliconics:fluid_card",count:3}},{slot:3,item:{id:"siliconics:extra_filter_module",count:8}},{slot:4,item:{id:"siliconics:speed_module",count:8}},{slot:5,item:{id:"siliconics:recipe_stick",count:16}}]]
+hold item_card 1
+look 9.5 -57 2.5 180 50
+wait 10
+use 9 -59 0 up
+wait 10
+hold minecraft:air
+use 9 -59 0 up
+wait 20
+shot holder_plate
+click 180 50
+wait 10
+shot holder_order
+click 180 50
+wait 10
+click 120 71
+wait 10
+shot holder_store
+close
+cmd item replace entity @p weapon.mainhand with siliconics:machine_card[siliconics:card_modules=[{slot:0,item:{id:"siliconics:extra_filter_module"}},{slot:1,item:{id:"siliconics:extra_filter_module"}},{slot:2,item:{id:"siliconics:extra_filter_module"}}]]
+wait 10
+useair
+wait 20
+shot holder_machine
+click 180 30
+wait 10
+shot holder_machine_more
+close
+hold card_holder 1
+useair
+wait 20
+shot holder_own
+close
+hold minecraft:air
+use 3 -60 0 south
+wait 20
+shot store_numbers
+close
+use 6 -60 0 south
+wait 20
+shot nas_numbers
+close
+use 1 -60 0 south
+wait 20
+shot eject
+close

@@ -1,0 +1,65 @@
+# The port plate worked by hand: every kind of control is clicked once.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd fill -4 -61 -4 12 -61 6 smooth_stone
+cmd kill @e[type=slime]
+place 3 -60 0 south switch_24
+place 6 -60 0 south nas_4
+place 9 -60 0 south minecraft:chest
+put 6 -60 0 0 ssd
+put 6 -60 0 1 ssd
+feed 3 -60 0
+feed 6 -60 0
+lay cat6a 3 3 -60 0 up 6 -60 0 up
+lay cat6a 9 3 -60 0 up 9 -60 0 up
+lay cat6a 14 3 -60 0 up 9 -60 0 up
+lay cat5e 5 3 -60 0 up 9 -60 0 up
+wait 40
+hold item_card 1
+look 9.5 -57 2.5 180 50
+wait 10
+use 9 -59 0 up
+wait 10
+hold minecraft:air
+use 9 -59 0 up
+wait 20
+shot plate_open
+click 60 71
+wait 10
+shot plate_export
+click 40 111
+wait 10
+click 100 111
+wait 10
+shot plate_deny_kind
+click 180 148
+wait 10
+hover 60 165
+wait 3
+shot plate_channel
+click 60 165
+wait 10
+click 46 28
+wait 10
+shot plate_wire_tab
+hover 46 28
+wait 3
+shot plate_wire_tip
+click 18 28
+wait 10
+click 180 50
+wait 10
+shot plate_more
+close
+# The same settings on a card in the hand.
+hold machine_card 1
+useair
+wait 20
+shot card_machine
+close
+hold fluid_card 1
+useair
+wait 20
+click 180 30
+wait 10
+shot card_fluid

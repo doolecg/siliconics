@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " # ",
+    "#c#",
+    " # "
+  ],
+  "key": {
+    "#": "#minecraft:wool",
+    "c": "minecraft:coal"
+  },
+  "result": {
+    "id": "siliconics:insulation",
+    "count": 8
+  }
+}

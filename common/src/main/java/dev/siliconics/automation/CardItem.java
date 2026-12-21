@@ -1,0 +1,108 @@
+package dev.siliconics.automation;
+
+import dev.siliconics.Keys;
+import dev.siliconics.Text;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.platform.Platform;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
+
+/** A card for a port plate. Its settings, modules and recipe sticks are data on the stack. */
+public final class CardItem extends Item {
+    public static final int MODULES = 4, STICKS = 9, MOST_STICKS = STICKS * (1 + MODULES);
+
+    /** The colour a channel is known by. Channels are the numbered VLANs, and each number has one dye. */
+    public static Component channel(int vlan) {
+        return vlan == 0 ? Text.of("plate.channel.any") : Component.translatable("color.minecraft." + DyeColor.byId(vlan - 1).getName());
+    }
+
+    public final CardKind kind;
+
+    CardItem(Properties properties, CardKind kind) {
+        super(properties);
+        this.kind = kind;
+    }
+
+    public static CardSettings settings(ItemStack card) { return card.getOrDefault(Automation.SETTINGS.get(), CardSettings.DEFAULT); }
+    public static void set(ItemStack card, CardSettings settings) {
+        if (settings.equals(CardSettings.DEFAULT)) card.remove(Automation.SETTINGS.get());
+        else card.set(Automation.SETTINGS.get(), settings);
+    }
+
+    public static List<ItemStack> modules(ItemStack card) { return items(card, Automation.MODULES.get()); }
+    public static void setModules(ItemStack card, List<ItemStack> modules) { put(card, Automation.MODULES.get(), modules); }
+    public static List<ItemStack> sticks(ItemStack card) { return items(card, Automation.STICKS.get()); }
+    public static void setSticks(ItemStack card, List<ItemStack> sticks) { put(card, Automation.STICKS.get(), sticks); }
+
+    private static List<ItemStack> items(ItemStack card, DataComponentType<ItemContainerContents> type) {
+        return card.getOrDefault(type, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().toList();
+    }
+    private static void put(ItemStack card, DataComponentType<ItemContainerContents> type, List<ItemStack> items) {
+        if (items.stream().allMatch(ItemStack::isEmpty)) card.remove(type);
+        else card.set(type, ItemContainerContents.fromItems(items));
+    }
+
+    public static int count(ItemStack card, Item module) {
+        int n = 0;
+        for (ItemStack m : modules(card)) if (m.is(module)) n++;
+        return n;
+    }
+
+    /** How many samples of its filter a card reads, or how many sticks a machine card holds. */
+    public static int samples(ItemStack card) { return CardSettings.SAMPLES * (1 + count(card, Automation.EXTRA_FILTER_MODULE.get())); }
+
+    /** Whether the card ignores the extra data of things. */
+    static boolean fuzzy(ItemStack card) { return settings(card).kindOnly() && count(card, Automation.FUZZY_MODULE.get()) > 0; }
+
+    /** Whether the filter of a card lets this through. */
+    public static boolean passes(ItemStack card, ResKey key) {
+        CardSettings s = settings(card);
+        if (s.filter().isEmpty()) return true;
+        boolean fuzzy = fuzzy(card);
+        boolean found = s.filter().stream().limit(samples(card)).anyMatch(sample -> same(sample, key, fuzzy));
+        return found != s.deny();
+    }
+    static boolean same(ResKey sample, ResKey key, boolean kindOnly) {
+        return kindOnly ? sample.kind() == key.kind() && sample.id().equals(key.id()) : sample.equals(key);
+    }
+
+    /** Opens the settings of the card in the hand. Sneaking gets past whatever the player looks at. */
+    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player instanceof ServerPlayer p) {
+            ItemStack card = p.getItemInHand(hand);
+            Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> new PlateMenu(id, inventory, hand), card.getHoverName()),
+                    buf -> PlateMenu.open(buf, hand, p));
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+        lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
+        lines.accept(Text.of("card.configure").copy().withStyle(ChatFormatting.DARK_GRAY));
+        if (!stack.has(Automation.SETTINGS.get())) return;
+        CardSettings s = settings(stack);
+        if (!kind.modes().isEmpty()) lines.accept(Component.translatable(kind.modeKey(s.mode())).withStyle(ChatFormatting.AQUA));
+        if (kind == CardKind.REDSTONE) lines.accept(Text.of("card.channel", s.amount()).copy().withStyle(ChatFormatting.GRAY));
+        if (s.priority() != 0) lines.accept(Text.of("plate.priority", s.priority()).copy().withStyle(ChatFormatting.GRAY));
+        if (s.vlan() != 0) lines.accept(Text.of("plate.channel", channel(s.vlan())).copy().withStyle(ChatFormatting.GRAY));
+        if (kind.filtered() && context.registries() instanceof RegistryAccess registries) {
+            for (ResKey key : s.filter().stream().limit(CardSettings.SAMPLES).toList()) lines.accept(Keys.in(registries).name(key).copy().withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+}

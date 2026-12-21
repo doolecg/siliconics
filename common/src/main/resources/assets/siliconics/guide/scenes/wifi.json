@@ -1,0 +1,14 @@
+{"title": "siliconics.scene.wifi.title","camera": {"yaw": 25, "pitch": 30, "zoom": 1.1},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [6, 0, 3], "state": "minecraft:smooth_stone"},
+  {"at": [0, 1, 2], "state": "siliconics:tower_case[facing=north]"},
+  {"at": [3, 1, 2], "state": "siliconics:cable", "parts": {"up": "wifi_ap"}},
+  {"at": [6, 1, 0], "to": [6, 2, 0], "state": "minecraft:oak_log[axis=y]"},
+  {"at": [6, 3, 0], "state": "minecraft:oak_leaves[persistent=true]"}],
+ "cables": [
+  {"type": "cat6a", "cells": [[1, 1, 2], [2, 1, 2], [3, 1, 2]], "plugs": [{"at": [1, 1, 2], "side": "west"}, {"at": [3, 1, 2], "side": "east"}]}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.wifi.1", "at": [3, 1, 2]},
+  {"ticks": 60, "caption": "siliconics.scene.wifi.2", "at": [3, 1, 2], "move": {"item": "siliconics:portable_terminal", "path": [[4.5, 2.6, 0], [3.5, 2, 2.3]]}},
+  {"ticks": 70, "caption": "siliconics.scene.wifi.3", "at": [5, 1, 1], "move": {"item": "siliconics:portable_terminal", "path": [[3.5, 2.2, 1], [6, 2.2, 1]]}},
+  {"ticks": 60, "caption": "siliconics.scene.wifi.4", "at": [3, 1, 2], "move": {"item": "siliconics:range_module", "path": [[3.5, 3.2, 0.6], [3.5, 1.8, 2.3]]}}]}

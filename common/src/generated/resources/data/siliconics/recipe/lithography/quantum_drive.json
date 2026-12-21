@@ -1,0 +1,16 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:ssd_enterprise"
+  },
+  "second": {
+    "item": "minecraft:shulker_shell"
+  },
+  "mask": "siliconics:mask_quantum",
+  "energy": 128000,
+  "ticks": 3200,
+  "clean": true,
+  "result": {
+    "id": "siliconics:quantum_drive"
+  }
+}

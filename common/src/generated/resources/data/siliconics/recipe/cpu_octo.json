@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gag",
+    "gcg",
+    "gag"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "a": "siliconics:chip_advanced",
+    "c": "siliconics:cpu_dual"
+  },
+  "result": {
+    "id": "siliconics:cpu_octo"
+  }
+}

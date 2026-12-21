@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "c c",
+    "geg",
+    "ibi"
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "g": "minecraft:gold_ingot",
+    "e": "siliconics:chip_elite",
+    "i": "minecraft:iron_ingot",
+    "b": "siliconics:battery_bank"
+  },
+  "result": {
+    "id": "siliconics:capacitor"
+  }
+}

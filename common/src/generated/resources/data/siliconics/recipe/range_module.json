@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " a ",
+    "cec",
+    " x "
+  ],
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "c": "siliconics:copper_wire",
+    "e": "siliconics:chip_elite",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:range_module"
+  }
+}

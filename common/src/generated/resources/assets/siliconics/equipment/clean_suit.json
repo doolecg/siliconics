@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "siliconics:clean_suit"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "siliconics:clean_suit"
+      }
+    ]
+  }
+}

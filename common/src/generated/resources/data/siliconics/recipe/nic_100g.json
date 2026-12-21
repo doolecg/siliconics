@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "fcf",
+    "ggg"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "n": "minecraft:netherite_scrap",
+    "f": "siliconics:glass_fibre",
+    "c": "siliconics:nic_10g",
+    "g": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "siliconics:nic_100g"
+  }
+}

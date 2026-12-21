@@ -1,0 +1,66 @@
+# Every full block of the mod: in two rows, from close by, from above, and stacked.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -14 -60 -14 16 -50 14 air
+cmd fill -14 -61 -14 16 -61 14 smooth_stone
+place -9 -60 0 south generator
+place -7 -60 0 south lithography
+place -5 -60 0 south fabricator
+place -3 -60 0 south matter_condenser
+place -1 -60 0 south scanner
+place 1 -60 0 south replicator
+place 3 -60 0 south recovery_bench
+place 5 -60 0 south tape_library
+place 7 -60 0 south tower_case
+place -9 -60 -4 south switch_8
+place -7 -60 -4 south switch_24
+place -5 -60 -4 south router
+place -3 -60 -4 south power_injector
+place -1 -60 -4 south repeater
+place 1 -60 -4 south nas_4
+put 1 -60 -4 0 hdd
+put 1 -60 -4 1 hdd
+put 1 -60 -4 3 ssd
+place 3 -60 -4 south nas_8
+put 3 -60 -4 0 hdd
+put 3 -60 -4 5 hdd
+place 5 -60 -4 south nas_12
+put 5 -60 -4 0 hdd
+put 5 -60 -4 6 hdd
+place 7 -60 -4 south clean_controller
+cmd setblock 9 -60 0 siliconics:ruined_casing
+cmd setblock 11 -60 0 siliconics:ruined_rack[facing=south]
+cmd setblock 13 -60 0 siliconics:cracked_screen[facing=south]
+cmd setblock 9 -60 -4 siliconics:wall_socket[facing=south]
+cmd fill 11 -60 -4 13 -58 -4 siliconics:clean_wall
+cmd fill 11 -57 -4 13 -57 -4 siliconics:clean_filter
+cmd fill 14 -60 -4 14 -57 -2 siliconics:clean_glass
+cmd fill -13 -60 0 -12 -58 0 siliconics:clean_filter
+place -13 -60 -4 south matter_condenser
+place -13 -59 -4 south scanner
+place -12 -60 -4 south switch_24
+place -12 -59 -4 south generator
+lay cat5e -1 -5 -60 -4 west -7 -60 -4 east
+hold minecraft:air
+wait 60
+hud off
+look -6 -57.8 3.6 180 28
+shot left
+look 1 -57.8 3.6 180 28
+shot middle
+look 8 -57.8 3.6 180 28
+shot right
+look -5 -57.8 -0.9 180 28
+shot back_left
+look 3 -57.8 -0.9 180 28
+shot back_middle
+look 11.5 -58.4 0.8 180 12
+shot clean
+look -1.7 -58.6 2.1 165 25
+wait 5
+shot near
+look -10.4 -58.3 -2.0 150 12
+wait 5
+shot stacked

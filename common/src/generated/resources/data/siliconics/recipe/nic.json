@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ini",
+    "cpc"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "n": "siliconics:network_chip",
+    "c": "minecraft:copper_ingot",
+    "p": "siliconics:rj45_plug"
+  },
+  "result": {
+    "id": "siliconics:nic"
+  }
+}

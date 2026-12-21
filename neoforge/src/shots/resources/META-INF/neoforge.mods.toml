@@ -1,0 +1,7 @@
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "siliconics_shots"
+version = "1"
+displayName = "Siliconics screenshots"
+description = "Development only. Plays a script of steps and takes pictures. Never part of the released mod."

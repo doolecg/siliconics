@@ -1,0 +1,9 @@
+{
+  "type": "nic",
+  "tier": 1,
+  "stats": {
+    "gbps": 1.0,
+    "ports": 1.0,
+    "watts": 5.0
+  }
+}

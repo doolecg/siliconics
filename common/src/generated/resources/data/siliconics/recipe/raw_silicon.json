@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "q",
+    "c"
+  ],
+  "key": {
+    "q": "minecraft:quartz",
+    "c": [
+      "minecraft:coal",
+      "minecraft:charcoal"
+    ]
+  },
+  "result": {
+    "id": "siliconics:raw_silicon"
+  }
+}

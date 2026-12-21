@@ -1,0 +1,31 @@
+# The pages of the mod in JEI: lithography, the recovery bench and a machine without recipes. For 1920 x 1080 at GUI scale 3.
+cmd gamemode survival
+hold chip_basic
+wait 10
+inventory
+wait 20
+hover 248 247
+wait 5
+key 21 114
+wait 40
+shot jei_lithography
+close
+hold broken_cpu
+wait 10
+inventory
+wait 20
+hover 248 247
+wait 5
+key 24 117
+wait 50
+shot jei_recovery
+close
+hold generator
+wait 10
+inventory
+wait 20
+hover 248 247
+wait 5
+key 24 117
+wait 20
+shot jei_generator

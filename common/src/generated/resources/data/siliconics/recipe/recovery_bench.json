@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "ITI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "siliconics:chip_basic",
+    "T": "minecraft:crafting_table"
+  },
+  "result": {
+    "id": "siliconics:recovery_bench"
+  }
+}

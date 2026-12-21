@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "wsw",
+    "wgw"
+  ],
+  "key": {
+    "w": "#minecraft:wool",
+    "s": "minecraft:netherite_scrap",
+    "g": "minecraft:glass_pane"
+  },
+  "result": {
+    "id": "siliconics:clean_suit_helmet"
+  }
+}

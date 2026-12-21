@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " i ",
+    "ini",
+    " c "
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "n": "minecraft:netherite_scrap",
+    "c": "siliconics:chip_advanced"
+  },
+  "result": {
+    "id": "siliconics:dish"
+  }
+}

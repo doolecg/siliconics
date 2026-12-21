@@ -1,0 +1,259 @@
+# Siliconics for pack makers
+
+Put server settings in `config/siliconics-synced.toml` and data overrides in a datapack. Personal sound and terminal preferences live in `config/siliconics-client.toml`. Use the server file for pack defaults. NeoForge sends its values to joining players.
+
+## Expert preset
+
+For a new instance, copy [the expert preset](presets/expert/siliconics-synced.toml) into `config/` before starting the game or server. On an existing server, merge the preset's keys into the existing TOML to preserve other pack settings. Missing keys take their usual defaults.
+
+The preset lowers the starter generator to 20 FE per tick and raises cryostat draw to 8,000 W, startup charge to 4,000,000 FE, coolant use to 10 mB per second, world RAM to 16 MB per block and QPU repairs to 256,000 FE. Keep capacitor capacity at least as high as startup charge. The preset leaves transfer and crafting rates at their usual values.
+
+NeoForge reloads `network.itemsPerGb`, the simulation figures for computers and cards, and the vault's drive-failure, salvage, worn-health and RAID-rebuild settings on the running server. Capacity already built into a device may still require a reload of the device or a restart. World-registry data such as parts, ore weights and matter costs are loaded when the world opens. Use a world restart after replacing those entries.
+
+## Datapack registries
+
+Use the namespace and entry path of the JSON file to set its ID. For example, `data/example/siliconics/part/chips/edge_cpu.json` has ID `example:chips/edge_cpu`. To override a built-in entry, ship the same namespace and path in a higher-priority pack.
+
+| Registry path | Fields |
+|---|---|
+| `data/<namespace>/siliconics/part/<item path>.json` | Required `type` and `stats`, with optional `tier` defaulting to 1. The file ID must match the registered item ID. Tier ranges from 0 to 100. Stats are numbers between 0 and 10¹⁵. |
+| `data/<namespace>/siliconics/matter_cost/<name>.json` | Required `item` (item ID or `#namespace:tag`), `pellets` and `fe` for making one item. Use positive whole numbers for the costs. A direct item match wins over tags. Of matching tags, the highest FE cost wins. Items without an override use the settings for their rarity. |
+| `data/<namespace>/siliconics/pad_ore/<name>.json` | Required `block` (block ID or `#namespace:tag`) and integer `weight` from 1 to 1,000,000. The ore disk chooses among entries by weight, then picks a member of a selected tag uniformly. Missing blocks and empty tags are skipped. |
+
+### Part statistics
+
+| Type | Stats used |
+|---|---|
+| `board` | `watts`, `slots.cpu`, `slots.ram`, `slots.cooler`, `slots.psu`, `slots.gpu`, `slots.nic`, `slots.radio`, `slots.drive` (SATA), `slots.m2`. GPU, NIC and radio cards share PCIe positions. |
+| `cpu` | `cores`, `ghz`, `watts`. |
+| `ram` | `gb` in decimal GB and `watts`. |
+| `gpu` | `units` for parallel crafting, `watts`, `cooling` in watts. |
+| `nic` | `ports`, `gbps`, `watts`. |
+| `radio` | `range` in blocks, `link` in Gb per second, `watts`. |
+| `psu` | `watts` is supply capacity. |
+| `cooler` | `cooling` and `watts`. |
+| `drive` | `gb`, `ops` (items per tick), `watts`, `hours` or `writes` for endurance. A positive `m2` selects an M.2 slot. A positive `cold` requires quantum cooling. |
+| `qpu` | `qubits` is the rated qubit count. |
+
+Parts must fit the board's slots and be at or below its tier. A drive with both endurance fields uses hours. A drive with neither does not wear.
+
+### Example adding a CPU
+
+1. Register an item named `example:edge_cpu` using your pack's item-registration mod or addon. A datapack part file describes an existing item.
+2. Save this as `data/example/siliconics/part/edge_cpu.json`.
+
+   ```json
+   {
+     "type": "cpu",
+     "tier": 1,
+     "stats": { "cores": 4, "ghz": 2.5, "watts": 50 }
+   }
+   ```
+
+3. Give it a crafting recipe at `data/example/recipe/edge_cpu.json`, or add it to another acquisition path.
+
+   ```json
+   {
+     "type": "minecraft:crafting_shapeless",
+     "ingredients": ["siliconics:cpu_dual", "siliconics:chip_advanced"],
+     "result": { "id": "example:edge_cpu" }
+   }
+   ```
+
+4. Open the world with the pack enabled and fit the CPU in a starter motherboard. At the default simulation rate, it provides 100 raw operations per tick before power and temperature modifiers. With the starter cooler and the other starter parts it stays within their power and cooling budgets.
+
+## Recipes
+
+Recipes live at `data/<namespace>/recipe/<path>.json`. Siliconics ships vanilla `minecraft:crafting_shaped`, `minecraft:crafting_shapeless`, `minecraft:smelting` and `minecraft:blasting` recipes. It also provides these two serializers.
+
+| Type | Fields |
+|---|---|
+| `siliconics:lithography` | Required `input`, optionally `second`, each with `item` (vanilla ingredient) and optional `count` from 1 to 64, default 1. `mask` is a registered item ID. `energy` is non-negative FE, `ticks` is positive, and `result` is an item stack template such as `{"id":"example:edge_cpu"}`. Set `clean: true` to require a clean room. |
+| `siliconics:recovery` | Required `input` (vanilla ingredient) and `materials` (up to three entries with `item` and optional `count` from 1 to 64, default 1). `ticks` defaults to 200 and ranges from 1 to 1,000,000. `results` lists item IDs as `item` and optional `weight` from 1 to 1,000,000, default 1. The bench picks one weighted result. An empty or omitted list repairs the input drive. |
+
+## Other data
+
+- `loot_table/chests/` contains ruin chest pools, including the guaranteed starter parts in an office. The NeoForge loot modifier `siliconics:broken_parts_in_chests` references `siliconics:chests/broken_parts` for additional salvage in selected vanilla chests. `loot_table/blocks/` controls drops and copied components, including charge and tank contents.
+- `worldgen/structure/`, `worldgen/structure_set/`, `worldgen/template_pool/ruins/` and `structure/ruins/` control ruin generation, spacing, template selection and the vanilla NBT templates.
+- `dimension/pocket.json` and `dimension_type/pocket.json` describe the pocket void dimension. Stored worlds rely on that dimension and their assigned plot coordinates. Keep its identity and height compatible in existing saves.
+- `damage_type/` includes the stopped-world damage type. `advancement/` includes mod progression and accepts the mod's `siliconics:event` trigger with an `id` for milestones. The Curios integration uses `curios/` slot and entity definitions.
+
+## Tags
+
+Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `values`; use `replace: true` when discarding lower-priority values. An empty replacement of a ruin biome tag disables new generation of that type.
+
+| Registry | Tags used or supplied |
+|---|---|
+| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks and `siliconics:not_storable` prevents moving blocks into pocket worlds. |
+| Items | `siliconics:not_makeable` excludes a stack from matter processing. `siliconics:repairs_clean_suit` and `siliconics:repairs_qpu` define repair ingredients. |
+| Fluids | `siliconics:pad_fluids` controls the fluids available to fluid disks. |
+| Biomes | `siliconics:has_structure/office`, `siliconics:has_structure/server_room`, `siliconics:has_structure/radio_hut` and `siliconics:has_structure/buried_data_centre` choose where ruins can generate. |
+| Common items | `c:wires`, `c:wires/copper`, `c:silicon`, `c:circuits`, `c:circuits/basic`, `c:circuits/advanced` and `c:circuits/elite` expose Siliconics materials to other mods and packs. |
+| Vanilla items and blocks | The clean suit joins `minecraft:head_armor`, `minecraft:chest_armor`, `minecraft:leg_armor` and `minecraft:foot_armor`. Machines join `minecraft:mineable/pickaxe`. |
+| Vanilla damage types | Stopped-world damage is added to `minecraft:bypasses_armor`, `minecraft:bypasses_cooldown`, `minecraft:bypasses_effects`, `minecraft:bypasses_enchantments`, `minecraft:bypasses_invulnerability`, `minecraft:bypasses_resistance` and `minecraft:bypasses_shield`. |
+| Integration | `curios:belt` (items) lets the portable terminal fit the belt slot. `sable:silent_assembly_removal` (blocks) lets moving assemblies carry Siliconics blocks without ordinary break side effects. |
+
+## Settings reference
+
+<!-- Generated by tools/data/build.py. -->
+
+| Key | Setting | Side | Default | What it changes |
+|---|---|---|---|---|
+| `cards.busyTicks` | Busy card wait | Server | `5` | Ticks between two runs of a card that has work. |
+| `cards.fePerMove` | Power per move | Server | `500` | FE a power card moves in one run without stack modules. |
+| `cards.fluidPerMove` | Fluid per move | Server | `250` | Thousandths of a bucket a fluid card moves in one run without stack modules. |
+| `cards.gbPerStep` | Gb per step | Server | `10` | Each this many Gb of a plate's fastest link lets its cards move the most per move again in one run. |
+| `cards.idleTicks` | Idle card wait | Server | `40` | Ticks between two runs of a card that has found no work for a while. |
+| `cards.itemsPerMove` | Items per move | Server | `1` | Items a card moves in one run without stack modules. |
+| `cards.itemsPerMoveMost` | Most items per move | Server | `64` | Items a card moves in one run at most. |
+| `cards.stackModuleFactor` | Stack module factor | Server | `4` | Each stack module multiplies what a card moves in one run by this. |
+| `cards.ticksPerSpeedModule` | Ticks per speed module | Server | `1` | Ticks each speed module takes off the wait between two runs of a busy card. |
+| `cleanroom.blocksPerTick` | Blocks checked per tick | Server | `512` | Blocks a clean room controller reads each tick while it checks a room. |
+| `cleanroom.checkTicks` | Ticks between checks | Server | `100` | Ticks between two checks of a room that has not changed. |
+| `cleanroom.controllerWatts` | Controller power | Server | `10` | Watts the clean room controller draws. |
+| `cleanroom.filterWatts` | Filter power | Server | `20` | Watts each filter block draws. |
+| `cleanroom.noPowerPerSecond` | Loss without power | Server | `2` | Cleanliness lost each second while the filters have too little power. |
+| `cleanroom.openSealPerSecond` | Loss through a gap | Server | `5` | Cleanliness lost each second while a wall is missing or a door is open. |
+| `cleanroom.required` | Cleanliness needed | Server | `90` | Cleanliness that quantum work needs, out of 100. |
+| `cleanroom.risePerSecond` | Cleaning speed | Server | `1` | Cleanliness gained each second while the filters run and nothing is wrong. |
+| `cleanroom.unsuitedPerSecond` | Loss from unsuited players | Server | `1` | Cleanliness lost each second for each player inside without a clean suit. |
+| `computer.boostMost` | Most speed from spare CPU | Server | `8.0` | How many times its normal speed a craft job may go on CPU time that nothing else needs. |
+| `computer.caseCoolingWatts` | Case cooling | Server | `40.0` | Heat a case gives off without a cooler, in watts. |
+| `computer.mbPerItemType` | RAM per item type | Server | `1` | RAM in MB for each different item in the network. |
+| `computer.mbPerPlan` | RAM per craft job | Server | `64` | RAM in MB for each craft job. |
+| `computer.mbPerPlanStep` | RAM per recipe | Server | `1` | RAM in MB for each different recipe in a craft job. |
+| `computer.minimumSpeed` | Lowest speed | Server | `0.05` | Work never drops below this part of full speed. |
+| `computer.noComputerSpeed` | Speed without a computer | Server | `0.10` | Speed of cards on a network without a computer. |
+| `computer.operationsPerCardMove` | Operations per card move | Server | `1` | CPU operations for each item a card moves. |
+| `computer.operationsPerCoreGhz` | Operations per core and GHz | Server | `10` | CPU operations per tick for each core and GHz. |
+| `computer.operationsPerCraftStep` | Operations per craft step | Server | `20` | CPU operations for each recipe run. |
+| `computer.operationsPerJob` | Operations per craft job | Server | `40.0` | CPU operations per tick that one craft job uses at full speed. A craft step costs 20. |
+| `computer.roomCelsius` | Room temperature | Server | `21.0` | Temperature of a computer that is off. |
+| `computer.throttleFromCelsius` | Throttling starts at | Server | `85` | A CPU slows down above this temperature. |
+| `computer.throttleFullCelsius` | Throttling is full at | Server | `100` | A CPU is slowest at this temperature. It must be above the temperature where throttling starts. |
+| `computer.throttledSpeed` | Throttled speed | Server | `0.25` | Speed of a CPU that is slowed as far as it goes. |
+| `cryostat.coldKelvin` | Working temperature | Server | `1.0` | The cryostat works at this temperature in kelvin and below. |
+| `cryostat.coolSeconds` | Seconds to cool | Server | `60.0` | Seconds a cryostat takes to cool from room temperature. |
+| `cryostat.warmSeconds` | Seconds to warm | Server | `120.0` | Seconds a cryostat takes to warm up again. |
+| `cryostat.watts` | Cryostat power | Server | `2000.0` | Watts a cryostat draws while it holds a QPU or a quantum drive. |
+| `display.distance` | Item display distance | Client | `24` | Blocks up to which item displays are drawn. |
+| `display.watts` | Item display power | Server | `1.0` | Watts that an item display draws. |
+| `energy.bankFe` | Battery bank capacity | Server | `20000000` | FE one battery bank holds. |
+| `energy.bankFePerTick` | Battery bank rate | Server | `10000` | FE a battery bank takes from a power cable each tick, and the most it gives back. |
+| `energy.capacitorFe` | Capacitor capacity | Server | `4000000` | FE one capacitor holds. |
+| `energy.capacitorFePerTick` | Capacitor charging rate | Server | `40000` | FE a capacitor takes from a power cable each tick. It can give all it holds at once. |
+| `generator.buffer` | Generator storage | Server | `20000` | FE the generator holds. |
+| `generator.output` | Power made | Server | `40` | FE the generator makes each tick while it burns fuel. |
+| `guide.giveOnJoin` | Guidebook for new players | Server | `false` | Give every new player a guidebook the first time they join. |
+| `link.gbPerQubit` | Speed per qubit | Server | `1.0` | Speed in Gb that each qubit gives to two networks joined by entangled links. |
+| `link.maxDistance` | Longest link | Server | `0` | Largest distance in blocks between an entangled link and its target. 0 sets no limit. |
+| `link.otherDimensions` | Links across dimensions | Server | `true` | Whether entangled links may reach into other dimensions. |
+| `lithography.buffer` | Power stored | Server | `10000` | FE the lithography machine holds. |
+| `lithography.intake` | Power drawn | Server | `40` | Most FE each tick the lithography machine draws from a power cable. |
+| `matter.commonFe` | Common item power | Server | `1000000` | FE to make a common item. |
+| `matter.commonPellets` | Common item pellets | Server | `4` | Pellets to make a common item. |
+| `matter.condenserFePerItem` | Condenser power | Server | `200` | FE the matter condenser uses for each item. |
+| `matter.epicFe` | Epic item power | Server | `64000000` | FE to make an epic item. |
+| `matter.epicPellets` | Epic item pellets | Server | `256` | Pellets to make an epic item. |
+| `matter.itemsPerPellet` | Items per pellet | Server | `256` | Items the matter condenser crushes into one pellet. |
+| `matter.rareFe` | Rare item power | Server | `16000000` | FE to make a rare item. |
+| `matter.rarePellets` | Rare item pellets | Server | `64` | Pellets to make a rare item. |
+| `matter.replicatorFePerTick` | Replicator intake | Server | `50000` | FE a replicator can use each tick. |
+| `matter.scanItems` | Items per scan | Server | `64` | Items a scanner uses up to write one scan chip. |
+| `matter.scannerFe` | Scan power | Server | `500000` | FE a scanner uses to write one chip. |
+| `matter.scannerFePerTick` | Scanner intake | Server | `20000` | FE a scanner can use each tick. |
+| `matter.uncommonFe` | Uncommon item power | Server | `4000000` | FE to make an uncommon item. |
+| `matter.uncommonPellets` | Uncommon item pellets | Server | `16` | Pellets to make an uncommon item. |
+| `nas.benchFeIntake` | Bench power drawn | Server | `40` | Most energy a recovery bench draws from a power cable each tick. |
+| `nas.benchFePerTick` | Bench power use | Server | `4` | Energy a working recovery bench uses each tick. |
+| `nas.dailyTicks` | Daily backup ticks | Server | `24000` | Ticks between daily backups. 24,000 is one day of game time. |
+| `nas.hourlyTicks` | Hourly backup ticks | Server | `1000` | Ticks between hourly backups. 1,000 is one hour of game time. |
+| `nas.snapshotsKept` | Backups kept | Server | `3` | Backups of one NAS that a target keeps before it replaces the oldest. |
+| `nas.tapeItemsPerTick` | Tape speed | Server | `2` | Items a tape library writes or reads each tick. |
+| `nas.tapeLibraryWatts` | Tape library power | Server | `30.0` | Watts a tape library draws. |
+| `nas.tapeTerabytes` | Tape size | Server | `20.0` | Space on one backup tape, in TB. |
+| `nas.watts` | NAS power | Server | `20.0` | Watts a NAS draws without its drives. |
+| `network.itemsPerGb` | Items per Gb | Server | `16.0` | Items per tick that 1 Gb of link speed carries. |
+| `network.mapBusyShare` | Slow link mark | Server | `0.8` | Share of its speed from which the network map marks a link as slow. |
+| `network.tickBudgetMs` | Time budget per network | Server | `2.0` | Milliseconds per tick one network may use. Work beyond it waits for the next tick. |
+| `network.totalBudgetMs` | Time budget for all networks | Server | `20.0` | Milliseconds per tick that all networks together may use. They share it equally, and work beyond it waits for the next tick. |
+| `pad.fluidFe` | Energy per bucket | Server | `10000` | FE a world loader spends on each bucket of fluid. |
+| `pad.oreFe` | Energy per ore | Server | `20000` | FE a world loader spends on each block of ore. |
+| `pad.seconds` | Seconds between fillings | Server | `10` | Least seconds between two fillings of a pad. |
+| `plate.feedFePerTick` | Plate power feed | Server | `1000` | FE per tick a port plate gives its block from a power cable, or a world port with a power card gives its block. |
+| `pocket.baseFe` | Energy per move | Server | `100000` | FE it takes to store a world or to load it again, whatever its size. |
+| `pocket.blocksPerQubit` | Blocks per qubit | Server | `16` | Blocks of space one qubit can run. |
+| `pocket.fePerBlock` | Energy per moved block | Server | `200` | FE more for each block in it. |
+| `pocket.keepLoaded` | Keep the computer loaded | Server | `true` | A quantum computer that runs a world keeps its own chunk and the eight around it loaded. |
+| `pocket.loaderFe` | Loader capacity | Server | `10000000` | FE a world loader holds. |
+| `pocket.loaderFePerTick` | Loader charging rate | Server | `40000` | FE a world loader takes from a cable each tick. |
+| `pocket.maxHeight` | Greatest height | Server | `16` | Most blocks a stored world is tall. |
+| `pocket.portItemsPerTick` | World port speed | Server | `64` | Items a world port moves in one tick at most. For fluids it is this many times the amount a fluid card moves. |
+| `pocket.ramMbPerBlock` | Memory per block | Server | `4.0` | MB of memory each block of space takes from the network while its world runs. |
+| `pocket.runFePerBlock` | Running energy | Server | `2` | FE each block of space takes every tick while its world runs. |
+| `pocket.stopSeconds` | Seconds after a stop | Server | `20` | Seconds a player inside a world has left once it stops. |
+| `portable.capacity` | Portable terminal capacity | Server | `100000` | FE that a portable terminal holds. |
+| `portable.chargePerTick` | Charging over Wi-Fi | Server | `1` | FE that a powered access point gives a portable terminal in its range each tick. |
+| `portable.energyPerTick` | Portable terminal use | Server | `5` | FE that a portable terminal uses each tick while its screen is open. |
+| `power.computerIdleShare` | Idle computer draw | Server | `0.4` | Part of its full power that a computer draws when it has nothing to do. |
+| `power.copperWatts` | Copper cable limit | Server | `60.0` | Watts one copper data run can carry. |
+| `power.fanUnitWatts` | Fan unit power | Server | `15.0` | Watts a fan unit draws. |
+| `power.injectorWatts` | Power injector output | Server | `60.0` | Watts a power injector can add to copper cable. |
+| `power.powerStripWatts` | Power strip power | Server | `1.0` | Watts a power strip draws. |
+| `power.routerWatts` | Router power | Server | `20.0` | Watts a router draws. |
+| `power.switch24Watts` | 24-port switch power | Server | `30.0` | Watts a 24-port switch draws. |
+| `power.switch48Watts` | 48-port switch power | Server | `60.0` | Watts a 48-port switch draws. |
+| `power.switch8Watts` | 8-port switch power | Server | `5.0` | Watts an 8-port switch draws. |
+| `power.wattsPerFe` | Watts per FE | Server | `10.0` | Watts given by 1 FE per tick. |
+| `practice.titleButton` | Practice button | Client | `true` | Show the Practice button on the title screen. |
+| `qpu.repairFe` | Repair power | Server | `64000` | FE the lithography machine uses to mend a damaged QPU. |
+| `qpu.repairTicks` | Repair time | Server | `1600` | Ticks a QPU repair takes with enough power. |
+| `quantum.coolantPerSecond` | Coolant while cold | Server | `1.0` | Water a quantum computer uses each second to stay cold, in thousandths of a bucket. |
+| `quantum.coolantTank` | Coolant tank | Server | `8000` | Water a quantum computer holds as its coolant, in thousandths of a bucket. |
+| `quantum.coolantToCool` | Coolant to cool down | Server | `2000.0` | Water a quantum computer uses to cool down from room temperature, in thousandths of a bucket. |
+| `quantum.craftOperationsPerQubit` | Crafting per free qubit | Server | `40.0` | Operations per tick that each free qubit of a running quantum computer adds to craft jobs. |
+| `quantum.qubitFactor` | Qubit factor | Server | `2` | How many times the qubits of its QPU a running quantum computer gives. |
+| `quantum.startFe` | Starting burst | Server | `2000000` | FE a quantum computer takes from its capacitor in one burst to start. |
+| `rack.batteryChargeWatts` | Rack battery charging | Server | `1000.0` | Watts a rack battery takes while it charges. |
+| `rack.batteryFe` | Rack battery capacity | Server | `720000` | Energy a rack battery holds, in FE. The standard value runs a rack that draws 6,000 W for about a minute. |
+| `rack.fanCoolingWatts` | Fan unit cooling | Server | `300.0` | Heat each running fan unit takes from every computer in the rack, in watts. |
+| `radio.rainFactor` | Speed in rain | Server | `0.5` | Share of its speed that a radio link keeps while it rains at either dish. |
+| `radio.relaysPerPlayer` | Relays per player | Server | `4` | Relay computers that may keep chunks loaded for each player. |
+| `radio.thunderFactor` | Speed in a storm | Server | `0.1` | Share of its speed that a radio link keeps in a thunderstorm. |
+| `security.hackRange` | Break-in range | Server | `32` | Blocks a player may be from the kit or access point before the break-in ends. |
+| `security.hackSeconds` | Break-in time | Server | `30` | Seconds a break-in takes before it connects. |
+| `security.hackSecondsPerFirewallTier` | Time per firewall tier | Server | `30` | Extra seconds a break-in takes for each firewall tier of the network. |
+| `security.hacking` | Allow break-ins | Server | `false` | Players may break into each other's networks with an intrusion kit. |
+| `security.onlyWhileOwnerOnline` | Only while owner online | Server | `true` | A network can be broken into only while its owner or a member of their team is online. |
+| `security.operatorsMayManage` | Operators may manage | Server | `true` | Server operators may open and change the rights screen of any network. |
+| `security.protectBlocks` | Protect blocks | Server | `true` | Only players with the right to rewire may break cables and devices of a network that has an owner. |
+| `security.slowFactor` | Slowdown speed | Server | `0.5` | The share of its speed a slowed network keeps. |
+| `security.slowSeconds` | Slowdown length | Server | `60` | Seconds a slowdown lasts. |
+| `security.slowWaitSeconds` | Slowdown pause | Server | `600` | Seconds after a slowdown before the same network can be slowed again. |
+| `security.takeSeconds` | Seconds between takes | Server | `10` | Seconds between two stacks taken from one network. |
+| `sound.alerts` | Alert volume | Client | `1.0` | Volume of alarms about failed drives and lost cooling. |
+| `sound.drives` | Drive volume | Client | `1.0` | Volume of hard drives and tapes. |
+| `sound.fans` | Fan volume | Client | `1.0` | Volume of fans in computers, switches and storage. |
+| `sound.interface` | Interface volume | Client | `1.0` | Volume of buttons and keys in screens. |
+| `sound.loops` | Hums heard at once | Client | `6` | Most humming blocks that are heard at once. The nearest are chosen. |
+| `sound.machines` | Machine volume | Client | `1.0` | Volume of generators, factory machines and dishes. |
+| `storage.driveFailure` | Drive failure | Server | `RECOVERABLE` | OFF: drives never fail. RECOVERABLE: a failed drive keeps its items until it is repaired. PERMANENT: the items are lost, apart from a part the recovery bench can save. |
+| `storage.rebuildStress` | Rebuild wear | Server | `1` | Extra wear on the other RAID 5 drives during a rebuild. |
+| `storage.salvageFraction` | Salvage share | Server | `0.5` | Part of each lost item type the recovery bench can save when failure is permanent. |
+| `storage.saveSeconds` | Seconds between saves | Server | `10` | Seconds between writes of drives that changed, so that a crash loses no more than it does of chests. |
+| `storage.wornBelow` | Worn below | Server | `0.25` | A drive shows as worn below this health. |
+| `tank.bucketsPerTick` | Tank speed | Server | `64` | Buckets the network moves into or out of a set of joined tanks each tick. |
+| `tank.capacity` | Tank capacity | Server | `64000` | Thousandths of a bucket one tank holds. |
+| `tasks.itemsPerTick` | Items per tick | Server | `64` | Items a job moves in one tick at most. |
+| `terminal.descending` | Reverse order | Client | `0` | 1 to sort the terminal from last to first. |
+| `terminal.height` | Grid height | Client | `1` | Height of the terminal grid: 0 short, 1 tall, 2 full. |
+| `terminal.jeiSync` | Share the JEI search | Client | `false` | Keep the terminal search box and the JEI search box the same. |
+| `terminal.maxCraftAmount` | Largest craft request | Server | `1000000` | Most of one item that a player can ask to have crafted at once. |
+| `terminal.needsComputer` | Terminals need a computer | Server | `true` | Whether a terminal only works while a computer runs on its network. |
+| `terminal.sort` | Sort order | Client | `0` | Terminal sort order: 0 name, 1 count, 2 mod. |
+| `terminal.view` | Items shown | Client | `0` | Terminal view: 0 all, 1 stored, 2 craftable. |
+| `terminal.watts` | Terminal power | Server | `5.0` | Watts that a terminal or a job monitor draws. |
+| `wifi.modules` | Range modules | Server | `4` | Range modules that one access point takes. |
+| `wifi.range` | Access point range | Server | `16` | Blocks an access point reaches in every direction. |
+| `wifi.rangePerModule` | Range per module | Server | `8` | Blocks of range that each range module adds. |
+| `wifi.watts` | Access point power | Server | `3.0` | Watts that an access point draws. |

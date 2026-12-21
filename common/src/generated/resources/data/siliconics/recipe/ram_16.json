@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gag",
+    "r r"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "a": "siliconics:chip_advanced",
+    "r": "siliconics:ram_4"
+  },
+  "result": {
+    "id": "siliconics:ram_16"
+  }
+}

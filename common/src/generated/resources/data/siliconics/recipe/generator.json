@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "cfc",
+    "iri"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "c": "minecraft:copper_ingot",
+    "f": "minecraft:furnace",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siliconics:generator"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ses",
+    "nkn",
+    "sqs"
+  ],
+  "key": {
+    "s": "minecraft:shulker_shell",
+    "e": "minecraft:end_rod",
+    "n": "minecraft:netherite_ingot",
+    "k": "siliconics:cryostat_core",
+    "q": "siliconics:chip_quantum"
+  },
+  "result": {
+    "id": "siliconics:cryostat"
+  }
+}

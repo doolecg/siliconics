@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 16,
+    "salt": 1460281003
+  },
+  "structures": [
+    {
+      "structure": "siliconics:radio_hut",
+      "weight": 1
+    }
+  ]
+}

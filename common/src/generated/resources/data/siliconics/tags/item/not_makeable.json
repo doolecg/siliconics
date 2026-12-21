@@ -1,0 +1,24 @@
+{
+  "values": [
+    "minecraft:barrier",
+    "minecraft:bedrock",
+    "minecraft:budding_amethyst",
+    "minecraft:chain_command_block",
+    "minecraft:command_block",
+    "minecraft:command_block_minecart",
+    "minecraft:debug_stick",
+    "minecraft:dragon_egg",
+    "minecraft:end_portal_frame",
+    "minecraft:jigsaw",
+    "minecraft:knowledge_book",
+    "minecraft:light",
+    "minecraft:reinforced_deepslate",
+    "minecraft:repeating_command_block",
+    "minecraft:spawner",
+    "minecraft:structure_block",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "siliconics:matter_pellet",
+    "siliconics:scan_chip"
+  ]
+}

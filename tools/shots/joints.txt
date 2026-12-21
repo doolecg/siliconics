@@ -1,0 +1,56 @@
+# Cables that join other cables, and the rack units as items.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -12 -61 -12 12 -61 12 smooth_stone
+cmd kill @e[type=slime]
+place 0 -60 0 south generator
+place 2 -60 0 south generator
+place 4 -60 0 south generator
+hold power_cable 64
+use 0 -60 0 south
+use 2 -60 0 south
+use 2 -60 0 south
+use 4 -60 0 south
+place 6 -60 0 south switch_8
+place 10 -60 0 south switch_8
+place 8 -60 3 north switch_8
+lay cat6a -1 6 -60 0 south 10 -60 0 south
+wait 10
+join cat6a -1 8 -60 3 north 8 -60 1
+look 2.5 -57.4 4.6 180 35
+wait 60
+hud off
+shot generators
+look 8.5 -57.9 4.2 180 45
+wait 10
+shot joint
+hud on
+cmd fill -12 -60 -12 12 -55 12 air
+place 0 -60 0 south server_rack
+cmd item replace entity @s hotbar.0 with siliconics:server_rack
+cmd item replace entity @s hotbar.1 with siliconics:rack_server
+cmd item replace entity @s hotbar.2 with siliconics:patch_panel
+cmd item replace entity @s hotbar.3 with siliconics:power_strip
+cmd item replace entity @s hotbar.4 with siliconics:battery_backup
+cmd item replace entity @s hotbar.5 with siliconics:fan_unit
+cmd item replace entity @s hotbar.6 with siliconics:switch_48
+cmd item replace entity @s hotbar.7 with siliconics:switch_24
+cmd item replace entity @s hotbar.8 with siliconics:nas_4
+look 2.5 -58.4 3.0 150 20
+wait 30
+shot items
+inventory
+wait 20
+shot inventory
+close
+look 0.5 -58.3 -2.2 0 15
+cmd data merge block 0 -60 0 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_24",at:6}]}
+hold power_strip
+use 0 -59 0 south
+hold cat6a_cable 64
+wait 20
+shot rack_back_outline
+hud off
+shot rack_back

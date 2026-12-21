@@ -1,0 +1,10 @@
+{
+  "type": "drive",
+  "tier": 1,
+  "stats": {
+    "gb": 4.0,
+    "ops": 8.0,
+    "hours": 100.0,
+    "watts": 6.0
+  }
+}

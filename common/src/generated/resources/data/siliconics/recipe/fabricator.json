@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "ctc",
+    "igi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "g": "minecraft:gold_ingot",
+    "c": "siliconics:chip_advanced",
+    "t": "minecraft:crafting_table"
+  },
+  "result": {
+    "id": "siliconics:fabricator"
+  }
+}

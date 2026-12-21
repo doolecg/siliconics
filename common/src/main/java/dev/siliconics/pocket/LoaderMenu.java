@@ -1,0 +1,156 @@
+package dev.siliconics.pocket;
+
+import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.SyncedMenu;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import org.jspecify.annotations.Nullable;
+
+/** The disk in a world loader, its energy, and the pad seen from above. */
+public final class LoaderMenu extends SyncedMenu {
+    public static final int STORE = 0, LOAD = 1, TOGGLE = 2, HEIGHT = 3, SEND = 4, FETCH = 5;
+    public static final int SLOT_X = 33, SLOT_Y = 26, PLAYER_Y = 122;
+    private static final int LOOK_EVERY = 20;
+
+    private final @Nullable WorldLoader loader;
+    private int age;
+    private byte[] seen = {};
+
+    public long stored, capacity, cost;
+    public int height, width, depth;
+    public boolean on, lost;
+    /** Whether a quantum computer is on the same network, and whether it has started. */
+    public boolean computer, started;
+    /** The disks in that computer. */
+    public List<ItemStack> worlds = List.of();
+    /** What is wrong with the pad, or empty. */
+    public String fault = "";
+    public WorldLoader.Status status = WorldLoader.Status.IDLE;
+    public @Nullable String note;
+    public boolean good;
+    public @Nullable BlockPos noteAt;
+    /** The map colour of the highest block over each plate, row by row. */
+    public byte[] map = {};
+
+    public LoaderMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+        this(id, inventory, new SimpleContainer(1), null);
+        extra.readBlockPos();
+    }
+    LoaderMenu(int id, Inventory inventory, WorldLoader loader) { this(id, inventory, loader, loader); }
+
+    private LoaderMenu(int id, Inventory inventory, Container held, @Nullable WorldLoader loader) {
+        super(Pockets.LOADER_MENU.get(), id, inventory);
+        this.loader = loader;
+        addSlot(new Slot(held, 0, SLOT_X, SLOT_Y, Slot.Section.CONTAINER) {
+            @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (loader == null || loader.canPlaceItem(0, stack)); }
+            @Override public boolean mayPickup(Player who) { return mayChange(); }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        });
+        playerSlots(inventory, 17, PLAYER_Y);
+    }
+
+    private boolean mayChange() { return loader == null || player instanceof ServerPlayer p && loader.allows(p, Right.MANAGE); }
+    public ItemStack disk() { return slots.getFirst().getItem(); }
+
+    @Override public boolean stillValid(Player player) { return loader == null || loader.stillValid(player); }
+
+    @Override public void broadcastChanges() {
+        if (loader != null && loader.getLevel() instanceof ServerLevel level && age++ % LOOK_EVERY == 0) look(level);
+        super.broadcastChanges();
+    }
+    private void look(ServerLevel level) {
+        loader.look(level);
+        cost = loader.cost(level);
+        Pad p = loader.pad().pad();
+        seen = new byte[p == null ? 0 : p.width() * p.depth()];
+        for (int i = 0; i < seen.length; i++) {
+            for (int y = loader.height() - 1; y >= 0; y--) {
+                BlockPos at = p.low().offset(i % p.width(), y, i / p.width());
+                BlockState s = level.getBlockState(at);
+                if (s.isAir()) continue;
+                // Glass, cables and some machines of other mods have no colour on a map, but they are there.
+                int colour = s.getMapColor(level, at).id;
+                seen[i] = (byte) (colour == 0 ? MapColor.METAL.id : colour);
+                break;
+            }
+        }
+    }
+
+    @Override protected void write(RegistryFriendlyByteBuf buf) {
+        buf.writeVarLong(loader.energy().stored());
+        buf.writeVarLong(loader.energy().capacity());
+        buf.writeVarLong(cost);
+        buf.writeVarInt(loader.height());
+        Pad p = loader.pad().pad();
+        buf.writeVarInt(p == null ? 0 : p.width());
+        buf.writeVarInt(p == null ? 0 : p.depth());
+        buf.writeUtf(loader.pad().fault());
+        buf.writeBoolean(loader.on());
+        buf.writeBoolean(loader.lost());
+        buf.writeEnum(loader.status());
+        WorldLoader.Note n = loader.note();
+        buf.writeNullable(n, (b, note) -> {
+            b.writeUtf(note.key());
+            b.writeBoolean(note.good());
+            b.writeNullable(note.at(), BlockPos.STREAM_CODEC);
+        });
+        buf.writeByteArray(seen);
+        Pockets.Keeper with = loader.computer();
+        buf.writeBoolean(with != null);
+        buf.writeBoolean(with != null && with.started());
+        for (int i = 0; i < WorldBay.SLOTS; i++) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, with == null ? ItemStack.EMPTY : with.worlds().disk(i));
+    }
+    @Override public void read(RegistryFriendlyByteBuf buf) {
+        stored = buf.readVarLong();
+        capacity = buf.readVarLong();
+        cost = buf.readVarLong();
+        height = buf.readVarInt();
+        width = buf.readVarInt();
+        depth = buf.readVarInt();
+        fault = buf.readUtf();
+        on = buf.readBoolean();
+        lost = buf.readBoolean();
+        status = buf.readEnum(WorldLoader.Status.class);
+        note = null;
+        noteAt = null;
+        if (buf.readBoolean()) {
+            note = buf.readUtf();
+            good = buf.readBoolean();
+            noteAt = buf.readNullable(BlockPos.STREAM_CODEC);
+        }
+        map = buf.readByteArray();
+        computer = buf.readBoolean();
+        started = buf.readBoolean();
+        List<ItemStack> there = new ArrayList<>();
+        for (int i = 0; i < WorldBay.SLOTS; i++) there.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        worlds = there;
+    }
+
+    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+        if (loader == null || !loader.allows(player, Right.MANAGE)) return;
+        switch (action) {
+            case STORE -> loader.store(player.level(), player.getUUID());
+            case LOAD -> loader.load(player.level(), player.getUUID());
+            case TOGGLE -> loader.toggle();
+            case HEIGHT -> loader.height(buf.readVarInt());
+            case SEND -> loader.send(player);
+            case FETCH -> loader.fetch(player, buf.readVarInt());
+            default -> { return; }
+        }
+        age = 0;
+        syncSoon();
+    }
+}

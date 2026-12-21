@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/repeater"
+    },
+    "facing=east": {
+      "model": "siliconics:block/repeater",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/repeater",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/repeater",
+      "y": 270
+    }
+  }
+}

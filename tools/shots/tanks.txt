@@ -1,0 +1,71 @@
+# A world card that fills joined tanks from an endless spring, and the screens of both.
+cmd time set day
+cmd gamerule send_command_feedback false
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd gamemode creative
+cmd fill -16 -61 -16 16 -61 16 smooth_stone
+cmd fill -16 -60 -16 16 -50 16 air
+cmd fill 5 -60 -2 8 -60 2 stone_bricks
+cmd setblock 4 -60 1 stone_bricks
+cmd setblock 4 -60 -1 stone_bricks
+place 0 -60 0 south switch_24
+feed 0 -60 0
+hold port_plate 1
+use 5 -60 0 west
+wait 5
+lay cat6a 3 0 -60 0 east 5 -60 0 west
+wait 10
+cmd fill 5 -60 -1 7 -60 1 water
+cmd fill -5 -60 -2 -3 -58 0 siliconics:fluid_tank
+wait 5
+lay cat6a 11 0 -60 0 west -3 -60 0 east
+place -3 -60 4 south siliconics:fluid_tank
+place -5 -60 4 south siliconics:fluid_tank
+hold minecraft:lava_bucket 1
+look -5 -58.4 7 180 30
+use -5 -60 4 south
+wait 5
+hold minecraft:water_bucket 1
+use -3 -60 4 south
+wait 5
+hold minecraft:water_bucket 1
+use -3 -60 0 south
+wait 5
+cmd fill -5 -60 -2 -3 -60 -1 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+wait 30
+hold minecraft:air
+hud off
+look 1 -56.5 7 150 25
+wait 20
+shot tanks
+look -4 -57.6 4 180 25
+wait 10
+shot tank_near
+look -4 -58.4 7.5 180 15
+wait 10
+shot tank_two
+hud on
+look -4 -58.4 3 180 10
+use -4 -60 0 south
+wait 20
+shot tank_screen
+close
+hold world_card 1
+look 4.2 -57 2 -153 56
+wait 5
+use 4 -60 0 up
+wait 10
+hud off
+shot world_card_spring
+hud on
+hold minecraft:air
+use 4 -60 0 up
+wait 20
+shot world_card_screen
+click 152 71
+wait 10
+click 130 133
+wait 10
+shot world_card_sense
+close

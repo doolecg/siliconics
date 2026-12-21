@@ -1,0 +1,16 @@
+{"title": "siliconics.scene.relay.title", "camera": {"yaw": 10, "pitch": 25},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [2, 0, 2], "state": "minecraft:moss_block"},
+  {"at": [8, 0, 0], "to": [10, 0, 2], "state": "minecraft:moss_block"},
+  {"at": [0, 1, 1], "state": "siliconics:tower_case"},
+  {"at": [10, 1, 1], "state": "siliconics:tower_case"},
+  {"id": "dishes", "at": [2, 1, 1], "state": "siliconics:dish", "hidden": true},
+  {"id": "dishes", "at": [8, 1, 1], "state": "siliconics:dish", "hidden": true}],
+ "cables": [
+  {"type": "cat5e", "cells": [[1, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [1, 1, 1], "side": "east"}]},
+  {"type": "cat5e", "cells": [[9, 1, 1]], "plugs": [{"at": [9, 1, 1], "side": "west"}, {"at": [9, 1, 1], "side": "east"}]}],
+ "steps": [
+  {"ticks": 50, "caption": "siliconics.scene.relay.1", "at": [5, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.relay.2", "show": ["dishes"], "at": [2, 1, 1]},
+  {"ticks": 70, "caption": "siliconics.scene.relay.3", "at": [5, 2, 1], "move": {"item": "minecraft:emerald", "path": [[0.5, 2.0, 1.5], [2.5, 2.8, 1.5], [8.5, 2.8, 1.5], [10.5, 2.0, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.relay.4", "at": [5, 1, 1]}]}

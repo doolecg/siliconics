@@ -1,0 +1,104 @@
+# Wi-Fi: access points, item displays and the portable terminal.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -60 -8 14 -50 8 air
+cmd fill -8 -61 -8 14 -61 8 smooth_stone
+place 0 -60 0 south tower_case
+place 7 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+put 0 -60 0 8 nic_10g
+put 7 -60 0 0 motherboard_server
+put 7 -60 0 1 cpu_octo
+put 7 -60 0 2 cooler_liquid
+put 7 -60 0 3 psu_gold
+put 7 -60 0 4 ram_16
+put 7 -60 0 13 ssd
+put 7 -60 0 8 nic_10g
+feed 0 -60 0
+feed 7 -60 0
+lay cat5e -1 0 -60 0 east 7 -60 0 west
+wait 40
+
+# Three displays on the south of the cable, one access point beside them and one on top.
+hold item_display
+use 1 -60 0 south
+hold item_display
+use 2 -60 0 south
+hold item_display
+use 3 -60 0 south
+hold item_display
+use 4 -60 0 south
+hold wifi_ap
+use 6 -60 0 south
+hold wifi_ap
+use 5 -60 0 up
+wait 40
+
+look 1.5 -59.5 2.4 180 0
+hold minecraft:cobblestone 64
+use 1 -60 0 south
+wait 15
+hold minecraft:cobblestone 64
+use 1 -60 0 south
+wait 15
+look 2.5 -59.5 2.4 180 0
+hold minecraft:iron_ingot 7
+use 2 -60 0 south
+wait 15
+hold minecraft:iron_ingot 7
+use 2 -60 0 south
+wait 15
+look 3.5 -59.5 2.4 180 0
+hold minecraft:water_bucket
+use 3 -60 0 south
+wait 15
+use 3 -60 0 south
+wait 20
+
+hold minecraft:air
+hud off
+look 3.0 -59.3 3.2 180 8
+wait 40
+shot wifi_displays
+look 2.5 -59.5 1.9 180 0
+wait 10
+shot wifi_display_close
+look 7.0 -58.3 2.6 140 32
+wait 10
+shot wifi_points
+look 3.0 -58.4 3.0 180 35
+wait 10
+shot wifi_from_above
+look 3.5 -59.5 -2.0 0 0
+wait 10
+shot wifi_back
+
+hud on
+look 6.5 -59.5 2.4 180 0
+hold range_module 4
+use 6 -60 0 south
+wait 10
+shot wifi_range_message
+cmd item replace entity @s hotbar.1 with siliconics:wifi_ap
+cmd item replace entity @s hotbar.2 with siliconics:item_display
+cmd item replace entity @s hotbar.3 with siliconics:range_module 4
+cmd item replace entity @s weapon.mainhand with siliconics:portable_terminal[siliconics:portable_energy=60000]
+wait 10
+shot wifi_items
+use 6 -60 0 south
+wait 20
+shot wifi_linked_message
+useair
+wait 30
+shot wifi_portable
+hover 33 203
+wait 5
+shot wifi_portable_tooltip
+close

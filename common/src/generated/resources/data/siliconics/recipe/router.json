@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pnp",
+    "nen",
+    "ixi"
+  ],
+  "key": {
+    "p": "siliconics:rj45_plug",
+    "n": "siliconics:network_chip",
+    "e": "siliconics:chip_elite",
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:router"
+  }
+}

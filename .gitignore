@@ -1,0 +1,13 @@
+.gradle/
+build/
+run/
+runs/
+.idea/
+*.iml
+out/
+bin/
+__pycache__/
+.playwright-mcp/
+.superpowers/
+# Minecraft's own textures, kept only for reference while drawing; they must never ship or be shared.
+design/tex/

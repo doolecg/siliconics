@@ -1,0 +1,98 @@
+package dev.siliconics.neoforge;
+
+import dev.siliconics.Reg;
+import dev.siliconics.platform.EnergyPort;
+import dev.siliconics.platform.Faces;
+import dev.siliconics.wifi.Wifi;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import org.jspecify.annotations.Nullable;
+
+/** Offers what this mod's blocks hold to every other mod. */
+final class NeoForgeFaces {
+    private NeoForgeFaces() {}
+
+    static void register(RegisterCapabilitiesEvent e) {
+        // Chargers of other mods fill the portable terminal. Nothing draws from it.
+        e.registerItem(Capabilities.Energy.ITEM, (stack, access) -> new ItemAccessEnergyHandler(access, Wifi.ENERGY.get(), Wifi.capacity(), Wifi.capacity(), 0),
+                Wifi.PORTABLE.get());
+        for (var type : Reg.entities()) {
+            e.registerBlockEntity(Capabilities.Item.BLOCK, type.get(), NeoForgeFaces::items);
+            e.registerBlockEntity(Capabilities.Energy.BLOCK, type.get(), NeoForgeFaces::energy);
+            e.registerBlockEntity(Capabilities.Fluid.BLOCK, type.get(), (be, side) -> {
+                if (be instanceof Faces.Proxy p) return StandIn.fluids(Capabilities.Fluid.BLOCK, p, side);
+                if (be instanceof Faces.Tank tank && be.getLevel() != null && !be.getLevel().isClientSide()) return new TankHandler(tank, be.getLevel().registryAccess());
+                Faces.Intake in = intake(be, side);
+                return in == null ? null : IntakeHandler.fluids(in, be.getLevel().registryAccess());
+            });
+        }
+    }
+
+    private static @Nullable ResourceHandler<ItemResource> items(BlockEntity be, @Nullable Direction side) {
+        if (be instanceof Faces.Proxy p) return StandIn.items(Capabilities.Item.BLOCK, p, side);
+        Faces.Intake in = intake(be, side);
+        if (in != null) return IntakeHandler.items(in, be.getLevel().registryAccess());
+        Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
+        return c == null ? null : c instanceof WorldlyContainer w ? new WorldlyContainerWrapper(w, side) : VanillaContainerWrapper.of(c);
+    }
+
+    private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) {
+        return be instanceof Faces.Intakes i && be.getLevel() != null && !be.getLevel().isClientSide() ? i.intakeAt(side) : null;
+    }
+
+    private static @Nullable EnergyHandler energy(BlockEntity be, @Nullable Direction side) {
+        if (be instanceof Faces.Proxy p) return StandIn.energy(Capabilities.Energy.BLOCK, p, side);
+        EnergyPort port = be instanceof Faces.Energy f ? f.energyAt(side) : null;
+        return port == null ? null : new PortEnergy(port);
+    }
+
+    /** Our energy store as a loader handler. Changes wait in {@code pending} until the outermost transaction commits. */
+    private static final class PortEnergy extends SnapshotJournal<Long> implements EnergyHandler {
+        private final EnergyPort port;
+        private long pending;
+
+        PortEnergy(EnergyPort port) { this.port = port; }
+
+        @Override protected Long createSnapshot() { return pending; }
+        @Override protected void revertToSnapshot(Long snapshot) { pending = snapshot; }
+        @Override protected void onRootCommit(Long original) {
+            long change = pending;
+            pending = 0;
+            if (change > 0) port.insert(change, true);
+            else if (change < 0) port.extract(-change, true);
+        }
+
+        @Override public long getAmountAsLong() { return port.stored() + pending; }
+        @Override public long getCapacityAsLong() { return port.capacity(); }
+
+        @Override public int insert(int amount, TransactionContext tx) {
+            long n = Math.max(0, port.insert(pending + amount, false) - pending);
+            if (pending + amount <= 0) n = amount;
+            if (n <= 0) return 0;
+            updateSnapshots(tx);
+            pending += n;
+            return (int) n;
+        }
+
+        @Override public int extract(int amount, TransactionContext tx) {
+            long n = Math.max(0, port.extract(amount - pending, false) + pending);
+            if (amount <= pending) n = amount;
+            if (n <= 0) return 0;
+            updateSnapshots(tx);
+            pending -= n;
+            return (int) n;
+        }
+    }
+}

@@ -1,0 +1,447 @@
+package dev.siliconics.test;
+
+import dev.siliconics.Siliconics;
+import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.TowerCase;
+import dev.siliconics.core.CableType;
+import dev.siliconics.making.Generator;
+import dev.siliconics.making.Lithography;
+import dev.siliconics.platform.EnergyPort;
+import dev.siliconics.platform.Faces;
+import dev.siliconics.platform.Platform;
+import dev.siliconics.platform.ResourcePort;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+
+/** The chip chain, the lithography machine, the generator and the recipes of the hardware. */
+final class MakingTests {
+    private MakingTests() {}
+
+    static void register() {
+        SharedGameTests.add("lithographyEjects", 100, MakingTests::lithographyEjects);
+        SharedGameTests.add("chainMakesChip", 300, MakingTests::chainMakesChip);
+        SharedGameTests.add("wrongMaskDoesNothing", 300, MakingTests::wrongMaskDoesNothing);
+        SharedGameTests.add("maskIsKept", 500, MakingTests::maskIsKept);
+        SharedGameTests.add("machineWorksWithHoppers", 500, MakingTests::machineWorksWithHoppers);
+        SharedGameTests.add("shortEnergyStopsLithography", 600, MakingTests::shortEnergyStopsLithography);
+        SharedGameTests.add("fullOutputStopsLithography", 100, MakingTests::fullOutputStopsLithography);
+        SharedGameTests.add("extraJobWaitsForCleanRoom", 200, MakingTests::extraJobWaitsForCleanRoom);
+        SharedGameTests.add("powerCableFeedsLithography", 500, MakingTests::powerCableFeedsLithography);
+        SharedGameTests.add("strangerMayNotTouchLithography", 40, MakingTests::strangerMayNotTouchLithography);
+        SharedGameTests.add("burnsCoalForExpectedEnergy", 1800, MakingTests::burnsCoalForExpectedEnergy);
+        SharedGameTests.add("fullBufferSavesFuel", 700, MakingTests::fullBufferSavesFuel);
+        SharedGameTests.add("lavaBucketReturns", 40, MakingTests::lavaBucketReturns);
+        SharedGameTests.add("generatorPushesToNeighbour", 40, MakingTests::generatorPushesToNeighbour);
+        SharedGameTests.add("breakingMachineDropsContents", 40, MakingTests::breakingMachineDropsContents);
+        SharedGameTests.add("copperGivesSixtyWatts", 80, MakingTests::copperGivesSixtyWatts);
+        SharedGameTests.add("hardwareRecipesLoad", 20, MakingTests::hardwareRecipesLoad);
+        SharedGameTests.add("firstComputerCostsSixDiamonds", 20, MakingTests::firstComputerCostsSixDiamonds);
+        SharedGameTests.add("machinesKeepContentsOverReload", 140, MakingTests::machinesKeepContentsOverReload);
+    }
+
+    private static final BlockPos A = new BlockPos(5, 1, 10), B = new BlockPos(5, 1, 15);
+
+    private static Lithography lithography(Bench b, BlockPos pos) { return (Lithography) b.machine("lithography", pos, Direction.NORTH); }
+    private static Generator generator(Bench b, BlockPos pos) { return (Generator) b.machine("generator", pos, Direction.NORTH); }
+
+    private static void load(Lithography m, String mask, int wafers, ItemStack extra) {
+        m.setItem(Lithography.WAFER, Bench.stack("wafer", wafers));
+        m.setItem(Lithography.EXTRA, extra);
+        m.setItem(Lithography.MASK, Bench.stack(mask, 1));
+    }
+
+    private static long stored(BlockEntity be) { return ((Faces.Energy) be).energyAt(null).stored(); }
+
+    private static void holds(GameTestHelper h, Container c, int slot, String item, int count, String what) {
+        ItemStack s = c.getItem(slot);
+        h.assertTrue(count == 0 ? s.isEmpty() : s.is(Bench.stack(item, 1).getItem()) && s.getCount() == count, what + ": slot " + slot + " holds " + s);
+    }
+
+    private static <I extends RecipeInput, T extends Recipe<I>> ItemStack made(GameTestHelper h, RecipeType<T> type, I input) {
+        var found = h.getLevel().recipeAccess().getRecipeFor(type, input, h.getLevel());
+        h.assertTrue(found.isPresent(), "no recipe takes " + input.getItem(0));
+        return found.get().value().assemble(input);
+    }
+
+    private static void chainMakesChip(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ItemStack raw = made(h, RecipeType.CRAFTING, CraftingInput.of(1, 2, List.of(new ItemStack(Items.QUARTZ), new ItemStack(Items.COAL))));
+        h.assertTrue(raw.is(Bench.stack("raw_silicon", 1).getItem()), "quartz and coal make " + raw);
+        ItemStack sandy = made(h, RecipeType.CRAFTING, CraftingInput.of(1, 2, List.of(new ItemStack(Items.QUARTZ), new ItemStack(Items.SAND))));
+        h.assertTrue(sandy.is(raw.getItem()), "quartz and sand make " + sandy);
+        ItemStack silicon = made(h, RecipeType.SMELTING, new SingleRecipeInput(raw));
+        h.assertTrue(silicon.is(Bench.stack("silicon", 1).getItem()), "raw silicon smelts to " + silicon);
+        ItemStack wafer = made(h, RecipeType.CRAFTING, CraftingInput.of(3, 1, List.of(silicon.copy(), silicon.copy(), silicon.copy())));
+        h.assertTrue(wafer.is(Bench.stack("wafer", 1).getItem()), "silicon makes " + wafer);
+
+        Lithography m = lithography(b, A);
+        load(m, "mask_basic", 1, new ItemStack(Items.REDSTONE));
+        b.energy(A, 10_000);
+        h.runAfterDelay(20, () -> h.assertTrue(h.getBlockState(A).getValue(BlockStateProperties.LIT), "a working machine is not lit"));
+        h.runAfterDelay(190, () -> holds(h, m, Lithography.OUTPUT, "chip_basic", 0, "done sooner than the recipe says"));
+        h.runAfterDelay(215, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 1, "no chip");
+            holds(h, m, Lithography.WAFER, "wafer", 0, "the wafer was not used");
+            holds(h, m, Lithography.EXTRA, "minecraft:redstone", 0, "the redstone was not used");
+            b.same(stored(m), 6_000, "energy left after a basic chip");
+            h.assertTrue(!h.getBlockState(A).getValue(BlockStateProperties.LIT), "an idle machine is lit");
+            h.succeed();
+        });
+    }
+
+    private static void wrongMaskDoesNothing(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        // Redstone goes with the basic mask only.
+        load(m, "mask_advanced", 1, new ItemStack(Items.REDSTONE));
+        b.energy(A, 10_000);
+        h.runAfterDelay(250, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 0, "a chip was made");
+            holds(h, m, Lithography.WAFER, "wafer", 1, "the wafer changed");
+            holds(h, m, Lithography.EXTRA, "minecraft:redstone", 1, "the redstone changed");
+            holds(h, m, Lithography.MASK, "mask_advanced", 1, "the mask changed");
+            b.same(stored(m), 10_000, "energy used for nothing");
+            h.succeed();
+        });
+    }
+
+    private static void maskIsKept(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        load(m, "mask_basic", 2, new ItemStack(Items.REDSTONE, 2));
+        b.energy(A, 10_000);
+        h.runAfterDelay(430, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 2, "two wafers make two chips");
+            holds(h, m, Lithography.MASK, "mask_basic", 1, "the mask was used up");
+            h.succeed();
+        });
+    }
+
+    private static void machineWorksWithHoppers(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos chestAt = new BlockPos(5, 1, 10), under = chestAt.above(), at = under.above(), over = at.above();
+        h.setBlock(chestAt, Blocks.CHEST);
+        h.setBlock(under, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        Lithography m = lithography(b, at);
+        m.setItem(Lithography.MASK, Bench.stack("mask_basic", 1));
+        h.setBlock(over, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        Container feed = h.getBlockEntity(over, net.minecraft.world.level.block.entity.HopperBlockEntity.class);
+        feed.setItem(0, new ItemStack(Items.DIRT));
+        feed.setItem(1, Bench.stack("wafer", 1));
+        feed.setItem(2, new ItemStack(Items.REDSTONE));
+        b.energy(at, 10_000);
+        h.runAfterDelay(300, () -> {
+            Container chest = h.getBlockEntity(chestAt, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+            b.same(chest.countItem(Bench.stack("chip_basic", 1).getItem()), 1, "chips taken out by the hopper");
+            b.same(chest.countItem(Bench.stack("mask_basic", 1).getItem()), 0, "masks taken out by the hopper");
+            holds(h, m, Lithography.MASK, "mask_basic", 1, "the mask left the machine");
+            b.same(feed.countItem(Items.DIRT), 1, "the machine took dirt");
+
+            // Pipes of other mods use the loader's item interface.
+            ResourcePort pipe = Platform.GET.neighbour(h.getLevel(), h.absolutePos(at), Direction.EAST).items();
+            b.same(pipe.insert(b.key("minecraft:dirt"), 1, true), 0, "dirt put in by a pipe");
+            b.same(pipe.insert(b.key("wafer"), 5, true), 5, "wafers put in by a pipe");
+            b.same(pipe.extract(b.key("wafer"), 5, true), 0, "inputs taken out by a pipe");
+            b.same(pipe.extract(b.key("mask_basic"), 1, true), 0, "the mask taken out by a pipe");
+            b.same(pipe.insert(b.key("chip_basic"), 1, true), 0, "a result put in by a pipe");
+            m.setItem(Lithography.OUTPUT, Bench.stack("chip_basic", 3));
+            b.same(pipe.extract(b.key("chip_basic"), 3, true), 3, "results taken out by a pipe");
+            h.succeed();
+        });
+    }
+
+    private static void shortEnergyStopsLithography(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        load(m, "mask_basic", 1, new ItemStack(Items.REDSTONE));
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(!h.getBlockState(A).getValue(BlockStateProperties.LIT), "lit with no power");
+            b.energy(A, 2_000);
+        });
+        h.runAfterDelay(260, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 0, "a chip from half the energy");
+            holds(h, m, Lithography.WAFER, "wafer", 1, "the wafer was used early");
+            b.energy(A, 2_000);
+        });
+        h.runAfterDelay(380, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 1, "the work done before the power failed was lost");
+            h.succeed();
+        });
+    }
+
+    private static void fullOutputStopsLithography(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        load(m, "mask_basic", 1, new ItemStack(Items.REDSTONE));
+        m.setItem(Lithography.OUTPUT, new ItemStack(Items.DIRT, 64));
+        b.energy(A, 10_000);
+        h.runAfterDelay(40, () -> {
+            b.same(stored(m), 10_000, "energy used with a full output");
+            holds(h, m, Lithography.WAFER, "wafer", 1, "the wafer was lost");
+            h.succeed();
+        });
+    }
+
+    private static void extraJobWaitsForCleanRoom(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        Lithography.Job job = new Lithography.Job() {
+            @Override public boolean takes(int slot, ItemStack stack) { return slot == Lithography.WAFER && stack.is(Items.STICK); }
+            @Override public Lithography.Work match(ServerLevel level, ItemStack input, ItemStack extra, ItemStack mask) {
+                return input.is(Items.STICK) ? new Lithography.Work(1, 0, new ItemStack(Items.BLAZE_ROD), 100, 10, true) : null;
+            }
+        };
+        Lithography.JOBS.add(job);
+        h.assertTrue(m.canPlaceItem(Lithography.WAFER, new ItemStack(Items.STICK)), "the job's input is refused");
+        m.setItem(Lithography.WAFER, new ItemStack(Items.STICK));
+        b.energy(A, 1_000);
+        h.runAfterDelay(40, () -> {
+            holds(h, m, Lithography.OUTPUT, "minecraft:blaze_rod", 0, "clean work was done in a dirty room");
+            BiPredicate<ServerLevel, BlockPos> before = Lithography.CLEAN;
+            BlockPos here = m.getBlockPos();
+            Lithography.CLEAN = (level, pos) -> pos.equals(here) || before.test(level, pos);
+            h.runAfterDelay(20, () -> {
+                Lithography.JOBS.remove(job);
+                holds(h, m, Lithography.OUTPUT, "minecraft:blaze_rod", 1, "the job did not run in a clean room");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void powerCableFeedsLithography(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, B);
+        Generator g = generator(b, A);
+        g.setItem(Generator.FUEL, new ItemStack(Items.COAL, 2));
+        load(m, "mask_basic", 1, new ItemStack(Items.REDSTONE));
+        b.fine(b.cable(CableType.POWER, -1, A, Direction.SOUTH, B, Direction.NORTH));
+        h.runAfterDelay(320, () -> {
+            holds(h, m, Lithography.OUTPUT, "chip_basic", 1, "no chip with power by cable");
+            h.succeed();
+        });
+    }
+
+    private static void strangerMayNotTouchLithography(GameTestHelper h) {
+        Bench b = new Bench(h), stranger = new Bench(h);
+        Lithography m = lithography(b, A);
+        m.setItem(Lithography.OUTPUT, Bench.stack("chip_basic", 1));
+        h.runAfterDelay(5, () -> {
+            AbstractContainerMenu own = m.createMenu(1, b.player.getInventory(), b.player);
+            h.assertTrue(own.getSlot(Lithography.OUTPUT).mayPickup(b.player), "the owner may not take");
+            AbstractContainerMenu other = m.createMenu(2, stranger.player.getInventory(), stranger.player);
+            h.assertTrue(!other.getSlot(Lithography.OUTPUT).mayPickup(stranger.player), "a stranger may take");
+            h.assertTrue(!other.getSlot(Lithography.WAFER).mayPlace(Bench.stack("wafer", 1)), "a stranger may put in");
+            h.succeed();
+        });
+    }
+
+    private static void machinesKeepContentsOverReload(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        Generator g = generator(b, B);
+        load(m, "mask_basic", 2, new ItemStack(Items.REDSTONE, 2));
+        g.setItem(Generator.FUEL, new ItemStack(Items.COAL, 3));
+        b.energy(A, 10_000);
+        h.runAfterDelay(100, () -> {
+            var registries = h.getLevel().registryAccess();
+            var copy = (Lithography) BlockEntity.loadStatic(m.getBlockPos(), m.getBlockState(), m.saveWithFullMetadata(registries), registries);
+            holds(h, copy, Lithography.WAFER, "wafer", 2, "the wafers");
+            holds(h, copy, Lithography.MASK, "mask_basic", 1, "the mask");
+            b.same(stored(copy), stored(m), "energy");
+            h.assertTrue(copy.progress() > 0.3 && copy.progress() == m.progress(), "work done: " + copy.progress() + " of " + m.progress());
+            var burning = (Generator) BlockEntity.loadStatic(g.getBlockPos(), g.getBlockState(), g.saveWithFullMetadata(registries), registries);
+            holds(h, burning, Generator.FUEL, "minecraft:coal", 2, "the fuel");
+            h.assertTrue(burning.flame() > 0 && burning.flame() == g.flame(), "the burning coal: " + burning.flame() + " of " + g.flame());
+            h.succeed();
+        });
+    }
+
+    private static void burnsCoalForExpectedEnergy(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Generator g = generator(b, A);
+        g.setItem(Generator.FUEL, new ItemStack(Items.COAL));
+        long[] total = {0}, most = {0};
+        h.onEachTick(() -> {
+            EnergyPort out = g.energyAt(Direction.EAST);
+            long got = out.extract(Long.MAX_VALUE / 4, true);
+            total[0] += got;
+            most[0] = Math.max(most[0], got);
+        });
+        h.runAfterDelay(1_700, () -> {
+            // Coal burns for 1,600 ticks in a furnace, at 40 FE a tick here.
+            b.same(total[0], 64_000, "energy from one coal");
+            b.same(most[0], 40, "most energy in one tick");
+            holds(h, g, Generator.FUEL, "minecraft:coal", 0, "the coal is still there");
+            h.assertTrue(!h.getBlockState(A).getValue(BlockStateProperties.LIT), "lit without fuel");
+            h.succeed();
+        });
+    }
+
+    private static void fullBufferSavesFuel(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Generator g = generator(b, A);
+        g.setItem(Generator.FUEL, new ItemStack(Items.COAL, 2));
+        // 20,000 FE takes 500 ticks, so the first coal is still alight when the buffer is full.
+        h.runAfterDelay(560, () -> {
+            b.same(stored(g), 20_000, "a full buffer");
+            holds(h, g, Generator.FUEL, "minecraft:coal", 1, "coal burned into a full buffer");
+            h.assertTrue(!h.getBlockState(A).getValue(BlockStateProperties.LIT), "lit while full");
+            long[] total = {g.energyAt(null).extract(Long.MAX_VALUE / 4, true)};
+            h.runAfterDelay(20, () -> {
+                total[0] += g.energyAt(null).extract(Long.MAX_VALUE / 4, true);
+                b.same(total[0], 20_000 + 20 * 40, "energy kept from the coal already alight");
+                holds(h, g, Generator.FUEL, "minecraft:coal", 1, "a second coal was lit early");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void lavaBucketReturns(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Generator g = generator(b, A);
+        g.setItem(Generator.FUEL, new ItemStack(Items.LAVA_BUCKET));
+        h.runAfterDelay(10, () -> {
+            holds(h, g, Generator.FUEL, "minecraft:bucket", 1, "the empty bucket");
+            h.assertTrue(stored(g) > 0, "no energy from lava");
+            ResourcePort pipe = Platform.GET.neighbour(h.getLevel(), h.absolutePos(A), Direction.DOWN).items();
+            b.same(pipe.insert(b.key("minecraft:dirt"), 1, true), 0, "dirt put in by a pipe");
+            b.same(pipe.extract(b.key("minecraft:bucket"), 1, true), 1, "the bucket taken out by a pipe");
+            b.same(pipe.insert(b.key("minecraft:coal"), 8, true), 8, "coal put in by a pipe");
+            b.same(pipe.extract(b.key("minecraft:coal"), 8, true), 0, "fuel taken out by a pipe");
+            h.succeed();
+        });
+    }
+
+    private static void generatorPushesToNeighbour(GameTestHelper h) {
+        Bench b = new Bench(h);
+        TowerCase tower = (TowerCase) b.machine("tower_case", A.east(), Direction.NORTH);
+        Generator g = generator(b, A);
+        g.setItem(Generator.FUEL, new ItemStack(Items.COAL));
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(tower.energyAt(null).stored() >= 300, "the neighbour got " + tower.energyAt(null).stored());
+            h.succeed();
+        });
+    }
+
+    private static void breakingMachineDropsContents(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography m = lithography(b, A);
+        Generator g = generator(b, B);
+        load(m, "mask_advanced", 5, new ItemStack(Items.REDSTONE, 3));
+        m.setItem(Lithography.OUTPUT, Bench.stack("chip_basic", 2));
+        g.setItem(Generator.FUEL, new ItemStack(Items.CHARCOAL, 7));
+        h.runAfterDelay(5, () -> {
+            h.getLevel().destroyBlock(h.absolutePos(A), false);
+            h.getLevel().destroyBlock(h.absolutePos(B), false);
+            b.same(dropped(h, Bench.stack("wafer", 1).getItem()), 5, "wafers dropped");
+            b.same(dropped(h, Items.REDSTONE), 3, "redstone dropped");
+            b.same(dropped(h, Bench.stack("mask_advanced", 1).getItem()), 1, "masks dropped");
+            b.same(dropped(h, Bench.stack("chip_basic", 1).getItem()), 2, "chips dropped");
+            // The generator lit one piece before it broke.
+            b.same(dropped(h, Items.CHARCOAL), 6, "charcoal dropped");
+            h.succeed();
+        });
+    }
+
+    private static int dropped(GameTestHelper h, Item item) {
+        AABB around = new AABB(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(A)), net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(B))).inflate(3);
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, around, e -> e.getItem().is(item)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static void copperGivesSixtyWatts(GameTestHelper h) {
+        Bench b = new Bench(h);
+        b.computer(A);
+        Computer fed = b.computer(B);
+        // A compute card, so that even at rest the computer wants much more than one run carries.
+        fed.setItem(Computer.PCIE, Bench.stack("gpu_server", 1));
+        b.drain(fed);
+        b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+        h.runAfterDelay(40, () -> {
+            double got = fed.power() * fed.wants();
+            h.assertTrue(fed.wants() > 60, "the computer wants only " + fed.wants() + " W");
+            h.assertTrue(got > 59.9 && got < 60.1, "over one copper run it gets " + got + " W");
+            h.succeed();
+        });
+    }
+
+    private static final String[] HARDWARE = {"motherboard", "motherboard_workstation", "motherboard_server", "cpu_dual", "cpu_octo", "cpu_server", "cooler", "cooler_liquid",
+            "psu", "psu_gold", "psu_server", "ram_4", "ram_16", "ram_64", "gpu", "gpu_server", "nic", "nic_10g", "nic_100g", "hdd", "hdd_16", "ssd", "nvme", "ssd_enterprise", "tower_case"};
+
+    private static void hardwareRecipesLoad(GameTestHelper h) {
+        var recipes = h.getLevel().recipeAccess();
+        List<String> wanted = new ArrayList<>(List.of(HARDWARE));
+        wanted.addAll(List.of("raw_silicon", "raw_silicon_from_sand", "silicon_from_smelting", "silicon_from_blasting", "wafer",
+                "mask_basic", "mask_advanced", "mask_elite", "mask_quantum", "generator", "lithography",
+                "lithography/chip_basic", "lithography/chip_advanced", "lithography/chip_elite", "lithography/chip_quantum", "lithography/network_chip"));
+        for (String name : wanted) h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, Siliconics.id(name))).isPresent(), "no recipe " + name);
+        h.succeed();
+    }
+
+    /** Diamonds needed to craft one of an item, following the parts this mod makes. */
+    private static int diamonds(GameTestHelper h, Item item) {
+        if (item == Items.DIAMOND) return 1;
+        var id = BuiltInRegistries.ITEM.getKey(item);
+        if (!id.getNamespace().equals(Siliconics.ID)) return 0;
+        var recipe = h.getLevel().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id));
+        if (recipe.isEmpty()) return 0;
+        int sum = 0;
+        for (Ingredient i : recipe.get().value().placementInfo().ingredients()) sum += diamonds(h, i.items().findFirst().orElseThrow().value());
+        return sum;
+    }
+
+    private static void firstComputerCostsSixDiamonds(GameTestHelper h) {
+        int total = 0;
+        for (String part : new String[] {"tower_case", "motherboard", "cpu_dual", "ram_4", "hdd", "psu", "cooler"}) total += diamonds(h, Bench.stack(part, 1).getItem());
+        h.assertTrue(total > 0 && total <= 6, "the first computer costs " + total + " diamonds");
+        h.succeed();
+    }
+
+    private static void lithographyEjects(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos at = new BlockPos(5, 2, 5);
+        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        Lithography machine = (Lithography) b.machine("lithography", at, net.minecraft.core.Direction.NORTH);
+        machine.setItem(Lithography.OUTPUT, Bench.stack("chip_basic", 5));
+        var barrel = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at.below()));
+        h.runAfterDelay(30, () -> {
+            b.check(barrel.isEmpty(), "it ejects before anyone chose a side");
+            b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(at)));
+            b.player.containerMenu = machine.createMenu(1, b.player.getInventory(), b.player);
+            dev.siliconics.Packets.receive(new dev.siliconics.Packets.ToServer("menu", dev.siliconics.Packets.pack(h.getLevel().registryAccess(), buf -> {
+                buf.writeVarInt(1);
+                buf.writeVarInt(dev.siliconics.making.LithographyMenu.EJECT);
+            })), b.player);
+            b.player.containerMenu = b.player.inventoryMenu;
+        });
+        h.runAfterDelay(60, () -> {
+            b.same(barrel.getItem(0).getCount(), 5, "chips in the barrel below");
+            b.check(machine.getItem(Lithography.OUTPUT).isEmpty(), "chips are still in the machine");
+            h.succeed();
+        });
+    }
+}

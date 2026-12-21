@@ -1,0 +1,31 @@
+{
+  "parent": "siliconics:first_computer",
+  "display": {
+    "icon": {
+      "id": "siliconics:cat5e_cable"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_cable.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_cable.description"
+    }
+  },
+  "criteria": {
+    "cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliconics:cat5e_cable",
+              "siliconics:cat6a_cable",
+              "siliconics:fibre_cable",
+              "siliconics:power_cable"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gpg",
+    "pcp",
+    "gpg"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "p": "minecraft:glass_pane",
+    "c": "siliconics:cooler"
+  },
+  "result": {
+    "id": "siliconics:cooler_liquid"
+  }
+}

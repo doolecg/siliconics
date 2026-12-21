@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "IAI",
+    "SNS"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "siliconics:chip_elite",
+    "A": "siliconics:nas_4",
+    "S": "minecraft:netherite_scrap",
+    "N": "siliconics:network_chip"
+  },
+  "result": {
+    "id": "siliconics:nas_8"
+  }
+}

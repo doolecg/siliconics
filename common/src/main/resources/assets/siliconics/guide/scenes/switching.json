@@ -1,0 +1,19 @@
+{"title": "siliconics.scene.switching.title","items": ["siliconics:nic", "siliconics:nic_10g", "siliconics:nic_100g"],"camera": {"yaw": 20, "pitch": 50, "zoom": 1.1},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [6, 0, 4], "state": "minecraft:smooth_stone"},
+  {"at": [3, 1, 2], "state": "siliconics:switch_24[facing=north]"},
+  {"at": [0, 1, 2], "state": "siliconics:tower_case[facing=north]"},
+  {"at": [6, 1, 2], "state": "siliconics:nas_4[facing=north,lit=true]", "data": {"lights": ["HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY"]}},
+  {"at": [3, 1, 4], "state": "siliconics:crafting_terminal[facing=south,lit=true]"},
+  {"id": "more", "at": [1, 1, 0], "state": "siliconics:job_monitor[facing=north,lit=true]", "hidden": true}],
+ "cables": [
+  {"type": "cat6a", "colour": "blue", "cells": [[1, 1, 2], [2, 1, 2]], "plugs": [{"at": [1, 1, 2], "side": "west"}, {"at": [2, 1, 2], "side": "east"}]},
+  {"id": "twin", "type": "cat6a", "colour": "blue", "place": 7, "cells": [[1, 1, 2], [2, 1, 2]], "plugs": [{"at": [1, 1, 2], "side": "west"}, {"at": [2, 1, 2], "side": "east"}], "hidden": true},
+  {"type": "cat6a", "colour": "lime", "cells": [[5, 1, 2], [4, 1, 2]], "plugs": [{"at": [5, 1, 2], "side": "east"}, {"at": [4, 1, 2], "side": "west"}]},
+  {"type": "cat6a", "colour": "yellow", "cells": [[3, 1, 3]], "plugs": [{"at": [3, 1, 3], "side": "south"}, {"at": [3, 1, 3], "side": "north"}]},
+  {"id": "more", "type": "cat6a", "colour": "white", "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "north"}, {"at": [3, 1, 1], "side": "south"}], "hidden": true}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.switching.1", "at": [0, 1, 2]},
+  {"ticks": 60, "caption": "siliconics.scene.switching.2", "at": [3, 1, 2], "highlight": {"from": [3, 1, 2], "to": [3, 1, 2]}},
+  {"ticks": 60, "caption": "siliconics.scene.switching.3", "at": [1, 1, 0], "show": ["more"]},
+  {"ticks": 70, "caption": "siliconics.scene.switching.4", "at": [1, 1, 2], "show": ["twin"], "move": {"item": "siliconics:nic", "path": [[0.5, 2.8, 0.8], [0.5, 1.5, 2.4]]}}]}

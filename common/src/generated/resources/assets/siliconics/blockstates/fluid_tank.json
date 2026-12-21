@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": {
+      "type": "siliconics:connected",
+      "texture": "siliconics:block/fluid_tank",
+      "relief": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

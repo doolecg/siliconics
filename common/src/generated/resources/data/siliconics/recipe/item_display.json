@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ggg",
+    "qwq",
+    "iii"
+  ],
+  "key": {
+    "g": "minecraft:glass_pane",
+    "q": "minecraft:quartz",
+    "w": "siliconics:copper_wire",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "siliconics:item_display"
+  }
+}

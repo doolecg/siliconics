@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " e ",
+    "rnr",
+    "ici"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "r": "siliconics:rj45_plug",
+    "n": "minecraft:netherite_ingot",
+    "i": "minecraft:iron_ingot",
+    "c": "siliconics:network_chip"
+  },
+  "result": {
+    "id": "siliconics:intrusion_kit"
+  }
+}

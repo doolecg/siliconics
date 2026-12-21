@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "aea",
+    "ggg"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "a": "siliconics:chip_advanced",
+    "e": "siliconics:chip_elite",
+    "g": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "siliconics:gpu"
+  }
+}

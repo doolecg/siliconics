@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "dcd",
+    "iwi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "g": "minecraft:glass_pane",
+    "d": "minecraft:diamond",
+    "c": "siliconics:chip_basic",
+    "w": "siliconics:copper_wire"
+  },
+  "result": {
+    "id": "siliconics:terminal"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " r",
+    "c ",
+    "w "
+  ],
+  "key": {
+    "r": "minecraft:redstone",
+    "c": "siliconics:chip_basic",
+    "w": "siliconics:copper_wire"
+  },
+  "result": {
+    "id": "siliconics:config_stick"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "siliconics:root",
+  "display": {
+    "icon": {
+      "id": "siliconics:chip_basic"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_chip.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_chip.description"
+    }
+  },
+  "criteria": {
+    "chip": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliconics:chip_basic"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

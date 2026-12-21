@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pep",
+    "cqc",
+    "nhn"
+  ],
+  "key": {
+    "p": "siliconics:quantum_plate",
+    "e": "minecraft:ender_eye",
+    "c": "siliconics:quantum_casing",
+    "q": "siliconics:chip_quantum",
+    "n": "minecraft:netherite_ingot",
+    "h": "siliconics:heavy_cable"
+  },
+  "result": {
+    "id": "siliconics:world_loader"
+  }
+}

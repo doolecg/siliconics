@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ipi",
+    "iei",
+    " x "
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "p": "siliconics:rj45_plug",
+    "e": "siliconics:chip_elite",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:cable_tester"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "siliconics:elite_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:radio_card_basic"
+    },
+    "title": {
+      "translate": "advancements.siliconics.relay.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.relay.description"
+    }
+  },
+  "criteria": {
+    "joined": {
+      "trigger": "siliconics:event",
+      "conditions": {
+        "id": "relay"
+      }
+    }
+  }
+}

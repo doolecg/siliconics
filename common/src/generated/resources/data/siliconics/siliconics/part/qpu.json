@@ -1,0 +1,7 @@
+{
+  "type": "qpu",
+  "tier": 4,
+  "stats": {
+    "qubits": 128.0
+  }
+}

@@ -1,0 +1,74 @@
+# The clean room chapter with its quantum computer, done step by step, and the scenes that explain both.
+practice
+wait 200
+chapter 6
+wait 200
+cmd gamemode creative
+look 248.5 -59 78 180 12
+wait 10
+shot clean_chapter
+look 248.5 -60 70.5 180 -50
+wait 10
+shot clean_gap
+hold clean_controller 1
+place 248 -55 69 south clean_controller
+look 249.5 -53.5 73 145 35
+wait 20
+shot clean_power_step
+lay power -1 246 -54 69 east 248 -55 69 up
+wait 20
+shot clean_powered
+look 248.5 -60 70.5 180 -50
+hold clean_door 1
+use 248 -61 73 up
+wait 60
+cmd item replace entity @s armor.head with siliconics:clean_suit_helmet
+cmd item replace entity @s armor.chest with siliconics:clean_suit_chestplate
+cmd item replace entity @s armor.legs with siliconics:clean_suit_leggings
+cmd item replace entity @s armor.feet with siliconics:clean_suit_boots
+wait 2000
+shot clean_cryostat_step
+hold cryostat 1
+look 250.5 -60 70.8 180 10
+use 250 -60 67 up
+wait 60
+shot clean_shell_step
+hold capacitor 1
+use 250 -58 67 up
+wait 5
+hold quantum_casing 3
+use 250 -60 68 up
+wait 5
+use 250 -59 68 up
+wait 5
+use 250 -58 68 up
+wait 160
+hold minecraft:air
+look 247.5 -59 71.5 220 5
+wait 10
+shot clean_qpu_step
+use 250 -59 68 south
+wait 30
+shot clean_screen
+close
+hud on
+scene clean_controller
+wait 100
+shot scene_clean_2
+wait 130
+shot scene_clean_4
+close
+scene cryostat
+wait 30
+shot scene_q_1
+wait 100
+shot scene_q_3
+wait 120
+shot scene_q_5
+close
+# the station of the tour
+chapter 9
+wait 300
+look 43 -56.5 9 180 12
+wait 60
+shot tour_clean

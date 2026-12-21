@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "gxg",
+    "igi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "g": "minecraft:iron_nugget",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:fan_unit"
+  }
+}

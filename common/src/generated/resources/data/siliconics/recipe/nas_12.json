@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "CAC",
+    "SNS"
+  ],
+  "key": {
+    "C": "siliconics:chip_elite",
+    "A": "siliconics:nas_8",
+    "S": "minecraft:netherite_scrap",
+    "N": "siliconics:network_chip"
+  },
+  "result": {
+    "id": "siliconics:nas_12"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "formed=false": {
+      "type": "siliconics:connected",
+      "texture": {
+        "sprite": "siliconics:block/quantum_glass",
+        "force_translucent": true
+      },
+      "relief": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "formed=true": {
+      "type": "siliconics:connected",
+      "texture": {
+        "sprite": "siliconics:block/quantum_glass_on",
+        "force_translucent": true
+      },
+      "relief": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "minecraft:blast_furnace",
+    "minecraft:brewing_stand",
+    "minecraft:campfire",
+    "minecraft:composter",
+    "minecraft:fire",
+    "minecraft:furnace",
+    "minecraft:gravel",
+    "minecraft:red_sand",
+    "minecraft:sand",
+    "minecraft:smoker",
+    "minecraft:soul_campfire",
+    "minecraft:soul_fire",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "siliconics:generator"
+  ]
+}

@@ -1,0 +1,114 @@
+# The pattern terminal with its recipe files, the warning monitor, and what happens when a part is pulled out.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd fill -4 -61 -4 16 -61 6 smooth_stone
+cmd fill -4 -60 -2 16 -57 -2 gray_concrete
+cmd kill @e[type=slime]
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+place 2 -60 0 south switch_24
+place 4 -60 0 south nas_4
+put 4 -60 0 0 ssd
+put 4 -60 0 1 hdd
+place 6 -60 0 south terminal
+place 7 -60 0 south crafting_terminal
+place 8 -60 0 south pattern_terminal
+place 9 -60 0 south job_monitor
+place 10 -60 0 south warning_monitor
+feed 0 -60 0
+place 1 -60 0 south generator
+put 1 -60 0 0 minecraft:coal_block 16
+lay power -1 1 -60 0 north 2 -60 0 north
+feed 4 -60 0
+put 4 -60 0 2 ssd
+lay cat6a 3 0 -60 0 up 2 -60 0 up
+lay cat6a 5 2 -60 0 up 4 -60 0 up
+lay cat6a 4 2 -60 0 north 6 -60 0 north
+lay cat6a 4 2 -60 0 north 7 -60 0 north
+lay cat6a 4 2 -60 0 north 8 -60 0 north
+lay cat6a 0 2 -60 0 north 9 -60 0 north
+lay cat6a 14 2 -60 0 north 10 -60 0 north
+wait 60
+cmd item replace entity @s hotbar.0 with minecraft:air
+cmd item replace entity @s hotbar.1 with minecraft:oak_planks 64
+cmd item replace entity @s hotbar.2 with siliconics:recipe_stick 16
+cmd item replace entity @s hotbar.3 with minecraft:iron_ingot 64
+look 8.5 -58.4 2.6 180 22
+hud off
+wait 20
+shot desk_monitors
+look 8.5 -58.4 1.6 180 30
+wait 5
+shot desk_close
+hud on
+use 8 -60 0 south
+wait 20
+shot pattern_empty
+# The third to fifth places of the bar hold planks, blank sticks and iron.
+click 51 312
+click 17 159
+click 17 177
+click 51 312
+wait 5
+click 158 213
+click 158 179
+wait 10
+hover 100 100
+wait 3
+shot pattern_saved
+click 87 312
+click 139 160
+wait 5
+click 158 213
+click 158 179
+wait 5
+click 139 160
+click 158 213
+wait 5
+click -10 154
+wait 20
+hover 100 20
+wait 3
+shot files_page
+close
+use 10 -60 0 south
+wait 30
+shot warnings
+close
+use 4 -60 0 south
+wait 20
+shot nas
+hover 46 34
+wait 5
+shot nas_drive
+close
+use 2 -60 0 south
+wait 20
+click 20 34
+wait 10
+shot switch
+close
+use 0 -60 0 south
+wait 20
+shot computer
+put 0 -60 0 4 minecraft:air 1
+wait 20
+shot computer_pulled
+close
+wait 20
+use 10 -60 0 south
+wait 30
+shot warnings_pulled
+close
+use 7 -60 0 south
+wait 20
+shot terminal_down
+close
+hud off
+wait 10
+shot desk_monitors_down

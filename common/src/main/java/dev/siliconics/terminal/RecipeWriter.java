@@ -1,0 +1,119 @@
+package dev.siliconics.terminal;
+
+import dev.siliconics.Keys;
+import dev.siliconics.core.ResAmount;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.core.craft.Ingredient;
+import dev.siliconics.core.craft.Recipe;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/** Turns what a terminal shows into the recipe that a stick holds. */
+final class RecipeWriter {
+    private RecipeWriter() {}
+
+    /** The recipe in the crafting grid, for a fabricator. Null if the grid makes nothing that can be stored. */
+    static @Nullable Recipe crafting(ServerLevel level, Container grid) {
+        GridCraft craft = GridCraft.of(level, grid);
+        if (craft == null) return null;
+        Keys keys = Keys.in(level.registryAccess());
+        ResKey result = keys.of(craft.result());
+        if (result == null) return null;
+        List<net.minecraft.world.item.crafting.Ingredient> accepted = craft.recipe().value().placementInfo().ingredients();
+        Map<List<ResKey>, Long> inputs = new LinkedHashMap<>();
+        for (int i = 0; i < TerminalAccess.GRID; i++) {
+            ItemStack stack = grid.getItem(i);
+            if (stack.isEmpty()) continue;
+            ResKey exact = keys.of(stack);
+            if (exact == null) return null;
+            inputs.merge(options(keys, accepted, stack, exact), 1L, Long::sum);
+        }
+        Map<ResKey, Long> extras = new LinkedHashMap<>();
+        for (ItemStack left : craft.remainders()) {
+            ResKey key = keys.of(left);
+            if (key != null) extras.merge(key, (long) left.getCount(), Long::sum);
+        }
+        String id = craft.recipe().id().identifier().toString();
+        // A special recipe makes a different thing from different items, so its sticks must not share a name.
+        if (craft.recipe().value().isSpecial()) id += "/" + Integer.toHexString(31 * inputs.hashCode() + result.hashCode());
+        return new Recipe(id, new ResAmount(result, craft.result().getCount()), ingredients(inputs), amounts(extras), "", true);
+    }
+
+    /** The item in the grid first, then whatever else the recipe takes in its place. */
+    private static List<ResKey> options(Keys keys, List<net.minecraft.world.item.crafting.Ingredient> accepted, ItemStack stack, ResKey exact) {
+        net.minecraft.world.item.crafting.Ingredient narrowest = null;
+        for (var ingredient : accepted) {
+            if (ingredient.test(stack) && (narrowest == null || ingredient.items().count() < narrowest.items().count())) narrowest = ingredient;
+        }
+        LinkedHashSet<ResKey> out = new LinkedHashSet<>();
+        out.add(exact);
+        if (narrowest != null) {
+            narrowest.items().forEach(holder -> {
+                Item item = holder.value();
+                ResKey key = keys.of(new ItemStack(item));
+                if (key != null) out.add(key);
+            });
+        }
+        return List.copyOf(out);
+    }
+
+    /** A recipe for a machine, set by hand. The first output is the result. Null without a maker, an input and an output. */
+    static @Nullable Recipe processing(ServerLevel level, List<ItemStack> in, List<ItemStack> out, String maker) {
+        Keys keys = Keys.in(level.registryAccess());
+        Map<List<ResKey>, Long> inputs = new LinkedHashMap<>();
+        Map<ResKey, Long> kept = new LinkedHashMap<>();
+        for (ItemStack stack : in) {
+            ResKey key = key(keys, stack);
+            if (key == null) continue;
+            Ghost ghost = Ghost.of(stack);
+            LinkedHashSet<ResKey> options = new LinkedHashSet<>(List.of(key));
+            for (String other : ghost.options()) options.add(ResKey.item(other));
+            inputs.merge(List.copyOf(options), amount(stack), Long::sum);
+            // Given back after each run, so the planner needs only one, however often the recipe runs.
+            if (ghost.kept()) kept.merge(key, amount(stack), Long::sum);
+        }
+        Map<ResKey, Long> outputs = new LinkedHashMap<>();
+        for (ItemStack stack : out) {
+            ResKey key = key(keys, stack);
+            if (key != null) outputs.merge(key, amount(stack), Long::sum);
+        }
+        if (maker.isBlank() || inputs.isEmpty() || outputs.isEmpty()) return null;
+        List<ResAmount> made = amounts(outputs);
+        List<ResAmount> extras = new ArrayList<>(made.subList(1, made.size()));
+        extras.addAll(amounts(kept));
+        String id = "processing/" + Integer.toHexString(31 * (31 * inputs.hashCode() + outputs.hashCode()) + kept.hashCode());
+        return new Recipe(id, made.getFirst(), ingredients(inputs), extras, maker.strip(), false);
+    }
+
+    /** The item of a sample, or the fluid it stands for. */
+    private static @Nullable ResKey key(Keys keys, ItemStack stack) {
+        Ghost ghost = Ghost.of(stack);
+        return ghost.isFluid() ? ResKey.fluid(ghost.fluid()) : keys.of(withoutMark(stack));
+    }
+    private static long amount(ItemStack stack) {
+        Ghost ghost = Ghost.of(stack);
+        return ghost.isFluid() ? ghost.mb() : stack.getCount();
+    }
+    /** The mark says how to read a sample and is no part of the item. */
+    private static ItemStack withoutMark(ItemStack stack) {
+        if (!stack.has(Ghost.TYPE.get())) return stack;
+        ItemStack plain = stack.copy();
+        plain.remove(Ghost.TYPE.get());
+        return plain;
+    }
+
+    private static List<Ingredient> ingredients(Map<List<ResKey>, Long> from) {
+        return from.entrySet().stream().map(e -> new Ingredient(e.getKey(), e.getValue())).toList();
+    }
+    private static List<ResAmount> amounts(Map<ResKey, Long> from) {
+        return from.entrySet().stream().map(e -> new ResAmount(e.getKey(), e.getValue())).toList();
+    }
+}

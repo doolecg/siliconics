@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siliconics mod plan</title>
+<meta name="claude:search" content="Design plan for Siliconics, a Minecraft storage and networking mod built around computer hardware: CPUs, RAM, GPUs, drives, RAID NAS arrays, switches, routers and quantum processors. Includes gameplay rules, cable bundles, switch ports and VLANs, port plates and cards, performance rules, progression, technical architecture, build order and a full networking item list (cables, ports, switches, rack gear, tools) and in-game screen mockups (case assembly, storage terminal, NAS manager, network map, job monitor).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column of plan text and tables; in-game screen mockups break out wider as figures. */
+:root{
+  --bg:#edf1f0; --surface:#f8faf9; --ink:#14211f; --muted:#55645f; --line:#c8d2ce; --accent:#a84e1c;
+  --display:"Chakra Petch","IBM Plex Sans",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --pixel:"VT323","IBM Plex Mono",ui-monospace,monospace;
+  /* In-game screens keep one fixed palette in both page themes: they depict game textures. */
+  --g-panel:#3b4048; --g-edge:#16181c; --g-hi:#646b75; --g-lo:#2d3138; --g-slot:#212429; --g-bar:#a3aab1;
+  --g-text:#eceff1; --g-dim:#a9b1b9; --g-ok:#5fc48a; --g-warn:#e2b04a; --g-bad:#e0605a; --g-link:#5aa9e6; --g-q:#b99be0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1719; --surface:#162023; --ink:#dde7e3; --muted:#8fa29b; --line:#2a393b; --accent:#e58f55; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#0f1719; --surface:#162023; --ink:#dde7e3; --muted:#8fa29b; --line:#2a393b; --accent:#e58f55; color-scheme:dark; }
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:1200px;margin:0 auto;padding:40px 20px 80px;display:flex;flex-direction:column;gap:44px}
+section{display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:2.3rem}
+h2{font-size:1.45rem;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+h3{font-size:1.05rem;margin-top:6px}
+p,ul,ol{margin:0;max-width:68ch}
+ul,ol{padding-left:1.2em;display:flex;flex-direction:column;gap:5px}
+.lede{font-size:1.1rem;color:var(--muted)}
+.note{color:var(--muted);font-size:.9rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:.76rem;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td:first-child{font-weight:600;white-space:nowrap}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick td:first-child{color:var(--accent)}
+figure{margin:6px 0 0;display:flex;flex-direction:column;gap:8px}
+figcaption{font-size:.88rem;color:var(--muted);max-width:68ch}
+pre{margin:0;font:13px/1.5 var(--mono);background:var(--surface);border:1px solid var(--line);padding:12px 14px;overflow-x:auto}
+
+/* ---- in-game screen mockups ---- */
+.gui{width:max-content;min-width:700px;background:var(--g-panel);color:var(--g-text);font:18px/1.15 var(--pixel);border:3px solid var(--g-edge);box-shadow:inset 3px 3px 0 var(--g-hi),inset -3px -3px 0 var(--g-lo);padding:3px}
+.gui-title{display:flex;justify-content:space-between;gap:16px;background:var(--g-bar);padding:6px 30px;font-weight:400;font-size:20px;letter-spacing:.03em;color:#16181c;position:relative;box-shadow:inset 0 2px 0 #c4cacf,inset 0 -2px 0 #646b75}
+.gui-title::before,.gui-title::after{content:"";position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;background:linear-gradient(#2d3138,#2d3138) center/10px 2px no-repeat #646b75;box-shadow:0 0 0 1px #4d535c}
+.gui-title::before{left:10px} .gui-title::after{right:10px}
+.gui-title span:last-child,.gui-title .leds em{color:#2d3138;font-weight:400}
+.gui-body{padding:14px;display:flex;flex-direction:column;gap:14px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.slots{display:flex;flex-wrap:wrap;gap:2px}
+.slot{width:36px;height:36px;flex:none;background:var(--g-slot);box-shadow:inset 0 0 0 2px #4d535c;position:relative;display:grid;place-items:center}
+.slot img.tx,.it img.tx,.sled img.tx{width:32px;height:32px;image-rendering:pixelated;display:block}
+/* vanilla block icon: three block textures folded into the inventory's isometric cube */
+.cube{width:32px;height:32px;position:relative;display:block;flex:none}
+.cube i{position:absolute;left:6px;top:6px;width:20px;height:20px;transform-style:preserve-3d;transform:rotateX(-30deg) rotateY(-45deg)}
+.cube img{position:absolute;inset:0;width:20px;height:20px;image-rendering:pixelated;backface-visibility:hidden}
+.cube .ct{transform:rotateX(90deg) translateZ(10px)} .cube .cl{transform:translateZ(10px);filter:brightness(.8)} .cube .cr{transform:rotateY(90deg) translateZ(10px);filter:brightness(.6)}
+.slot b{position:absolute;right:2px;bottom:-2px;font-size:16px;font-weight:400;color:#fff;text-shadow:1px 1px 0 #000}
+.slot.hover::after{content:"";position:absolute;inset:2px;background:rgba(255,255,255,.28)}
+.inset{background:var(--g-slot);box-shadow:inset 2px 2px 0 #16181c,inset -2px -2px 0 #4d535c;padding:10px 12px}
+.stat{display:flex;justify-content:space-between;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.kv dt{color:var(--g-dim)} .kv dd{margin:0;text-align:right}
+.meter{height:8px;background:#16181c;margin:3px 0 8px}
+.meter:last-child{margin-bottom:0}
+.meter span{display:block;height:100%;background:var(--g-ok);box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+.meter.warn span{background:var(--g-warn)} .meter.bad span{background:var(--g-bad)} .meter.link span{background:var(--g-link)}
+.ok{color:var(--g-ok)} .warn-t{color:var(--g-warn)} .bad-t{color:var(--g-bad)} .link-t{color:var(--g-link)} .dim{color:var(--g-dim)}
+.btn{display:inline-block;padding:5px 11px;background:#4d535c;box-shadow:inset 2px 2px 0 #828a93,inset -2px -2px 0 #2d3138;color:var(--g-text)}
+.btn.on{background:#a85a2a;box-shadow:inset 2px 2px 0 #d28a58,inset -2px -2px 0 #6a3414;color:#fff}
+.field{background:#16181c;padding:7px 10px;color:var(--g-dim);box-shadow:inset 2px 2px 0 #000}
+
+/* motherboard */
+.board{position:relative;width:340px;height:222px;flex:none;background:#173a2a;box-shadow:inset 3px 3px 0 #0c2118,inset -3px -3px 0 #24573f}
+.board .slot{position:absolute}
+.silk{position:absolute;font-size:15px;line-height:1;color:#9fd0b5;letter-spacing:.06em;white-space:nowrap}
+.sock{position:absolute;border:3px solid #9aa3a9;background:#0f2a1e}
+.tip{position:absolute;z-index:3;background:#0d0a14;border:2px solid #4a2f8a;outline:2px solid #0d0a14;padding:7px 10px;white-space:nowrap;line-height:1.45}
+.tip .t{color:#fff}
+
+/* NAS */
+.chassis{display:grid;grid-template-columns:repeat(8,37px);gap:4px;background:#16181c;padding:8px;box-shadow:inset 2px 2px 0 #000,inset -2px -2px 0 #4d535c}
+.sled{background:#333840;box-shadow:inset 2px 2px 0 #4d535c,inset -2px -2px 0 #14181b;padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:16px}
+.sled .top{display:flex;justify-content:space-between;align-items:center;width:100%;padding:0 4px;color:var(--g-dim)}
+.led{width:8px;height:8px;background:var(--g-ok);box-shadow:0 0 0 1px #000}
+.sled .meter{width:29px;height:6px;margin:0}
+.sled.worn .led{background:var(--g-warn)} .sled.fail .led{background:var(--g-bad)} .sled.rb .led{background:var(--g-link)}
+.sled.fail .tx{opacity:.35}
+
+/* node + item lists */
+.tabs .on{background:#a85a2a;box-shadow:inset 2px 2px 0 #d28a58;color:#fff}
+.slot.pick1{box-shadow:inset 0 0 0 2px #fff}
+.it{display:flex;align-items:center;gap:10px}
+.ic-t td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
+.shot{background:#bccbcd}
+.shot img,.shot svg{display:block;width:100%;height:auto;margin:0 auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+.it img.pt{width:40px;height:40px;margin:-4px;object-fit:contain;display:block}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 18px;font-size:.9rem;line-height:1.3}
+
+/* terminal + jobs */
+.gui.thin{min-width:0;position:relative}
+.tw{display:flex;align-items:flex-start}
+.tabs{display:flex;flex-direction:column;gap:4px;flex:none;margin:44px -3px 0 0}
+.tabs span{width:50px;padding:7px 0;text-align:center;font:16px/1 var(--pixel);color:var(--g-text);background:#3b4048;border:3px solid #16181c;border-right:0;box-shadow:inset 2px 2px 0 #646b75}
+.tabs .sep{margin-top:14px}
+.leds{display:flex;gap:10px;align-items:center}
+.leds em{font-style:normal;font-size:15px;display:inline-flex;align-items:center;gap:4px;color:var(--g-dim)}
+.leds em::before{content:"";width:8px;height:8px;background:var(--g-ok);box-shadow:0 0 0 1px #000}
+.leds em.a::before{background:var(--g-warn)} .leds em.r::before{background:var(--g-bad)}
+.gui-title .leds em.sel{color:#000;text-decoration:underline}
+.drawer{margin:44px 0 0 -3px;width:236px}
+.btn.sm{padding:3px 8px;font-size:16px}
+.slot b.cr{font-size:14px;color:#a8e6c0}
+.plan{display:grid;grid-template-columns:repeat(3,172px);gap:2px}
+.pc{background:var(--g-slot);box-shadow:inset 2px 2px 0 #16181c,inset -2px -2px 0 #4d535c;padding:6px 8px 6px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:66px;font-size:16px;line-height:1.1}
+.pc .tx{width:32px;height:32px;image-rendering:pixelated;display:block}
+.sb{width:12px;background:#16181c;box-shadow:inset 2px 2px 0 #000;align-self:stretch;padding:2px}
+.sb span{display:block;height:38%;background:#828a93;box-shadow:inset 2px 2px 0 #a3aab1,inset -2px -2px 0 #4d535c}
+.jobs{width:100%;border-collapse:collapse;font-size:18px}
+.jobs th,.jobs td{border-bottom:2px solid #4d535c;padding:5px 14px 5px 0;color:var(--g-text);font-family:var(--pixel);font-weight:400;white-space:nowrap;vertical-align:middle;text-transform:none;letter-spacing:0;font-size:18px}
+.jobs th,.jobs td.dim{color:var(--g-dim)} .jobs td.ok{color:var(--g-ok)} .jobs td.warn-t{color:var(--g-warn)}
+.jobs td:first-child{font-weight:500}
+.jobs tr:last-child td{border-bottom:0}
+.job{display:flex;align-items:center;gap:8px}
+.jobs .meter{margin:0;width:200px}
+.job .tx{width:32px;height:32px;image-rendering:pixelated;display:block}
+.cores{display:flex;gap:3px}
+.cores span{width:22px;height:22px;background:#16181c;box-shadow:inset 2px 2px 0 #000}
+.cores span.busy{background:var(--g-ok);box-shadow:inset 0 3px 0 rgba(255,255,255,.25)} .cores span.hot{background:var(--g-warn);box-shadow:inset 0 3px 0 rgba(255,255,255,.25)}
+.map{display:block;width:640px;height:auto}
+@media (max-width:520px){h1{font-size:1.8rem} main{padding-top:28px}}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:flex;flex-direction:column;gap:12px">
+  <h1>Siliconics: design plan</h1>
+  <p class="lede">A storage and automation mod where the network is built from computers. Players assemble machines from parts, wire them with cable and switches, store items on drives in RAID arrays, and spend compute on crafting.</p>
+  <p class="note">For modpack tech players. First target: NeoForge 26.4.1. Ports: Fabric 26.4.1, then 26.2, 26.1.2 and 1.21.1 on both loaders. Numbers below are starting values to tune in playtest.</p>
+</header>
+
+<figure>
+  <div class="scroll shot"><img src="own/showcase.png" width="1580" height="1175" style="min-width:820px" alt="A machine room on a stone floor with furnaces, a dish on a mast, server racks, switches, chests and a desk, joined by coloured cables. In front, a small clean room is cut open to show a cryostat and a lithography machine, cabled to the rack through wall sockets."></div>
+  <figcaption>The mod's own block models and textures, next to vanilla blocks. A machine room with its clean room, cut open to show the inside. Each cable runs separately to the device it serves.</figcaption>
+</figure>
+
+<section>
+  <h2>What it takes from other mods, and what is new</h2>
+  <div class="scroll"><table>
+    <tr><th>Mod</th><th>What this mod takes from it</th></tr>
+    <tr><td>Applied Energistics 2</td><td>Parts on the faces of a cable block, terminal layout, craft request flow, and its approach to performance</td></tr>
+    <tr><td>Ender IO</td><td>Up to nine separate lines in one block, flat plates where they meet a machine, and covers that hide them</td></tr>
+    <tr><td>LaserIO</td><td>Cards that each do one job, several to a face</td></tr>
+    <tr><td>Nodeworks</td><td>Clicking with a card in hand to fit it</td></tr>
+    <tr><td>Entangled</td><td>Bind a block to another block anywhere and use it as if it were next to you</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>Machines are assembled.</strong> A controller is a case with a motherboard, CPU, RAM, drives, PSU and cooling, each in its own slot.</li>
+    <li><strong>Simple first.</strong> One PC and one cable just work. Heat, VLANs, RAID and bonding matter as the base grows.</li>
+    <li><strong>Resources are shared.</strong> Autocrafting and cards draw on the same CPU and RAM. Ask for more than you have and everything slows down. Nothing is refused.</li>
+    <li><strong>Wiring follows network rules.</strong> A cable joins two ports. Splitting it takes a switch, and each run has its own speed.</li>
+    <li><strong>Topology matters.</strong> A slow uplink holds back everything behind it, and the network map shows where.</li>
+    <li><strong>Storage can fail.</strong> Drives wear out. RAID and backups are the answer, and both are core gameplay.</li>
+  </ul>
+  <p class="note">Behaviour only. No code or art is copied. Entangled is all rights reserved and AE2 code is LGPL. LaserIO and Nodeworks are MIT, and Ender IO is public domain under the Unlicense. Siliconics is all rights reserved.</p>
+</section>
+
+<section>
+  <h2>What each part does</h2>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Stat</th><th>Effect in game</th></tr>
+    <tr><td>CPU</td><td>Cores</td><td>Autocraft jobs and card moves that run at full speed together.</td></tr>
+    <tr><td>CPU</td><td>Clock, GHz</td><td>Operations per tick on each core.</td></tr>
+    <tr><td>RAM</td><td>GB</td><td>Item types indexed and craft plans held at full speed. Beyond that, work slows.</td></tr>
+    <tr><td>GPU</td><td>Compute units</td><td>Batch width. One craft step processes N copies of a recipe in parallel. Also drives monitor walls.</td></tr>
+    <tr><td>Drive</td><td>Capacity, IOPS, endurance</td><td>Items held, insert and extract rate, writes before failure.</td></tr>
+    <tr><td>NIC and cable</td><td>Gb</td><td>Items per tick across that link.</td></tr>
+    <tr><td>PSU</td><td>Watts</td><td>Power budget, drawn as FE per tick. Over budget, the machine runs slower.</td></tr>
+    <tr><td>Cooler</td><td>Watts dissipated</td><td>CPU slows down above 85 °C.</td></tr>
+    <tr><td>QPU</td><td>Qubits</td><td>Instant craft planning, and bandwidth between networks joined by entangled links. Runs only in a clean room.</td></tr>
+  </table></div>
+
+  <figure>
+    <div class="scroll"><div class="tw">
+      <div class="tabs"><span>Power</span><span>Reset</span></div>
+      <div class="gui thin">
+        <div class="gui-title"><span>core-01</span><span class="leds"><em class="g">PWR</em><em class="a">TEMP</em><em class="g">CPU</em><em class="g">RAM</em></span></div>
+        <div class="gui-body">
+          <div class="board"><span class="silk" style="left:14px;top:6px">CPU</span><div class="sock" style="left:14px;top:22px;width:60px;height:60px"></div><div class="slot" style="left:26px;top:34px" data-item="cpu"></div><span class="silk" style="left:84px;top:18px">COOL</span><div class="slot" style="left:84px;top:34px" data-item="cooler"></div><span class="silk" style="left:150px;top:18px">RAM</span><div class="slot" style="left:150px;top:34px" data-item="ram"></div><div class="slot" style="left:188px;top:34px" data-item="ram"></div><div class="slot" style="left:226px;top:34px" data-item="ram"></div><div class="slot" style="left:264px;top:34px" data-item="ram"></div><span class="silk" style="left:14px;top:94px">PCIE</span><div class="slot" style="left:14px;top:110px" data-item="gpu"></div><div class="slot" style="left:52px;top:110px" data-item="nic"></div><div class="slot" style="left:90px;top:110px"></div><span class="silk" style="left:150px;top:94px">M.2</span><div class="slot" style="left:150px;top:110px" data-item="nvme"></div><div class="slot" style="left:188px;top:110px"></div><span class="silk" style="left:14px;top:156px">SATA</span><div class="slot hover" style="left:14px;top:172px" data-item="ssd"></div><div class="slot" style="left:52px;top:172px" data-item="ssd"></div><div class="slot" style="left:90px;top:172px"></div><div class="slot" style="left:128px;top:172px"></div><span class="silk" style="left:264px;top:156px">PSU</span><div class="slot" style="left:264px;top:172px" data-item="psu"></div></div>
+          <div class="stack" style="gap:6px"><div class="slots" data-empty="27" style="width:340px"></div><div class="slots" data-empty="9" style="width:340px"></div></div>
+        </div>
+        <div class="tip" style="left:60px;top:262px"><div class="t">Solid State Drive (64 GB)</div><div class="ok">Health: 88%</div><div class="dim">Stored: 41,208 items</div></div>
+      </div>
+    </div></div>
+    <figcaption>Case assembly. The motherboard and its slots are the screen. Power, temperature, CPU and RAM are LEDs: hover for the figure, click for the status drawer. Part stats appear only on the part being hovered. The slot layout changes with the board tier.</figcaption>
+  </figure>
+  <h3>When resources run short</h3>
+  <ul>
+    <li><strong>One rule.</strong> Speed is what you have divided by what the work needs, for CPU and for RAM. The lower of the two sets the pace.</li>
+    <li><strong>Never stuck.</strong> Work never drops below 5% speed, so an overloaded base still finishes.</li>
+    <li><strong>Diagnostics.</strong> The computer names the part that is holding it back and what to add.</li>
+    <li><strong>No computer.</strong> A switch can run basic card moves by itself at 10% speed. A PC makes them fast.</li>
+  </ul>
+
+  <h3>Computer parts</h3>
+  <div class="parts"><span class="it"><span data-item="cpu"></span><strong>CPU</strong></span><span class="it"><span data-item="ram"></span><strong>RAM</strong></span><span class="it"><span data-item="gpu"></span><strong>GPU</strong></span><span class="it"><span data-item="nic"></span><strong>NIC</strong></span><span class="it"><span data-item="motherboard"></span><strong>Motherboard</strong></span><span class="it"><span data-item="cooler"></span><strong>Cooler</strong></span><span class="it"><span data-item="psu"></span><strong>PSU</strong></span><span class="it"><span data-item="hdd"></span><strong>HDD</strong></span><span class="it"><span data-item="ssd"></span><strong>SSD</strong></span><span class="it"><span data-item="nvme"></span><strong>NVMe</strong></span><span class="it"><span data-item="qpu"></span><strong>QPU</strong></span><span class="it"><span data-item="wafer"></span><strong>Wafer</strong></span><span class="it"><span data-item="chip"></span><strong>Network chip</strong></span></div>
+</section>
+
+<section>
+  <h2>Storage, RAID and backup</h2>
+  <p>Items live on drives as data. One stored item costs 1 MB of disk. One distinct item type costs 1 MB of RAM on the machine that indexes it. Items carrying extra data (enchantments, custom names) cost 8 MB of disk each. Fluids and gas are stored on the same drives at 1 MB per bucket.</p>
+  <div class="scroll"><table>
+    <tr><th>Drive</th><th>Capacity</th><th>Speed</th><th>Wears by</th></tr>
+    <tr><td>HDD</td><td class="num">4 to 16 GB</td><td>Slow</td><td>Hours powered on</td></tr>
+    <tr><td>SATA SSD</td><td class="num">64 GB</td><td>Fast</td><td>Items written</td></tr>
+    <tr><td>NVMe</td><td class="num">256 GB</td><td>Fastest, needs an M.2 slot</td><td>Items written</td></tr>
+    <tr><td>Enterprise SSD</td><td class="num">1 TB</td><td>Fast, long endurance</td><td>Items written</td></tr>
+    <tr><td>Quantum drive</td><td class="num">64 TB</td><td>Fastest, works only in a running cryostat</td><td>Nothing</td></tr>
+  </table></div>
+  <h3>RAID levels in the NAS</h3>
+  <div class="scroll"><table>
+    <tr><th>Level</th><th>Min drives</th><th>Usable capacity</th><th>Survives</th><th>Trade</th></tr>
+    <tr><td>RAID 0</td><td class="num">2</td><td class="num">n drives</td><td>No failures</td><td>Fastest, one failure loses the array</td></tr>
+    <tr><td>RAID 1</td><td class="num">2</td><td class="num">1 drive</td><td>All but one</td><td>Safe, expensive per GB</td></tr>
+    <tr><td>RAID 5</td><td class="num">3</td><td class="num">n − 1</td><td>1 failure</td><td>Slow rebuild that stresses worn drives</td></tr>
+    <tr><td>RAID 6</td><td class="num">4</td><td class="num">n − 2</td><td>2 failures</td><td>Slower writes</td></tr>
+    <tr><td>RAID 10</td><td class="num">4</td><td class="num">n ÷ 2</td><td>1 per mirror pair</td><td>Fast and safe, half the capacity</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>Failure loop.</strong> Each drive shows a health figure. When one fails the array runs degraded. Swap in a new drive, or keep a hot spare, and the array rebuilds at the speed of its drives.</li>
+    <li><strong>Past tolerance.</strong> The array goes offline. Restore from a snapshot, or take the drives to a data recovery bench for a partial return at a cost.</li>
+    <li><strong>Backup.</strong> Scheduled snapshots copy to a second NAS or a tape library. A target in another base survives explosions and raids at the first.</li>
+    <li><strong>Server config.</strong> Drive failure has three settings: off, recoverable (default), permanent loss. On the default, no items are ever lost.</li>
+  </ul>
+
+  <figure>
+    <div class="scroll"><div class="tw">
+      <div class="tabs"><span>Bays</span><span>Array</span><span>Snaps</span></div>
+      <div class="gui thin">
+        <div class="gui-title"><span>NAS-01</span><span class="leds"><em class="a">RAID</em><em class="g">DISK</em><em class="g">BACKUP</em></span></div>
+        <div class="gui-body">
+          <div><div class="stat"><span>RAID 6</span><span class="dim">196 / 320 GB</span></div><div class="meter" style="margin-bottom:0"><span style="width:61%"></span></div></div>
+          <div class="chassis" id="bays"></div>
+          <div class="stack" style="gap:6px"><div class="slots" data-empty="27" style="width:340px"></div><div class="slots" data-empty="9" style="width:340px"></div></div>
+        </div>
+        <div class="tip" style="left:120px;top:190px"><div class="t">Bay 5: failed</div><div class="warn-t">Array survives 1 more failure</div><div class="link-t">Bay 8 rebuilding, 4:10 left</div><div class="dim">Click to eject</div></div>
+      </div>
+    </div></div>
+    <figcaption>NAS manager. The Bays tab shows drives, one capacity bar and the player inventory for swapping a drive. LED colour gives each drive's state: green healthy, amber worn, red failed, blue rebuilding. RAID level and the stripe map sit in the Array tab, snapshot schedule and restore in the Snaps tab.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Network</h2>
+  <p>A cable links two ports, as on a desk or in a server room. Up to nine cables share a block and never touch. Where a cable meets a machine there is a flat port plate, and cards inside the plate decide what moves. Step refers to the build order below.</p>
+
+  <div class="pair">
+  <figure>
+    <div class="shot"><svg viewBox="0 20 924 610" role="img" aria-label="Five cables leave an 8-port switch and share one block without touching. The blue cable drops to a plate on a chest. The yellow cable turns upward further on. The other three carry on." font-family="IBM Plex Sans, system-ui, sans-serif" font-size="22" fill="#16181c">
+      <image href="own/bundle.png" width="924" height="665"/>
+      <g fill="none" stroke="#16181c" stroke-width="2"><path d="M588 402H640"/></g>
+      <text x="650" y="409">Port plate</text><text x="170" y="560" text-anchor="middle">8-port switch</text>
+    </svg></div>
+    <figcaption>Bundle. Five cables share a block. One feeds the chest, one turns up, three carry on.</figcaption>
+  </figure>
+  <figure>
+    <div class="shot"><svg viewBox="-67 10 924 610" role="img" aria-label="One blue cable reaches a furnace and ends at a flat metal plate on its side. In the same block it drops to a second plate on top of a chest." font-family="IBM Plex Sans, system-ui, sans-serif" font-size="22" fill="#16181c">
+      <image href="own/plate.png" width="790" height="631"/>
+    </svg></div>
+    <figcaption>Port plates. One cable serves a chest and a furnace from the same block.</figcaption>
+  </figure>
+  </div>
+
+  <h3>Cables</h3>
+  <ul>
+    <li><strong>Two ends.</strong> A run joins two ports. To split it, add a switch or a router.</li>
+    <li><strong>Passing through.</strong> A plate or screen can sit anywhere along a run. One run can serve a row of chests, and they share its speed.</li>
+    <li><strong>Nine to a block.</strong> Any mix of copper, fibre and power cable.</li>
+    <li><strong>No crossing.</strong> Each run takes a place in the bundle that is clear along its whole route. If there is none, the preview turns red and the run needs another route.</li>
+    <li><strong>Rounded bends.</strong> Cables curve through corners. The curve tightens only where space is short.</li>
+    <li><strong>Laying cable.</strong> Click one port, then another. The run follows a bundle already there. Placing block by block also works.</li>
+    <li><strong>Telling them apart.</strong> Dye colours the jacket. Looking at a cable lights up its whole run.</li>
+    <li><strong>Removing one.</strong> The crimper takes out the cable you point at and leaves the rest.</li>
+    <li><strong>Covers.</strong> A cover hides the bundle behind the look of any full block.</li>
+  </ul>
+
+  <h3>Switching</h3>
+  <ul>
+    <li><strong>Ports.</strong> A switch gives every port its full speed. A small base needs no switch: plug one run into the server.</li>
+    <li><strong>Bonding.</strong> Two runs between the same devices add their speeds together.</li>
+    <li><strong>VLANs.</strong> Number a port or a card from 1 to 16 and its traffic stays with that number. Routers pass traffic between VLANs.</li>
+    <li><strong>Spare paths.</strong> Loops are safe. The slower path takes over if the first is cut.</li>
+    <li><strong>Power over cable.</strong> A copper run carries up to 60 W, enough for plates, screens and Wi-Fi points.</li>
+    <li><strong>Chunks.</strong> Networks run in loaded chunks only. A powered relay computer keeps its own chunk loaded.</li>
+  </ul>
+
+  <figure>
+    <div class="scroll"><svg viewBox="0 0 960 250" style="min-width:820px" role="img" aria-label="Wiring example. A 24-port switch has four runs on its left: one through three chests, one to a furnace, one to a wall terminal and one to a Wi-Fi point. Two bonded cables link it to the server rack. A router hangs off the switch and reaches a second base over fibre and the Nether over an entangled link." font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor">
+      <g fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M80 37H400M150 97H400M150 157H400M150 217H400"/>
+        <path d="M520 40H650M520 52H650M520 157H650" stroke-width="4"/><path d="M705 174V205" stroke-dasharray="6 5"/>
+      </g>
+      <path d="M760 157H840" stroke="var(--accent)" stroke-width="5" fill="none"/>
+      <g fill="var(--surface)" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="20" width="76" height="34"/><rect x="104" y="20" width="76" height="34"/><rect x="198" y="20" width="76" height="34"/><rect x="10" y="80" width="140" height="34"/><rect x="10" y="140" width="140" height="34"/><rect x="10" y="200" width="140" height="34"/>
+        <rect x="400" y="20" width="120" height="214"/><rect x="650" y="20" width="300" height="54"/><rect x="650" y="140" width="110" height="34"/><rect x="840" y="140" width="110" height="34"/><rect x="650" y="205" width="110" height="34"/>
+      </g>
+      <g font-size="13" text-anchor="middle">
+        <text x="48" y="42">Chest</text><text x="142" y="42">Chest</text><text x="236" y="42">Chest</text><text x="80" y="102">Furnace</text><text x="80" y="162">Wall terminal</text><text x="80" y="222">Wi-Fi point</text>
+        <text x="460" y="132">24-port switch</text><text x="800" y="43">Server rack</text><text x="800" y="62">server, NAS, battery, power strip</text><text x="705" y="162">Router</text><text x="895" y="162">Second base</text><text x="705" y="227">Nether link</text>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <text x="337" y="30">one run, 3 plates</text><text x="275" y="90">Cat5e, 1 Gb</text><text x="275" y="150">also carries power</text>
+        <text x="585" y="30">2 runs, bonded</text><text x="585" y="72">20 Gb Cat6a</text><text x="585" y="148">Cat6a, 10 Gb</text><text x="800" y="132">fibre, 100 Gb</text>
+      </g>
+    </svg></div>
+    <figcaption>A wired base. Every line into the switch takes one port, so this uses seven. Three chests share one of them.</figcaption>
+  </figure>
+
+  <h3>Port plates</h3>
+  <figure>
+    <div class="scroll">
+      <div class="gui thin">
+        <div class="gui-title"><span>Port plate</span><span class="leds"><em class="g">LINK</em></span></div>
+        <div class="gui-body">
+          <div class="it"><span data-item="b:furnace_top,furnace_front,furnace_side"></span>Furnace</div>
+          <div class="slots"><div class="slot pick1" data-item="itemcard"></div><div class="slot" data-item="itemcard"></div><div class="slot"></div><div class="slot"></div></div>
+          <div class="inset stack" style="gap:8px">
+            <div class="row" style="gap:4px"><span class="btn sm">Import</span><span class="btn sm on">Export</span><span class="btn sm">Stock</span><span class="btn sm">Store</span><span class="btn sm">Sense</span></div>
+            <div class="slots"><div class="slot" data-item="i:raw_iron"></div><div class="slot" data-item="i:raw_copper"></div><div class="slot" data-item="i:raw_gold"></div><div class="slot"></div><div class="slot"></div></div>
+            <div class="dim">More</div>
+          </div>
+          <div class="stack" style="gap:6px"><div class="slots" data-empty="27" style="width:340px"></div><div class="slots" data-empty="9" style="width:340px"></div></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>Port plate screen. Four card slots, then the mode and filter of the card you pick. Here one card sends ore to the furnace and the other takes the ingots back. More holds priority, side, redstone, VLAN and modules.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Placing.</strong> Run a cable to a machine and the plate appears. Up to six per block, one on each side.</li>
+    <li><strong>One plate per face.</strong> Every cable reaching that face ends in the same plate, power included.</li>
+    <li><strong>Cards.</strong> Click the plate with a card to fit it. Hover to see what is fitted. The light is green when working, amber when waiting, red when cut off.</li>
+    <li><strong>Direct moves.</strong> Cards use network storage by default. Two cards on the same VLAN move straight between machines, with no server.</li>
+  </ul>
+
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Part or card</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="p:plate"></span>Port plate</span></td><td>Joins cables to a machine. Holds four cards.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="itemcard"></span>Item card</span></td><td>Moves items.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:fluid_card"></span>Fluid card</span></td><td>Moves fluids.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:gas_card"></span>Gas card</span></td><td>Moves gas. Appears only when a mod that adds gas is installed.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="powercard"></span>Power card</span></td><td>Moves FE.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:redstone_card"></span>Redstone card</span></td><td>Sends or reads a redstone signal over the network.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:machine_card"></span>Machine card</span></td><td>Holds nine recipe sticks. Feeds the machine and collects the result.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:world_card"></span>World card</span></td><td>Breaks or places the block in front.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="modules"></span>Card modules</span></td><td>Speed, move size, fuzzy match, extra filter slots.</td><td class="num">5</td></tr>
+  </table></div>
+
+  <h3>Card modes</h3>
+  <div class="scroll"><table>
+    <tr><th>Mode</th><th>Item, fluid, gas and power cards</th></tr>
+    <tr><td>Import</td><td>Takes from the block into the network.</td></tr>
+    <tr><td>Export</td><td>Sends from the network into the block.</td></tr>
+    <tr><td>Stock</td><td>Keeps a set amount in the block, adding or removing as needed.</td></tr>
+    <tr><td>Store</td><td>Makes the block part of network storage, with priority and filter.</td></tr>
+    <tr><td>Sense</td><td>Emits redstone when an amount passes a set value.</td></tr>
+  </table></div>
+  <p class="note">Power has no Store mode. It is moved, and held only by battery backups.</p>
+
+  <h3>Entangled link</h3>
+  <p>Works like an Entangled block. Use the link tool on any block, then on the link. The link now stands in for that block.</p>
+  <ul>
+    <li><strong>What passes through.</strong> Items, fluids, gas and power, in both directions. The link offers whatever the bound block offers.</li>
+    <li><strong>Who can use it.</strong> Anything touching it: a port plate, a hopper or another mod's pipe. It needs no cable.</li>
+    <li><strong>Range.</strong> Any distance and any dimension. Server config can set a maximum distance, block other dimensions, or ban chosen blocks.</li>
+    <li><strong>Joining networks.</strong> Bind a link to another link and the two networks become one. Bandwidth then comes from qubits. This is the step 7 use.</li>
+    <li><strong>Loading.</strong> The far block must be in a loaded chunk. If it is not, the link goes amber and nothing moves, so nothing is lost.</li>
+    <li><strong>No chains.</strong> A link cannot bind to a link that already stands in for a block. This stops endless loops.</li>
+  </ul>
+
+  <h3>Cabling</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Item</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="cat5e"></span>Cat5e cable</span></td><td>1 Gb, 100 blocks per run. Carries power to small devices.</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:cable_cat6a"></span>Cat6a cable</span></td><td>10 Gb, 100 blocks per run. Carries power.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:cable_fibre"></span>Fibre cable</span></td><td>100 Gb, 1,000 blocks per run. No power, needs a transceiver at each end.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:sfp_transceiver"></span>SFP transceiver</span></td><td>Plugs into a switch, router or NIC so it accepts fibre.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="i:blue_dye"></span>Dyed cable</span></td><td>16 jacket colours for copper cable, so you can follow one run through a bundle.</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:conduit"></span>Conduit</span></td><td>Steel sleeve around a bundle. Explosions do not cut the cables inside.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:cable_cover"></span>Cable cover</span></td><td>Hides a whole bundle behind the look of any full block.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:wall_plate"></span>Wall socket</span></td><td>Takes a cable through a wall and ends in a flush socket.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:power_cable"></span>Power cable</span></td><td>Carries FE to cases, racks and the cryostat, which draw more than a data cable can supply.</td><td class="num">3</td></tr>
+  </table></div>
+
+  <h3>Screens</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Part</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="p:terminal"></span>Wall terminal, crafting terminal</span></td><td>Flat screens that fasten to one side of a cable block. The terminal block is the same screen as a full block.</td><td class="num">2, 5</td></tr>
+    <tr><td><span class="it"><span data-item="p:display"></span>Item display</span></td><td>Fastens to a cable face. Shows one item and its count. Click to take or insert.</td><td class="num">6</td></tr>
+  </table></div>
+
+  <h3>Switching, routing and wireless</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Block</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="p:switch_8"></span>8-port switch</span></td><td>Eight ports at 1 Gb each, usable from any side. Powers the devices on them.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="p:switch_24"></span>24-port switch</span></td><td>24 copper ports at 10 Gb, two fibre slots. Adds bonding and VLANs.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:switch_48"></span>48-port switch</span></td><td>48 copper ports at 10 Gb, six fibre slots. Rack only.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:router_front"></span>Router</span></td><td>Joins VLANs and other networks, hands out addresses, holds access rules per player or team.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:power_injector"></span>Power injector</span></td><td>Adds power to one cable run where the switch cannot supply enough.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:repeater"></span>Repeater</span></td><td>Restarts the length limit on a copper run.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:wifi"></span>Wi-Fi access point</span></td><td>Fastens to a cable face. Gives the portable terminal a range. Range upgrades stack.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:dish"></span>Dish antenna</span></td><td>Sends and receives for a relay computer.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:entangled_link"></span>Entangled link</span></td><td>Stands in for a block anywhere, or joins two networks. See above.</td><td class="num">6, 7</td></tr>
+  </table></div>
+
+  <h3>Relay computer</h3>
+  <p>A normal PC with a radio card, wired to a dish antenna. Two relays in range join their networks with no cable.</p>
+  <ul>
+    <li><strong>Range and speed.</strong> The basic radio card gives 2,000 blocks at 1 Gb. The advanced card gives 10,000 blocks at 10 Gb. Relays chain to go further.</li>
+    <li><strong>Weather.</strong> Rain at either dish halves the speed. A thunderstorm cuts it to 10%. Dishes in dry biomes are safe.</li>
+    <li><strong>Loading.</strong> A powered relay keeps its own chunk loaded, up to 4 relays per player. Servers can change the limit.</li>
+    <li><strong>Other dimensions.</strong> Radio stays in one dimension. Crossing over needs an entangled link.</li>
+  </ul>
+
+  <h3>Rack and crafting blocks</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Block</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="p:rack"></span>Server rack</span></td><td>Two blocks tall, 12 units. Takes rack servers, NAS units, switches and the items below.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:patch_panel"></span>Patch panel</span></td><td>Lands up to 24 runs at the back of a rack and links them to the units inside.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:power_strip"></span>Power strip</span></td><td>Feeds every unit in the rack from one power cable.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:battery_backup"></span>Battery backup</span></td><td>Keeps the rack running through a power cut, long enough for a clean shutdown.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:fan_unit"></span>Fan unit</span></td><td>Adds cooling to every unit in the rack.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="p:fabricator_front"></span>Fabricator</span></td><td>Makes crafting table recipes for autocraft jobs. Machine cards handle everything else.</td><td class="num">5</td></tr>
+  </table></div>
+
+  <h3>Tools and sticks</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Item</th><th>What it does</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="o:crimper"></span>Crimper</span></td><td>Cuts, moves or pulls one cable out of a bundle. Takes off a plate with its cards and settings kept.</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:cable_tester"></span>Cable tester</span></td><td>Use on a cable to see speed, current use and the slowest hop.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:recipe_stick"></span>Recipe stick</span></td><td>USB stick holding one recipe. Written in the crafting terminal.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:config_stick"></span>Config stick</span></td><td>Copies a card or a whole plate to another.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:link_tool"></span>Link tool</span></td><td>Binds an entangled link to a target block.</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="o:view_filter_card"></span>View filter card</span></td><td>Limits what a terminal shows.</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:portable_terminal"></span>Portable terminal</span></td><td>Handheld terminal. Needs Wi-Fi range.</td><td class="num">6</td></tr>
+  </table></div>
+
+  <h3>Crafting materials for networking</h3>
+  <div class="scroll"><table class="ic-t">
+    <tr><th>Material</th><th>Made from</th><th>Step</th></tr>
+    <tr><td><span class="it"><span data-item="o:copper_wire"></span>Copper wire</span></td><td>Copper ingot</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:insulation"></span>Insulation</span></td><td>Dried kelp or slime ball</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:rj45_plug"></span>RJ45 plug</span></td><td>Gold nugget, iron nugget</td><td class="num">2</td></tr>
+    <tr><td><span class="it"><span data-item="o:glass_fibre"></span>Glass fibre</span></td><td>Glass, amethyst shard</td><td class="num">6</td></tr>
+    <tr><td><span class="it"><span data-item="chip"></span>Network chip</span></td><td>Wafer through the lithography machine</td><td class="num">5</td></tr>
+    <tr><td><span class="it"><span data-item="o:blank_card"></span>Blank card</span></td><td>Network chip, RJ45 plug. Every card is crafted from it.</td><td class="num">5</td></tr>
+  </table></div>
+
+  <h3>Network map</h3>
+  <figure>
+    <div class="scroll"><div class="gui thin">
+      <div class="gui-title"><span>Network</span><span class="leds"><em class="g">10 DEVICES</em><em class="a">1 SLOW LINK</em></span></div>
+      <div class="gui-body" style="padding:8px">
+      <svg id="map" class="map" viewBox="0 0 640 290" role="img" aria-label="Network map: a router feeds two switches. Switch A serves the core server, main NAS, a terminal over a saturated link and a Wi-Fi access point. Switch B serves the backup NAS and a second terminal. An entangled link joins a Nether relay. Only the saturated link is highlighted." font-family="VT323, IBM Plex Mono, monospace">
+        <rect width="640" height="290" fill="#212429"/>
+        <g fill="none" stroke="#828a93" stroke-width="4">
+          <polyline points="365,48 365,67 210,67 210,86"/><polyline points="365,67 520,67 520,86" stroke-width="7"/>
+          <polyline points="210,118 210,137"/><polyline points="60,156 60,137 260,137"/><polyline points="160,137 160,156"/><polyline points="260,137 360,137 360,156" stroke-width="2"/>
+          <polyline points="520,118 520,137"/><polyline points="470,156 470,137 520,137"/><polyline points="520,137 570,137 570,156" stroke-width="2"/>
+          <polyline points="411,32 500,32" stroke="#b99be0" stroke-dasharray="8 6"/>
+          <polyline points="260,135 260,156" stroke="#e2b04a"/>
+        </g>
+      </svg>
+      </div>
+      <div class="tip" style="left:276px;top:236px"><div class="t">Switch A to Terminal</div><div class="warn-t">Cat5e 1 Gb, 94% used</div><div class="dim">Upgrade to Cat6a for 10 Gb</div></div>
+    </div></div>
+    <figcaption>Network map. Names and shapes only. Line thickness shows link speed, and colour appears only where something needs attention. Hover a link for speed and use, hover a device for its address, click a device to open its screen.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Users and hacking</h2>
+  <p>The owner gives each player or team any of six rights: view, insert, take, craft, rewire and manage. Hacking is off by default, and the server turns it on.</p>
+  <ul>
+    <li><strong>Getting in.</strong> Plug an intrusion kit into a cable or port, or stand in Wi-Fi range. A hack takes 30 seconds, plus 30 for each firewall tier.</li>
+    <li><strong>What it gives.</strong> See what is stored, take one stack every 10 seconds, or halve the network's speed for a minute.</li>
+    <li><strong>Defence.</strong> Firewalls run on routers. The owner gets an alert with the position. Pulling the kit out or cutting the cable ends it.</li>
+    <li><strong>Fair play.</strong> By default a network can be hacked only while its owner or a team member is online.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Terminal and crafting</h2>
+  <p>The terminal keeps the AE2 crafting terminal layout and controls, so AE2 players need no relearning. The item grid gets nearly all the space. Hardware and network state shrinks to four LEDs in the title bar: green, amber or red at a glance, figures on hover, full detail on click. Screens look like rack gear: steel panels under an aluminium faceplate with a screw at each end.</p>
+  <div class="scroll"><table>
+    <tr><th>Function</th><th>Behaviour, as in AE2</th></tr>
+    <tr><td>Search</td><td>By name, mod, tag or tooltip. Optional sync with the JEI search box.</td></tr>
+    <tr><td>Sort and view</td><td>Sort by name, count or mod, in either direction. Show stored, craftable or both.</td></tr>
+    <tr><td>Item grid</td><td>Click takes a stack, right-click takes half, shift-click moves to the inventory. Craftable entries read Craft.</td></tr>
+    <tr><td>Crafting grid</td><td>3 × 3 grid fed from the network. Clear to network or to inventory. Recipe transfer from JEI.</td></tr>
+    <tr><td>Request craft</td><td>Amount dialog, then a plan listing what is available, to craft and missing. Start is blocked only by missing ingredients, never by weak hardware.</td></tr>
+    <tr><td>Crafting status</td><td>Running jobs with progress and cancel.</td></tr>
+    <tr><td>View filters</td><td>Filter cards limit what this terminal shows.</td></tr>
+    <tr><td>Terminal height</td><td>Short, tall or full-screen grid.</td></tr>
+  </table></div>
+  <p class="note">AE2 behaviour is listed from memory. Check it against the current AE2 release before implementing.</p>
+
+  <figure>
+    <template id="termT">
+      <div class="tw">
+        <div class="tabs"><span>Qty</span><span>Desc</span><span>All</span><span>JEI</span><span>Tall</span><span class="sep">Jobs</span></div>
+        <div class="gui thin">
+          <div class="gui-title"><span>Terminal</span><span class="leds"><em class="g">DSK</em><em class="g">RAM</em><em class="a">NET</em><em class="a">RAID</em></span></div>
+          <div class="gui-body">
+            <div class="field">Search items...</div>
+            <div class="row" style="gap:6px;align-items:stretch"><div class="slots termgrid" style="width:340px"></div><div class="sb"><span></span></div></div>
+            <div class="row" style="gap:10px">
+              <div class="slots" style="width:112px">
+                <div class="slot" data-item="b:oak_planks"></div><div class="slot" data-item="b:oak_planks"></div><div class="slot" data-item="b:oak_planks"></div>
+                <div class="slot" data-item="b:cobblestone"></div><div class="slot" data-item="i:iron_ingot"></div><div class="slot" data-item="b:cobblestone"></div>
+                <div class="slot" data-item="b:cobblestone"></div><div class="slot" data-item="i:redstone"></div><div class="slot" data-item="b:cobblestone"></div>
+              </div>
+              <span class="dim">&gt;&gt;</span>
+              <div class="slot" data-item="b:piston_top,piston_side"></div>
+              <div class="stack" style="gap:4px"><span class="btn sm">To network</span><span class="btn sm">To inventory</span></div>
+            </div>
+            <div class="stack" style="gap:6px"><div class="slots" data-empty="27" style="width:340px"></div><div class="slots" data-empty="9" style="width:340px"></div></div>
+          </div>
+        </div>
+      </div>
+    </template>
+    <div class="scroll"><div class="row" style="align-items:flex-start;gap:28px;width:max-content">
+      <div id="termA"></div>
+      <div id="termB"></div>
+    </div></div>
+    <figcaption>Terminal, thin and tall. Left: the default view, where the item grid takes the screen and hardware state is four LEDs in the title bar. Hovering an LED shows its figures. Right: clicking an LED opens the status drawer, which closes again with one click.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="scroll"><div class="stack" style="gap:12px;width:max-content">
+      <div class="gui thin">
+        <div class="gui-title"><span>Craft amount</span><span></span></div>
+        <div class="gui-body">
+          <div class="row"><div class="slot" data-item="b:piston_top,piston_side"></div><div class="field" style="width:120px;color:var(--g-text)">64</div><span class="btn on">Next</span><span class="btn">Cancel</span></div>
+          <div class="row" style="gap:4px"><span class="btn sm">+1</span><span class="btn sm">+10</span><span class="btn sm">+100</span><span class="btn sm">+1000</span><span class="btn sm">-1</span><span class="btn sm">-10</span><span class="btn sm">-100</span><span class="btn sm">-1000</span></div>
+        </div>
+      </div>
+      <div class="gui thin">
+        <div class="gui-title"><span>Crafting plan: 64 x Piston</span><span class="leds"><em class="g">READY</em></span></div>
+        <div class="gui-body">
+          <div class="plan">
+            <div class="pc"><div>Piston<br><span class="link-t">To craft: 64</span></div><span data-item="b:piston_top,piston_side"></span></div>
+            <div class="pc"><div>Oak planks<br><span class="dim">Available: 64</span><br><span class="link-t">To craft: 128</span></div><span data-item="b:oak_planks"></span></div>
+            <div class="pc"><div>Oak log<br><span class="dim">Available: 32</span></div><span data-item="b:oak_log_top,oak_log"></span></div>
+            <div class="pc"><div>Cobblestone<br><span class="dim">Available: 256</span></div><span data-item="b:cobblestone"></span></div>
+            <div class="pc"><div>Iron ingot<br><span class="dim">Available: 64</span></div><span data-item="i:iron_ingot"></span></div>
+            <div class="pc"><div>Redstone<br><span class="dim">Available: 64</span></div><span data-item="i:redstone"></span></div>
+          </div>
+          <div class="row" style="justify-content:space-between"><span class="dim">core-01, 2 cores, 412 MB, 38 s</span><span class="row" style="gap:6px"><span class="btn">Cancel</span><span class="btn on">Start</span></span></div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Craft request flow, as in AE2: pick an amount, then confirm a plan that lists each ingredient as available, to craft or missing. Hardware cost is one line at the bottom. Hovering it shows free RAM, free cores and GPU batch width, and lets the player pick another server.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="scroll"><div class="gui">
+      <div class="gui-title"><span>Job monitor: core-01</span><span>8 of 8 cores busy</span></div>
+      <div class="gui-body">
+        <div class="row"><span class="dim">Cores</span><div class="cores"><span class="busy"></span><span class="busy"></span><span class="busy"></span><span class="busy"></span><span class="hot"></span><span class="busy"></span><span class="hot"></span><span class="hot"></span></div><span class="dim" style="margin-left:14px">GPU batch x16</span></div>
+        <div class="inset" style="padding:4px 12px">
+        <table class="jobs">
+          <tr><th>Job</th><th>Cores</th><th>RAM</th><th>Progress</th><th>State</th></tr>
+          <tr><td><div class="job"><span data-item="b:piston_top,piston_side"></span>64 x Piston</div></td><td>2</td><td>412 MB</td><td><div class="meter"><span style="width:71%"></span></div></td><td class="ok">Crafting</td></tr>
+          <tr><td><div class="job"><span data-item="b:iron_block"></span>4,096 x Iron block</div></td><td>1 + GPU</td><td>96 MB</td><td><div class="meter"><span style="width:88%"></span></div></td><td class="ok">Batching</td></tr>
+          <tr><td><div class="job"><span data-item="i:glass"></span>256 x Glass pane</div></td><td>1</td><td>120 MB</td><td><div class="meter warn"><span style="width:30%"></span></div></td><td class="warn-t">Waiting on furnace</td></tr>
+          <tr><td><div class="job"><span data-item="b:observer_top,observer_front,observer_side"></span>12 x Observer</div></td><td>2</td><td>208 MB</td><td><div class="meter"><span style="width:9%"></span></div></td><td class="ok">Crafting</td></tr>
+          <tr><td><div class="job"><span data-item="i:ender_eye"></span>8 x Eye of ender</div></td><td>2</td><td>640 MB</td><td><div class="meter warn"><span style="width:12%"></span></div></td><td class="warn-t">Slow, CPU is full</td></tr>
+        </table>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Crafting status, opened from the Jobs button. Every job runs. A slow one names the part that is short.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Quantum</h2>
+  <p>The end game. Quantum parts are made and run inside a clean room, with heavy power and cooling.</p>
+
+  <h3>Clean room</h3>
+  <p>Works like GregTech's. A controller sits in the middle of the ceiling, with filters around it and clean room walls, glass and doors for the rest. Any size from 5 × 5 × 5 to 15 × 15 × 15.</p>
+  <figure>
+    <div class="scroll shot"><img src="own/cleanroom.png" width="1699" height="1527" style="min-width:640px" alt="A clean room cut open on two sides, with white walls, a window, a door and filters beside the controller. A cryostat, a lithography machine and a server rack stand inside; a generator and a switch outside feed them through wall sockets."></div>
+    <figcaption>Walls and glass join into single surfaces, and cables pass through wall sockets. Two walls and most of the ceiling are cut away here.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Cleanliness.</strong> Rises while the filters have power. Quantum work needs 90% or more.</li>
+    <li><strong>What lowers it.</strong> An open door or broken wall, too little power, a player without a clean suit.</li>
+    <li><strong>Not allowed inside.</strong> Furnaces, generators and other dirty machines. The controller names the block at fault.</li>
+  </ul>
+
+  <h3>What quantum does</h3>
+  <ul>
+    <li><strong>Instant planning.</strong> A QPU plans any craft in one tick and picks the cheapest of alternative recipes.</li>
+    <li><strong>Joined networks.</strong> Two entangled links bound to each other make two networks one, across any distance or dimension. More qubits, more bandwidth.</li>
+    <li><strong>Quantum drives.</strong> 64 TB each. They go offline if the cryostat warms up and come back when it is cold. Nothing is lost.</li>
+    <li><strong>Making items.</strong> Scan an item, which uses up 64 of it. After that, matter pellets and at least 1,000,000 FE make one. Rarer items cost more of both.</li>
+    <li><strong>Matter.</strong> A matter condenser crushes 256 unwanted items into one pellet.</li>
+    <li><strong>Pack control.</strong> Modpacks set the cost of any item or ban it. Items that hold other items are always banned.</li>
+  </ul>
+
+  <h3>When it goes wrong</h3>
+  <p>If seal, power or cooling fails while the QPU runs, the work stops and the QPU loses 10% of its qubits. Repair it in the lithography machine. A battery backup buys time.</p>
+</section>
+
+<section>
+  <h2>Progression</h2>
+  <div class="scroll"><table>
+    <tr><th>Tier</th><th>Gate</th><th>Hardware</th></tr>
+    <tr><td>Workshop</td><td>Iron, copper, quartz</td><td>Generator, lithography machine, Cat5e, crimper, 8-port switch, port plates and cards at switch speed</td></tr>
+    <tr><td>Desktop</td><td>Diamond</td><td>Tower case, dual-core CPU, 4 GB RAM, HDD, first terminal</td></tr>
+    <tr><td>Workstation</td><td>Gold, better chip masks</td><td>8-core CPU, SSD, fabricator, autocrafting, 4-bay NAS with RAID 0, 1, 5</td></tr>
+    <tr><td>Datacentre</td><td>Netherite</td><td>Server rack, GPU, NVMe, Cat6a, fibre, 24 and 48-port switches, router and VLANs, Wi-Fi, relay computer, entangled link, 8 and 12-bay NAS with RAID 6 and 10, tape backup</td></tr>
+    <tr><td>Quantum</td><td>End materials, clean room</td><td>Cryostat, QPU, quantum drives, joined networks, making items</td></tr>
+  </table></div>
+  <p>Chips come from one short chain: quartz to silicon, silicon to wafer, wafer to chip in the lithography machine. Higher tiers use finer masks on the same machine.</p>
+  <ul>
+    <li><strong>Salvage.</strong> Abandoned server rooms and offices hold broken parts, and a few rare working ones. Dungeon, mineshaft and stronghold chests hold common broken parts. Repair them at the recovery bench.</li>
+    <li><strong>Power.</strong> Takes FE from any mod. One basic fuel generator is included so the mod works alone.</li>
+  </ul>
+
+  <h3>Teaching the player</h3>
+  <ul>
+    <li><strong>Guidebook.</strong> Searchable pages with recipes and pictures.</li>
+    <li><strong>Moving scenes.</strong> Short 3D demonstrations inside the guidebook, in the style of Create's Ponder.</li>
+    <li><strong>Advancements.</strong> A path from the first chip to quantum.</li>
+    <li><strong>Sound and light.</strong> Port lights, a soft fan hum that rises with load, and drive clicks. Each has a volume setting.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Technical architecture</h2>
+<pre>core/       all rules and maths in plain Java, no Minecraft, fully unit tested
+common/     blocks, items, screens, rendering, no loader imports
+neoforge/   registration, transfer, energy, packets, chunk loading
+fabric/     the same through Fabric API</pre>
+  <ul>
+    <li><strong>Rules live in core.</strong> Networks, scheduling, RAID, craft planning and cable routing never touch Minecraft code. They are tested in seconds and need no porting.</li>
+    <li><strong>Loader split from day one.</strong> All loader calls sit behind a small platform interface: registration, item transfer, energy, packets, config. Adding it after the fact costs more than the port itself.</li>
+    <li><strong>One engine for every resource.</strong> Items, fluids and gas share one key type and one storage path. A new resource is a small add-on, not a second system.</li>
+    <li><strong>One cable block.</strong> Cables, plates, screens and covers are parts inside a single block. The block passes clicks, outlines, redstone and the loader's side lookups to the cable or part being used.</li>
+    <li><strong>Gas.</strong> Uses Mekanism's chemical API in an optional module. Mekanism on Modrinth supports 1.21.1 on NeoForge and no 26.x version, so the gas card ships only there for now.</li>
+    <li><strong>Storage data.</strong> Drive contents live in world saved data keyed by drive UUID. The drive item carries only the UUID and a summary, which keeps item and packet sizes small.</li>
+    <li><strong>Integrations.</strong> JEI recipe transfer and Jade tooltips. Both exist for every target version. EMI is added on 1.21.1 only, the one target it supports. Cards read any block that uses the loader's standard item, fluid or energy API.</li>
+  </ul>
+  <ul>
+    <li><strong>Own guidebook.</strong> GuideME has scenes and a guidebook, but on 26.x it is NeoForge only. Ours lives in common code so Fabric gets it too.</li>
+  </ul>
+  <p class="note">Checked on 19 December 2026. Minecraft 26.x needs Java 25 and has no obfuscation. 1.21.1 needs Java 21. NeoForge for 26.4.1 is still a beta, so its interfaces may shift. NeoForge replaced its item and energy interfaces after 1.21.1, which makes that port the largest.</p>
+</section>
+
+<section>
+  <h2>Performance rules</h2>
+  <p>An idle network should cost close to nothing. These rules hold from step 2, because they are hard to add later.</p>
+  <ul>
+    <li><strong>Adaptive ticking.</strong> A card that moved something runs sooner next time. A card that found nothing slows down, then sleeps. AE2 does this: its import bus runs every 5 to 40 ticks depending on activity.</li>
+    <li><strong>One ticker per network.</strong> Plates, screens and cables do not tick on their own. The network wakes only the cards that are due.</li>
+    <li><strong>A run is one link.</strong> Runs never split, so the network only tracks devices and the links between them. A run of 100 blocks costs the same as a run of one. Cable blocks store which cables they hold and do no work.</li>
+    <li><strong>Graph changes only on edits.</strong> Laying or cutting a cable updates that one link. Paths and bandwidth are cached until then.</li>
+    <li><strong>Cached neighbours.</strong> Each face keeps its connection to the block it touches and refreshes it only when that block changes. Entangled links do the same for their far block.</li>
+    <li><strong>One shared index.</strong> Each network keeps a running count of everything it holds. Terminals and cards read that count and never scan drives.</li>
+    <li><strong>Small packets.</strong> A terminal receives each item once with a short number. After that only the number and the new count are sent, and only for changes. AE2 does this too.</li>
+    <li><strong>Planning off the main thread.</strong> Craft plans run on a snapshot in the background, so a large plan cannot stall the server.</li>
+    <li><strong>Hard budget.</strong> Each network has a time limit per tick. Over it, work waits for the next tick. A huge base slows itself, not the server.</li>
+    <li><strong>Cheap rendering.</strong> Each bundle and its plates are baked into one model per block. Only item displays draw every frame, and only nearby.</li>
+  </ul>
+  <p><strong>Target:</strong> a benchmark world with 1,000 port plates, 4,000 cards and 10,000 item types stays under 2 ms per tick. The world runs as an automated test from step 5, and a profile command shows the cost of each network. This is a goal, not a measurement.</p>
+</section>
+
+<section>
+  <h2>Build plan</h2>
+  <p>Each stage ends with a build you can play. The next stage starts after you have tested it. Nothing is released until stage 12.</p>
+  <div class="scroll"><table>
+    <tr><th>Stage</th><th>What gets built</th><th>Done when</th></tr>
+    <tr><td>1. Scaffold</td><td>Project, core and NeoForge modules, test setup, game test world</td><td>The mod loads in 26.4.1 and tests run</td></tr>
+    <tr><td>2. First loop</td><td>Cable block with bundles and rounded bends, crimper, network, tower case with fixed stats, one drive, terminal</td><td>Items go in, survive a restart and come out</td></tr>
+    <tr><td>3. Components</td><td>Motherboard screen, all PC parts, shared CPU and RAM rule, heat, diagnostics, power cable, chip chain, generator</td><td>A player can make and build a PC in survival</td></tr>
+    <tr><td>4. NAS</td><td>RAID, wear, failure, rebuild, snapshots, recovery bench</td><td>Every RAID level survives exactly what it should</td></tr>
+    <tr><td>5. Automation</td><td>Port plates and cards, 8-port switch, recipe sticks, fabricator, planner, crafting terminal, job monitor, GPU</td><td>Autocrafting works and slows when CPU is short</td></tr>
+    <tr><td>6. Network depth</td><td>Cat6a, fibre, big switches, racks, router, VLANs, bonding, Wi-Fi, relay computer, entangled link, network map</td><td>Two far bases act as one network</td></tr>
+    <tr><td>7. Quantum</td><td>Clean room, cryostat, QPU, quantum drives, matter, making items</td><td>The full end game works, including its failures</td></tr>
+    <tr><td>8. Security</td><td>Rights, firewalls, hacking</td><td>No right can be bypassed in tests with two players</td></tr>
+    <tr><td>9. World and guide</td><td>Ruins, loot, guidebook, moving scenes, advancements, sound, last textures</td><td>A new player reaches quantum with only the guide</td></tr>
+    <tr><td>10. Hardening</td><td>Benchmark world, balance, crash and dupe tests, long test in a modpack</td><td>The performance target is met and no item is lost or doubled</td></tr>
+    <tr><td>11. Ports</td><td>Fabric 26.4.1, then 26.2, 26.1.2 and 1.21.1 on both loaders</td><td>The same tests pass on all eight builds</td></tr>
+    <tr><td>12. Release</td><td>Version 1.0, store pages, licence, pictures</td><td>You approve the upload</td></tr>
+  </table></div>
+  <p class="note">Step numbers in the tables above are these stages. The full task list, with tests for each task, is in docs/BUILD_PLAN.md in the project folder.</p>
+</section>
+
+<section>
+  <h2>Choices I made for you</h2>
+  <ul>
+    <li><strong>Radio.</strong> You asked for weather to disrupt it, so hills and buildings do not.</li>
+    <li><strong>Heat and power.</strong> These now slow a machine down and never shut it off, to match your rule for CPU and RAM.</li>
+    <li><strong>Modpacks.</strong> All rights reserved, with permission for any modpack to include the mod.</li>
+    <li><strong>No scripting in version 1.</strong> Cards cover automation.</li>
+  </ul>
+</section>
+
+</main>
+<script>
+// Short names for this mod's own parts.
+var OWN={chip:'o:network_chip',cat5e:'o:cable_cat5e',cable:'o:cable_cat5e',itemcard:'o:item_card',powercard:'o:power_card',modules:'o:speed_module'};
+['cpu','ram','gpu','nic','ssd','hdd','nvme','psu','cooler','wafer','motherboard','qpu'].forEach(function(k){OWN[k]='o:'+k;});
+// Icon spec: "i:name" = vanilla item, "b:top,left,right" (or "b:name") = vanilla block, "o:name" = our item, "p:name" = our model, anything else = a name in OWN.
+function icon(n){
+  n=OWN[n]||n;
+  if(n.indexOf('o:')===0)return '<img class="tx" alt="" src="own/item/'+n.slice(2)+'.png">';
+  if(n.indexOf('p:')===0)return '<img class="pt" alt="" src="own/part_'+n.slice(2)+'.png">';
+  if(n.indexOf('i:')===0)return '<img class="tx" alt="" src="tex/'+n.slice(2)+'.png">';
+  if(n.indexOf('b:')===0){var f=n.slice(2).split(',');
+    return '<span class="cube"><i><img class="ct" alt="" src="tex/'+f[0]+'.png"><img class="cl" alt="" src="tex/'+(f[1]||f[0])+'.png"><img class="cr" alt="" src="tex/'+(f[2]||f[1]||f[0])+'.png"></i></span>';}
+  throw new Error('No icon for '+n);}
+
+// Two copies of the terminal: A = default with an LED hovered, B = status drawer open.
+['termA','termB'].forEach(function(id){document.getElementById(id).appendChild(document.getElementById('termT').content.cloneNode(true));});
+document.querySelector('#termA .gui').insertAdjacentHTML('beforeend','<div class="tip" style="top:36px;right:10px"><div class="t">Network link</div><div class="warn-t">1 Gb, 94% used</div><div class="dim">Slowest hop: Switch A to here</div><div class="dim">Click for details</div></div>');
+document.querySelector('#termA .leds em:nth-child(3)').className='a sel';
+document.querySelector('#termB .tw').insertAdjacentHTML('beforeend','<div class="gui thin drawer"><div class="gui-title"><span>Status</span><span>10.0.0.14</span></div><div class="gui-body" style="padding:10px;gap:10px">'+
+ '<div class="inset"><div class="stat"><span>Disk</span><span class="dim">196 / 320 GB</span></div><div class="meter"><span style="width:61%"></span></div>'+
+ '<div class="stat"><span>Item types</span><span class="dim">1,204 / 8,192</span></div><div class="meter"><span style="width:15%"></span></div>'+
+ '<div class="stat"><span>This link</span><span class="warn-t">1 Gb 94%</span></div><div class="meter warn"><span style="width:94%"></span></div>'+
+ '<div class="stat"><span>Cores free</span><span class="dim">2 / 8</span></div><div class="meter"><span style="width:25%"></span></div></div>'+
+ '<dl class="kv inset"><dt>Array</dt><dd class="warn-t">Degraded</dd><dt>Rebuild</dt><dd>4:10 left</dd><dt>Jobs</dt><dd>4 running</dd><dt>Server</dt><dd>core-01</dd></dl>'+
+ '<div class="stack" style="gap:4px"><span class="dim">View filters</span><div class="slots" data-empty="5"></div></div></div></div>');
+document.querySelector('#termB .leds em:nth-child(4)').className='a sel';
+
+document.querySelectorAll('[data-empty]').forEach(function(el){
+  for(var i=0;i<+el.dataset.empty;i++){el.insertAdjacentHTML('beforeend','<div class="slot"></div>');}
+});
+
+// Storage terminal contents, most plentiful first. Mock counts fall off geometrically.
+var specs=('b:cobblestone b:stone b:dirt b:netherrack b:deepslate b:cobbled_deepslate i:redstone b:gravel b:andesite i:copper_ingot b:oak_log_top,oak_log b:diorite b:granite i:coal i:raw_iron i:iron_ingot b:sand i:raw_copper '+
+ 'i:quartz b:glass i:wheat_seeds i:gunpowder i:gold_ingot i:rotten_flesh i:bone i:stick b:spruce_planks b:birch_planks i:glowstone_dust i:lapis_lazuli i:string i:arrow i:sugar_cane i:wheat i:carrot i:potato '+
+ 'b:end_stone b:soul_sand b:obsidian b:clay i:clay_ball i:brick b:bricks i:flint i:feather i:leather i:paper i:kelp cable i:iron_nugget i:gold_nugget i:raw_gold i:charcoal i:snowball '+
+ 'i:spider_eye i:ink_sac i:diamond wafer i:slime_ball i:emerald i:honeycomb chip i:prismarine_shard i:nether_brick i:ender_pearl i:blaze_rod i:blaze_powder i:magma_cream i:amethyst_shard i:book i:sugar i:egg '+
+ 'i:apple i:bread i:melon_slice i:glass_bottle i:bucket b:mossy_cobblestone i:ghast_tear i:netherite_ingot hdd ram ssd nic cpu gpu i:nether_star').split(' ');
+function fmt(n){return n>=10000?Math.round(n/1000)+'k':n>=1000?(n/1000).toFixed(1)+'k':''+n;}
+var cells='<div class="slot">'+icon('b:piston_top,piston_side')+'<b class="cr">Craft</b></div><div class="slot">'+icon('b:oak_planks')+'<b class="cr">Craft</b></div>';
+specs.forEach(function(sp,i){cells+='<div class="slot">'+icon(sp)+'<b>'+fmt(Math.max(1,Math.round(48000*Math.pow(.9,i))))+'</b></div>';});
+for(var i=specs.length+2;i<90;i++){cells+='<div class="slot"></div>';}
+document.querySelectorAll('.termgrid').forEach(function(t){t.innerHTML=cells;});
+
+// NAS bays: [class, health %]
+var bays=[['',91],['',88],['',84],['worn',22],['fail',100],['',90],['',79],['rb',43]];
+var mcls={worn:' warn',fail:' bad',rb:' link'};
+document.getElementById('bays').innerHTML=bays.map(function(b,i){return '<div class="sled '+b[0]+'"><div class="top"><span>'+(i+1)+'</span><span class="led"></span></div>'+icon('ssd')+
+  '<div class="meter'+(mcls[b[0]]||'')+'"><span style="width:'+b[1]+'%"></span></div></div>';}).join('');
+
+// Network map nodes: [centre x, top y, width, name, glyph, needs attention]
+var GL={router:[[0,10,20,7],[3,3,2,7],[15,3,2,7]],sw:[[0,6,20,9]],server:[[0,2,20,4],[0,8,20,4],[0,14,20,4]],nas:[[1,1,4,18],[6,1,4,18],[11,1,4,18],[16,1,3,18]],
+  term:[[1,2,18,11],[8,14,4,2],[5,16,10,2]],ap:[[9,6,2,12],[4,16,12,2],[3,2,2,2],[15,2,2,2],[6,4,2,2],[12,4,2,2]],relay:[[8,1,4,18],[1,8,18,4],[5,5,10,10]]};
+var nodes=[[365,16,92,'Router','router'],[560,16,120,'Nether relay','relay'],[210,86,92,'Switch A','sw'],[520,86,92,'Switch B','sw'],
+  [60,156,92,'core-01','server'],[160,156,92,'NAS-01','nas',1],[260,156,92,'Terminal','term'],[360,156,92,'Wi-Fi','ap'],[470,156,92,'NAS-02','nas'],[570,156,92,'Terminal','term']];
+var s='';
+nodes.forEach(function(n){var x=n[0]-n[2]/2,y=n[1];
+  s+='<rect x="'+x+'" y="'+y+'" width="'+n[2]+'" height="32" fill="#3b4048" stroke="'+(n[5]?'#e2b04a':'#16181c')+'" stroke-width="2"/>';
+  GL[n[4]].forEach(function(g){s+='<rect x="'+(x+7+g[0])+'" y="'+(y+6+g[1])+'" width="'+g[2]+'" height="'+g[3]+'" fill="'+(n[4]==='relay'?'#b99be0':'#a9b1b9')+'"/>';});
+  if(n[4]==='sw'){[2,7,12,16].forEach(function(px){s+='<rect x="'+(x+7+px)+'" y="'+(y+15)+'" width="2" height="3" fill="#3b4048"/>';});}
+  s+='<text x="'+(x+33)+'" y="'+(y+21)+'" font-size="17" fill="#eceff1">'+n[3]+'</text>';});
+document.getElementById('map').insertAdjacentHTML('beforeend',s);
+
+document.querySelectorAll('[data-item]').forEach(function(el){el.innerHTML=icon(el.dataset.item);});
+</script>
+</body>
+</html>

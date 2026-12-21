@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "crc",
+    "iwi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "c": "minecraft:copper_ingot",
+    "r": "minecraft:redstone",
+    "w": "siliconics:copper_wire"
+  },
+  "result": {
+    "id": "siliconics:psu"
+  }
+}

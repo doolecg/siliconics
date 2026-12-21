@@ -1,0 +1,29 @@
+{
+  "type": "siliconics:recovery",
+  "input": "siliconics:broken_cpu",
+  "materials": [
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    }
+  ],
+  "ticks": 200,
+  "results": [
+    {
+      "item": "siliconics:cpu_dual",
+      "weight": 6
+    },
+    {
+      "item": "siliconics:cpu_octo",
+      "weight": 3
+    },
+    {
+      "item": "siliconics:cpu_server",
+      "weight": 1
+    }
+  ]
+}

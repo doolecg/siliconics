@@ -1,0 +1,105 @@
+# Cables against narrow cases and round bends, a refused cable, the motherboard and the generator over several ticks.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -12 -61 -12 12 -61 12 smooth_stone
+place 0 -60 0 south tower_case
+place 4 -60 0 south tower_case
+place 2 -60 -3 south generator
+put 2 -60 -3 0 minecraft:coal_block 64
+place 5 -60 -3 south generator
+put 5 -60 -3 0 minecraft:coal_block 64
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+put 0 -60 0 8 nic_10g
+put 0 -60 0 11 nvme
+put 4 -60 0 0 motherboard
+put 4 -60 0 1 cpu_dual
+put 4 -60 0 2 cooler
+put 4 -60 0 3 psu
+lay power -1 2 -60 -3 south 0 -60 0 east
+lay power -1 5 -60 -3 up 4 -60 0 up
+lay cat6a 11 0 -60 0 west 4 -60 0 east
+look 1.5 -58.9 1.6 160 30
+wait 60
+hud off
+shot plug_east
+look -0.9 -59.0 0.9 235 30
+wait 5
+shot plug_west
+look 2.6 -59.0 -0.9 140 35
+wait 5
+shot bend
+look 2.0 -58.6 0.6 170 50
+wait 5
+shot bend_top
+hud on
+look 2 -58.4 3 180 25
+hold cat5e_cable 64
+use 0 -60 0 south
+use 6 -61 2 up
+look 3.5 -59.2 2.6 200 30
+wait 4
+use 4 -60 0 south
+wait 4
+shot laying
+use 0 -60 0 south
+wait 6
+shot warned
+wait 50
+shot warned_later
+hold minecraft:air
+use 2 -60 -3 south
+wait 20
+shot gen_0
+shot gen_1
+shot gen_2
+click 160 10
+wait 5
+shot gen_click
+close
+use 0 -60 0 south
+wait 20
+shot board_server
+wait 5
+shot board_server_2
+close
+use 4 -60 0 south
+wait 20
+shot board_small
+close
+place 7 -60 0 south tower_case
+use 7 -60 0 south
+wait 20
+shot board_none
+close
+# Bends of every kind close by: level, upright, tight at a plug, and a branch to a port plate.
+hud off
+cmd fill 0 -60 5 6 -56 11 air
+place 0 -60 8 south tower_case
+place 3 -58 8 south tower_case
+put 0 -60 8 0 motherboard_server
+put 0 -60 8 8 nic_10g
+put 3 -58 8 0 motherboard_server
+put 3 -58 8 8 nic_10g
+place 1 -60 10 south tower_case
+put 1 -60 10 0 motherboard_server
+put 1 -60 10 8 nic_10g
+lay cat6a 14 0 -60 8 south 1 -60 10 west
+lay cat6a 4 0 -60 8 up 3 -58 8 west
+lay power -1 0 -60 8 east 3 -58 8 down
+look 2.2 -57.6 10.4 150 35
+wait 20
+shot close_1
+look 1.6 -58.9 9.0 130 25
+wait 5
+shot close_2
+look -0.4 -58.8 10.4 215 45
+wait 5
+shot close_3

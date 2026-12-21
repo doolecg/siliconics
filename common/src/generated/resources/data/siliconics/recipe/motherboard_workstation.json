@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gag",
+    "bmb",
+    "ggg"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "a": "siliconics:chip_advanced",
+    "b": "siliconics:chip_basic",
+    "m": "siliconics:motherboard"
+  },
+  "result": {
+    "id": "siliconics:motherboard_workstation"
+  }
+}

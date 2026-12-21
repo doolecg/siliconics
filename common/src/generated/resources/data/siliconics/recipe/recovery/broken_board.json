@@ -1,0 +1,33 @@
+{
+  "type": "siliconics:recovery",
+  "input": "siliconics:broken_board",
+  "materials": [
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    }
+  ],
+  "ticks": 200,
+  "results": [
+    {
+      "item": "siliconics:motherboard",
+      "weight": 6
+    },
+    {
+      "item": "siliconics:motherboard_workstation",
+      "weight": 3
+    },
+    {
+      "item": "siliconics:motherboard_server",
+      "weight": 1
+    }
+  ]
+}

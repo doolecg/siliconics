@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "www",
+    "iii"
+  ],
+  "key": {
+    "i": "siliconics:insulation",
+    "w": "siliconics:copper_wire"
+  },
+  "result": {
+    "id": "siliconics:cat5e_cable",
+    "count": 16
+  }
+}

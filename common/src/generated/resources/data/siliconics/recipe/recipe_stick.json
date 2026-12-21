@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " p ",
+    "pcp",
+    " r "
+  ],
+  "key": {
+    "p": "minecraft:paper",
+    "c": "siliconics:copper_wire",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siliconics:recipe_stick",
+    "count": 4
+  }
+}

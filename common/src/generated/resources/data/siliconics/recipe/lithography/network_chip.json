@@ -1,0 +1,15 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:wafer"
+  },
+  "second": {
+    "item": "minecraft:copper_ingot"
+  },
+  "mask": "siliconics:mask_basic",
+  "energy": 4000,
+  "ticks": 200,
+  "result": {
+    "id": "siliconics:network_chip"
+  }
+}

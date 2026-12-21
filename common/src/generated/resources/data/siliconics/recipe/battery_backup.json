@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iei",
+    "rxr",
+    "iri"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "e": "siliconics:chip_elite",
+    "r": "minecraft:redstone_block",
+    "x": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "siliconics:battery_backup"
+  }
+}

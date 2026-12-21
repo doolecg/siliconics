@@ -1,0 +1,276 @@
+package dev.siliconics.shots;
+
+import dev.siliconics.cable.LayState;
+import dev.siliconics.cable.Laying;
+import dev.siliconics.core.CableType;
+import dev.siliconics.platform.Faces;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Plays a script in a new flat world and saves pictures, so that screens and models can be checked without a person at the keyboard.
+ * The script is the file named by the system property {@code shots}. Steps: see {@link #step}.
+ */
+@Mod(value = "siliconics_shots", dist = Dist.CLIENT)
+public final class Shots {
+    private final Deque<String> steps = new ArrayDeque<>();
+    private Minecraft mc;
+    private final File out = new File(System.getProperty("shots.out", "."));
+    private final List<BlockPos> fed = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private int wait = 40;
+    private boolean started, entering;
+    private String failed;
+
+    public Shots() throws Exception {
+        String script = System.getProperty("shots");
+        if (script == null) return;
+        for (String line : Files.readAllLines(Path.of(script))) if (!line.isBlank() && !line.startsWith("#")) steps.add(line.strip());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        // A narrow view from far off draws blocks with almost no perspective, like a plain render of the model; the game's
+        // own setting stops at 30 degrees.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) -> { if (fov > 0) e.setFOV((float) fov); });
+    }
+
+    private double fov = -1;
+
+    private void tick() {
+        // Mods are made before the game itself is ready.
+        mc = Minecraft.getInstance();
+        if (started && mc.player != null && mc.level != null) server(p -> { for (BlockPos at : fed) if (p.level().getBlockEntity(at) instanceof Faces.Energy e) e.energyAt(null).insert(Long.MAX_VALUE / 4, true); });
+        if (wait-- > 0) return;
+        if (!started) {
+            if (!(mc.gui.screen() instanceof TitleScreen title)) return;
+            // practice: only as the first step, to go to the practice world by way of its button
+            if (steps.peek().equals("practice")) {
+                steps.poll();
+                wait = 100;
+                steps.addFirst("shot practice_title");
+                started = entering = true;
+                return;
+            }
+            started = true;
+            wait = 60;
+            String name = steps.peek().startsWith("world ") ? steps.poll().substring(6) : "shots";
+            LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("shots_" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
+                    r -> r.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
+            return;
+        }
+        if (entering) {
+            if (steps.peek().startsWith("shot ")) {
+                wait = 5;
+                try { step(steps.poll()); } catch (Exception e) { throw new IllegalStateException(e); }
+                return;
+            }
+            entering = false;
+            wait = 60;
+            dev.siliconics.client.practice.PracticeClient.enter(mc.gui.screen());
+            return;
+        }
+        if (mc.player == null || mc.level == null) return;
+        if (failed != null) {
+            System.out.println("SHOTS FAILED: " + failed);
+            mc.stop();
+            return;
+        }
+        String step = steps.poll();
+        if (step == null) {
+            System.out.println("SHOTS DONE");
+            mc.stop();
+            return;
+        }
+        wait = 2;
+        try {
+            step(step);
+        } catch (Exception e) {
+            failed = step + ": " + e;
+            e.printStackTrace(System.out);
+        }
+    }
+
+    private void step(String line) throws Exception {
+        String[] a = line.split(" +");
+        switch (a[0]) {
+            // world <name>: only as the first step, to call the world something else
+            // wait <ticks>
+            case "wait" -> wait = Integer.parseInt(a[1]);
+            case "fov" -> fov = a[1].equals("off") ? -1 : Double.parseDouble(a[1]);
+            // cmd <command>: run as the player with full permissions
+            case "cmd" -> server(p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), line.substring(4)));
+            // look <x> <y> <z> <yaw> <pitch>: stand with the eyes here, flying
+            case "look" -> server(p -> {
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                p.teleportTo(p.level(), d(a[1]), d(a[2]) - p.getEyeHeight(), d(a[3]), java.util.Set.of(), f(a[4]), f(a[5]), true);
+            });
+            // place <x> <y> <z> <facing> <item>: as a player would, so that machines have an owner
+            case "place" -> server(p -> {
+                var stack = stack(a[5], 1);
+                var block = ((net.minecraft.world.item.BlockItem) stack.getItem()).getBlock();
+                var state = block.defaultBlockState();
+                for (var prop : state.getProperties()) if (prop.getName().equals("facing")) state = facing(state, prop, a[4]);
+                p.level().setBlockAndUpdate(pos(a, 1), state);
+                block.setPlacedBy(p.level(), pos(a, 1), state, p, stack);
+            });
+            // put <x> <y> <z> <slot> <item> [count]
+            case "put" -> server(p -> {
+                Object at = p.level().getBlockEntity(pos(a, 1));
+                if (!(at instanceof net.minecraft.world.Container) && at instanceof dev.siliconics.block.MachineEntity m) at = m.deviceAt(Direction.UP, 0);
+                ((net.minecraft.world.Container) at).setItem(Integer.parseInt(a[4]), stack(a[5], a.length > 6 ? Integer.parseInt(a[6]) : 1));
+            });
+            // feed <x> <y> <z>: keep this block full of energy from now on
+            case "feed" -> fed.add(pos(a, 1));
+            // lay <type> <colour or -1> <x> <y> <z> <side> <x> <y> <z> <side>: a cable between sides of two blocks
+            case "lay" -> server(p -> {
+                String problem = Laying.lay(p, CableType.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]),
+                        new LayState(p.level().dimension(), List.of(point(a, 3), point(a, 7))));
+                if (problem != null) throw new IllegalStateException(problem);
+            });
+            // join <type> <colour or -1> <x> <y> <z> <side> <x> <y> <z>: a cable from the side of a block to the cable in another block
+            case "join" -> server(p -> {
+                var cable = (dev.siliconics.cable.CableEntity) p.level().getBlockEntity(pos(a, 7));
+                var end = new LayState.Point(pos(a, 7), Optional.empty(), 0, Optional.of(cable.strands().getFirst().run()));
+                String problem = Laying.lay(p, CableType.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]), new LayState(p.level().dimension(), List.of(point(a, 3), end)));
+                if (problem != null) throw new IllegalStateException(problem);
+            });
+            // lead <x> <y> <z> <from> <to>: a thin lead between two places of a rack, -1 being its own sockets
+            case "lead" -> server(p -> {
+                String problem = ((dev.siliconics.rack.RackEntity) p.level().getBlockEntity(pos(a, 1))).lead(p, Integer.parseInt(a[4]), Integer.parseInt(a[5]), CableType.CAT6A);
+                if (problem != null) throw new IllegalStateException(problem);
+            });
+            // option <path> <true or false>: a setting, for this run only
+            case "option" -> dev.siliconics.Config.all().stream().filter(o -> o.path.equals(a[1])).forEach(o -> set(o, Boolean.parseBoolean(a[2])));
+            // stranger <x> <y> <z>: the network of this machine belongs to someone else
+            case "stranger" -> server(p -> {
+                var device = ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0);
+                dev.siliconics.network.Networks.of(p.level().getServer()).setAccess(device.id(), dev.siliconics.core.security.Access.ownedBy(java.util.UUID.nameUUIDFromBytes(new byte[] {1})));
+            });
+            // key <scancode> <keycode>: press a key as the window would, so that other mods hear it too
+            case "key" -> {
+                var press = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
+                press.setAccessible(true);
+                press.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 0, false));
+            }
+            // inventory: the player's own, in survival
+            case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            // hold <item> [count]
+            case "hold" -> server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, stack(a[1], a.length > 2 ? Integer.parseInt(a[2]) : 1)));
+            // use <x> <y> <z> <side> [sneak]: click the middle of a side with the held item
+            case "use" -> server(p -> {
+                Direction side = Direction.byName(a[4]);
+                p.setShiftKeyDown(a.length > 5);
+                Vec3 at = Vec3.atCenterOf(pos(a, 1)).relative(side, 0.5);
+                p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at, side, pos(a, 1), false));
+                p.setShiftKeyDown(false);
+            });
+            // useitem: right click in the air with the held item, as the client does
+            case "useitem" -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            // useair: click with the held item on nothing
+            case "useair" -> server(p -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND));
+            // hover <x> <y>: move the pointer, in window coordinates of the open screen's panel
+            case "hover" -> pointer(a);
+            // click <x> <y> [button]
+            case "click" -> {
+                pointer(a);
+                int button = a.length > 3 ? Integer.parseInt(a[3]) : 1;
+                var event = new MouseButtonEvent(scaledX(), scaledY(), new MouseButtonInfo(button, 0));
+                mc.gui.screen().mouseClicked(event, false);
+                mc.gui.screen().mouseReleased(event);
+            }
+            // type <text>
+            case "type" -> line.substring(5).codePoints().forEach(c -> mc.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent(c)));
+            // example <stage>: a part of the example world
+            case "example" -> server(p -> new dev.siliconics.practice.Stations(p).stage(a[1]));
+            // page <id>: open the guidebook at a page
+            // chapter <number>: start a chapter of the practice world
+            case "chapter" -> dev.siliconics.Packets.sendToServer(mc.player.registryAccess(), dev.siliconics.practice.Practice.CHANNEL, buf -> { buf.writeVarInt(dev.siliconics.practice.Practice.START); buf.writeVarInt(Integer.parseInt(a[1])); });
+            case "scene" -> dev.siliconics.client.guide.GuideClient.show(stack(a[1], 1));
+            case "page" -> dev.siliconics.client.guide.GuideClient.open(a[1]);
+            // scroll <x> <y> <notches>
+            case "scroll" -> { pointer(a); mc.gui.screen().mouseScrolled(scaledX(), scaledY(), 0, Double.parseDouble(a[3])); }
+            // close: shut the open screen
+            case "close" -> mc.player.closeContainer();
+            // hud <on|off>
+            case "hud" -> { if (mc.gui.hud.isHidden() == a[1].equals("on")) mc.gui.hud.toggle(); }
+            // shot <name>
+            case "shot" -> {
+                out.mkdirs();
+                Screenshot.grab(out, a[1] + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+                System.out.println("SHOT " + a[1] + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
+            }
+            default -> throw new IllegalArgumentException("unknown step");
+        }
+    }
+
+    private interface Job { void run(ServerPlayer p) throws Exception; }
+    @SuppressWarnings("unchecked")
+    private static void set(dev.siliconics.Config.Option<?> option, boolean to) { ((dev.siliconics.Config.Option<Boolean>) option).bind(() -> to); }
+
+    private void server(Job job) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            try {
+                job.run(server.getPlayerList().getPlayer(mc.player.getUUID()));
+            } catch (Exception e) {
+                e.printStackTrace(System.out);
+                failed = String.valueOf(e);
+            }
+        });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static net.minecraft.world.level.block.state.BlockState facing(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.state.properties.Property prop, String name) {
+        Optional<Comparable> value = prop.getValue(name);
+        return value.isPresent() ? (net.minecraft.world.level.block.state.BlockState) state.setValue(prop, value.get()) : state;
+    }
+    private static double d(String s) { return Double.parseDouble(s); }
+    private static float f(String s) { return Float.parseFloat(s); }
+    private static BlockPos pos(String[] a, int i) { return new BlockPos(Integer.parseInt(a[i]), Integer.parseInt(a[i + 1]), Integer.parseInt(a[i + 2])); }
+    private static LayState.Point point(String[] a, int i) {
+        Direction side = Direction.byName(a[i + 3]);
+        return new LayState.Point(pos(a, i).relative(side), Optional.of(side.getOpposite()), 0.5);
+    }
+    private static net.minecraft.world.item.ItemStack stack(String item, int count) {
+        var id = net.minecraft.resources.Identifier.parse(item.contains(":") ? item : "siliconics:" + item);
+        return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new IllegalArgumentException("no item " + id)), count);
+    }
+
+    private double scaledX() { return mc.mouseHandler.getScaledXPos(mc.getWindow()); }
+    private double scaledY() { return mc.mouseHandler.getScaledYPos(mc.getWindow()); }
+    private void pointer(String[] a) {
+        double left = 0, top = 0;
+        if (mc.gui.screen() instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
+        var w = mc.getWindow();
+        double x = (left + d(a[1])) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + d(a[2])) * w.getScreenHeight() / w.getGuiScaledHeight();
+        // The first call may only take the pointer's place, so it is told twice.
+        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
+        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
+    }
+}

@@ -1,0 +1,192 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_cpu",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_ram",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_board",
+          "weight": 12
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_psu",
+          "weight": 12
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_drive",
+          "weight": 5
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 8,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:copper_ingot",
+          "weight": 10,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 5
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:redstone",
+          "weight": 8,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 5
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:glass_pane",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lightning_rod",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:coal",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:copper_wire",
+          "weight": 8,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 3,
+              "max": 8
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:power_cable",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 8
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:generator"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:motherboard",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:cpu_dual",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:ram_4",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:hdd",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:psu",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:cooler",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:nic",
+          "weight": 2
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.12
+      }
+    }
+  ]
+}

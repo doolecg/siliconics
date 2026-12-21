@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/matter_condenser"
+    },
+    "facing=east": {
+      "model": "siliconics:block/matter_condenser",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/matter_condenser",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/matter_condenser",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ggg",
+    "gpg",
+    "gag"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "p": "siliconics:psu",
+    "a": "siliconics:chip_advanced"
+  },
+  "result": {
+    "id": "siliconics:psu_gold"
+  }
+}

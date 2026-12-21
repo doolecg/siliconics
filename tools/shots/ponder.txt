@@ -1,0 +1,51 @@
+wait 40
+scene terminal
+wait 70
+shot ponder_terminal
+close
+wait 5
+scene tower_case
+wait 290
+shot ponder_tower_case
+close
+wait 5
+scene item_card
+wait 200
+shot ponder_item_card
+close
+wait 5
+scene nas_4
+wait 220
+shot ponder_nas_4
+close
+wait 5
+scene server_rack
+wait 160
+shot ponder_server_rack
+close
+wait 5
+scene switch_8
+wait 160
+shot ponder_switch_8
+close
+wait 5
+scene recipe_stick
+wait 160
+shot ponder_recipe_stick
+close
+wait 5
+scene wifi_ap
+wait 120
+shot ponder_wifi_ap
+close
+wait 5
+scene generator
+wait 120
+shot ponder_generator
+close
+wait 5
+scene warning_monitor
+wait 120
+shot ponder_warning_monitor
+close
+wait 5

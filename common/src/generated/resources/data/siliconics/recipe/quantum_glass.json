@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ggg",
+    "gcg",
+    "ggg"
+  ],
+  "key": {
+    "g": "minecraft:glass",
+    "c": "siliconics:quantum_casing"
+  },
+  "result": {
+    "id": "siliconics:quantum_glass",
+    "count": 8
+  }
+}
