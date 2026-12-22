@@ -28,6 +28,7 @@ for name, label, screen in (("wall_terminal", "Wall Terminal", "terminal_panel")
     text(f"item.{MOD}.{name}", label)
 
 item("view_filter_card", "View Filter Card")
+item("unknown_item", "Unknown Item")
 
 # Desktop tier for the terminal, workstation tier for crafting and jobs. The wall and block forms change into each other.
 shaped("terminal", ["igi", "dcd", "iwi"], {"i": "minecraft:iron_ingot", "g": "minecraft:glass_pane", "d": "minecraft:diamond", "c": "chip_basic", "w": "copper_wire"})
@@ -74,7 +75,11 @@ for key, value in {
     "warning.full": "The drives are %s full", "warning.job": "%s: %s", "warning.busy": "The link to %s is full",
     "warning.bay_worn": "The drive in bay %s is worn", "warning.bay_foreign": "The drive in bay %s belongs elsewhere",
     "light.mem": "Memory", "drawer.speed": "Speed",
-    "craft.amount": "How many to craft", "craft.plan": "Crafting plan: %s x %s", "craft.working": "Working out the plan", "terminal.unknown_item": "Unknown item %s", "terminal.unknown_mod": "The mod \"%s\" is not installed. The items are kept, and come back when it is.", "craft.failed": "Planning failed. See the server log.",
+    "craft.amount": "How many to craft", "craft.plan": "Crafting plan: %s x %s", "craft.working": "Working out the plan", "terminal.unknown_item": "Unknown item %s", "terminal.unknown_fluid": "Unknown fluid %s",
+    "terminal.unknown_mod": "The mod \"%s\" is missing or no longer has this. It is kept, and comes back when the mod does.",
+    "terminal.unknown_data": "Some of its data is from a mod that is missing. It is kept, and comes back when the mod does.",
+    "unknown_item.back": "Put it into storage to get the item back.",
+    "craft.failed": "Planning failed. See the server log.",
     "craft.stock_changed": "Stock changed, so this is a new plan", "craft.too_large": "This request is too large to plan",
     "craft.available": "Available", "craft.to_craft": "To craft", "craft.missing": "Missing", "craft.hardware": "%s of RAM, about %s s",
     "craft.ram": "Needs %s of RAM with %s free", "craft.cpu": "%s operations a tick", "craft.batch": "%s copies of a step at once",

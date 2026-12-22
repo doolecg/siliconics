@@ -805,7 +805,18 @@ def cable_plug_overlay():
     )
 
 
+def unknown_item():
+    """A sealed crate with a question mark on its label, for an item whose mod is missing."""
+    s = Sprite().rect(1, 2, 14, 12, S + 3).outline()
+    s.rect(1, 4, 14, 1, S + 1).rect(7, 2, 2, 2, C + 2).rect(7, 2, 2, 1, C + 3)
+    s.dots(S + 6, (2, 6), (13, 6), (2, 12), (13, 12))
+    s.rect(4, 5, 8, 9, S + 1).rect(4, 5, 8, 8, S)
+    s.dots(C + 4, (6, 6), (7, 6), (8, 6), (9, 6)).dots(C + 3, (5, 7), (6, 7), (9, 7), (10, 7), (9, 8), (10, 8), (8, 9), (9, 9))
+    return s.rect(7, 10, 2, 1, C + 2).rect(7, 12, 2, 1, C + 3)
+
+
 MORE_ITEMS = [
+    unknown_item,
     silicon, raw_silicon,
     chip_basic, chip_advanced, chip_elite, chip_quantum,
     mask_basic, mask_advanced, mask_elite, mask_quantum,
