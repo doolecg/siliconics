@@ -218,4 +218,5 @@ public final class NeoForgePlatform implements Platform {
     }
     @Override public int burnTime(ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
     @Override public void waitForSaves() { IOUtilities.waitUntilIOWorkerComplete(); }
+    @Override public void afterSaves(Runnable then) { IOUtilities.withIOWorker(then); }
 }

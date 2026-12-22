@@ -316,8 +316,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     private List<Component> tooltip(Entries.Entry e) {
-        ItemStack stack = e.key().kind() == ResKey.Kind.ITEM ? e.icon() : ItemStack.EMPTY;
-        List<Component> lines = new ArrayList<>(stack.isEmpty() ? List.of(Entries.name(e.key())) : Screen.getTooltipFromItem(minecraft, stack));
+        List<Component> lines = new ArrayList<>(e.lines());
         lines.add(Text.of("terminal.stored", Entries.amount(e.key(), e.count())));
         for (TerminalMenu.Place at : menu.places(e.mirrored.id())) lines.add(Text.of("terminal.place", Entries.amount(e.key(), at.count()), at.name()).copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         if (e.craftable()) lines.add(Text.of("terminal.can_craft"));

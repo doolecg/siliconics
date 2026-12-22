@@ -94,6 +94,8 @@ public interface Platform {
     int burnTime(ItemStack stack);
     /** Waits until saved data handed to the game has reached its files. The loader writes them on another thread. */
     void waitForSaves();
+    /** Runs this on that other thread, once all saved data handed over until now has reached its files. */
+    void afterSaves(Runnable then);
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

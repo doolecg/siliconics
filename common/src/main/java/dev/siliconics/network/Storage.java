@@ -22,6 +22,7 @@ import dev.siliconics.core.storage.VaultSave.DriveSave;
 import dev.siliconics.core.storage.VaultSave.SlotSave;
 import dev.siliconics.core.storage.VaultSave.WreckSave;
 import dev.siliconics.core.storage.Wear;
+import dev.siliconics.platform.Platform;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -132,8 +133,8 @@ public final class Storage extends Saves.Data {
     private final Supplier<Journal.Place> where = this::place;
     private final Map<ServerLevel, String> worlds = new IdentityHashMap<>();
     private long nextCheckpoint;
-    /** The entry of the journal that the files on disk are known to include. */
-    private long durable;
+    /** The entry of the journal that the files on disk are known to include. Raised by the thread that writes them. */
+    private volatile long durable;
 
     private Storage() {}
     private Storage(VaultSave save) { loaded = save; }
@@ -399,9 +400,8 @@ public final class Storage extends Saves.Data {
             unsaved = false;
             nextSave = now + 20L * SAVE_SECONDS.get();
             long includes = journal == null ? 0 : journal.seq();
-            // This version of the game writes the files before it returns.
             files.save();
-            durable = includes;
+            Platform.GET.afterSaves(() -> durable = includes);
         }
     }
 }

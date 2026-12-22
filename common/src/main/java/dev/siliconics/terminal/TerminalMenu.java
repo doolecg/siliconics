@@ -3,6 +3,7 @@ package dev.siliconics.terminal;
 import dev.siliconics.Hooks;
 import dev.siliconics.Keys;
 import dev.siliconics.Packets;
+import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeFiles;
@@ -403,7 +404,7 @@ public final class TerminalMenu extends SyncedMenu {
 
     private void take(Network n, ResKey key, boolean half, boolean toInventory) {
         ItemStack one = Keys.in(player.registryAccess()).stack(key, 1);
-        if (one.isEmpty()) return;
+        if (one.isEmpty()) one = UnknownItem.of(key);
         long most = Math.min(n.count(key), one.getMaxStackSize());
         int want = (int) (half ? (most + 1) / 2 : most);
         if (toInventory) want = Math.min(want, room(one));

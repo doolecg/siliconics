@@ -96,7 +96,7 @@ tag("block", "clean_wall", "clean_wall")
 tag("block", "dirty", "#minecraft:dirt", *(f"minecraft:{n}" for n in (
     "furnace", "blast_furnace", "smoker", "campfire", "soul_campfire", "fire", "soul_fire", "brewing_stand", "composter",
     "sand", "red_sand", "gravel", "soul_sand", "soul_soil")), "generator")
-tag("item", "not_makeable", "matter_pellet", "scan_chip", *(f"minecraft:{n}" for n in (
+tag("item", "not_makeable", "matter_pellet", "scan_chip", "unknown_item", *(f"minecraft:{n}" for n in (
     "dragon_egg", "spawner", "trial_spawner", "vault", "bedrock", "end_portal_frame", "reinforced_deepslate", "budding_amethyst",
     "command_block", "chain_command_block", "repeating_command_block", "command_block_minecart", "structure_block", "jigsaw",
     "barrier", "light", "debug_stick", "knowledge_book")))

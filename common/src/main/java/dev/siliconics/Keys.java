@@ -52,6 +52,8 @@ public final class Keys {
     public @Nullable ResKey of(ItemStack stack) { return stack.isEmpty() ? null : of(stack.getItem(), stack.getComponentsPatch()); }
 
     public @Nullable ResKey of(Item item, DataComponentPatch patch) {
+        ResKey unknown = item instanceof UnknownItem ? UnknownItem.key(patch) : null;
+        if (unknown != null) return unknown;
         return item == Items.AIR ? null : key(ResKey.Kind.ITEM, item, BuiltInRegistries.ITEM.getKey(item), patch);
     }
 

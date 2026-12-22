@@ -39,6 +39,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.Direction;
@@ -60,6 +62,8 @@ final class HardeningTests {
         SharedGameTests.add("killedServerKeepsTotals", 600, HardeningTests::killedServerKeepsTotals);
         // This version of the game saves a chunk again only after ten real seconds, which are far more ticks than usual on a test server.
         SharedGameTests.add("killedAtAnyTickKeepsTotals", 12_000, HardeningTests::killedAtAnyTickKeepsTotals);
+        // It has the writer of the game to itself, and waits for the same ten seconds with a server that has little else to do.
+        SharedGameTests.alone("slowDiskKeepsTotals", 100_000, HardeningTests::slowDiskKeepsTotals);
         SharedGameTests.add("throwingDeviceIsFaultedNotFatal", 130, HardeningTests::throwingDeviceIsFaultedNotFatal);
         SharedGameTests.alone("wholeModBudgetHoldsAcrossNetworks", 140, HardeningTests::wholeModBudgetHoldsAcrossNetworks);
     }
@@ -216,6 +220,8 @@ final class HardeningTests {
         h.runAfterDelay(111 + 20L * Storage.SAVE_SECONDS.get(), () -> h.succeedWhen(() -> {
             b.same(moved[0], 300, "items stored");
             var server = h.getLevel().getServer();
+            // The files are written on another thread, which has those of all other tests to write too.
+            dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
             var drive = Storage.of(new DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
@@ -249,6 +255,47 @@ final class HardeningTests {
         long n = 0;
         for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty() && b.key(c.getItem(i)).equals(key)) n += c.getItem(i).getCount();
         return n;
+    }
+
+    /**
+     * A barrel empties into a drive and its chunk is saved, while the disk is minutes behind with the files of the drives.
+     * Until those are written only the journal knows where the items went, so it must not be cleared.
+     */
+    private static void slowDiskKeepsTotals(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ResKey key = b.key(named(Items.COBBLESTONE, "slow disk", 1));
+        Arm from = Arm.of(Direction.EAST);
+        Computer c = b.computer(HUB, "ssd");
+        h.setBlock(from.at, Blocks.BARREL.defaultBlockState());
+        from.lay(b);
+        barrel(h, from.at).setItem(0, named(Items.COBBLESTONE, "slow disk", 64));
+        UUID id = DriveItem.id(c.getItem(Computer.SATA));
+        var server = h.getLevel().getServer();
+        CountDownLatch slow = new CountDownLatch(1);
+        long[] began = {0}, emptied = {0};
+        h.onEachTick(() -> {
+            b.energy(HUB);
+            if (h.getTick() % 20 != 0) return;
+            long inBarrel = onDisk(h, b, from.at, key);
+            if (began[0] == 0) {
+                if (inBarrel != 64) return;
+                if (Storage.of(new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
+                dev.siliconics.platform.Platform.GET.afterSaves(() -> {
+                    try { slow.await(5, TimeUnit.MINUTES); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                });
+                plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
+                began[0] = h.getTick();
+                return;
+            }
+            if (emptied[0] == 0 && inBarrel == 0) emptied[0] = h.getTick();
+            if (emptied[0] == 0 || slow.getCount() == 0) return;
+            var files = new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+            long inDrive = Storage.of(files, dataFolder(h), Storage.savedAt(server)).vault().drive(id).count(key);
+            // The journal is looked through every 600 ticks, and clears what was written before the look before. Moves of other tests can hold it up for a few looks.
+            if (inDrive != 64 || h.getTick() > emptied[0] + 4_000) slow.countDown();
+            b.same(inDrive, 64, "items in the drive after a kill " + (h.getTick() - emptied[0]) + " ticks after the chunk was saved");
+        });
+        h.succeedWhen(() -> b.check(emptied[0] > 0 && slow.getCount() == 0, "still running"));
     }
 
     /**
