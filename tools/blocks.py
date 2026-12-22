@@ -214,3 +214,6 @@ if __name__ == "__main__":
     for fn in FACES: fn().save(fn.__name__)
     for fn in LEVELS:
         for lit in range(5): fn(lit).save(f"{fn.__name__}_{lit}")
+    # Last, because these pictures take the place of some of the ones above.
+    import build_all_blocks
+    build_all_blocks.generate_all(OUT)

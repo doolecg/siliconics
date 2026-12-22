@@ -360,8 +360,9 @@ public final class Network {
         boolean passed = false;
         while (!queue.isEmpty() && queue.peek().tick() <= now) {
             // Work that does not fit in this tick's time stays in the queue, so a huge base slows itself and not the server.
+            // At the deadline is too late: with no time left it is the moment the turn began, and a coarse clock may still show that one.
             long began = System.nanoTime();
-            if (began > deadline) { passed = runs == before; break; }
+            if (began >= deadline) { passed = runs == before; break; }
             Due due = queue.poll();
             NetDevice d = due.device();
             if (d.due != due.tick() || d.network != this) continue;

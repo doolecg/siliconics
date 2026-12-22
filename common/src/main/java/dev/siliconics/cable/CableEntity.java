@@ -35,10 +35,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -73,6 +75,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     /** Only the server knows them. A client sees them in the strands. */
     private final List<Joint> joints = new ArrayList<>();
     private @Nullable BlockState cover;
+    /** A saved cover whose block this game does not have. It is saved again as it was, so that it comes back with its mod. */
+    private @Nullable Tag lostCover;
     private boolean conduit;
     private @Nullable UUID owner;
     /** Where the block was when it was saved. */
@@ -117,7 +121,16 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     public java.util.Collection<CablePart> parts() { return parts.values(); }
     /** The block this bundle is made to look like, or null. */
     public @Nullable BlockState cover() { return cover; }
-    public void cover(@Nullable BlockState cover) { this.cover = cover; lookChanged(); }
+    public void cover(@Nullable BlockState cover) {
+        this.cover = cover;
+        if (level instanceof ServerLevel server) dropLostCover(server, getBlockPos());
+        lookChanged();
+    }
+    /** Gives back the cover item alone, because the block it looked like is gone. */
+    private void dropLostCover(ServerLevel server, BlockPos pos) {
+        if (lostCover != null) Block.popResource(server, pos, coverItem.get());
+        lostCover = null;
+    }
     private void dropCoverItems(ServerLevel server, BlockPos pos, BlockState look) {
         Block.popResource(server, pos, new ItemStack(look.getBlock()));
         Block.popResource(server, pos, coverItem.get());
@@ -252,6 +265,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
         if (conduit) Block.popResource(server, pos, new ItemStack(Cables.CONDUIT.get()));
         if (cover != null) dropCoverItems(server, pos, cover);
+        dropLostCover(server, pos);
     }
 
     /** Called once the block has joined its world: drops strands of runs that no longer exist. */
@@ -390,6 +404,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         super.saveAdditional(out);
         Saves.write(out);
         saveLook(out);
+        if (lostCover != null) out.store("cover", ExtraCodecs.NBT, lostCover);
         out.putLong("at", getBlockPos().asLong());
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         for (CablePart p : parts.values()) {
@@ -415,6 +430,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         boolean client = level != null && level.isClientSide();
         strands = new ArrayList<>(in.read("strands", Saves.list(Strand.CODEC)).orElse(List.of()));
         cover = in.read("cover", BlockState.CODEC).orElse(null);
+        lostCover = cover == null ? in.read("cover", ExtraCodecs.NBT).orElse(null) : null;
         conduit = in.getBooleanOr("conduit", false);
         Map<Side, CablePart> old = parts, loaded = new EnumMap<>(Side.class);
         for (Side side : Side.ALL) {

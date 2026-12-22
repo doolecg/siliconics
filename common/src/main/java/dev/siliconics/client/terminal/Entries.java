@@ -2,12 +2,14 @@ package dev.siliconics.client.terminal;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.UnknownItem;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Browse;
 import dev.siliconics.core.terminal.Mirror;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,13 +25,18 @@ final class Entries {
 
     private static Keys keys() { return Keys.in(Minecraft.getInstance().level.registryAccess()); }
 
-    /** True for an item that this game has no stack for, for instance because its mod was removed. */
-    static boolean unknown(ResKey key) { return key.kind() == ResKey.Kind.ITEM && keys().stack(key, 1).isEmpty(); }
+    /** True for an item or fluid that this game cannot make, for instance because its mod was removed. */
+    static boolean unknown(ResKey key) {
+        return key.kind() == ResKey.Kind.ITEM ? keys().stack(key, 1).isEmpty() : Keys.fluid(key) == null || keys().patch(key) == null;
+    }
 
-    static Component name(ResKey key) { return unknown(key) ? Text.of("terminal.unknown_item", key.id()) : keys().name(key); }
+    static Component name(ResKey key) {
+        return !unknown(key) ? keys().name(key) : Text.of(key.kind() == ResKey.Kind.ITEM ? "terminal.unknown_item" : "terminal.unknown_fluid", key.id());
+    }
 
     /** The stack drawn for a key. A fluid is shown as its bucket. Empty if there is no picture. */
     static ItemStack icon(ResKey key) {
+        if (key.kind() == ResKey.Kind.ITEM && unknown(key)) return UnknownItem.of(key);
         Fluid fluid = Keys.fluid(key);
         if (fluid == null) return keys().stack(key, 1);
         return new ItemStack(fluid.getBucket());
@@ -82,18 +89,20 @@ final class Entries {
         }
         @Override public List<String> tags() {
             if (tags == null) {
-                ItemStack stack = key().kind() == ResKey.Kind.ITEM ? icon() : ItemStack.EMPTY;
+                ItemStack stack = key().kind() == ResKey.Kind.ITEM && !Entries.unknown(key()) ? icon() : ItemStack.EMPTY;
                 tags = stack.isEmpty() ? List.of() : stack.typeHolder().tags().map(t -> t.location().toString()).toList();
             }
             return tags;
         }
         @Override public String tooltip() {
-            if (tooltip == null) {
-                ItemStack stack = key().kind() == ResKey.Kind.ITEM ? icon() : ItemStack.EMPTY;
-                tooltip = Entries.unknown(key()) ? name() + "\n" + Text.of("terminal.unknown_mod", mod()).getString()
-                        : stack.isEmpty() ? name() : Screen.getTooltipFromItem(Minecraft.getInstance(), stack).stream().map(Component::getString).collect(Collectors.joining("\n"));
-            }
+            if (tooltip == null) tooltip = lines().stream().map(Component::getString).collect(Collectors.joining("\n"));
             return tooltip;
+        }
+        /** What the thing itself says when a player points at it. */
+        List<Component> lines() {
+            if (key().kind() == ResKey.Kind.ITEM) return Screen.getTooltipFromItem(Minecraft.getInstance(), icon());
+            Component name = Entries.name(key());
+            return Entries.unknown(key()) ? List.of(name, UnknownItem.why(key()).copy().withStyle(ChatFormatting.GRAY)) : List.of(name);
         }
         @Override public long count() { return mirrored.count(); }
         @Override public boolean craftable() { return mirrored.craftable(); }
