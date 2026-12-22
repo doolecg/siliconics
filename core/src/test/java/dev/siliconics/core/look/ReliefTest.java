@@ -1,5 +1,6 @@
 package dev.siliconics.core.look;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,4 +26,14 @@ class ReliefTest {
     }
 
     @Test void aFlatSideIsOnePiece() { assertEquals(1, Relief.cut(0, 0, 16, 16, (u, v) -> 0).size()); }
+
+    @Test void aLampIsAPieceOfItsOwn() {
+        List<Relief.Piece> lamp = Relief.cut(0, 0, 16, 16, (u, v) -> 0, (u, v) -> u >= 7 && u < 9 && v >= 7 && v < 9).stream().filter(Relief.Piece::lit).toList();
+        assertEquals(1, lamp.size());
+        assertArrayEquals(new double[] {7, 7, 9, 9}, lamp.getFirst().picture());
+    }
+
+    @Test void aLitEdgeLightsItsWall() {
+        assertTrue(Relief.cut(0, 0, 16, 16, (u, v) -> u < 4 ? 0 : 2, (u, v) -> u == 3).stream().filter(p -> p.edge() != Relief.Edge.FRONT).allMatch(Relief.Piece::lit));
+    }
 }

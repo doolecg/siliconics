@@ -1,0 +1,188 @@
+world Siliconics Promo AE2 Layout
+# Compact, tightly interconnected working Siliconics network built in the iconic AE2 floating
+# isometric silhouette (far-left generator/furnace + green automation loop, front-center 3-block
+# core with 3 glowing Wall Terminals mounted directly on the blue cable spine, twin tall back
+# towers bridged horizontally, and a 2x2x2 merged Sturdy Fluid Tank fed by a crisp 90-degree
+# front-right blue cable elbow).
+# Captured on an invisible barrier deck over a two-pass black/white backdrop for exact transparency.
+
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd kill @e[type=slime]
+
+# Uniformly lit flat backdrop far below covering the entire yaw=218 camera frustum (split < 32768 blocks)
+cmd fill -40 -61 -75 75 -61 -25 minecraft:black_concrete
+cmd fill -40 -61 -24 75 -61 30 minecraft:black_concrete
+cmd fill -40 -60 -75 75 -60 -25 minecraft:light[level=15]
+cmd fill -40 -60 -24 75 -60 30 minecraft:light[level=15]
+
+# Invisible barrier deck supporting the floating compact network at y = -48
+cmd fill -6 -49 -5 7 -49 3 minecraft:barrier
+
+# ==============================================================================
+# 1. FAR-LEFT POWER & SMELTING CLUSTER (x = -4..-2, z = -1..0)
+#    Lit Fuel Generator + Lit Vanilla Furnace + Chest + Bright Lime Green Top Pipe Loop!
+# ==============================================================================
+place -4 -48 0 south generator
+put -4 -48 0 0 minecraft:coal_block 64
+cmd setblock -3 -48 0 minecraft:furnace[facing=south,lit=true]
+cmd setblock -3 -48 -1 minecraft:chest[facing=south]
+cmd item replace block -3 -48 -1 container.0 with minecraft:iron_ingot 64
+cmd item replace block -3 -48 -1 container.1 with minecraft:diamond 32
+cmd item replace block -3 -48 -1 container.2 with minecraft:redstone 64
+place -2 -48 0 south lithography
+put -2 -48 0 0 wafer 32
+put -2 -48 0 1 minecraft:redstone 64
+put -2 -48 0 2 mask_basic 1
+feed -2 -48 0
+
+# ==============================================================================
+# 2. FRONT-CENTER CORE CONSOLE (x = -1..2, z = 0) + 3 GLOWING WALL TERMINALS ON TOP SPINE!
+#    Tower Case + Hollow Fabricator + 8-Bay NAS + 24-Port Switch
+# ==============================================================================
+place -1 -48 0 south tower_case
+put -1 -48 0 0 motherboard_server
+put -1 -48 0 1 cpu_octo
+put -1 -48 0 2 cooler_liquid
+put -1 -48 0 3 psu_gold
+put -1 -48 0 4 ram_16
+put -1 -48 0 5 ram_16
+put -1 -48 0 8 nic_10g
+put -1 -48 0 9 gpu
+put -1 -48 0 13 ssd
+put -1 -48 0 14 ssd
+feed -1 -48 0
+
+place 0 -48 0 south fabricator
+feed 0 -48 0
+
+place 1 -48 0 south nas_8
+put 1 -48 0 0 hdd_16
+put 1 -48 0 1 hdd_16
+put 1 -48 0 2 hdd_16
+put 1 -48 0 3 hdd_16
+put 1 -48 0 4 hdd_16
+put 1 -48 0 5 hdd_16
+put 1 -48 0 6 ssd
+put 1 -48 0 7 ssd
+feed 1 -48 0
+
+place 2 -48 0 south switch_24
+put 2 -48 0 0 qsfp_transceiver
+put 2 -48 0 1 qsfp_transceiver
+feed 2 -48 0
+
+# ==============================================================================
+# 3. BACK-CENTER TWIN TALL TOWERS (z = -3): 3-tall Left Tower + 2-tall Right Tower!
+# ==============================================================================
+# Left 3-tall tower: Battery Bank base (-1, -48, -3) + 2-block Server Rack on top (-1, -47..-46, -3)
+place -1 -48 -3 south battery_bank
+feed -1 -48 -3
+place -1 -47 -3 south server_rack
+cmd data merge block -1 -47 -3 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -1 -47 -3
+lead -1 -47 -3 0 5
+lead -1 -47 -3 3 5
+lead -1 -47 -3 7 5
+lead -1 -47 -3 5 6
+lead -1 -47 -3 5 12
+
+# Right 2-tall tower: 12-Bay NAS (1, -48, -3) + Hollow Matter Condenser (1, -47, -3, glowing violet crystal!)
+place 1 -48 -3 south nas_12
+put 1 -48 -3 0 hdd_16
+put 1 -48 -3 1 hdd_16
+put 1 -48 -3 2 hdd_16
+put 1 -48 -3 3 hdd_16
+put 1 -48 -3 4 ssd
+put 1 -48 -3 5 ssd
+feed 1 -48 -3
+place 1 -47 -3 south matter_condenser
+put 1 -47 -3 0 minecraft:cobblestone 64
+feed 1 -47 -3
+
+# ==============================================================================
+# 4. FAR-RIGHT 2x2x2 MERGED STURDY FLUID TANK CUBE (x = 4..5, y = -48..-47, z = -3..-2)
+#    Bolted netherite girders + copper pressure gaskets + glowing blue coolant water!
+# ==============================================================================
+cmd fill 4 -48 -3 5 -47 -2 siliconics:fluid_tank
+cmd fill 4 -48 -3 5 -48 -2 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+cmd fill 4 -47 -3 5 -47 -2 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:48000L} replace
+
+# ==============================================================================
+# 5. ICONIC AE2-STYLE TIGHT V3 CABLES + 3 WALL TERMINALS + GREEN TOP LOOP + 90-DEG RIGHT ELBOW!
+# ==============================================================================
+# Left automation mini-switch tucked cleanly behind Tower Case at (-1, -48, -1)
+place -1 -48 -1 south switch_8
+feed -1 -48 -1
+
+# A) Horizontal Blue Cat6a Cable Spine right across TOP of Tower, Fabricator, NAS & Switch (y = -47, z = 0)
+lay cat6a 11 -1 -48 0 up 2 -48 0 up
+# Connect Automation Switch, Fabricator & 8-Bay NAS cleanly BEHIND (north) into Switch!
+lay cat6a 11 -1 -48 -1 north 2 -48 0 north
+lay cat6a 11 0 -48 0 north 2 -48 0 north
+lay cat6a 3 1 -48 0 north 2 -48 0 north
+
+# B) Bright Lime Green automation loop arching RIGHT OVER THE TOP of Furnace & Chest (iconic left green loop!)
+lay cat6a 5 -1 -48 -1 up -3 -48 0 up
+lay cat6a 5 -1 -48 -1 west -3 -48 -1 up
+# Power cables neatly behind/on-side from Generator -> Lithography, Battery Bank -> Switch & Matter Condenser
+lay power -1 -4 -48 0 north -2 -48 0 north
+lay power -1 -1 -48 -3 south 2 -48 0 north
+lay power -1 -1 -48 -3 east 1 -47 -3 north
+
+# C) Clean tight horizontal bridge between the 3-tall Left Server Rack & 2-tall Right Tower (zero mid-air span!)
+lay cat6a 11 -1 -46 -3 east 1 -48 -3 west
+lay cat6a 3 -1 -46 -3 east -1 -48 -1 north
+
+# D) ICONIC FRONT-RIGHT 90-DEGREE BLUE CABLE ELBOW into the 2x2x2 Merged Sturdy Fluid Tank!
+#    8-Port Switch at front-right corner (4, -48, 0) forms a clean glowing industrial corner hub!
+place 4 -48 0 south switch_8
+feed 4 -48 0
+lay cat6a 11 2 -48 0 east 4 -48 0 west
+lay cat6a 3 2 -48 0 east 4 -48 0 west
+lay cat6a 11 4 -48 0 north 4 -48 -2 south
+lay cat6a 3 4 -48 0 north 5 -48 -2 south
+
+# E) Fit automation cards on Furnace & Chest port plates (green active LEDs!)
+hold machine_card 1
+use -3 -47 0 south
+hold item_card 1
+use -3 -47 -1 south
+hold minecraft:air
+
+# F) Snap THREE GLOWING WALL TERMINALS directly onto the front (south) of the horizontal blue cable spine!
+wait 20
+hold wall_terminal 1
+use 0 -47 0 south
+hold crafting_wall_terminal 1
+use 1 -47 0 south
+hold pattern_wall_terminal 1
+use 2 -47 0 south
+hold minecraft:air
+
+# Clean up any drops and let the whole network boot, light all 3 Wall Terminals, and animate live!
+cmd kill @e[type=item]
+cmd kill @e[type=slime]
+wait 100
+put 1 -47 -3 0 minecraft:cobblestone 64
+wait 20
+
+# ==============================================================================
+# 6. TWO-PASS EXACT ISOMETRIC CUTOUT SCREENSHOTS (centered with clean margins on all 4 sides!)
+# ==============================================================================
+hud off
+fov 11.6
+look -18.91 -28.42 25.86 217 29.5
+wait 30
+shot cut_ae2_black
+
+cmd fill -40 -61 -75 75 -61 -25 minecraft:white_concrete replace minecraft:black_concrete
+cmd fill -40 -61 -24 75 -61 30 minecraft:white_concrete replace minecraft:black_concrete
+wait 25
+shot cut_ae2_white
+fov off

@@ -151,7 +151,7 @@ public final class Shots {
             case "lay" -> server(p -> {
                 String problem = Laying.lay(p, CableType.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]),
                         new LayState(p.level().dimension(), List.of(point(a, 3), point(a, 7))));
-                if (problem != null) throw new IllegalStateException(problem);
+                if (problem != null) throw new IllegalStateException(problem + " on: " + line);
             });
             // join <type> <colour or -1> <x> <y> <z> <side> <x> <y> <z>: a cable from the side of a block to the cable in another block
             case "join" -> server(p -> {

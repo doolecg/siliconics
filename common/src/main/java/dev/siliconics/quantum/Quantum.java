@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 
 /** Clean rooms, the cryostat and its QPU, and the machines that turn items into matter and back. */
@@ -157,9 +158,9 @@ public final class Quantum {
     public static final Reg.Entry<DataComponentType<Identifier>> SCAN = Reg.component("scan", Identifier.CODEC, Identifier.STREAM_CODEC);
     public static final Reg.Entry<ScanChips.Chip> SCAN_CHIP = Reg.item("scan_chip", ScanChips.Chip::new);
 
-    public static final MachineBlock.Machine<Condenser> CONDENSER = MachineBlock.machine("matter_condenser", Condenser::new, true, null);
-    public static final MachineBlock.Machine<Scanner> SCANNER = MachineBlock.machine("scanner", Scanner::new, true, null);
-    public static final MachineBlock.Machine<Replicator> REPLICATOR = MachineBlock.machine("replicator", Replicator::new, true, null);
+    public static final MachineBlock.Machine<Condenser> CONDENSER = MachineBlock.machine("matter_condenser", Condenser::new, true, Shapes.block());
+    public static final MachineBlock.Machine<Scanner> SCANNER = MachineBlock.machine("scanner", Scanner::new, true, Shapes.block());
+    public static final MachineBlock.Machine<Replicator> REPLICATOR = MachineBlock.machine("replicator", Replicator::new, true, Shapes.block());
     public static final Reg.Entry<MenuType<MatterMenu>> CONDENSER_MENU = Reg.menu("matter_condenser", MatterMenu::condenser);
     public static final Reg.Entry<MenuType<MatterMenu>> SCANNER_MENU = Reg.menu("scanner", MatterMenu::scanner);
     public static final Reg.Entry<MenuType<MatterMenu>> REPLICATOR_MENU = Reg.menu("replicator", MatterMenu::replicator);
