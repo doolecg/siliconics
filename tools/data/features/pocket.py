@@ -1,7 +1,9 @@
 """The shell of the quantum computer, the world loader with its pad and disks, and the dimension stored worlds run in."""
 import models as M
 import models_extra as X
+from build_all_blocks import TILES
 from lib import MOD, block, blockstate, boxes, item, item_model, model, raw, rid, shaped, tag, text
+from relief import lit_areas
 
 SCRAP, NETHERITE, CHORUS, SHELL = "minecraft:netherite_scrap", "minecraft:netherite_ingot", "minecraft:popped_chorus_fruit", "minecraft:shulker_shell"
 IRON, COPPER, GLASS, END_ROD = "minecraft:iron_ingot", "minecraft:copper_block", "minecraft:glass", "minecraft:end_rod"
@@ -10,7 +12,9 @@ IRON, COPPER, GLASS, END_ROD = "minecraft:iron_ingot", "minecraft:copper_block",
 def joined(name, depth, clear=False, suffix=""):
     sprite = f"{MOD}:block/{name}{suffix}"
     # Glass says so itself, or the game would draw its clear pixels as holes.
-    return {"type": f"{MOD}:connected", "texture": {"sprite": sprite, "force_translucent": True} if clear else sprite, "relief": [depth] * 16}
+    glow = {tile.strip("_") or "base": lit_areas(name + suffix + tile) for tile, *_ in TILES}
+    return {"type": f"{MOD}:connected", "texture": {"sprite": sprite, "force_translucent": True} if clear else sprite, "relief": [depth] * 16,
+            **({"glow": glow} if any(glow.values()) else {})}
 
 
 # ---------------------------------------------------------------- the quantum computer

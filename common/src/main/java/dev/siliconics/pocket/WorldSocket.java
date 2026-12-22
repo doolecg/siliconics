@@ -414,13 +414,20 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     @Override public void restore(ItemStack from) { tray.set(TrayDrops.saved(from)); }
 
     // ------------------------------------------------------------------ look and saving
+    /** The two bars and the ring of the lit face, as left, bottom, right and top. */
+    private static final int[][] LAMPS = {{5, 2, 11, 3}, {5, 13, 11, 14}, {7, 5, 9, 7}, {7, 9, 9, 11}, {6, 6, 7, 10}, {9, 6, 10, 10}, {5, 7, 6, 9}, {10, 7, 11, 9}};
+
     @Override public List<ModelBox> boxes() {
         String face = "block/" + switch (mode) { case CABLES -> "world_socket"; case INPUT -> "world_port_in"; case OUTPUT -> "world_port_out"; } + (lit ? "_on" : "");
         String steel = "block/part/plate1";
         // A raised rim that no plug reaches, so that the face lies deeper than its edge.
-        return List.of(ModelBox.of(1, 1, 0, 15, 15, 1.4, steel).with(Side.SOUTH, new ModelBox.Face(face)),
+        List<ModelBox> out = new ArrayList<>(List.of(ModelBox.of(1, 1, 0, 15, 15, 1.4, steel).with(Side.SOUTH, new ModelBox.Face(face)),
                 ModelBox.of(1, 1, 1.4, 15, 2, 2, steel), ModelBox.of(1, 14, 1.4, 15, 15, 2, steel),
-                ModelBox.of(1, 2, 1.4, 2, 14, 2, steel), ModelBox.of(14, 2, 1.4, 15, 14, 2, steel));
+                ModelBox.of(1, 2, 1.4, 2, 14, 2, steel), ModelBox.of(14, 2, 1.4, 15, 14, 2, steel)));
+        if (lit) for (int[] l : LAMPS) {
+            out.add(new ModelBox(l[0], l[1], 1.4, l[2], l[3], 1.42, null, Map.of(Side.SOUTH, new ModelBox.Face(face, null, 0, true))));
+        }
+        return out;
     }
     @Override public void saveLook(ValueOutput out) {
         out.putInt("mode", mode.ordinal());

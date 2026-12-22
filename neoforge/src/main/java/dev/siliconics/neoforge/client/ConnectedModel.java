@@ -9,6 +9,8 @@ import dev.siliconics.core.clean.Joined;
 import dev.siliconics.core.look.Relief;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.joml.Vector3f;
 
 /**
@@ -39,14 +42,16 @@ public final class ConnectedModel implements DynamicBlockStateModel {
      * The texture may be a plain identifier or, as vanilla glass declares it, a sprite with force_translucent.
      *
      * @param relief how far each of the sixteen rows inside the frame lies behind it
+     * @param glow the parts that give light, as left, top, right and bottom, by the name of the tile in lower case
      */
-    public record Unbaked(Material texture, List<Double> relief) implements CustomUnbakedBlockStateModel {
+    public record Unbaked(Material texture, List<Double> relief, Map<String, List<List<Integer>>> glow) implements CustomUnbakedBlockStateModel {
         public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Material.CODEC.fieldOf("texture").forGetter(Unbaked::texture),
-                Codec.DOUBLE.listOf(16, 16).fieldOf("relief").forGetter(Unbaked::relief)).apply(i, Unbaked::new));
+                Codec.DOUBLE.listOf(16, 16).fieldOf("relief").forGetter(Unbaked::relief),
+                Codec.unboundedMap(Codec.STRING, Codec.INT.listOf(4, 4).listOf()).optionalFieldOf("glow", Map.of()).forGetter(Unbaked::glow)).apply(i, Unbaked::new));
         @Override public MapCodec<Unbaked> codec() { return CODEC; }
         @Override public void resolveDependencies(ResolvableModel.Resolver resolver) {}
-        @Override public BlockStateModel bake(ModelBaker baker) { return new ConnectedModel(baker, texture, relief); }
+        @Override public BlockStateModel bake(ModelBaker baker) { return new ConnectedModel(baker, texture, relief, glow); }
     }
 
     /** Which way a face's texture runs: the world direction of increasing u and of increasing v. */
@@ -69,7 +74,7 @@ public final class ConnectedModel implements DynamicBlockStateModel {
     private final Material.Baked particle;
     private final int materialFlags;
 
-    private ConnectedModel(ModelBaker baker, Material texture, List<Double> relief) {
+    private ConnectedModel(ModelBaker baker, Material texture, List<Double> relief, Map<String, List<List<Integer>>> glow) {
         Material.Baked[] materials = new Material.Baked[TILES];
         for (Joined.Tile t : Joined.Tile.values()) {
             materials[t.ordinal()] = baker.materials().get(new Material(texture.sprite().withSuffix(t.suffix()), texture.forceTranslucent()), () -> "siliconics connected");
@@ -80,11 +85,13 @@ public final class ConnectedModel implements DynamicBlockStateModel {
             List<List<List<BakedQuad>>> parts = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
             for (Joined.Tile t : Joined.Tile.values()) {
                 Relief.Depth depth = (u, v) -> t.frame(u, v) ? 0 : relief.get(Math.floorMod(v, 16));
+                List<List<Integer>> lamps = glow.getOrDefault(t.name().toLowerCase(Locale.ROOT), List.of());
+                Relief.Lit lit = (u, v) -> lamps.stream().anyMatch(l -> u >= l.get(0) && v >= l.get(1) && u < l.get(2) && v < l.get(3));
                 Material.Baked material = materials[t.ordinal()];
-                all.add(quads(baker, a, Relief.cut(0, 0, 16, 16, depth), material));
+                all.add(quads(baker, a, Relief.cut(0, 0, 16, 16, depth, lit), material));
                 for (int q = 0; q < 4; q++) {
                     int u = (q & 1) * 8, v = (q >> 1) * 8;
-                    parts.get(q).add(quads(baker, a, Relief.cut(u, v, u + 8, v + 8, depth), material));
+                    parts.get(q).add(quads(baker, a, Relief.cut(u, v, u + 8, v + 8, depth, lit), material));
                 }
             }
             whole.add(all);
@@ -116,7 +123,7 @@ public final class ConnectedModel implements DynamicBlockStateModel {
         boolean straight = p.edge() == Relief.Edge.FRONT || (FACES.get(side.ordinal()).down().getAxis() == along) == upright;
         CuboidFace face = new CuboidFace(null, -1, "", new CuboidFace.UVs((float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]),
                 straight ? com.mojang.math.Quadrant.R0 : com.mojang.math.Quadrant.R90);
-        return FaceBakery.bakeQuad(baker, from, to, face, material, side, BlockModelRotation.IDENTITY, null, true, 0);
+        return FaceBakery.bakeQuad(baker, from, to, face, material, side, BlockModelRotation.IDENTITY, null, true, p.lit() ? 15 : 0);
     }
 
     /** Sets one direction of a box, from distances counted along it. */
