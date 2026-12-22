@@ -2,6 +2,7 @@ package dev.siliconics.test;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Packets;
+import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.RecipeStick;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Laying;
@@ -50,6 +51,7 @@ final class TerminalTests {
         SharedGameTests.add("lastStackGoesToOnePlayer", 80, TerminalTests::lastStackGoesToOnePlayer);
         SharedGameTests.add("clicksTakeAndPut", 80, TerminalTests::clicksTakeAndPut);
         SharedGameTests.add("shiftClickStores", 80, TerminalTests::shiftClickStores);
+        SharedGameTests.add("unknownItemsComeOutAndGoBack", 80, TerminalTests::unknownItemsComeOutAndGoBack);
         SharedGameTests.add("closedScreenSendsNothing", 100, TerminalTests::closedScreenSendsNothing);
         SharedGameTests.add("startBlockedOnlyByMissingItems", 200, TerminalTests::startBlockedOnlyByMissingItems);
         SharedGameTests.add("failedPlanIsShownNotAwaited", 200, TerminalTests::failedPlanIsShownNotAwaited);
@@ -244,6 +246,49 @@ final class TerminalTests {
                 o.click(o.id(stone), 0, true);
                 d.b.same(o.holds(Items.STONE), 64, "stone moved to the inventory");
                 d.b.check(o.carried().isEmpty(), "shift-click left something on the cursor");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void unknownItemsComeOutAndGoBack(GameTestHelper h) {
+        Desk d = new Desk(h, "terminal");
+        d.ready(() -> {
+            // One whose mod is gone, and one that this game has with data that it cannot read.
+            ResKey gone = new ResKey(ResKey.Kind.ITEM, "removedmod:ghost", "{\"removedmod:charge\":7}");
+            ResKey odd = new ResKey(ResKey.Kind.ITEM, "minecraft:stick", "{\"removedmod:charge\":7}");
+            ResKey fluid = new ResKey(ResKey.Kind.FLUID, "removedmod:ooze", "");
+            d.put(gone, 100);
+            d.put(odd, 3);
+            d.put(fluid, 1_000);
+            Open o = d.open(d.b);
+            h.runAfterDelay(10, () -> {
+                Keys keys = Keys.in(h.getLevel().registryAccess());
+                o.left(gone);
+                d.b.same(o.carried().getCount(), 64, "unknown items taken");
+                d.b.check(o.carried().is(UnknownItem.ITEM.get()), "took " + o.carried());
+                d.b.check(gone.equals(keys.of(o.carried())), "the item does not remember what it was");
+                d.b.same(d.count(gone), 36, "unknown items left");
+                ItemStack saved = ItemStack.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                        ItemStack.CODEC.encodeStart(h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), o.carried()).getOrThrow()).getOrThrow();
+                d.b.check(gone.equals(keys.of(saved)), "the item does not remember what it was after saving");
+                o.click(-1, 0, false);
+                d.b.check(o.carried().isEmpty(), "the unknown items were not put back");
+                d.b.same(d.count(gone), 100, "unknown items stored again");
+                d.b.same(d.count("siliconics:unknown_item"), 0, "stand-ins stored");
+                // Thrown away, they are gone from the drives.
+                o.left(odd);
+                d.b.check(odd.equals(keys.of(o.carried())), "the stick does not remember what it was");
+                o.menu.setCarried(ItemStack.EMPTY);
+                d.b.same(d.count(odd), 0, "sticks left");
+                // Shift-click works both ways.
+                o.click(o.id(gone), 0, true);
+                d.b.same(d.count(gone), 36, "left after a shift-click");
+                o.slot(o.own(0), 0, ContainerInput.QUICK_MOVE);
+                d.b.same(d.count(gone), 100, "stored by a shift-click");
+                o.left(fluid);
+                d.b.check(o.carried().isEmpty(), "a fluid came out as " + o.carried());
+                d.b.same(d.count(fluid), 1_000, "unknown fluid stored");
                 h.succeed();
             });
         });

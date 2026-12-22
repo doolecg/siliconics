@@ -2,6 +2,7 @@ package dev.siliconics.test;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Packets;
+import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.ConfigStick;
@@ -34,6 +35,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -47,6 +49,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -99,6 +102,8 @@ final class CardsTests {
         SharedGameTests.add("jobSurvivesRestart", 100, CardsTests::jobSurvivesRestart);
         SharedGameTests.add("cancelReturnsItems", 100, CardsTests::cancelReturnsItems);
         SharedGameTests.add("coverHidesBundle", 40, CardsTests::coverHidesBundle);
+        SharedGameTests.add("coverOfAMissingModIsNotLost", 40, CardsTests::coverOfAMissingModIsNotLost);
+        SharedGameTests.add("importStoresUnknownItems", 200, CardsTests::importStoresUnknownItems);
         SharedGameTests.add("configStickNeedsCards", 60, CardsTests::configStickNeedsCards);
         SharedGameTests.add("configStickRefusesStacks", 20, CardsTests::configStickRefusesStacks);
         SharedGameTests.add("slowLinkCountsOnce", 100, CardsTests::slowLinkCountsOnce);
@@ -241,6 +246,18 @@ final class CardsTests {
             b.check(l.chest.isEmpty(), "the chest still holds things");
             b.same(b.network(l.computer).count(b.key("minecraft:cobblestone")), 64, "cobblestone stored");
             b.same(b.network(l.computer).count(b.key("minecraft:dirt")), 5, "dirt stored");
+        });
+    }
+
+    private static void importStoresUnknownItems(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Line l = line(b);
+        ResKey gone = new ResKey(ResKey.Kind.ITEM, "removedmod:ghost", "");
+        l.chest.setItem(3, UnknownItem.of(gone).copyWithCount(12));
+        fit(b, l.plate, card("item_card", mode(Mode.IMPORT), "stack_module", "stack_module", "stack_module"));
+        h.succeedWhen(() -> {
+            b.check(l.chest.isEmpty(), "the chest still holds things");
+            b.same(b.network(l.computer).count(gone), 12, "unknown items stored");
         });
     }
 
@@ -961,6 +978,32 @@ final class CardsTests {
         var dropped = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(c.getBlockPos()).inflate(2));
         b.same(dropped.stream().filter(e -> e.getItem().is(Items.STONE)).count(), 1, "stone back");
         b.same(dropped.stream().filter(e -> e.getItem().is(cover.getItem())).count(), 1, "cover back");
+        h.succeed();
+    }
+
+    private static void coverOfAMissingModIsNotLost(GameTestHelper h) {
+        Bench b = new Bench(h);
+        line(b);
+        CableEntity c = b.bundle(new BlockPos(5, 1, 13));
+        var registries = h.getLevel().registryAccess();
+        c.cover(Blocks.STONE.defaultBlockState());
+        net.minecraft.nbt.CompoundTag lost;
+        try {
+            lost = net.minecraft.nbt.TagParser.parseCompoundFully(c.saveWithFullMetadata(registries).toString().replace("minecraft:stone", "removedmod:stone"));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(e); }
+        Runnable load = () -> c.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, lost));
+        java.util.function.IntSupplier back = () -> h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(c.getBlockPos()).inflate(2)).stream()
+                .map(ItemEntity::getItem).filter(s -> s.is(CableEntity.coverItem.get().getItem())).mapToInt(ItemStack::getCount).sum();
+        load.run();
+        b.check(c.cover() == null, "a cover of a block that does not exist");
+        b.check(c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "saving forgot the cover");
+        b.check(!c.getUpdateTag(registries).toString().contains("removedmod:stone"), "players are sent a cover they cannot read");
+        c.cover(Blocks.DIRT.defaultBlockState());
+        b.same(back.getAsInt(), 1, "cover items back after a new cover");
+        b.check(!c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "the old cover is still saved");
+        load.run();
+        h.getLevel().removeBlock(c.getBlockPos(), false);
+        b.same(back.getAsInt(), 2, "cover items back after breaking the cable");
         h.succeed();
     }
 

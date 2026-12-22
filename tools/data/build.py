@@ -14,3 +14,7 @@ for f in sorted((HERE / "features").glob("*.py")):
 settings_docs.write(lib.LANG, PAGES, SERVER_SETTINGS)
 if "--docs-only" not in sys.argv:
     lib.write()
+    # Last, because these models take the place of simpler ones that the features write.
+    sys.path.insert(0, str(HERE.parent))
+    import build_3d_models
+    build_3d_models.build_all()

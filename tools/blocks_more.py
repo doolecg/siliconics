@@ -317,3 +317,6 @@ MORE_BLOCKS = [
 if __name__ == "__main__":
     for fn in MORE_BLOCKS:
         fn().save(fn.__name__)
+    # Last, because these pictures take the place of some of the ones above.
+    import build_all_blocks
+    build_all_blocks.generate_all(OUT)
