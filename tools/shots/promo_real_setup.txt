@@ -1,0 +1,312 @@
+world Siliconics Real Setup
+# Complete real-usecase interconnected Siliconics base in Minecraft 26.4.1:
+# - Every cable connects strictly to full solid faces (top/sides) or behind (north) — zero floating plugs!
+# - Real power generation, RAID server racks, switch/router fabric, lit monitors, active hollow animated
+#   processing line (Lithography, Fabricator, Matter Condenser, Recovery Bench), vanilla chest/furnace/barrel
+#   automation with port plates & cards, merged Sturdy Fluid Tank, and a sealed Clean Room housing a formed
+#   3x3x5 Quantum Computer + Cryostat + Replicator + Scanner!
+
+cmd gamerule send_command_feedback false
+cmd difficulty peaceful
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule advance_weather false
+cmd gamerule spawn_mobs false
+cmd kill @e[type=slime]
+
+# Clean smooth-stone laboratory floor (wide enough for crisp fov 15 isometric framing with zero grass edges)
+cmd fill -40 -61 -45 45 -61 40 minecraft:smooth_stone
+cmd fill -40 -60 -45 45 -50 40 air
+# Subtle dark polished-deepslate architectural border framing the active 19x15 facility deck (x = -8..10, z = -10..4)
+cmd fill -9 -61 -11 11 -61 5 minecraft:polished_deepslate
+cmd fill -8 -61 -10 10 -61 4 minecraft:smooth_stone
+
+# ==============================================================================
+# 1. SEALED CLEAN ROOM & FORMED 3x3x5 QUANTUM COMPUTER (x = -1..5, z = -9..-3, y = -60..-54)
+# ==============================================================================
+cmd fill -1 -60 -9 5 -54 -3 siliconics:clean_wall hollow
+cmd fill 0 -54 -8 4 -54 -4 siliconics:clean_filter
+# Panoramic clean glass on south (front) & east walls so the Quantum Computer + Cryostat shine right through!
+cmd fill 0 -59 -3 4 -55 -3 siliconics:clean_glass
+cmd fill 5 -59 -8 5 -55 -5 siliconics:clean_glass
+cmd fill -1 -59 -8 -1 -55 -5 siliconics:clean_glass
+# Clean Room door on east wall (x = 5, z = -4)
+cmd setblock 5 -59 -4 air
+cmd setblock 5 -58 -4 air
+hold clean_door 1
+look 8 -58 -4 90 10
+use 5 -60 -4 up
+hold minecraft:air
+
+# Clean Room Controller in ceiling center (2, -54, -6), powered live by the two roof Fuel Generators!
+place 2 -54 -6 south clean_controller
+cmd data merge block 2 -54 -6 {cleanliness:100.0d}
+place 0 -53 -6 south generator
+put 0 -53 -6 0 minecraft:coal_block 64
+place 4 -53 -6 south generator
+put 4 -53 -6 0 minecraft:coal_block 64
+lay power -1 0 -53 -6 east 2 -54 -6 up
+lay power -1 4 -53 -6 west 2 -54 -6 up
+
+# Wall Sockets passing data (west) & heavy power + coolant (east) + dedicated clean-room machine power!
+place -1 -59 -6 west wall_socket
+place -1 -59 -7 west wall_socket
+place -1 -59 -5 west wall_socket
+place 5 -59 -6 east wall_socket
+place 5 -59 -7 east wall_socket
+place 5 -59 -5 east wall_socket
+
+# Formed 3x3x5 Quantum Computer inside Clean Room (x = 1..3, y = -59..-55, z = -8..-6)
+cmd fill 1 -59 -8 3 -55 -6 siliconics:quantum_casing
+cmd fill 2 -58 -7 2 -56 -7 air
+# Wrap-around Quantum Glass windows at y = -58..-57 so the golden Cryostat & floating QPU glow clearly!
+cmd fill 1 -58 -6 3 -57 -6 siliconics:quantum_glass
+cmd fill 3 -58 -8 3 -57 -6 siliconics:quantum_glass
+cmd setblock 2 -56 -6 siliconics:quantum_glass
+cmd setblock 3 -56 -7 siliconics:quantum_glass
+# Quantum Ports on west & east sides at y = -59
+place 1 -59 -6 south quantum_port
+place 1 -59 -7 south quantum_port
+place 3 -59 -6 south quantum_port
+place 3 -59 -7 south quantum_port
+# Upgraded 2-block golden Cryostat + QPU + Quantum Drives + 4M FE Capacitor on top
+place 2 -58 -7 south cryostat
+put 2 -58 -7 0 qpu
+put 2 -58 -7 1 quantum_drive
+put 2 -58 -7 2 quantum_drive
+feed 2 -58 -7
+cmd data merge block 2 -58 -7 {temperature:0.1d,coolant:8000.0d,started:1b}
+place 2 -56 -7 south capacitor
+feed 2 -56 -7
+
+# Active Replicator inside Clean Room (3, -59, -4), wired cleanly BEHIND (north) from east wall socket!
+place 3 -59 -4 south replicator
+feed 3 -59 -4
+put 3 -59 -4 1 matter_pellet 64
+# Active Scanner inside Clean Room (1, -59, -4), wired cleanly BEHIND (north) & scanning 64 diamonds!
+place 1 -59 -4 south scanner
+feed 1 -59 -4
+put 1 -59 -4 0 minecraft:diamond 64
+
+# ==============================================================================
+# 2. BACK-RIGHT WING: POWER PLANT & MERGED 2x2x3 STURDY FLUID TANK (x = 7..9, z = -8..-5)
+# ==============================================================================
+# Merged 2x2x3 Sturdy Fluid Tank filled with glowing coolant water (x = 7..8, y = -60..-58, z = -8..-7)
+cmd fill 7 -60 -8 8 -58 -7 siliconics:fluid_tank
+cmd fill 7 -60 -8 8 -60 -7 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+cmd fill 7 -59 -8 8 -59 -7 siliconics:fluid_tank{fluid:{kind:"FLUID",id:"minecraft:water"},amount:64000L} replace
+
+# Three Lit Fuel Generators burning coal blocks + two Full Battery Banks (cleanly aligned with z=-6 and z=-4!)
+place 7 -60 -6 south battery_bank
+feed 7 -60 -6
+place 7 -60 -4 south battery_bank
+feed 7 -60 -4
+place 8 -60 -6 south generator
+put 8 -60 -6 0 minecraft:coal_block 64
+place 9 -60 -6 south generator
+put 9 -60 -6 0 minecraft:coal_block 64
+place 8 -60 -4 south generator
+put 8 -60 -4 0 minecraft:coal_block 64
+
+# Power cables connected cleanly on TOP / SOLID SIDES (zero floating plugs, zero cell overlap!)
+lay power -1 9 -60 -6 up 8 -60 -6 up
+lay power -1 8 -60 -6 up 7 -60 -6 up
+lay power -1 8 -60 -4 up 7 -60 -4 up
+lay power -1 7 -60 -4 up 7 -60 -6 up
+# Heavy Copper Power straight along z=-6: Battery Bank -> East Wall Socket -> Quantum Port!
+lay heavy -1 7 -60 -6 west 5 -59 -6 east
+lay heavy -1 5 -59 -6 west 3 -59 -6 east
+# Cyan Coolant Data/Fluid link straight along z=-7: Sturdy Fluid Tank -> East Wall Socket -> Quantum Port!
+lay cat6a 9 7 -60 -7 west 5 -59 -7 east
+lay cat6a 9 5 -59 -7 west 3 -59 -7 east
+
+# ==============================================================================
+# 3. BACK-LEFT WING: SERVER RACKS, 8-BAY NAS, TAPE LIBRARY, SWITCH & ROUTER (x = -7..-3, z = -6..-4)
+# ==============================================================================
+place -7 -60 -6 south server_rack
+cmd data merge block -7 -60 -6 {units:[{type:"SERVER",at:0},{type:"NAS_4",at:3},{type:"SWITCH_48",at:5},{type:"SWITCH_24",at:6},{type:"ROUTER",at:7},{type:"POWER_STRIP",at:8},{type:"PATCH_PANEL",at:9},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:motherboard_server",count:1},{Slot:1b,id:"siliconics:cpu_server",count:1},{Slot:2b,id:"siliconics:cooler_liquid",count:1},{Slot:3b,id:"siliconics:psu_server",count:1},{Slot:4b,id:"siliconics:ram_64",count:1},{Slot:13b,id:"siliconics:ssd",count:1}]},device3:{Items:[{Slot:0b,id:"siliconics:ssd",count:1},{Slot:1b,id:"siliconics:ssd",count:1},{Slot:2b,id:"siliconics:ssd",count:1},{Slot:3b,id:"siliconics:ssd",count:1}]},device10:{energy:500000L}}
+feed -7 -60 -6
+lead -7 -60 -6 0 5
+lead -7 -60 -6 3 5
+lead -7 -60 -6 7 5
+lead -7 -60 -6 5 6
+lead -7 -60 -6 5 12
+
+place -6 -60 -6 south server_rack
+cmd data merge block -6 -60 -6 {units:[{type:"NAS_8",at:0},{type:"FAN",at:3},{type:"SWITCH_48",at:4},{type:"ROUTER",at:6},{type:"PATCH_PANEL",at:7},{type:"POWER_STRIP",at:8},{type:"BATTERY",at:10}],device:{Items:[{Slot:0b,id:"siliconics:hdd_16",count:1},{Slot:1b,id:"siliconics:hdd_16",count:1},{Slot:2b,id:"siliconics:hdd_16",count:1},{Slot:3b,id:"siliconics:hdd_16",count:1},{Slot:4b,id:"siliconics:hdd_16",count:1},{Slot:5b,id:"siliconics:hdd_16",count:1}]},device10:{energy:500000L}}
+feed -6 -60 -6
+lead -6 -60 -6 0 4
+lead -6 -60 -6 6 4
+lead -6 -60 -6 4 12
+
+place -5 -60 -7 south nas_8
+put -5 -60 -7 0 hdd_16
+put -5 -60 -7 1 hdd_16
+put -5 -60 -7 2 hdd_16
+put -5 -60 -7 3 hdd_16
+put -5 -60 -7 4 ssd
+put -5 -60 -7 5 ssd
+feed -5 -60 -7
+place -5 -59 -7 south tape_library
+put -5 -59 -7 0 backup_tape
+
+place -4 -60 -7 south router
+feed -4 -60 -7
+place -3 -60 -6 south switch_24
+put -3 -60 -6 0 qsfp_transceiver
+put -3 -60 -6 1 qsfp_transceiver
+feed -3 -60 -6
+# Dedicated UPS Battery behind the main switch feeding PoE power cleanly into the BACK (north)!
+place -3 -60 -8 south battery_bank
+feed -3 -60 -8
+lay power -1 -3 -60 -8 south -3 -60 -6 north
+
+# Fiber & Cat6a backbone from Racks, NAS & Router (cleanly spread across TOP / WEST / EAST — zero crowded cells!)
+lay fibre -1 -7 -59 -6 up -3 -60 -6 up
+lay cat6a 11 -6 -59 -6 up -3 -60 -6 up
+lay cat6a 3 -5 -60 -7 south -3 -60 -6 west
+lay cat6a 2 -4 -60 -7 south -3 -60 -6 west
+lay cat6a 10 -3 -60 -6 east -1 -59 -6 west
+lay cat6a 10 -1 -59 -6 east 1 -59 -6 west
+lay fibre -1 -3 -60 -6 east -1 -59 -7 west
+lay fibre -1 -1 -59 -7 east 1 -59 -7 west
+# Dedicated Power through East & West Wall Sockets cleanly BEHIND (north) into Replicator & Scanner!
+lay power -1 7 -60 -4 west 5 -59 -5 east
+lay power -1 5 -59 -5 west 3 -59 -4 north
+# Small dedicated local Generator powering Scanner cleanly through west wall socket (zero cable congestion!)
+place -2 -60 -5 south generator
+put -2 -60 -5 0 minecraft:coal_block 64
+lay power -1 -2 -60 -5 up -1 -59 -5 west
+lay power -1 -1 -59 -5 east 1 -59 -4 north
+
+# ==============================================================================
+# 4. CENTER-RIGHT: HOLLOW ANIMATED PROCESSING & AUTOMATION LINE (x = 0..8, z = -1)
+#    EVERY SINGLE CABLE CONNECTS BEHIND (north) OR ON TOP — ZERO FRONT PLUGS!
+# ==============================================================================
+place 0 -60 -1 south lithography
+put 0 -60 -1 0 wafer 32
+put 0 -60 -1 1 minecraft:redstone 64
+put 0 -60 -1 2 mask_basic 1
+feed 0 -60 -1
+
+place 1 -60 -1 south fabricator
+feed 1 -60 -1
+
+place 2 -60 -1 south matter_condenser
+put 2 -60 -1 0 minecraft:cobblestone 64
+feed 2 -60 -1
+
+place 3 -60 -1 south recovery_bench
+put 3 -60 -1 0 broken_cpu 8
+put 3 -60 -1 1 minecraft:gold_ingot 32
+put 3 -60 -1 2 minecraft:redstone 64
+feed 3 -60 -1
+
+# Real vanilla Import Chest, Lit Smelting Furnace, and Storage Barrel with Port Plates & Cards on TOP!
+cmd setblock 5 -60 -1 minecraft:chest[facing=south]
+cmd item replace block 5 -60 -1 container.0 with minecraft:iron_ingot 64
+cmd item replace block 5 -60 -1 container.1 with minecraft:diamond 32
+cmd item replace block 5 -60 -1 container.2 with minecraft:redstone 64
+cmd setblock 6 -60 -1 minecraft:furnace[facing=south,lit=true]
+cmd setblock 7 -60 -1 minecraft:barrel[facing=south]
+cmd item replace block 7 -60 -1 container.0 with minecraft:emerald 48
+
+# Secondary 8-Port Automation Switch in-line at (4, -60, -1) feeding Fabricator (north) & Chest/Furnace/Barrel (up)!
+place 4 -60 -1 south switch_8
+feed 4 -60 -1
+
+# Clean V3 cables connecting Main Switch -> Automation Switch -> Behind (north) of Lithography, Fabricator, Condenser, Recovery Bench!
+# Low flat floor-hugging power bundle cleanly behind the processing line (zero awkward overhead loops!)
+lay cat6a 11 -3 -60 -6 up 4 -60 -1 north
+lay cat6a 14 4 -60 -1 north 1 -60 -1 north
+lay power -1 -2 -60 -5 south 0 -60 -1 north
+lay power -1 -2 -60 -5 south 2 -60 -1 north
+lay power -1 -2 -60 -5 south 3 -60 -1 north
+
+# Clean V3 cables connecting Automation Switch -> TOP Port Plates on Chest, Furnace & Barrel (straight east trunk!)
+lay cat6a 9 4 -60 -1 up 5 -60 -1 up
+lay cat6a 1 4 -60 -1 up 6 -60 -1 up
+lay cat6a 5 4 -60 -1 up 7 -60 -1 up
+
+# Fit real automation cards into the Port Plates so their LEDs show live active automation
+hold item_card 1
+use 5 -59 -1 south
+use 7 -59 -1 south
+hold machine_card 1
+use 6 -59 -1 south
+hold minecraft:air
+
+# ==============================================================================
+# 5. FRONT-LEFT COMMAND DESK & FRONT-RIGHT QUANTUM PAD (z = 0..2)
+#    ALL MONITORS, TOWER CASE & WORLD LOADER WIRED CLEANLY BEHIND (north)!
+# ==============================================================================
+place -6 -60 0 south tower_case
+put -6 -60 0 0 motherboard_server
+put -6 -60 0 1 cpu_octo
+put -6 -60 0 2 cooler_liquid
+put -6 -60 0 3 psu_gold
+put -6 -60 0 4 ram_16
+put -6 -60 0 5 ram_16
+put -6 -60 0 8 nic_10g
+put -6 -60 0 9 gpu
+put -6 -60 0 13 ssd
+put -6 -60 0 14 ssd
+feed -6 -60 0
+
+place -5 -60 0 south crafting_terminal
+place -4 -60 0 south pattern_terminal
+place -3 -60 0 south job_monitor
+place -2 -60 0 south warning_monitor
+
+# Tower Case & 4 Lit Terminals wired strictly BEHIND (north) into the Main 24-Port Switch & Router!
+lay cat6a 11 -4 -60 -7 south -6 -60 0 north
+lay cat6a 14 -3 -60 -6 south -5 -60 0 north
+lay cat6a 4 -3 -60 -6 south -4 -60 0 north
+lay cat6a 5 -3 -60 -6 south -3 -60 0 north
+lay cat6a 3 -3 -60 -6 south -2 -60 0 north
+lay power -1 -3 -60 -8 west -6 -60 0 west
+
+# Front-Right World Loader + 2x2 Connected Quantum Plate Pad + Entangled Link!
+place 1 -60 2 south entangled_link
+place 2 -60 2 south world_loader
+cmd fill 3 -60 1 4 -60 2 siliconics:quantum_plate
+lay cat6a 10 4 -60 -1 south 1 -60 2 north
+lay cat6a 2 4 -60 -1 south 2 -60 2 north
+
+# Clean up any drops and let the network, Clean Room, Quantum Computer, and machines run live!
+cmd kill @e[type=item]
+cmd kill @e[type=slime]
+hold minecraft:air
+wait 120
+# Top up Recovery Bench & Matter Condenser right before shots so every hollow machine is mid-job with glowing beams!
+put 3 -60 -1 0 broken_cpu 1
+put 3 -60 -1 1 minecraft:gold_ingot 16
+put 3 -60 -1 2 minecraft:redstone 32
+put 2 -60 -1 0 minecraft:cobblestone 64
+wait 20
+
+# ==============================================================================
+# 6. REAL IN-GAME ISOMETRIC & CLOSE-UP SCREENSHOTS (1920 x 1080)
+# ==============================================================================
+hud off
+
+# Shot 1: True Isometric Overview of the Entire Working Base (dead-centered at fov 17)
+fov 17
+look 23.5 -40.0 19.5 135 28
+wait 25
+shot real_setup_iso
+
+# Shot 2: Closer Isometric View of Hollow Animated Machines, Terminals, Racks & V3 Curved Cables
+fov 20
+look 13.5 -48.5 15.0 140 28
+wait 20
+shot real_setup_machines
+
+# Shot 3: Close Isometric View of Clean Room, Formed 3x3x5 Quantum Computer, Cryostat, Lit Generators & Sturdy Fluid Tank
+fov 19
+look 19.5 -46.5 11.5 129 24
+wait 20
+shot real_setup_quantum
+
+fov off

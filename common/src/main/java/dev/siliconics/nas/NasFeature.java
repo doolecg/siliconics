@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** Registers the NAS units, the tape library, the recovery bench and the broken parts, and holds their settings. */
 public final class NasFeature {
@@ -29,7 +30,7 @@ public final class NasFeature {
     public static final MachineBlock.Machine<NasEntity> NAS_8 = MachineBlock.machine("nas_8", (pos, state) -> new NasEntity(8, pos, state), false, null);
     public static final MachineBlock.Machine<NasEntity> NAS_12 = MachineBlock.machine("nas_12", (pos, state) -> new NasEntity(12, pos, state), false, null);
     public static final MachineBlock.Machine<TapeLibraryEntity> LIBRARY = MachineBlock.machine("tape_library", TapeLibraryEntity::new, false, null);
-    public static final MachineBlock.Machine<RecoveryBenchEntity> BENCH = MachineBlock.machine("recovery_bench", RecoveryBenchEntity::new, true, null);
+    public static final MachineBlock.Machine<RecoveryBenchEntity> BENCH = MachineBlock.machine("recovery_bench", RecoveryBenchEntity::new, true, Shapes.block());
 
     public static final Reg.Entry<MenuType<NasMenu>> MENU_4 = Reg.menu("nas_4", (id, inventory, extra) -> new NasMenu(4, id, inventory, extra));
     public static final Reg.Entry<MenuType<NasMenu>> MENU_8 = Reg.menu("nas_8", (id, inventory, extra) -> new NasMenu(8, id, inventory, extra));

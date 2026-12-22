@@ -14,6 +14,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.item.component.ItemContainerContents;
 
 /** Port plates, the cards that go in them, the fabricator, the card holder, the config stick and the cable cover. */
@@ -49,7 +50,7 @@ public final class Automation {
     public static final Reg.Entry<ConfigStick> CONFIG_STICK = Reg.item("config_stick", p -> new ConfigStick(p.stacksTo(1)));
     public static final Reg.Entry<CardHolder> CARD_HOLDER = Reg.item("card_holder", p -> new CardHolder(p.stacksTo(1)));
     public static final Reg.Entry<CableCover> COVER = Reg.item("cable_cover", CableCover::new);
-    public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, null);
+    public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, Shapes.block());
 
     public static final Reg.Entry<MenuType<PlateMenu>> PLATE_MENU = Reg.menu("port_plate", PlateMenu::new);
     public static final Reg.Entry<MenuType<FabricatorMenu>> FABRICATOR_MENU = Reg.menu("fabricator", FabricatorMenu::new);

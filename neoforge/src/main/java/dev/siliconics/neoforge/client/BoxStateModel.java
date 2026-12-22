@@ -32,7 +32,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
+import net.neoforged.neoforge.client.model.ExtraFaceData;
 import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +47,9 @@ public final class BoxStateModel implements DynamicBlockStateModel {
         @Override public void resolveDependencies(ResolvableModel.Resolver resolver) {}
         @Override public BlockStateModel bake(ModelBaker baker) { return new BoxStateModel(baker); }
     }
+
+    /** Full brightness, without the dark corners beside other blocks. */
+    static final ExtraFaceData GLOW = new ExtraFaceData(0xFFFFFFFF, 15, false);
 
     private final ModelBaker baker;
     private final Map<String, Material.Baked> materials = new HashMap<>();
@@ -89,8 +94,8 @@ public final class BoxStateModel implements DynamicBlockStateModel {
                 if (f == null) continue;
                 Direction d = Direction.values()[s.ordinal()];
                 var uv = f.uv() == null ? null : new CuboidFace.UVs(f.uv().u0(), f.uv().v0(), f.uv().u1(), f.uv().v1());
-                CuboidFace face = new CuboidFace(null, -1, "", uv, com.mojang.math.Quadrant.parseJson(f.rotation()));
-                BakedQuad quad = FaceBakery.bakeQuad(baker, from, to, face, material(f.texture()), d, BlockModelRotation.IDENTITY, turn, null, f.glow() ? 15 : 0);
+                CuboidFace face = new CuboidFace(null, -1, "", uv, com.mojang.math.Quadrant.parseJson(f.rotation()), f.glow() ? GLOW : null, new MutableObject<>());
+                BakedQuad quad = FaceBakery.bakeQuad(baker, from, to, face, material(f.texture()), d, BlockModelRotation.IDENTITY, turn, f.glow() ? Direction.UP : null, 0);
                 quads.addUnculledFace(b.slant() == null ? quad : slanted(quad, b));
             }
         }
