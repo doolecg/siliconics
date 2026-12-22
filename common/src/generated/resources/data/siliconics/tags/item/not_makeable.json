@@ -19,6 +19,7 @@
     "minecraft:trial_spawner",
     "minecraft:vault",
     "siliconics:matter_pellet",
-    "siliconics:scan_chip"
+    "siliconics:scan_chip",
+    "siliconics:unknown_item"
   ]
 }

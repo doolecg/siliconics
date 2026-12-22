@@ -152,3 +152,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Last, because these pictures take the place of some of the ones above.
+    import build_all_blocks
+    build_all_blocks.generate_all(OUT)
