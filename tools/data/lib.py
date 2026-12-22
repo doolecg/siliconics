@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "common/src/generated/resources"
 sys.path.insert(0, str(ROOT / "tools"))
+from glow import LIGHT  # noqa: E402
 from models import Box  # noqa: E402  (pure data, no image libraries)
 
 MOD = "siliconics"
@@ -74,7 +75,7 @@ def boxes(parts, particle=None, shift=(0, 0, 0), display=None):
             some = {f: v for f, v in faces.items() if (f in glowing) == lit}
             if not some: continue
             e = {"from": a, "to": b, "faces": some}
-            if lit: e.update(light_emission=15, shade=False)
+            if lit: e.update(LIGHT)
             if p.turn:
                 axis, angle, origin = p.turn
                 e["rotation"] = {"origin": [origin[i] + shift[i] for i in range(3)], **({"axis": axis, "angle": angle} if len(axis) == 1 else {q: angle for q in axis})}
