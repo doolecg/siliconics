@@ -1,11 +1,10 @@
 """
-Siliconics — Watertight EnderIO-Style 3D Voxel Block Model Generator
-Generates all 28 upgraded 3D block models (including generator & generator_on) with:
-  - 100% closed 6-face boxes (ZERO missing inner/back faces -> zero see-through holes from any angle)
-  - 100% solid full-footprint [0,0,0]..[16,1,16] bottom & sealed outer rims on all 6 faces
-    (ZERO X-ray floor transparency or culled-neighbor void gaps on opaque full-cube blocks!)
-  - Strict cullface placement ONLY on outer boundary faces (0 or 16)
-  - Built-in automated geometric audit verifying every model is watertight & UV-safe.
+Siliconics — 3D Voxel Block Model Generator (v5)
+- 22 Solid Full-Cube Machines: 100% watertight 6-face closed boxes + solid [0,0,0]..[16,1,16] floor seal
+  (ZERO floor X-ray, ZERO missing inner faces).
+- 6 AE2-Inscriber-Style Hollow Functional Machines (lithography, fabricator, recovery_bench,
+  matter_condenser, scanner, replicator): Open C-frame / gantry / arch 3D silhouettes (paired with
+  Shapes.block() + .noOcclusion() in Java and live 60 FPS HollowMachineRenderer animations!).
 """
 import json
 from pathlib import Path
@@ -16,7 +15,6 @@ def clamp_uv(uv):
     return [max(0.0, min(16.0, round(v, 3))) for v in uv]
 
 def default_uv(fname, a, b):
-    """Exact Minecraft default auto-UV projection for a box [a..b]."""
     x0, y0, z0 = a
     x1, y1, z1 = b
     if fname == "north": return clamp_uv([16 - x1, 16 - y1, 16 - x0, 16 - y0])
@@ -27,7 +25,7 @@ def default_uv(fname, a, b):
     if fname == "down":  return clamp_uv([x0, 16 - z1, x1, 16 - z0])
     raise ValueError(fname)
 
-def on_boundary(fname, a, b):
+def on_boundary(fname, a, b, max_y=16):
     x0, y0, z0 = a
     x1, y1, z1 = b
     return (
@@ -36,249 +34,360 @@ def on_boundary(fname, a, b):
         (fname == "west"  and x0 == 0) or
         (fname == "east"  and x1 == 16) or
         (fname == "down"  and y0 == 0) or
-        (fname == "up"    and y1 == 16)
+        (fname == "up"    and y1 == max_y)
     )
 
-def solid_box(name, a, b, tex_map, inner_tex="#inner", uv_overrides=None, allow_cull=True):
-    """
-    Create a 100% watertight 6-face Minecraft element box.
-    Every face is ALWAYS present so no camera angle can ever see into a hollow box.
-    cullface is applied ONLY when the face lies strictly on the 0..16 outer boundary.
-    """
+def pixel_uv(fname, a, b):
+    """Exact 1:1 texel-density UV centered in [0..16] — guarantees zero texture stretching for any box size <= 16."""
+    x0, y0, z0 = a
+    x1, y1, z1 = b
+    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+    w, h = {
+        "north": (dx, dy), "south": (dx, dy),
+        "east": (dz, dy),  "west": (dz, dy),
+        "up": (dx, dz),    "down": (dx, dz),
+    }[fname]
+    w = min(16.0, max(0.05, w))
+    h = min(16.0, max(0.05, h))
+    u0 = (16.0 - w) * 0.5
+    v0 = (16.0 - h) * 0.5
+    return clamp_uv([u0, v0, u0 + w, v0 + h])
+
+def solid_box(name, a, b, tex_map, inner_tex="#top", uv_overrides=None, allow_cull=True, full_uv=False, pixel_map=False, light_emission=None):
+    """100% closed 6-face Minecraft element box. Never leaves a face missing."""
     uv_overrides = uv_overrides or {}
     faces = {}
     for fname in ("north", "south", "east", "west", "up", "down"):
         tex = tex_map.get(fname, inner_tex)
-        uv = clamp_uv(uv_overrides[fname]) if fname in uv_overrides else default_uv(fname, a, b)
+        if fname in uv_overrides:
+            uv = clamp_uv(uv_overrides[fname])
+        elif full_uv:
+            uv = [0, 0, 16, 16]
+        elif pixel_map:
+            uv = pixel_uv(fname, a, b)
+        else:
+            uv = default_uv(fname, a, b)
         f = {"uv": uv, "texture": tex}
         if allow_cull and on_boundary(fname, a, b):
             f["cullface"] = fname
         faces[fname] = f
-    return {"name": name, "from": list(a), "to": list(b), "faces": faces}
+    el = {"name": name, "from": list(a), "to": list(b), "faces": faces}
+    if light_emission is not None:
+        el["light_emission"] = light_emission
+        el["shade"] = False
+    return el
+
+def all_faces(tex):
+    return {f: tex for f in ("north", "south", "east", "west", "up", "down")}
 
 # ---------------------------------------------------------------------------
-# 1. Fuel Generator (EnderIO-style recessed firebox, 4 upper vent bars, top piped channel, side sockets)
-#    100% sealed bottom (y=0..1), 100% sealed outer perimeter on all 6 faces!
+# 1. Fuel Generator (Solid Watertight 3D EnderIO-Style Block)
 # ---------------------------------------------------------------------------
 def build_generator_elements():
     els = []
-    # 1. Solid full-footprint floor slab (y=0..1, 0..16 x 0..16) -> ZERO floor X-ray!
     els.append(solid_box("base_slab", (0, 0, 0), (16, 1, 16), {
         "north": "#front", "south": "#side", "east": "#side", "west": "#side",
         "up": "#bottom", "down": "#bottom",
     }, inner_tex="#bottom"))
-
-    # 2. Solid core body (x=1..15, y=1..13.5, z=2..15) — forms back of firebox, vent slots, recessed side panels, and top channel floor
-    els.append(solid_box("core_body", (1, 1, 2), (15, 13.5, 15), {
+    els.append(solid_box("core_body", (0.35, 1, 2), (15.65, 13.5, 15), {
         "north": "#front", "south": "#side", "east": "#side", "west": "#side",
         "up": "#top", "down": "#bottom",
     }, inner_tex="#bottom"))
-
-    # 3. Solid back wall (x=0..16, y=1..13.5, z=15..16) — seals entire south face
     els.append(solid_box("back_wall", (0, 1, 15), (16, 13.5, 16), {
         "south": "#side", "east": "#side", "west": "#side",
         "north": "#bottom", "up": "#top", "down": "#bottom",
     }, inner_tex="#bottom"))
-
-    # 4. Top heavy rails & front/back sealing rims (y=13.5..16) -> 100% closed perimeter around recessed piped channel!
-    #    Left rail (x=0..5, z=0..16)
     els.append(solid_box("top_rail_west", (0, 13.5, 0), (5, 16, 16), {
         "north": "#front", "south": "#side", "west": "#side", "up": "#top",
-        "east": "#bottom", "down": "#bottom",
     }, inner_tex="#bottom"))
-    #    Right rail (x=11..16, z=0..16)
     els.append(solid_box("top_rail_east", (11, 13.5, 0), (16, 16, 16), {
         "north": "#front", "south": "#side", "east": "#side", "up": "#top",
-        "west": "#bottom", "down": "#bottom",
     }, inner_tex="#bottom"))
-    #    Front top rim sealing the channel at z=0..1.5 (x=5..11, y=13.5..16) -> prevents X-ray when block sits above or in front!
     els.append(solid_box("top_rim_north", (5, 13.5, 0), (11, 16, 1.5), {
-        "north": "#front", "up": "#top", "south": "#bottom", "down": "#bottom",
-        "east": "#bottom", "west": "#bottom",
+        "north": "#front", "up": "#top",
     }, inner_tex="#bottom"))
-    #    Back top rim sealing the channel at z=14.5..16 (x=5..11, y=13.5..16)
     els.append(solid_box("top_rim_south", (5, 13.5, 14.5), (11, 16, 16), {
-        "south": "#side", "up": "#top", "north": "#bottom", "down": "#bottom",
-        "east": "#bottom", "west": "#bottom",
+        "south": "#side", "up": "#top",
     }, inner_tex="#bottom"))
-
-    # 5. Two 3D horizontal hopper-iron pipes bridging the recessed top channel (x=5..11, y=13.6..15.2)
     els.append(solid_box("top_pipe_north", (5, 13.6, 3.2), (11, 15.2, 5.6), {
-        "up": "#top", "down": "#top", "north": "#top", "south": "#top", "east": "#bottom", "west": "#bottom",
+        "up": "#top", "down": "#top", "north": "#top", "south": "#top",
     }, inner_tex="#bottom", uv_overrides={
         "up": [5, 3, 11, 6], "down": [5, 3, 11, 6], "north": [5, 3, 11, 5], "south": [5, 3, 11, 5],
     }))
     els.append(solid_box("top_pipe_south", (5, 13.6, 10.4), (11, 15.2, 12.8), {
-        "up": "#top", "down": "#top", "north": "#top", "south": "#top", "east": "#bottom", "west": "#bottom",
+        "up": "#top", "down": "#top", "north": "#top", "south": "#top",
     }, inner_tex="#bottom", uv_overrides={
         "up": [5, 10, 11, 13], "down": [5, 10, 11, 13], "north": [5, 10, 11, 12], "south": [5, 10, 11, 12],
     }))
-
-    # 6. Front 3D outer frame trimmings (y=1..13.5, z=0..2) — completely closed boxes!
-    els.append(solid_box("front_post_west", (0, 1, 0), (2, 13.5, 2), {
-        "north": "#front", "west": "#side", "east": "#bottom", "south": "#bottom", "up": "#bottom", "down": "#bottom",
-    }, inner_tex="#bottom"))
-    els.append(solid_box("front_post_east", (14, 1, 0), (16, 13.5, 2), {
-        "north": "#front", "east": "#side", "west": "#bottom", "south": "#bottom", "up": "#bottom", "down": "#bottom",
-    }, inner_tex="#bottom"))
-    #    Bottom sill above base slab (x=2..14, y=1..2, z=0..2)
-    els.append(solid_box("front_sill", (2, 1, 0), (14, 2, 2), {
-        "north": "#front", "up": "#bottom", "down": "#bottom", "south": "#bottom", "east": "#bottom", "west": "#bottom",
-    }, inner_tex="#bottom"))
-    #    Firebox side jambs (x=2..3 and x=13..14, y=2..6.8, z=0..2)
-    els.append(solid_box("firebox_jamb_w", (2, 2, 0), (3, 6.8, 2), {
-        "north": "#front", "east": "#bottom", "west": "#bottom", "south": "#bottom", "up": "#bottom", "down": "#bottom",
-    }, inner_tex="#bottom"))
-    els.append(solid_box("firebox_jamb_e", (13, 2, 0), (14, 6.8, 2), {
-        "north": "#front", "west": "#bottom", "east": "#bottom", "south": "#bottom", "up": "#bottom", "down": "#bottom",
-    }, inner_tex="#bottom"))
-    #    Horizontal orange divider bar (x=2..14, y=6.8..9, z=0..2)
-    els.append(solid_box("front_divider", (2, 6.8, 0), (14, 9, 2), {
-        "north": "#front", "up": "#bottom", "down": "#bottom", "south": "#bottom", "east": "#bottom", "west": "#bottom",
-    }, inner_tex="#bottom"))
-    #    Upper lintel above intake grates (x=2..14, y=13..13.5, z=0..2)
-    els.append(solid_box("front_lintel", (2, 13, 0), (14, 13.5, 2), {
-        "north": "#front", "up": "#bottom", "down": "#bottom", "south": "#bottom", "east": "#bottom", "west": "#bottom",
-    }, inner_tex="#bottom"))
-
-    # 7. Three 3D vertical hopper-iron grate bars (y=9..13, z=0.8..2) creating 4 deep intake slots
+    els.append(solid_box("front_post_west", (0, 1, 0), (2, 13.5, 2), {"north": "#front", "west": "#side"}, inner_tex="#bottom"))
+    els.append(solid_box("front_post_east", (14, 1, 0), (16, 13.5, 2), {"north": "#front", "east": "#side"}, inner_tex="#bottom"))
+    els.append(solid_box("front_sill", (2, 1, 0), (14, 2, 2), {"north": "#front"}, inner_tex="#bottom"))
+    els.append(solid_box("firebox_jamb_w", (2, 2, 0), (3, 6.8, 2), {"north": "#front"}, inner_tex="#bottom"))
+    els.append(solid_box("firebox_jamb_e", (13, 2, 0), (14, 6.8, 2), {"north": "#front"}, inner_tex="#bottom"))
+    els.append(solid_box("front_divider", (2, 6.8, 0), (14, 9, 2), {"north": "#front"}, inner_tex="#bottom"))
+    els.append(solid_box("front_lintel", (2, 13, 0), (14, 13.5, 2), {"north": "#front"}, inner_tex="#bottom"))
     for idx, (gx0, gx1) in enumerate(((4, 5), (7, 9), (11, 12))):
-        els.append(solid_box(f"grate_bar_{idx}", (gx0, 9, 0.8), (gx1, 13, 2), {
-            "north": "#front", "east": "#bottom", "west": "#bottom", "south": "#bottom", "up": "#bottom", "down": "#bottom",
-        }, inner_tex="#bottom"))
-
-    # 8. Side 3D outer frames (east x=15..16, west x=0..1, y=1..13.5, z=2..15) + 3D extruded center power sockets!
-    for tag, x0, x1, fdir in (("east", 15, 16, "east"), ("west", 0, 1, "west")):
-        # Top & bottom horizontal side rails
-        els.append(solid_box(f"side_{tag}_top", (x0, 12, 2), (x1, 13.5, 15), {
-            fdir: "#side",
-        }, inner_tex="#bottom"))
-        els.append(solid_box(f"side_{tag}_bot", (x0, 1, 2), (x1, 3, 15), {
-            fdir: "#side",
-        }, inner_tex="#bottom"))
-        # Front & back vertical side posts (z=2..3 and z=13..15)
-        els.append(solid_box(f"side_{tag}_front", (x0, 3, 2), (x1, 12, 3), {
-            fdir: "#side",
-        }, inner_tex="#bottom"))
-        els.append(solid_box(f"side_{tag}_back", (x0, 3, 13), (x1, 12, 15), {
-            fdir: "#side",
-        }, inner_tex="#bottom"))
-        # 3D extruded center power/cable socket bezel (0.6px proud of recessed side panel)
-        px0, px1 = (15, 15.6) if tag == "east" else (0.4, 1)
-        els.append(solid_box(f"side_{tag}_port", (px0, 5, 5), (px1, 11, 11), {
-            fdir: "#side",
-        }, inner_tex="#bottom"))
-
+        els.append(solid_box(f"grate_bar_{idx}", (gx0, 9, 0.8), (gx1, 13, 2), {"north": "#front"}, inner_tex="#bottom"))
+    for tag, x0, x1, fdir in (("east", 15.65, 16, "east"), ("west", 0, 0.35, "west")):
+        els.append(solid_box(f"side_{tag}_top", (x0, 12, 2), (x1, 13.5, 15), {fdir: "#side"}, inner_tex="#bottom"))
+        els.append(solid_box(f"side_{tag}_bot", (x0, 1, 2), (x1, 3, 15), {fdir: "#side"}, inner_tex="#bottom"))
+        els.append(solid_box(f"side_{tag}_front", (x0, 3, 2), (x1, 12, 3), {fdir: "#side"}, inner_tex="#bottom"))
+        els.append(solid_box(f"side_{tag}_back", (x0, 3, 13), (x1, 12, 15), {fdir: "#side"}, inner_tex="#bottom"))
+        px0, px1 = (15.65, 16.0) if tag == "east" else (0.0, 0.35)
+        els.append(solid_box(f"side_{tag}_port", (px0, 5, 5), (px1, 11, 11), {fdir: "#side"}, inner_tex="#bottom"))
     return els
 
 # ---------------------------------------------------------------------------
-# 2. Shared Watertight EnderIO-Style 3D Machine Chassis (all other machines!)
-#    100% solid [0,0,0]..[16,1,16] base, 100% sealed outer perimeter on all 6 faces,
-#    every box closed on all 6 faces!
+# 2. Shared Watertight Solid Machine Chassis
 # ---------------------------------------------------------------------------
 def watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0):
+    """Watertight 3D machine chassis with bold recessed front bay and near-flush (0.35px) top/side relief
+    so cables plugged into Back, Top, Bottom, East, or West seat 100% flush with zero floating air gap."""
     bx0, bx1 = bay_x
     by0, by1 = bay_y
     els = []
-
-    # 1. Full-footprint solid bottom base slab (0..16 x 0..1 x 0..16) -> ZERO floor X-ray!
     els.append(solid_box("base_slab", (0, 0, 0), (16, 1, 16), {
-        "north": "#front", "south": "#side", "east": "#side", "west": "#side",
-        "up": "#top", "down": "#top",
+        "north": "#front", "south": "#side", "east": "#side", "west": "#side", "up": "#top", "down": "#top",
     }, inner_tex="#top"))
-
-    # 2. Core solid inner body (recessed behind front bay, side panels, and top hatch)
-    els.append(solid_box("core_body", (1, 1, bay_z), (15, 14.8, 15), {
-        "north": "#front", "south": "#side", "east": "#side", "west": "#side",
-        "up": "#top", "down": "#top",
+    els.append(solid_box("core_body", (0.35, 1, bay_z), (15.65, 15.65, 15), {
+        "north": "#front", "south": "#side", "east": "#side", "west": "#side", "up": "#top", "down": "#top",
     }, inner_tex="#top"))
-
-    # 3. Solid back wall (x=0..16, y=1..14.8, z=15..16)
-    els.append(solid_box("back_wall", (0, 1, 15), (16, 14.8, 16), {
-        "south": "#side", "east": "#side", "west": "#side",
-        "north": "#top", "up": "#top", "down": "#top",
+    els.append(solid_box("back_wall", (0, 1, 15), (16, 15.65, 16), {
+        "south": "#side", "east": "#side", "west": "#side", "north": "#top", "up": "#top", "down": "#top",
     }, inner_tex="#top"))
-
-    # 4. Front 3D closed picture frame around recessed bay (y=1..14.8, z=0..bay_z)
-    els.append(solid_box("front_post_west", (0, 1, 0), (bx0, 14.8, bay_z), {
-        "north": "#front", "west": "#side",
-    }, inner_tex="#top"))
-    els.append(solid_box("front_post_east", (bx1, 1, 0), (16, 14.8, bay_z), {
-        "north": "#front", "east": "#side",
-    }, inner_tex="#top"))
-    if by1 < 14.8:
-        els.append(solid_box("front_top_lintel", (bx0, by1, 0), (bx1, 14.8, bay_z), {
-            "north": "#front",
-        }, inner_tex="#top"))
+    els.append(solid_box("front_post_west", (0, 1, 0), (bx0, 15.65, bay_z), {"north": "#front", "west": "#side"}, inner_tex="#top"))
+    els.append(solid_box("front_post_east", (bx1, 1, 0), (16, 15.65, bay_z), {"north": "#front", "east": "#side"}, inner_tex="#top"))
+    if by1 < 15.65:
+        els.append(solid_box("front_top_lintel", (bx0, by1, 0), (bx1, 15.65, bay_z), {"north": "#front"}, inner_tex="#top"))
     if by0 > 1:
-        els.append(solid_box("front_bottom_sill", (bx0, 1, 0), (bx1, by0, bay_z), {
-            "north": "#front",
-        }, inner_tex="#top"))
-
-    # 5. Top 3D closed perimeter frame around recessed top hatch (y=14.8..16, flush 0..16 on all 4 edges!)
-    els.append(solid_box("top_rail_west", (0, 14.8, 0), (3, 16, 16), {
-        "north": "#front", "south": "#side", "west": "#side", "up": "#top",
-    }, inner_tex="#top"))
-    els.append(solid_box("top_rail_east", (13, 14.8, 0), (16, 16, 16), {
-        "north": "#front", "south": "#side", "east": "#side", "up": "#top",
-    }, inner_tex="#top"))
-    els.append(solid_box("top_rail_north", (3, 14.8, 0), (13, 16, 3), {
-        "north": "#front", "up": "#top",
-    }, inner_tex="#top"))
-    els.append(solid_box("top_rail_south", (3, 14.8, 13), (13, 16, 16), {
-        "south": "#side", "up": "#top",
-    }, inner_tex="#top"))
-
-    # 6. Side 3D closed frames (east x=15..16, west x=0..1, y=1..14.8, z=bay_z..15) so side panels sit recessed 1px
-    for tag, x0, x1, fdir in (("east", 15, 16, "east"), ("west", 0, 1, "west")):
-        els.append(solid_box(f"side_{tag}_top", (x0, 13, bay_z), (x1, 14.8, 15), {fdir: "#side"}, inner_tex="#top"))
+        els.append(solid_box("front_bottom_sill", (bx0, 1, 0), (bx1, by0, bay_z), {"north": "#front"}, inner_tex="#top"))
+    els.append(solid_box("top_rail_west", (0, 15.65, 0), (3, 16, 16), {"north": "#front", "south": "#side", "west": "#side", "up": "#top"}, inner_tex="#top"))
+    els.append(solid_box("top_rail_east", (13, 15.65, 0), (16, 16, 16), {"north": "#front", "south": "#side", "east": "#side", "up": "#top"}, inner_tex="#top"))
+    els.append(solid_box("top_rail_north", (3, 15.65, 0), (13, 16, 3), {"north": "#front", "up": "#top"}, inner_tex="#top"))
+    els.append(solid_box("top_rail_south", (3, 15.65, 13), (13, 16, 16), {"south": "#side", "up": "#top"}, inner_tex="#top"))
+    for tag, x0, x1, fdir in (("east", 15.65, 16, "east"), ("west", 0, 0.35, "west")):
+        els.append(solid_box(f"side_{tag}_top", (x0, 13, bay_z), (x1, 15.65, 15), {fdir: "#side"}, inner_tex="#top"))
         els.append(solid_box(f"side_{tag}_bot", (x0, 1, bay_z), (x1, 3, 15), {fdir: "#side"}, inner_tex="#top"))
         if bay_z < 3:
             els.append(solid_box(f"side_{tag}_front", (x0, 3, bay_z), (x1, 13, 3), {fdir: "#side"}, inner_tex="#top"))
         els.append(solid_box(f"side_{tag}_back", (x0, 3, 13), (x1, 13, 15), {fdir: "#side"}, inner_tex="#top"))
-
     return els
 
 def add_front_protrusion(els, name, x0, y0, x1, y1, z0=0.9, z1=2.0):
-    """Watertight 6-face 3D detail inside the recessed front bay."""
-    els.append(solid_box(name, (x0, y0, z0), (x1, y1, z1), {
-        "north": "#front", "south": "#front", "east": "#front", "west": "#front", "up": "#front", "down": "#front",
-    }, inner_tex="#front", uv_overrides={
+    dz = max(0.2, z1 - z0)
+    els.append(solid_box(name, (x0, y0, z0), (x1, y1, z1), all_faces("#front"), inner_tex="#front", uv_overrides={
         "north": [16 - x1, 16 - y1, 16 - x0, 16 - y0],
         "south": [16 - x1, 16 - y1, 16 - x0, 16 - y0],
-        "east":  [16 - x1, 16 - y1, min(16, 16 - x1 + 1), 16 - y0],
-        "west":  [max(0, 16 - x0 - 1), 16 - y1, 16 - x0, 16 - y0],
-        "up":    [16 - x1, 16 - y1, 16 - x0, min(16, 16 - y1 + 1)],
-        "down":  [16 - x1, max(0, 16 - y0 - 1), 16 - x0, 16 - y0],
+        "east":  [max(0, min(16 - dz, 16 - x1)), 16 - y1, min(16, max(dz, 16 - x1 + dz)), 16 - y0],
+        "west":  [max(0, 16 - x0 - dz), 16 - y1, min(16, max(dz, 16 - x0)), 16 - y0],
+        "up":    [16 - x1, max(0, min(16 - dz, 16 - y1)), 16 - x0, min(16, max(dz, 16 - y1 + dz))],
+        "down":  [16 - x1, max(0, 16 - y0 - dz), 16 - x0, min(16, max(dz, 16 - y0))],
     }))
 
-def audit_model(name, data):
-    """Strict automated audit: every element has 6 faces, valid UVs, valid cullfaces, and full 16x16 bottom seal."""
+# ---------------------------------------------------------------------------
+# 3. Six AE2-Inscriber-Style Hollow Functional Machines (Static Frame + Stage;
+#    Animated moving carriages/pistons/lasers rendered smoothly by HollowMachineRenderer!)
+# ---------------------------------------------------------------------------
+HOLLOW_TEX_COMMON = {
+    "top": "siliconics:block/machine_top",
+    "side": "siliconics:block/machine_side",
+    "orange": "siliconics:block/hollow_plate_orange",
+    "pillar": "siliconics:block/hollow_pillar",
+    "iron": "siliconics:block/hollow_iron",
+    "copper": "siliconics:block/hollow_copper",
+    "glow_green": "siliconics:block/part/glow_green",
+    "glow_purple": "siliconics:block/part/glow_purple",
+    "glow_blue": "siliconics:block/part/glow_blue",
+}
+
+def hollow_lithography_els(lit=False):
+    els = [
+        # Heavy bottom base & top optical turret (AE2 C-frame!)
+        solid_box("base", (0, 0, 0), (16, 3.2, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 13, 16, 16], "south": [0, 13, 16, 16], "east": [0, 13, 16, 16], "west": [0, 13, 16, 16]}),
+        solid_box("top_cap", (0, 12.8, 0), (16, 16, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 3.2], "south": [0, 0, 16, 3.2], "east": [0, 0, 16, 3.2], "west": [0, 0, 16, 3.2]}),
+        # Rear structural spine wall (leaves front & sides open!)
+        solid_box("back_spine", (0, 3.2, 12.5), (16, 12.8, 16), {
+            "north": "#side", "south": "#side", "east": "#side", "west": "#side", "up": "#top", "down": "#top",
+        }, inner_tex="#top"),
+        # Slim front-west support rod (keeps front-east view wide open)
+        solid_box("front_rod_w", (0.5, 3.2, 0.5), (2.2, 12.8, 2.2), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
+        # Wafer stage chuck + etched silicon wafer inside hollow cavity (1:1 pixel UVs on thin rim walls, full disc on top/bottom!)
+        solid_box("wafer_chuck", (3.5, 3.2, 3.5), (12.5, 4.4, 12.5), all_faces("#iron"), inner_tex="#iron", pixel_map=True, allow_cull=False),
+        solid_box("wafer_disk", (4.5, 4.4, 4.5), (11.5, 5.1, 11.5), all_faces("#wafer"), inner_tex="#wafer", pixel_map=True, allow_cull=False,
+                  uv_overrides={"up": [0, 0, 16, 16], "down": [0, 0, 16, 16]}),
+        # Detailed green/blue optical focus indicator lens on front base
+        solid_box("status_led", (12.5, 1.0, 0.0), (14.5, 2.4, 0.6), all_faces("#glow_blue" if lit else "#glow_green"),
+                  inner_tex="#top", pixel_map=True, allow_cull=False, uv_overrides={"north": [0, 0, 16, 16]}, light_emission=15 if lit else None),
+    ]
+    return els
+
+def hollow_fabricator_els():
+    return [
+        solid_box("base", (0, 0, 0), (16, 3.0, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 13, 16, 16], "south": [0, 13, 16, 16], "east": [0, 13, 16, 16], "west": [0, 13, 16, 16]}),
+        solid_box("top_cap", (0, 13.4, 0), (16, 16, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 2.6], "south": [0, 0, 16, 2.6], "east": [0, 0, 16, 2.6], "west": [0, 0, 16, 2.6]}),
+        # Twin rear columns + recessed rear bridge (open front & sides!)
+        solid_box("rear_col_w", (0, 3.0, 12.4), (3.2, 13.4, 16), all_faces("#side"), inner_tex="#top"),
+        solid_box("rear_col_e", (12.8, 3.0, 12.4), (16, 13.4, 16), all_faces("#side"), inner_tex="#top"),
+        solid_box("rear_bridge", (3.2, 3.0, 13.8), (12.8, 13.4, 16), all_faces("#side"), inner_tex="#top"),
+        solid_box("front_rod_w", (0.5, 3.0, 0.5), (2.1, 13.4, 2.1), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
+        # Illuminated 3x3 micro-CNC build plate inside hollow bay (full 3x3 grid on top, 1:1 edge rim on sides!)
+        solid_box("build_grid", (2.8, 3.0, 2.8), (13.2, 4.0, 13.2), all_faces("#fab_grid"), inner_tex="#fab_grid", pixel_map=True, allow_cull=False,
+                  uv_overrides={"up": [0, 0, 16, 16], "down": [0, 0, 16, 16]}, light_emission=12),
+    ]
+
+def hollow_recovery_bench_els():
+    return [
+        solid_box("bench_base", (0, 0, 0), (16, 4.2, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 12, 16, 16], "south": [0, 12, 16, 16], "east": [0, 12, 16, 16], "west": [0, 12, 16, 16]}),
+        # Rear diagnostic backboard + cantilevered overhead canopy!
+        solid_box("backboard", (0, 4.2, 11.6), (16, 16, 16), all_faces("#side"), inner_tex="#top"),
+        solid_box("canopy", (0, 13.0, 2.0), (16, 16, 11.6), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 3], "east": [2, 0, 11.6, 3], "west": [2, 0, 11.6, 3]}),
+        # Warm copper-orange clamp rails + mounted green PCB/drive platter (1:1 side walls, full PCB top!)
+        solid_box("clamp_w", (2.5, 4.2, 2.5), (4.0, 5.8, 10.5), all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False),
+        solid_box("clamp_e", (12.0, 4.2, 2.5), (13.5, 5.8, 10.5), all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False),
+        solid_box("pcb_platter", (4.0, 4.2, 3.0), (12.0, 5.3, 10.2), all_faces("#pcb"), inner_tex="#pcb", pixel_map=True, allow_cull=False,
+                  uv_overrides={"up": [0, 0, 16, 16], "down": [0, 0, 16, 16]}),
+        solid_box("status_led", (6.5, 1.3, 0.0), (9.5, 2.7, 0.5), all_faces("#glow_green"), inner_tex="#top", pixel_map=True, allow_cull=False,
+                  uv_overrides={"north": [2, 5, 14, 11]}, light_emission=12),
+    ]
+
+def hollow_matter_condenser_els():
+    return [
+        # Heavy AE2-Inscriber-style C-frame (base + top + sturdy rear spine)
+        solid_box("base", (0, 0, 0), (16, 2.6, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 13.4, 16, 16], "south": [0, 13.4, 16, 16], "east": [0, 13.4, 16, 16], "west": [0, 13.4, 16, 16]}),
+        solid_box("top_cap", (0, 13.4, 0), (16, 16, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 2.6], "south": [0, 0, 16, 2.6], "east": [0, 0, 16, 2.6], "west": [0, 0, 16, 2.6]}),
+        solid_box("back_spine", (0, 2.6, 12.4), (16, 13.4, 16), all_faces("#side"), inner_tex="#top"),
+        # Recessed base & top actuator sleeves (moving pistons + pulsing violet core drawn by HollowMachineRenderer!)
+        solid_box("sleeve_bot", (4.0, 2.6, 4.0), (12.0, 3.3, 12.0), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
+        solid_box("sleeve_top", (4.0, 12.7, 4.0), (12.0, 13.4, 12.0), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
+    ]
+
+def hollow_scanner_els():
+    return [
+        solid_box("base", (0, 0, 0), (16, 3.0, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 13, 16, 16], "south": [0, 13, 16, 16], "east": [0, 13, 16, 16], "west": [0, 13, 16, 16]}),
+        solid_box("top_cap", (0, 13.4, 0), (16, 16, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 2.6], "south": [0, 0, 16, 2.6], "east": [0, 0, 16, 2.6], "west": [0, 0, 16, 2.6]}),
+        # Twin heavy optical emitter pillars on west & east + solid full rear power/conduit spine (front stays wide open!)
+        solid_box("pillar_w", (0, 3.0, 4.5), (3.0, 13.4, 13.0), all_faces("#side"), inner_tex="#top"),
+        solid_box("pillar_e", (13.0, 3.0, 4.5), (16, 13.4, 13.0), all_faces("#side"), inner_tex="#top"),
+        solid_box("back_spine", (0, 3.0, 13.0), (16, 13.4, 16), all_faces("#side"), inner_tex="#top"),
+        # Detailed inlaid violet emitter optics inside both pillars (1:1 crisp pixel mapping!)
+        solid_box("optic_w", (2.8, 4.0, 6.8), (3.3, 12.4, 9.2), all_faces("#glow_purple"), inner_tex="#glow_purple", pixel_map=True, allow_cull=False, light_emission=15),
+        solid_box("optic_e", (12.7, 4.0, 6.8), (13.2, 12.4, 9.2), all_faces("#glow_purple"), inner_tex="#glow_purple", pixel_map=True, allow_cull=False, light_emission=15),
+        # Central specimen pedestal (sweeping teal laser + holo specimen rendered by HollowMachineRenderer!)
+        solid_box("pedestal", (5.0, 3.0, 5.0), (11.0, 4.0, 11.0), all_faces("#iron"), inner_tex="#iron", pixel_map=True, allow_cull=False),
+    ]
+
+def hollow_replicator_els():
+    return [
+        solid_box("base", (0, 0, 0), (16, 2.8, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 13.2, 16, 16], "south": [0, 13.2, 16, 16], "east": [0, 13.2, 16, 16], "west": [0, 13.2, 16, 16]}),
+        solid_box("top_cap", (0, 13.2, 0), (16, 16, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", uv_overrides={"north": [0, 0, 16, 2.8], "south": [0, 0, 16, 2.8], "east": [0, 0, 16, 2.8], "west": [0, 0, 16, 2.8]}),
+        # Full solid rear power/conduit spine + slim front-west strut (keeps front & sides wide open, full back flush for cables!)
+        solid_box("back_spine", (0, 2.8, 12.8), (16, 13.2, 16), all_faces("#side"), inner_tex="#top"),
+        solid_box("col_nw", (0.4, 2.8, 0.4), (2.2, 13.2, 2.2), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
+        # Top & bottom copper focal synthesis rings (energy column + rising hologram rendered by HollowMachineRenderer!)
+        solid_box("ring_bot", (4.8, 2.8, 4.8), (11.2, 3.9, 11.2), all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False),
+        solid_box("ring_top", (4.8, 12.1, 4.8), (11.2, 13.2, 11.2), all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False),
+    ]
+
+def build_cryostat_els():
+    """
+    Upgraded 2-block-tall Cryostat (y=0..32) with exact 1:1 unstretched UVs on every single box!
+    """
+    els = [
+        # Bottom cryo-sump & Top cryogenic manifold (0..3 and 29..32)
+        solid_box("base_sump", (0, 0, 0), (16, 3, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", allow_cull=False, uv_overrides={"north": [0, 13, 16, 16], "south": [0, 13, 16, 16], "east": [0, 13, 16, 16], "west": [0, 13, 16, 16]}),
+        solid_box("top_manifold", (0, 29, 0), (16, 32, 16), {
+            "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
+        }, inner_tex="#top", allow_cull=False, uv_overrides={"north": [0, 0, 16, 3], "south": [0, 0, 16, 3], "east": [0, 0, 16, 3], "west": [0, 0, 16, 3]}),
+        # Lower QPU pedestal base
+        solid_box("qpu_pedestal", (4.5, 3, 4.5), (11.5, 4.2, 11.5), all_faces("#iron"), inner_tex="#iron", pixel_map=True, allow_cull=False),
+    ]
+    # 4 heavy dark netherite corner columns split cleanly at the mid-height copper clamp (h=12.2 each -> 1:1 UV, zero stretch!)
+    for x in (0, 14.2):
+        for z in (0, 14.2):
+            els.append(solid_box(f"col_lo_{int(x)}_{int(z)}", (x, 3, z), (x + 1.8, 15.2, z + 1.8),
+                                 all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False))
+            els.append(solid_box(f"col_hi_{int(x)}_{int(z)}", (x, 16.8, z), (x + 1.8, 29, z + 1.8),
+                                 all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False))
+            els.append(solid_box(f"clamp_{int(x)}_{int(z)}", (max(0, x - 0.1), 15.2, max(0, z - 0.1)), (min(16, x + 1.9), 16.8, min(16, z + 1.9)),
+                                 all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False))
+    # Ribbed fullbright cyan-blue cryo-coolant emitters wrapping all 4 upper sides (y=27.2..29, 1:1 UV!)
+    els.append(solid_box("cryo_ring_n", (1.8, 27.2, 0.3), (14.2, 29.0, 1.0), all_faces("#glow_blue"), inner_tex="#glow_blue", pixel_map=True, allow_cull=False, light_emission=15))
+    els.append(solid_box("cryo_ring_s", (1.8, 27.2, 15.0), (14.2, 29.0, 15.7), all_faces("#glow_blue"), inner_tex="#glow_blue", pixel_map=True, allow_cull=False, light_emission=15))
+    els.append(solid_box("cryo_ring_w", (0.3, 27.2, 1.8), (1.0, 29.0, 14.2), all_faces("#glow_blue"), inner_tex="#glow_blue", pixel_map=True, allow_cull=False, light_emission=15))
+    els.append(solid_box("cryo_ring_e", (15.0, 27.2, 1.8), (15.7, 29.0, 14.2), all_faces("#glow_blue"), inner_tex="#glow_blue", pixel_map=True, allow_cull=False, light_emission=15))
+    # 4 stepped octagonal golden dilution refrigerator stages + copper capillary tubes (all 1:1 pixel UVs!)
+    for idx, (y, r) in enumerate(((25.0, 6.4), (20.2, 5.4), (15.8, 4.4), (11.6, 3.4))):
+        els.append(solid_box(f"stage_a_{idx}", (8 - r, y, 8 - r * 0.62), (8 + r, y + 1.2, 8 + r * 0.62), all_faces("#gold"), inner_tex="#gold", pixel_map=True, allow_cull=False))
+        els.append(solid_box(f"stage_b_{idx}", (8 - r * 0.62, y + 0.02, 8 - r), (8 + r * 0.62, y + 1.18, 8 + r), all_faces("#gold"), inner_tex="#gold", pixel_map=True, allow_cull=False))
+        for dx in (-r * 0.56, r * 0.56 - 0.85):
+            for dz in (-r * 0.46, r * 0.46 - 0.85):
+                els.append(solid_box(f"tube_{idx}_{int(dx+10)}_{int(dz+10)}", (8 + dx, y - 4.4, 8 + dz), (8 + dx + 0.85, y, 8 + dz + 0.85),
+                                     all_faces("#copper"), inner_tex="#copper", pixel_map=True, allow_cull=False))
+    # Central dark vacuum spindle split at y=19.6 (9.4px each -> exact 1:1 UV!) + golden QPU cradle ring
+    els.append(solid_box("spindle_lo", (7.2, 10.2, 7.2), (8.8, 19.6, 8.8), all_faces("#iron"), inner_tex="#iron", pixel_map=True, allow_cull=False))
+    els.append(solid_box("spindle_hi", (7.2, 19.6, 7.2), (8.8, 29.0, 8.8), all_faces("#iron"), inner_tex="#iron", pixel_map=True, allow_cull=False))
+    els.append(solid_box("qpu_cradle_top", (4.8, 9.2, 4.8), (11.2, 10.4, 11.2), all_faces("#gold"), inner_tex="#gold", pixel_map=True, allow_cull=False))
+    return els
+
+def audit_model(name, data, require_solid_bottom=True, max_y=16):
     els = data.get("elements")
     if els is None:
-        return  # child model inheriting parent
+        return
     req_faces = {"north", "south", "east", "west", "up", "down"}
     has_full_bottom = False
     for el in els:
         a, b = el["from"], el["to"]
-        for i in range(3):
-            assert 0 <= a[i] < b[i] <= 16, f"{name}/{el.get('name')}: invalid bounds {a}..{b}"
+        assert 0 <= a[0] < b[0] <= 16 and 0 <= a[1] < b[1] <= max_y and 0 <= a[2] < b[2] <= 16, f"{name}/{el.get('name')}: invalid bounds {a}..{b}"
         faces = el["faces"]
         assert set(faces.keys()) == req_faces, f"{name}/{el.get('name')}: missing faces {req_faces - set(faces.keys())}"
+        dx, dy, dz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+        dims = {"north": (dx, dy), "south": (dx, dy), "east": (dz, dy), "west": (dz, dy), "up": (dx, dz), "down": (dx, dz)}
         for fn, f in faces.items():
             u0, v0, u1, v1 = f["uv"]
             assert 0 <= u0 <= 16 and 0 <= u1 <= 16 and 0 <= v0 <= 16 and 0 <= v1 <= 16, f"{name}/{el.get('name')}/{fn}: bad UV {f['uv']}"
+            w, h = dims[fn]
+            du, dv = abs(u1 - u0), abs(v1 - v0)
+            if w > 0.05 and h > 0.05 and du > 0.05 and dv > 0.05:
+                aspect = max((du / w) / (dv / h), (dv / h) / (du / w))
+                assert aspect <= 1.55, f"{name}/{el.get('name')}/{fn}: stretched UV ({aspect:.2f}x) geom=({w:.2f},{h:.2f}) uv=({du:.2f},{dv:.2f})"
             if "cullface" in f:
-                assert f["cullface"] == fn and on_boundary(fn, a, b), f"{name}/{el.get('name')}/{fn}: invalid cullface on recessed face"
+                assert f["cullface"] == fn and on_boundary(fn, a, b, max_y=max_y), f"{name}/{el.get('name')}/{fn}: invalid cullface"
         if a == [0, 0, 0] and b[0] == 16 and b[2] == 16 and b[1] >= 1:
             has_full_bottom = True
-    assert has_full_bottom, f"{name}: missing full 16x16 solid base_slab at y=0!"
+    if require_solid_bottom:
+        assert has_full_bottom, f"{name}: missing full 16x16 solid base_slab at y=0!"
 
-def write_model(name, textures, elements=None, parent="minecraft:block/block"):
+def write_model(name, textures, elements=None, parent="minecraft:block/block", require_solid_bottom=True, max_y=16):
     data = {"parent": parent, "textures": textures}
     if elements is not None:
         data["elements"] = elements
-    audit_model(name, data)
+    audit_model(name, data, require_solid_bottom=require_solid_bottom, max_y=max_y)
     (MODELS_DIR / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 def build_all():
@@ -304,36 +413,34 @@ def build_all():
     def machine_textures(front, side="siliconics:block/machine_side", top="siliconics:block/machine_top"):
         return {"particle": front, "front": front, "side": side, "top": top}
 
-    # 1. Battery Bank (0..4)
+    # 1. Battery Bank (0..4) — matching Fuel Generator 3D raised green power sockets on East, West, Back & Top!
     for lvl in range(5):
         els = watertight_chassis(bay_x=(2, 14), bay_y=(5, 13), bay_z=2.0)
         for cx in (2, 5, 9, 12):
             add_front_protrusion(els, f"cell_{cx}", cx, 5, cx + 2, 12, z0=0.9, z1=2.0)
-        write_model(f"battery_bank_{lvl}", machine_textures(f"siliconics:block/battery_bank_{lvl}"), elements=els)
+        els.append(solid_box("side_east_port", (15.65, 5, 5), (16.0, 11, 11), {"east": "#side"}, inner_tex="#top"))
+        els.append(solid_box("side_west_port", (0.0, 5, 5), (0.35, 11, 11), {"west": "#side"}, inner_tex="#top"))
+        els.append(solid_box("top_port", (5, 15.65, 5), (11, 16.0, 11), {"up": "#top"}, inner_tex="#top"))
+        side_tex = "siliconics:block/battery_bank_side_on" if lvl > 0 else "siliconics:block/battery_bank_side"
+        top_tex = "siliconics:block/battery_bank_top_on" if lvl > 0 else "siliconics:block/battery_bank_top"
+        write_model(f"battery_bank_{lvl}", machine_textures(f"siliconics:block/battery_bank_{lvl}", side=side_tex, top=top_tex), elements=els)
         count += 1
 
-    # 2. Framed Work-Bay Machines (Power Injector, Lithography, Recovery Bench)
-    for name, ftex in (
-        ("power_injector", "siliconics:block/power_injector"),
-        ("lithography", "siliconics:block/lithography_front"),
-        ("lithography_on", "siliconics:block/lithography_front_on"),
-        ("recovery_bench", "siliconics:block/recovery_bench"),
-    ):
-        els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
-        add_front_protrusion(els, "collar_top", 4, 11, 12, 12, z0=1.0, z1=2.0)
-        add_front_protrusion(els, "collar_bot", 4, 6, 12, 7, z0=1.0, z1=2.0)
-        add_front_protrusion(els, "collar_w", 4, 7, 5, 11, z0=1.0, z1=2.0)
-        add_front_protrusion(els, "collar_e", 11, 7, 12, 11, z0=1.0, z1=2.0)
-        write_model(name, machine_textures(ftex), elements=els)
-        count += 1
+    # 2. Power Injector (solid watertight)
+    els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
+    add_front_protrusion(els, "collar_top", 4, 11, 12, 12, z0=1.0, z1=2.0)
+    add_front_protrusion(els, "collar_bot", 4, 6, 12, 7, z0=1.0, z1=2.0)
+    add_front_protrusion(els, "collar_w", 4, 7, 5, 11, z0=1.0, z1=2.0)
+    add_front_protrusion(els, "collar_e", 11, 7, 12, 11, z0=1.0, z1=2.0)
+    write_model("power_injector", machine_textures("siliconics:block/power_injector"), elements=els)
+    count += 1
 
-    # 3. Networking & Storage Port-Bank Machines
+    # 3. Networking & Tape Library (solid watertight)
     for name, ftex, side_tex, rows in (
         ("switch_8", "siliconics:block/switch_8", "siliconics:block/machine_side", (8,)),
         ("switch_24", "siliconics:block/switch_24", "siliconics:block/machine_side", (6, 10)),
         ("router", "siliconics:block/router_front", "siliconics:block/machine_side", (6, 10)),
         ("router_on", "siliconics:block/router_front_on", "siliconics:block/machine_side", (6, 10)),
-        ("fabricator", "siliconics:block/fabricator_front", "siliconics:block/machine_side", (6, 8, 10)),
         ("tape_library", "siliconics:block/tape_library", "siliconics:block/tape_library_side", (6, 10)),
     ):
         els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
@@ -343,27 +450,19 @@ def build_all():
         write_model(name, machine_textures(ftex, side=side_tex), elements=els)
         count += 1
 
-    # 4. Repeater
+    # 4. Repeater (solid watertight)
     els = watertight_chassis(bay_x=(2, 14), bay_y=(5, 11), bay_z=1.8)
     add_front_protrusion(els, "relay_hub", 5, 4, 11, 12, z0=0.0, z1=1.8)
     write_model("repeater", machine_textures("siliconics:block/repeater"), elements=els)
     count += 1
 
-    # 5. Quantum Machines
-    for name, ftex, parts in (
-        ("matter_condenser", "siliconics:block/matter_condenser_front", [(4, 6, 7, 8), (9, 6, 12, 8), (4, 10, 7, 12), (9, 10, 12, 12)]),
-        ("scanner", "siliconics:block/scanner_front", [(4, 11, 12, 12), (4, 6, 12, 7)]),
-        ("replicator", "siliconics:block/replicator_front", [(4, 6, 6, 12), (10, 6, 12, 12)]),
-        ("world_loader", "siliconics:block/world_loader_front", [(7, 6, 9, 12)]),
-        ("world_loader_on", "siliconics:block/world_loader_front_on", [(7, 6, 9, 12)]),
-    ):
+    # 5. World Loader & Quantum Port (solid watertight)
+    for name, ftex in (("world_loader", "siliconics:block/world_loader_front"), ("world_loader_on", "siliconics:block/world_loader_front_on")):
         els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
-        for idx, (x0, y0, x1, y1) in enumerate(parts):
-            add_front_protrusion(els, f"qpart_{idx}", x0, y0, x1, y1, z0=0.9, z1=2.0)
+        add_front_protrusion(els, "qpart_0", 7, 6, 9, 12, z0=0.9, z1=2.0)
         write_model(name, machine_textures(ftex), elements=els)
         count += 1
 
-    # 6. Quantum Port (off & on)
     for name, ftex, ctex in (
         ("quantum_port", "siliconics:block/quantum_port", "siliconics:block/quantum_casing"),
         ("quantum_port_on", "siliconics:block/quantum_port_on", "siliconics:block/quantum_casing_on"),
@@ -373,23 +472,38 @@ def build_all():
         write_model(name, machine_textures(ftex, side=ctex, top=ctex), elements=els)
         count += 1
 
-    # 7. Ruins (Cracked Screen, Ruined Casing, Ruined Rack)
-    els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
-    write_model("cracked_screen", machine_textures("siliconics:block/cracked_screen"), elements=els)
-    count += 1
-
-    els = watertight_chassis(bay_x=(3, 13), bay_y=(3, 13), bay_z=1.5)
-    write_model("ruined_casing", machine_textures("siliconics:block/ruined_casing", side="siliconics:block/ruined_casing", top="siliconics:block/ruined_casing"), elements=els)
-    count += 1
-
+    # 6. Ruins (solid watertight)
+    write_model("cracked_screen", machine_textures("siliconics:block/cracked_screen"), elements=watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0))
+    write_model("ruined_casing", machine_textures("siliconics:block/ruined_casing", side="siliconics:block/ruined_casing", top="siliconics:block/ruined_casing"),
+                elements=watertight_chassis(bay_x=(3, 13), bay_y=(3, 13), bay_z=1.5))
     els = watertight_chassis(bay_x=(2, 14), bay_y=(1, 14.8), bay_z=2.5)
     add_front_protrusion(els, "blade_top", 3, 12.8, 12, 14.8, z0=0.8, z1=2.5)
     add_front_protrusion(els, "blade_mid", 4, 7, 14, 9, z0=0.3, z1=2.5)
     add_front_protrusion(els, "blade_bot", 3, 1, 13, 3, z0=0.9, z1=2.5)
     write_model("ruined_rack", machine_textures("siliconics:block/ruined_rack", side="siliconics:block/rack_side", top="siliconics:block/machine_top"), elements=els)
-    count += 1
+    count += 3
 
-    print(f"Generated & audited {count} 100% watertight 3D block models in {MODELS_DIR}")
+    # 7. SIX AE2-INSCRIBER-STYLE HOLLOW FUNCTIONAL MACHINES (with noOcclusion() + live BER animations!)
+    write_model("lithography", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/lithography_front", "wafer": "siliconics:block/hollow_wafer"},
+                elements=hollow_lithography_els(False))
+    write_model("lithography_on", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/lithography_front_on", "wafer": "siliconics:block/hollow_wafer"},
+                elements=hollow_lithography_els(True))
+    write_model("fabricator", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/fabricator_front", "fab_grid": "siliconics:block/hollow_fab_grid"},
+                elements=hollow_fabricator_els())
+    write_model("recovery_bench", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/recovery_bench", "pcb": "siliconics:block/hollow_pcb"},
+                elements=hollow_recovery_bench_els())
+    write_model("matter_condenser", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/matter_condenser_front"},
+                elements=hollow_matter_condenser_els())
+    write_model("scanner", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/scanner_front"},
+                elements=hollow_scanner_els())
+    write_model("replicator", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/replicator_front"},
+                elements=hollow_replicator_els())
+    # 8. Upgraded 2-block-tall Cryostat (y=0..32) with dark netherite exoskeleton + industrial gold stages + live QPU animation!
+    write_model("cryostat", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/hollow_plate_orange", "gold": "siliconics:block/cryo_gold"},
+                elements=build_cryostat_els(), max_y=32)
+    count += 8
+
+    print(f"Generated & audited {count} 3D block models (21 solid watertight + 7 hollow + 2-block cryostat) in {MODELS_DIR}")
 
 if __name__ == "__main__":
     build_all()

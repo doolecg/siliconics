@@ -1,6 +1,7 @@
 """Depth for block faces. A face is cut into quads that follow its picture, so its openings are sunk and its parts stand out.
 
 A depth map is 16 rows of 16 numbers: how many sixteenths of a block each pixel lies behind the front of the block."""
+from glow import LIT
 from models import Box
 
 PANEL, FLOOR, CELLS = .5, 2.5, (4, 7, 10)
@@ -80,7 +81,7 @@ MAPS["clean_filter"] = Depth().rect(2, 2, 12, 12, 1)
 for _y in range(2, 14): MAPS["clean_filter"].rect(2, _y, 12, 1, LOUVRES[_y])
 
 def _rects(p):
-    """Areas of one depth, as few and as large as a simple sweep finds."""
+    """Areas of one value, as few and as large as a simple sweep finds."""
     done = [[False] * 16 for _ in range(16)]
     for y in range(16):
         for x in range(16):
@@ -93,46 +94,56 @@ def _rects(p):
             yield x, y, x + w, y + h, d
 
 def _walls(p):
-    """Where a pixel stands out from the one beside it: (edge, line, from, to, near, far), one for every stretch that stays the same."""
+    """Where a pixel stands out from the one beside it: (edge, line, from, to, near, far, lit), one for every stretch that stays the same."""
     for upright in (True, False):
         for line in range(1, 16):
             run = None
             for i in range(17):
                 a, b = (None, None) if i == 16 else (p[i][line - 1], p[i][line]) if upright else (p[line - 1][i], p[line][i])
-                now = None if a == b else (a, b)
+                now = None if a is None or a[0] == b[0] else (a[0], b[0], min(a, b)[1])
                 if run and run[0] != now:
-                    (one, two), start = run
+                    (one, two, lit), start = run
                     edge = ("right" if upright else "down") if one < two else ("left" if upright else "up")
-                    yield edge, line, start, i, min(one, two), max(one, two)
+                    yield edge, line, start, i, min(one, two), max(one, two), lit
                     run = None
                 if now and not run: run = (now, i)
+
+def inset(uv):
+    """A part of a picture without its outermost edge, where the unlit pixels beside it would show as dark dots."""
+    return tuple(round(v + d, 3) for v, d in zip(uv, (.05, .05, -.05, -.05)))
+
+def lit_areas(tex):
+    """The parts of a picture that give light, as (left, top, right, bottom)."""
+    lit = LIT.get(tex, ())
+    return [r[:4] for r in _rects([[(x, y) in lit for x in range(16)] for y in range(16)]) if r[4]]
 
 # For each face: the way its picture runs, as (axis, sign) of increasing u and of increasing v, and the axis and sign it looks along.
 AXES = {"north": ((0, -1), (1, -1), (2, -1)), "south": ((0, 1), (1, -1), (2, 1)), "west": ((2, 1), (1, -1), (0, -1)), "east": ((2, -1), (1, -1), (0, 1)),
         "up": ((0, 1), (2, 1), (1, 1)), "down": ((0, 1), (2, -1), (1, -1))}
 NAMES = {(axis, sign): face for face, (_, _, (axis, sign)) in AXES.items()}
 
-def cut(face, tex, a=(0, 0, 0), b=(16, 16, 16), uv=None, glow=False):
+def cut(face, tex, a=(0, 0, 0), b=(16, 16, 16), uv=None):
     """The quads of one side of the box from a to b. uv is the part of the picture that covers it, by default the part that lies over it."""
     (ua, us), (va, vs), (na, ns) = AXES[face]
     if uv is None: uv = (a[ua] if us > 0 else 16 - b[ua], a[va] if vs > 0 else 16 - b[va], b[ua] if us > 0 else 16 - a[ua], b[va] if vs > 0 else 16 - a[va])
-    p = MAPS[tex].p
+    lit = LIT.get(tex, ())
+    p = [[(MAPS[tex].p[y][x], (x, y) in lit) for x in range(16)] for y in range(16)]
     def along(axis, sign, lo, hi, v):
         t = (v - lo) / (hi - lo) * (b[axis] - a[axis]); return a[axis] + t if sign > 0 else b[axis] - t
     U = lambda u: along(ua, us, uv[0], uv[2], u)
     V = lambda v: along(va, vs, uv[1], uv[3], v)
     N = lambda d: b[na] - d if ns > 0 else a[na] + d
     cu, cv = (lambda u: min(max(u, uv[0]), uv[2])), (lambda v: min(max(v, uv[1]), uv[3]))
-    g = ("*",) if glow else ()
-    def quad(side, u0, u1, v0, v1, d0, d1, strip, turned):
+    def quad(side, u0, u1, v0, v1, d0, d1, strip, turned, glow):
         lo, hi = [0] * 3, [0] * 3
         for axis, one, two in ((ua, U(u0), U(u1)), (va, V(v0), V(v1)), (na, N(d0), N(d1))): lo[axis], hi[axis] = round(min(one, two), 4), round(max(one, two), 4)
-        return Box(tuple(lo), tuple(hi), {side: (tex, strip, turned)}, glow=g, cull=face)
+        if glow: strip = inset(strip)
+        return Box(tuple(lo), tuple(hi), {side: (tex, strip, turned)}, glow=("*",) if glow else (), cull=face)
     out = []
-    for x0, y0, x1, y1, d in _rects(p):
+    for x0, y0, x1, y1, (d, glow) in _rects(p):
         x0, x1, y0, y1 = cu(x0), cu(x1), cv(y0), cv(y1)
-        if x1 > x0 and y1 > y0: out.append(quad(face, x0, x1, y0, y1, d, d, (x0, y0, x1, y1), 0))
-    for edge, line, start, end, near, far in _walls(p):
+        if x1 > x0 and y1 > y0: out.append(quad(face, x0, x1, y0, y1, d, d, (x0, y0, x1, y1), 0, glow))
+    for edge, line, start, end, near, far, glow in _walls(p):
         upright = edge in ("left", "right")
         lo, hi = (cv(start), cv(end)) if upright else (cu(start), cu(end))
         if hi <= lo or not (uv[0] < line < uv[2] if upright else uv[1] < line < uv[3]): continue
@@ -144,7 +155,7 @@ def cut(face, tex, a=(0, 0, 0), b=(16, 16, 16), uv=None, glow=False):
         # The picture of a wall runs along its long side. On some sides that is across the way the game lays pictures.
         long = va if upright else ua
         turned = 0 if (AXES[side][1][0] == long) == upright else 90
-        out.append(quad(side, *((line, line, lo, hi) if upright else (lo, hi, line, line)), near, far, strip, turned))
+        out.append(quad(side, *((line, line, lo, hi) if upright else (lo, hi, line, line)), near, far, strip, turned, glow))
     return out
 
 def block(front, side="machine_side", top="machine_top", a=(0, 0, 0), b=(16, 16, 16), front_uv=None, back=None):

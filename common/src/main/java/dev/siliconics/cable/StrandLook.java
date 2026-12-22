@@ -32,18 +32,28 @@ public final class StrandLook {
         return jacket(b, texture(s.type(), s.colour()));
     }
 
-    /** One piece of the jacket of a cable. */
+    /** One piece of the jacket of a cable, with unstretched UVs even on bent segments and 2-block racks. */
     public static ModelBox jacket(Box b, String texture) {
         Aabb a = b.box();
-        double lo = b.axis() == 0 ? a.x0() : b.axis() == 1 ? a.y0() : a.z0(), hi = b.axis() == 0 ? a.x1() : b.axis() == 1 ? a.y1() : a.z1();
+        double lo = b.axis() == 0 ? a.x0() : b.axis() == 1 ? a.y0() : a.z0();
+        double hi = b.axis() == 0 ? a.x1() : b.axis() == 1 ? a.y1() : a.z1();
+        double len = Math.max(0.05, Math.min(16.0, hi - lo));
+        double wrappedLo = lo - Math.floor(lo / 16.0) * 16.0;
+        double u0 = wrappedLo + len <= 16.0 ? wrappedLo : Math.max(0.0, 16.0 - len);
+        double u1 = u0 + len;
         Map<Side, Face> faces = new EnumMap<>(Side.class);
         for (Side f : Side.ALL) {
             // Two pieces that meet in a mitre hide each other's ends.
             if (f.axis() == b.axis() && b.slant() != null && (f.sign() < 0 ? b.slant().low() : b.slant().high()) != 0) continue;
-            if (f.axis() == b.axis()) { faces.put(f, new Face(texture, new ModelBox.Uv(0, 0, 2, 2), 0, false)); continue; }
-            // The stripe of the jacket runs along the cable.
+            if (f.axis() == b.axis()) {
+                double ew = Math.max(0.5, Math.min(4.0, b.axis() == 0 ? a.z1() - a.z0() : a.x1() - a.x0()));
+                double eh = Math.max(0.5, Math.min(4.0, b.axis() == 1 ? a.z1() - a.z0() : a.y1() - a.y0()));
+                faces.put(f, new Face(texture, new ModelBox.Uv(0, 0, (float) ew, (float) eh), 0, false));
+                continue;
+            }
+            // The stripe of the jacket runs along the cable without clamping to 0-width above y=16 or below 0.
             boolean spin = b.axis() == 1 || b.axis() == 2 && f.axis() == 1;
-            faces.put(f, new Face(texture, new ModelBox.Uv((float) Math.max(0, lo), 0, (float) Math.min(16, hi), 4), spin ? 90 : 0, false));
+            faces.put(f, new Face(texture, new ModelBox.Uv((float) u0, 0, (float) u1, 4), spin ? 90 : 0, false));
         }
         return new ModelBox(a.x0(), a.y0(), a.z0(), a.x1(), a.y1(), a.z1(), b.turn(), b.slant(), faces);
     }

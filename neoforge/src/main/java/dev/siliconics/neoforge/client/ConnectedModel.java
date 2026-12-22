@@ -6,7 +6,10 @@ import com.google.gson.JsonParseException;
 import dev.siliconics.core.clean.Joined;
 import dev.siliconics.core.look.Relief;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -32,12 +35,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.RenderTypeGroup;
+import net.neoforged.neoforge.client.model.ExtraFaceData;
 import net.neoforged.neoforge.client.model.IDynamicBakedModel;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -52,13 +57,24 @@ public final class ConnectedModel implements IDynamicBakedModel {
         if (rows.size() != 16) throw new JsonParseException("relief needs 16 rows, not " + rows.size());
         List<Double> relief = new ArrayList<>();
         rows.forEach(r -> relief.add(r.getAsDouble()));
-        return new Geometry(ResourceLocation.parse(GsonHelper.getAsString(json, "texture")), List.copyOf(relief));
+        Map<String, List<List<Integer>>> glow = new LinkedHashMap<>();
+        if (json.has("glow")) {
+            for (var e : GsonHelper.getAsJsonObject(json, "glow").entrySet()) {
+                List<List<Integer>> rects = new ArrayList<>();
+                for (var r : e.getValue().getAsJsonArray()) {
+                    var a = r.getAsJsonArray();
+                    rects.add(List.of(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()));
+                }
+                glow.put(e.getKey(), List.copyOf(rects));
+            }
+        }
+        return new Geometry(ResourceLocation.parse(GsonHelper.getAsString(json, "texture")), List.copyOf(relief), Map.copyOf(glow));
     };
 
-    public record Geometry(ResourceLocation texture, List<Double> relief) implements IUnbakedGeometry<Geometry> {
+    public record Geometry(ResourceLocation texture, List<Double> relief, Map<String, List<List<Integer>>> glow) implements IUnbakedGeometry<Geometry> {
         @Override public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             RenderTypeGroup group = context.getRenderTypeHint() == null ? RenderTypeGroup.EMPTY : context.getRenderType(context.getRenderTypeHint());
-            return new ConnectedModel(t -> sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture.withSuffix(t.suffix()))), relief,
+            return new ConnectedModel(t -> sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, texture.withSuffix(t.suffix()))), relief, glow,
                     group.isEmpty() ? null : ChunkRenderTypeSet.of(group.block()));
         }
     }
@@ -76,6 +92,7 @@ public final class ConnectedModel implements IDynamicBakedModel {
 
     private static final ModelProperty<Long> TILES_HERE = new ModelProperty<>();
     private static final FaceBakery FACE_BAKERY = new FaceBakery();
+    private static final ExtraFaceData GLOW = new ExtraFaceData(0xFFFFFFFF, 15, 15, false);
 
     /** The quads of one way of joining, by the side they are culled against; the last list is never culled. */
     private record Part(List<List<BakedQuad>> sides) {}
@@ -87,7 +104,7 @@ public final class ConnectedModel implements IDynamicBakedModel {
     private final TextureAtlasSprite particle;
     private final @Nullable ChunkRenderTypeSet renderTypes;
 
-    private ConnectedModel(Function<Joined.Tile, TextureAtlasSprite> sprites, List<Double> relief, @Nullable ChunkRenderTypeSet renderTypes) {
+    private ConnectedModel(Function<Joined.Tile, TextureAtlasSprite> sprites, List<Double> relief, Map<String, List<List<Integer>>> glow, @Nullable ChunkRenderTypeSet renderTypes) {
         this.renderTypes = renderTypes;
         TextureAtlasSprite[] materials = new TextureAtlasSprite[TILES];
         for (Joined.Tile t : Joined.Tile.values()) materials[t.ordinal()] = sprites.apply(t);
@@ -97,11 +114,13 @@ public final class ConnectedModel implements IDynamicBakedModel {
             List<List<List<BakedQuad>>> parts = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
             for (Joined.Tile t : Joined.Tile.values()) {
                 Relief.Depth depth = (u, v) -> t.frame(u, v) ? 0 : relief.get(Math.floorMod(v, 16));
+                List<List<Integer>> lamps = glow.getOrDefault(t.name().toLowerCase(Locale.ROOT), List.of());
+                Relief.Lit lit = (u, v) -> lamps.stream().anyMatch(l -> u >= l.get(0) && v >= l.get(1) && u < l.get(2) && v < l.get(3));
                 TextureAtlasSprite material = materials[t.ordinal()];
-                all.add(quads(a, Relief.cut(0, 0, 16, 16, depth), material));
+                all.add(quads(a, Relief.cut(0, 0, 16, 16, depth, lit), material));
                 for (int q = 0; q < 4; q++) {
                     int u = (q & 1) * 8, v = (q >> 1) * 8;
-                    parts.get(q).add(quads(a, Relief.cut(u, v, u + 8, v + 8, depth), material));
+                    parts.get(q).add(quads(a, Relief.cut(u, v, u + 8, v + 8, depth, lit), material));
                 }
             }
             whole.add(all);
@@ -130,8 +149,8 @@ public final class ConnectedModel implements IDynamicBakedModel {
         boolean upright = p.edge() == Relief.Edge.LEFT || p.edge() == Relief.Edge.RIGHT;
         Direction.Axis along = (upright ? a.down() : a.right()).getAxis();
         boolean straight = p.edge() == Relief.Edge.FRONT || (FACES.get(side.ordinal()).down().getAxis() == along) == upright;
-        BlockElementFace face = new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {(float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]}, straight ? 0 : 90));
-        return FACE_BAKERY.bakeQuad(from, to, face, material, side, BlockModelRotation.X0_Y0, null, true);
+        BlockElementFace face = new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {(float) uv[0], (float) uv[1], (float) uv[2], (float) uv[3]}, straight ? 0 : 90), p.lit() ? GLOW : null, new MutableObject<>());
+        return FACE_BAKERY.bakeQuad(from, to, face, material, side, BlockModelRotation.X0_Y0, null, !p.lit());
     }
 
     /** Sets one direction of a box, from distances counted along it. */

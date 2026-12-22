@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** The chip chain: its items, the lithography machine with its recipe type, and the generator. */
 public final class Making {
@@ -25,7 +26,7 @@ public final class Making {
 
     private static Item mask(Item.Properties p) { return new Item(p.stacksTo(1)); }
 
-    public static final MachineBlock.Machine<Lithography> LITHOGRAPHY = MachineBlock.machine("lithography", Lithography::new, true, null);
+    public static final MachineBlock.Machine<Lithography> LITHOGRAPHY = MachineBlock.machine("lithography", Lithography::new, true, Shapes.block());
     public static final MachineBlock.Machine<Generator> GENERATOR = MachineBlock.machine("generator", Generator::new, true, null);
     public static final Reg.Entry<MenuType<LithographyMenu>> LITHOGRAPHY_MENU = Reg.menu("lithography", LithographyMenu::new);
     public static final Reg.Entry<MenuType<GeneratorMenu>> GENERATOR_MENU = Reg.menu("generator", GeneratorMenu::new);
