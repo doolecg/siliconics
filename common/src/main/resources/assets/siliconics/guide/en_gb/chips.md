@@ -25,6 +25,6 @@ The machine needs a wafer, a mask and power. The mask chooses which chip you get
 | [Elite Mask](item:mask_elite) | [Elite Chip](item:chip_elite) |
 | [Quantum Mask](item:mask_quantum) | [Quantum Chip](item:chip_quantum) |
 
-The [Network Chip](item:network_chip) goes into cards. Hoppers and pipes can feed the machine, and they only take the finished chips out. The Eject tab makes the machine push chips into the block on the side you choose.
+The [Network Chip](item:network_chip) goes into cards. Hoppers and pipes can feed the machine, and they only take the finished chips out. With the Sides tab the machine takes wafers from a chest beside it and pushes chips into another.
 
 {recipe:wafer}

@@ -20,6 +20,6 @@ The [Condenser](item:matter_condenser) crushes 256 items into one [Matter Pellet
 
 Items that hold other items, or custom data, cannot be made. A modpack may ban more or change the costs.
 
-Click the Eject tab to choose a side. The machine then pushes what it has made into the block there.
+Click the Sides tab to say what each side does. A side set to In takes from the block there, and one set to Out puts results into it.
 
 {recipe:matter_condenser}

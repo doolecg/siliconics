@@ -4,36 +4,38 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
 import dev.siliconics.client.guide.GuideClient;
-import dev.siliconics.client.ui.SyncedScreen;
+import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
-import dev.siliconics.computer.CrontabMenu;
+import dev.siliconics.computer.DesktopMenu;
 import dev.siliconics.core.cron.Edit;
 import dev.siliconics.core.cron.Problem;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.menu.Layout;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The jobs of a computer. The chosen one is shown as nodes or as a script. Both change the same text, so a job can be started
  * with nodes and finished by hand. Below are the fields of the chosen node, what it does in plain words, and the log.
  */
-final class CrontabScreen extends SyncedScreen<CrontabMenu> {
-    private static final int WIDTH = 400, HEIGHT = 272, LIST_Y = 24, ROW = 15, LIST_W = 92,
-            VIEW_X = 104, VIEW_Y = 24, VIEW_W = 288, VIEW_H = 134, FORM_Y = 162, READ_Y = 208, LOG_Y = 231,
-            HOST_ROW = 11, HOST_ROWS = 20;
+final class JobsApp extends App {
+    /** The row of a field has its words above it. */
+    private static final int WORDS = 9, FORM = WORDS + Layout.BUTTON;
     /** Ticks without a key before a script is sent, and how long after that the server may still show the old one. */
     private static final int PAUSE = 10, HOLD = 40;
     private static final int UNDO = 50;
@@ -61,6 +63,8 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
     private record ReadKey(int job, String text, boolean script, @Nullable List<Integer> at, boolean adding, long next, @Nullable Component formProblem) {}
 
     private final Draft[] jobs = new Draft[Crontab.JOBS];
+    /** The OS drive that the drafts belong to, or null without one. */
+    private @Nullable UUID disk;
     private int chosen, example;
     private boolean script;
     /** The path of the chosen node, or of the plus a step is added at. */
@@ -77,93 +81,131 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
     private @Nullable Suggest suggest;
     private double panX, panY;
     private boolean panning;
-    private int hostScroll;
+    /** Whether the list shows the hosts instead of the jobs, and how far either is scrolled. */
+    private boolean hosts;
+    private int scroll;
     private @Nullable ReadKey saidKey;
     private Component saidLine = Component.empty();
 
-    CrontabScreen(CrontabMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, WIDTH, HEIGHT);
+    /** The list at the left, and the view beside it without its frame. */
+    private int listW, bodyY, listH, rowH, viewX, viewW, viewH, formY, noteY;
+
+    JobsApp(DesktopScreen os) {
+        super(os);
         for (int i = 0; i < jobs.length; i++) jobs[i] = new Draft();
     }
 
-    @Override protected Component heading() { return Text.of("tasks.heading", menu.name, JobWords.clock(menu.clock)); }
+    @Override Component figure() { return JobWords.clock(menu.clock); }
     private Draft job() { return jobs[chosen]; }
 
     // ------------------------------------------------------------------ widgets
-    @Override protected void build() {
-        tab(0, Text.of("tasks.board"), () -> { flush(); menu.send(CrontabMenu.BOARD); });
-        tab(1, Text.of("tasks.nodes"), () -> view(false)).on(() -> !script).tip(() -> List.of(Text.of("tasks.nodes.tip")));
-        tab(2, Text.of("tasks.script"), () -> view(true)).on(() -> script).tip(() -> List.of(Text.of("tasks.script.tip")));
-        tab(3, Text.of("tasks.example"), this::insert).usable(() -> free() >= 0).tip(() -> List.of(Text.of("tasks.example.tip")));
-        tab(4, Text.of("tasks.hosts"), () -> { drawerOpen = !drawerOpen; flush(); rebuildWidgets(); }).on(() -> drawerOpen).tip(() -> List.of(Text.of("tasks.hosts.tip")));
-        tab(5, Text.of("tasks.help"), () -> { flush(); GuideClient.open(script ? "first_script" : "tasks"); }).tip(() -> List.of(Text.of("tasks.help.tip")));
+    private void measure() {
+        listW = w < 320 ? 84 : 92;
+        bodyY = y + Layout.BUTTON + Layout.GAP;
+        listH = y + h - 2 * Layout.BUTTON - Layout.SPLIT - Layout.GAP - bodyY;
+        rowH = Math.clamp((listH - 4) / jobs.length, Layout.LINE, 14);
+        noteY = y + h - Layout.note(2);
+        boolean fields = script || form != null || adding;
+        formY = noteY - Layout.GAP - FORM;
+        viewX = x + listW + Layout.GAP + 1;
+        viewW = w - listW - Layout.GAP - 2;
+        viewH = (fields ? formY : noteY) - Layout.GAP - bodyY - 2;
+    }
+    private int viewY() { return bodyY + 1; }
+    private int rows() { return Math.min(hosts ? menu.hosts.size() : jobs.length, (listH - 4) / rowH); }
 
-        int under = LIST_Y + jobs.length * ROW + 4;
-        button(8, under, LIST_W, 15, Text.of("tasks.run"), () -> { flush(); menu.send(CrontabMenu.RUN, buf -> buf.writeVarInt(chosen)); })
-                .usable(() -> menu.running && job().task.isPresent() && job().problem.isEmpty()).tip(() -> List.of(Text.of("tasks.run.tip")));
-        button(8, under + 17, LIST_W / 2 - 1, 15, Text.of("tasks.undo"), this::undo).usable(() -> !job().before.isEmpty());
-        button(8 + LIST_W / 2 + 1, under + 17, LIST_W / 2 - 1, 15, Text.of("tasks.clear"), () -> { change(""); choose(null, false); }).usable(() -> !job().text.isEmpty());
+    private int bar;
+    /** The next button of the row at the top, as wide as its words. */
+    private dev.siliconics.client.ui.UiButton tool(String words, Runnable press) {
+        Component label = Text.of("tasks." + words);
+        int wide = font.width(label) + 10;
+        var made = os.put(bar, y, wide, Layout.BUTTON, label, press);
+        bar += wide + Layout.SPLIT;
+        return made;
+    }
 
+    @Override void build() {
         suggest = null;
         box = null;
         form = null;
+        Task task = job().task.orElse(null);
+        boolean step = !script && flow != null && at != null && !adding && task != null;
+        if (step) form = at.isEmpty() ? JobForm.of(task.when(), host()) : JobForm.of(Edit.at(task, at), host());
+        measure();
+        bar = x;
+        tool("nodes", () -> view(false)).on(() -> !script).tip(() -> List.of(Text.of("tasks.nodes.tip")));
+        tool("script", () -> view(true)).on(() -> script).tip(() -> List.of(Text.of("tasks.script.tip")));
+        bar += Layout.GAP;
+        if (step && !at.isEmpty()) {
+            int place = at.getLast(), last = Edit.beside(task, at).size() - 1;
+            tool("up", () -> shift(-1)).usable(() -> place > 0);
+            tool("down", () -> shift(1)).usable(() -> place < last);
+            tool("delete", this::remove).danger();
+        } else {
+            tool("example", this::insert).usable(() -> free() >= 0).tip(() -> List.of(Text.of("tasks.example.tip")));
+            tool("hosts", () -> { hosts = !hosts; scroll = 0; }).on(() -> hosts).tip(() -> List.of(Text.of("tasks.hosts.tip")));
+            tool("help", () -> { leave(); GuideClient.open(script ? "first_script" : "tasks"); }).tip(() -> List.of(Text.of("tasks.help.tip")));
+        }
+
+        int under = y + h - Layout.BUTTON;
+        os.put(x, under - Layout.SPLIT - Layout.BUTTON, listW, Layout.BUTTON, Text.of("tasks.run"), () -> { leave(); menu.send(DesktopMenu.RUN, buf -> { buf.writeUUID(disk); buf.writeVarInt(chosen); }); })
+                .usable(() -> disk != null && job().task.isPresent() && job().problem.isEmpty()).tip(() -> List.of(Text.of("tasks.run.tip")));
+        os.put(x, under, Layout.partWidth(0, 2, listW), Layout.BUTTON, Text.of("tasks.undo"), this::undo).usable(() -> !job().before.isEmpty());
+        os.put(x + Layout.part(1, 2, listW), under, Layout.partWidth(1, 2, listW), Layout.BUTTON, Text.of("tasks.clear"), () -> { change(""); choose(null, false); }).usable(() -> !job().text.isEmpty());
+
         if (script) {
-            box = addRenderableWidget(new ScriptBox(font, leftPos + VIEW_X, topPos + VIEW_Y, VIEW_W, VIEW_H, Text.of("tasks.script"), Text.of("tasks.script.hint"), Crontab.LENGTH,
+            box = os.add(new ScriptBox(font, os.left() + viewX, os.top() + viewY(), viewW, viewH, Text.of("tasks.script"), Text.of("tasks.script.hint"), Crontab.LENGTH,
                     text -> { if (!text.equals(job().text)) write(text); }, this::suggest, job().text));
             kinds(this::type);
             return;
         }
         if (job().text.isBlank()) {
-            button(VIEW_X + VIEW_W / 2 - 40, VIEW_Y + VIEW_H / 2 - 8, 80, 16, Text.of("tasks.new"), () -> { change(FIRST); choose(List.of(), false); });
-            return;
-        }
-        if (flow == null || at == null) return;
-        if (adding) {
-            kinds(this::add);
-            return;
-        }
-        Task task = job().task.orElseThrow();
-        form = at.isEmpty() ? JobForm.of(task.when(), host()) : JobForm.of(Edit.at(task, at), host());
-        fields();
-        if (at.isEmpty()) return;
-        int place = at.getLast(), last = Edit.beside(task, at).size() - 1;
-        button(VIEW_X, FORM_Y + 27, 48, 15, Text.of("tasks.up"), () -> shift(-1)).usable(() -> place > 0);
-        button(VIEW_X + 50, FORM_Y + 27, 48, 15, Text.of("tasks.down"), () -> shift(1)).usable(() -> place < last);
-        button(VIEW_X + 100, FORM_Y + 27, 48, 15, Text.of("tasks.delete"), this::remove);
+            Component words = Text.of("tasks.new");
+            int wide = font.width(words) + 20;
+            os.put(viewX + (viewW - wide) / 2, viewY() + (viewH - Layout.BUTTON) / 2, wide, Layout.BUTTON, words, () -> { change(FIRST); choose(List.of(), false); });
+        } else if (adding && flow != null) kinds(this::add);
+        else if (form != null) fields();
     }
 
     /** A button for each kind of step, which gives its line of the script. */
     private void kinds(Consumer<String> press) {
+        int wide = viewW + 2;
         for (int i = 0; i < KINDS.length; i++) {
             String[] kind = KINDS[i];
-            button(VIEW_X + i * 41, FORM_Y + 9, 40, 15, Text.of("tasks.kind." + kind[0]), () -> press.accept(kind[1])).tip(() -> List.of(Text.of("tasks.kind." + kind[0] + ".tip")));
+            os.put(viewX - 1 + Layout.part(i, KINDS.length, wide), formY + WORDS, Layout.partWidth(i, KINDS.length, wide), Layout.BUTTON, Text.of("tasks.kind." + kind[0]), () -> press.accept(kind[1]))
+                    .tip(() -> List.of(Text.of("tasks.kind." + kind[0] + ".tip")));
         }
     }
 
+    /** How wide each field of the form is here: narrower than it asks if there is no room for all. */
+    private int[] widths() {
+        int gaps = Layout.SPLIT * (form.cells.size() - 1), wanted = form.cells.stream().mapToInt(c -> c.width).sum(), room = viewW + 2 - gaps;
+        return form.cells.stream().mapToInt(c -> wanted <= room ? c.width : c.width * room / wanted).toArray();
+    }
     private void fields() {
-        int x = VIEW_X;
-        for (JobForm.Cell c : form.cells) {
+        int left = viewX - 1;
+        int[] widths = widths();
+        for (int i = 0; i < widths.length; i++) {
+            JobForm.Cell c = form.cells.get(i);
             if (!c.options.isEmpty()) {
-                button(x, FORM_Y + 9, c.width, 15, Component.empty(), () -> {
-                    int step = minecraft.hasShiftDown() ? -1 : 1;
+                os.put(left, formY + WORDS, widths[i], Layout.BUTTON, Component.empty(), () -> {
+                    int step = Minecraft.getInstance().hasShiftDown() ? -1 : 1;
                     c.value = c.options.get(Math.floorMod(c.options.indexOf(c.value) + step, c.options.size()));
                     // Another unit or condition can have other fields.
-                    if (apply()) rebuildWidgets();
+                    if (apply()) os.rebuild();
                 }).label(() -> option(c));
             } else {
-                EditBox box = new EditBox(font, leftPos + x, topPos + FORM_Y + 9, c.width, 15, Text.of("tasks.field." + c.label));
-                box.setMaxLength(200);
-                box.setValue(c.value);
-                box.moveCursorToStart(false);
-                box.setTextColor(Theme.TEXT);
-                box.setResponder(text -> {
+                TextField field = os.type(left, formY + WORDS, widths[i], Text.of("tasks.field." + c.label));
+                field.setMaxLength(200);
+                field.setValue(c.value);
+                field.moveCursorToStart(false);
+                field.setResponder(text -> {
                     c.value = text;
                     apply();
-                    if (c.hint != JobForm.Hint.NONE) suggest(box, c.hint);
+                    if (c.hint != JobForm.Hint.NONE) suggest(field, c.hint);
                 });
-                addRenderableWidget(box);
             }
-            x += c.width + 4;
+            left += widths[i] + Layout.SPLIT;
         }
     }
     /** Signs and numbers stand for themselves. */
@@ -184,7 +226,7 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         at = path;
         adding = add;
         formProblem = null;
-        rebuildWidgets();
+        os.rebuild();
     }
     private void open(int job) {
         chosen = job;
@@ -318,17 +360,17 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         Draft d = jobs[i];
         d.waiting = 0;
         d.hold = HOLD;
-        menu.send(CrontabMenu.WRITE, buf -> { buf.writeVarInt(i); buf.writeUtf(d.text, Crontab.LENGTH); });
+        if (disk != null) menu.send(DesktopMenu.WRITE, buf -> { buf.writeUUID(disk); buf.writeVarInt(i); buf.writeUtf(d.text, Crontab.LENGTH); });
     }
-    private void flush() { for (int i = 0; i < jobs.length; i++) if (jobs[i].waiting > 0) send(i); }
+    /** Sends what was not sent yet. */
+    @Override void leave() { for (int i = 0; i < jobs.length; i++) if (jobs[i].waiting > 0) send(i); }
 
-    @Override public void onClose() {
-        flush();
-        super.onClose();
-    }
-
-    @Override protected void containerTick() {
-        super.containerTick();
+    @Override void tick() {
+        if (!Objects.equals(disk, menu.disk)) {
+            // What was being written belongs to the drive that is gone.
+            for (Draft d : jobs) d.waiting = d.hold = 0;
+            disk = menu.disk;
+        }
         for (int i = 0; i < jobs.length && i < menu.jobs.size(); i++) {
             Draft d = jobs[i];
             String theirs = menu.jobs.get(i).text();
@@ -372,11 +414,11 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         });
     }
     private @Nullable Suggest suggest(Typing.Next next, int x, int top, int bottom, Consumer<String> take) {
-        return Suggest.of(next, menu.hosts, take, font, x, top, bottom, width - 2, height - 2);
+        return Suggest.of(next, menu.hosts, take, font, x, top, bottom, os.width - 2, os.height - 2);
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    @Override public boolean keyPressed(KeyEvent event) {
+    @Override boolean key(KeyEvent event) {
         if (suggest != null) {
             if (event.isEscape()) {
                 suggest = null;
@@ -386,18 +428,16 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             // Any other key either types, which asks anew, or goes somewhere else.
             suggest = null;
         }
-        if (event.key() == InputConstants.KEY_DELETE && !script && !(getFocused() instanceof EditBox) && at != null && !at.isEmpty() && !adding) {
-            remove();
-            return true;
-        }
-        return super.keyPressed(event);
+        if (event.key() != InputConstants.KEY_DELETE || script || os.getFocused() instanceof EditBox || at == null || at.isEmpty() || adding) return false;
+        remove();
+        return true;
     }
 
-    private boolean onView(double x, double y) { return !script && flow != null && x >= leftPos + VIEW_X && x < leftPos + VIEW_X + VIEW_W && y >= topPos + VIEW_Y && y < topPos + VIEW_Y + VIEW_H; }
-    private double flowX(double x) { return x - leftPos - VIEW_X - panX; }
-    private double flowY(double y) { return y - topPos - VIEW_Y - panY; }
+    private boolean onView(double mx, double my) { return !script && flow != null && mx >= os.left() + viewX && mx < os.left() + viewX + viewW && my >= os.top() + viewY() && my < os.top() + viewY() + viewH; }
+    private double flowX(double mx) { return mx - os.left() - viewX - panX; }
+    private double flowY(double my) { return my - os.top() - viewY() - panY; }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override boolean clicked(MouseButtonEvent event) {
         if (suggest != null) {
             if (suggest.over(event.x(), event.y())) {
                 suggest.click(event.y());
@@ -405,66 +445,60 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
             }
             suggest = null;
         }
-        for (int i = 0; i < jobs.length; i++) {
-            if (!event.isLeftMouse() || !over(8, LIST_Y + i * ROW, LIST_W, ROW)) continue;
-            if (i != chosen) { flush(); open(i); }
+        if (!event.isLeftMouse()) return false;
+        for (int i = 0; i < rows() && !hosts; i++) {
+            if (!os.at(x + 2, bodyY + 2 + i * rowH, listW - 4, rowH)) continue;
+            if (i + scroll != chosen) { leave(); open(i + scroll); }
             return true;
         }
-        if (!event.isLeftMouse() || !onView(event.x(), event.y())) {
-            boolean done = super.mouseClicked(event, doubleClick);
-            if (written && box != null) setFocused(box);
-            written = false;
-            return done;
-        }
+        if (!onView(event.x(), event.y())) return false;
         JobFlow.Plus plus = flow.plusAt(flowX(event.x()), flowY(event.y()));
-        JobFlow.Box box = flow.boxAt(flowX(event.x()), flowY(event.y()));
+        JobFlow.Box node = flow.boxAt(flowX(event.x()), flowY(event.y()));
         if (plus != null) choose(plus.path(), true);
-        else if (box != null) choose(box.path(), false);
-        else {
-            setFocused(null);
+        else if (node != null) {
+            choose(node.path(), false);
+            // Its fields take room from the view, so the node could be hidden now.
+            show(node.path());
+        } else {
+            os.setFocused(null);
             panning = true;
         }
         return true;
     }
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!panning) return super.mouseDragged(event, dx, dy);
-        pan(dx, dy);
-        return true;
+    @Override void clickedElsewhere() {
+        if (written && box != null) os.setFocused(box);
+        written = false;
     }
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        panning = false;
-        return super.mouseReleased(event);
+    @Override boolean dragged(double dx, double dy) {
+        if (panning) pan(dx, dy);
+        return panning;
     }
-    private boolean onDrawer(double x, double y) {
-        return drawerOpen && x >= leftPos + imageWidth - 2 && x < leftPos + imageWidth - 2 + DRAWER
-                && y >= topPos + TITLE + 2 && y < topPos + TITLE + 2 + drawerHeight();
-    }
-
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (suggest != null && suggest.over(x, y)) {
+    @Override void released() { panning = false; }
+    @Override boolean scrolled(double mx, double my, double scrollX, double scrollY) {
+        if (suggest != null && suggest.over(mx, my)) {
             suggest.scroll(scrollY);
             return true;
         }
-        if (onDrawer(x, y) && menu.hosts.size() > HOST_ROWS) {
-            hostScroll = Math.clamp(hostScroll - (int) Math.signum(scrollY), 0, menu.hosts.size() - HOST_ROWS);
+        if (os.at(x, bodyY, listW, listH)) {
+            scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, (hosts ? menu.hosts.size() : jobs.length) - rows()));
             return true;
         }
-        if (!onView(x, y)) return super.mouseScrolled(x, y, scrollX, scrollY);
-        if (minecraft.hasShiftDown()) pan(scrollY * 16, 0);
+        if (!onView(mx, my)) return false;
+        if (Minecraft.getInstance().hasShiftDown()) pan(scrollY * 16, 0);
         else pan(scrollX * 16, scrollY * 16);
         return true;
     }
     private void pan(double dx, double dy) {
         if (flow == null) return;
-        panX = Math.clamp(panX + dx, Math.min(0, VIEW_W - flow.width), 0.0);
-        panY = Math.clamp(panY + dy, Math.min(0, VIEW_H - flow.height), 0.0);
+        panX = Math.clamp(panX + dx, Math.min(0, viewW - flow.width), 0.0);
+        panY = Math.clamp(panY + dy, Math.min(0, viewH - flow.height), 0.0);
     }
     /** Moves the page so that a node and what comes after it can be seen. */
     private void show(List<Integer> path) {
         for (JobFlow.Box b : flow.boxes) {
             if (!b.path().equals(path)) continue;
             int left = b.x() - 8, right = b.x() + JobFlow.W + 8, top = b.y() - 12, bottom = b.y() + JobFlow.H + 26;
-            pan(Math.max(-left - panX, 0) + Math.min(VIEW_W - right - panX, 0), Math.max(-top - panY, 0) + Math.min(VIEW_H - bottom - panY, 0));
+            pan(Math.max(-left - panX, 0) + Math.min(viewW - right - panX, 0), Math.max(-top - panY, 0) + Math.min(viewH - bottom - panY, 0));
         }
     }
 
@@ -494,60 +528,88 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         return p.line() == 0 ? what : Text.of("tasks.problem.line", p.line(), what);
     }
 
-    @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        g.fill(7, LIST_Y - 1, 9 + LIST_W, LIST_Y + jobs.length * ROW + 1, Theme.SLOT);
-        for (int i = 0; i < jobs.length; i++) {
-            int y = LIST_Y + i * ROW;
-            if (i == chosen) g.fill(8, y, 8 + LIST_W, y + ROW, Theme.EDGE);
-            Theme.led(g, level(state(i)), 11, y + 4);
-            Theme.text(g, font, Theme.fit(font, label(i), LIST_W - 18), 23, y + 4, i == chosen ? Theme.TEXT : Theme.DIM);
-        }
-
-        g.fill(VIEW_X - 1, VIEW_Y - 1, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, Theme.SLOT);
+    @Override void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        list(g);
+        Theme.draw(g, "inset", viewX - 1, bodyY, viewW + 2, viewH + 2);
         Draft d = job();
         if (!script && flow != null) {
-            g.enableScissor(VIEW_X, VIEW_Y, VIEW_X + VIEW_W, VIEW_Y + VIEW_H);
+            g.enableScissor(viewX, viewY(), viewX + viewW, viewY() + viewH);
             g.pose().pushMatrix();
-            g.pose().translate((float) Math.round(panX) + VIEW_X, (float) Math.round(panY) + VIEW_Y);
-            boolean on = onView(mouseX + leftPos, mouseY + topPos);
-            flow.draw(g, font, at, adding, on ? mouseX - VIEW_X - panX : -1, on ? mouseY - VIEW_Y - panY : -1);
+            g.pose().translate((float) Math.round(panX) + viewX, (float) Math.round(panY) + viewY());
+            boolean on = onView(mouseX + os.left(), mouseY + os.top());
+            flow.draw(g, font, at, adding, on ? mouseX - viewX - panX : -1, on ? mouseY - viewY() - panY : -1);
             g.pose().popMatrix();
             g.disableScissor();
-            bar(g, flow.height, VIEW_H, panY, true);
-            bar(g, flow.width, VIEW_W, panX, false);
-        } else if (!script && d.problem.isPresent()) g.textWithWordWrap(font, Text.of("tasks.cannot_draw"), VIEW_X + 10, VIEW_Y + 10, VIEW_W - 20, Theme.DIM, false);
+            bar(g, flow.height, viewH, panY, true);
+            bar(g, flow.width, viewW, panX, false);
+        } else if (!script && d.problem.isPresent()) os.lines(g, viewX + Layout.PAD, viewY() + Layout.PAD, viewW - 2 * Layout.PAD, 3, Text.of("tasks.cannot_draw"), Theme.DIM);
 
         if (form != null) {
-            int x = VIEW_X;
-            for (JobForm.Cell c : form.cells) {
-                Theme.text(g, font, Theme.fit(font, Text.of("tasks.field." + c.label), c.width), x, FORM_Y, Theme.DIM);
-                x += c.width + 4;
+            int left = viewX - 1;
+            int[] widths = widths();
+            for (int i = 0; i < widths.length; i++) {
+                Theme.text(g, font, Theme.fit(font, Text.of("tasks.field." + form.cells.get(i).label), widths[i]), left + 1, formY, Theme.DIM);
+                left += widths[i] + Layout.SPLIT;
             }
-        } else if (script || adding) Theme.text(g, font, Text.of("tasks.add"), VIEW_X, FORM_Y, Theme.DIM);
+        } else if (script || adding) Theme.text(g, font, Text.of("tasks.add"), viewX, formY, Theme.DIM);
 
         if (box != null) box.wrong = d.problem.map(Problem::line).orElse(0);
-        Component said = reading(d);
-        boolean wrong = formProblem != null || d.problem.isPresent() || d.unknown.isPresent();
-        int y = READ_Y;
-        for (var line : font.split(said, WIDTH - 16).stream().limit(2).toList()) {
-            g.text(font, line, 8, y, wrong ? Theme.WARN : Theme.TEXT, false);
-            y += 10;
-        }
-
-        g.fill(7, LOG_Y, WIDTH - 7, HEIGHT - 7, Theme.SLOT);
-        for (int i = 0; i < menu.log.size(); i++) {
-            Crontab.Entry e = menu.log.get(i);
-            Theme.text(g, font, Theme.fit(font, Text.of("tasks.log", JobWords.clock(e.time()), e.job(), e.text()), WIDTH - 24), 11, LOG_Y + 2 + i * 10, e.bad() ? Theme.WARN : Theme.DIM);
-        }
-        if (menu.log.isEmpty()) Theme.text(g, font, Text.of(menu.running ? "tasks.log.empty" : "tasks.off"), 11, LOG_Y + 2, Theme.DIM);
+        said(g, d);
     }
 
+    /** The jobs, or the hosts they can name. */
+    private void list(GuiGraphicsExtractor g) {
+        Theme.draw(g, "inset", x, bodyY, listW, listH);
+        int all = hosts ? menu.hosts.size() : jobs.length;
+        scroll = Math.clamp(scroll, 0, Math.max(0, all - rows()));
+        if (hosts && all == 0) os.lines(g, x + Layout.PAD, bodyY + Layout.PAD, listW - 2 * Layout.PAD, (listH - 2 * Layout.PAD) / Layout.LINE, Text.of("tasks.hosts.none"), Theme.DIM);
+        for (int i = 0; i < rows(); i++) {
+            int top = bodyY + 2 + i * rowH, job = i + scroll, words = top + (rowH - 8) / 2;
+            if (hosts) {
+                Theme.text(g, font, Theme.fit(font, Component.literal(menu.hosts.get(job)), listW - 2 * Layout.PAD), x + Layout.PAD, words, Theme.TEXT);
+                continue;
+            }
+            boolean on = job == chosen;
+            if (on) {
+                g.fill(x + 2, top, x + listW - 2, top + rowH, Theme.PLATE);
+                g.fill(x + 2, top, x + 4, top + rowH, Theme.WARN);
+            }
+            Theme.led(g, level(state(job)), x + 6, top + (rowH - 6) / 2);
+            Theme.text(g, font, Theme.fit(font, label(job), listW - 19), x + 15, words, on ? Theme.TEXT : Theme.DIM);
+        }
+        bar(g, x + listW - 2, bodyY + 1, listH - 2, all, rows(), scroll);
+    }
+    private static void bar(GuiGraphicsExtractor g, int right, int top, int high, int all, int seen, int from) {
+        if (all <= seen) return;
+        int length = Math.max(6, high * seen / all), at = top + (high - length) * from / (all - seen);
+        g.fill(right - 1, at, right + 1, at + length, Theme.DIM);
+    }
+
+    /** What the job does, or what is wrong with it, over the last line of the log. A long complaint takes both lines. */
+    private void said(GuiGraphicsExtractor g, Draft d) {
+        int left = viewX - 1, wide = viewW + 2, room = wide - 2 * Layout.PAD;
+        Theme.draw(g, "inset", left, noteY, wide, Layout.note(2));
+        Component said = reading(d);
+        boolean wrong = formProblem != null || d.problem.isPresent() || d.unknown.isPresent();
+        os.lines(g, left + Layout.PAD, noteY + Layout.PAD, room, wrong ? 2 : 1, said, wrong ? Theme.WARN : Theme.TEXT);
+        if (wrong && font.width(said) > room) return;
+        int low = noteY + Layout.PAD + Layout.LINE;
+        if (menu.log.isEmpty()) {
+            Theme.text(g, font, Text.of("tasks.log.empty"), left + Layout.PAD, low, Theme.MUTED);
+            return;
+        }
+        Crontab.Entry last = menu.log.getLast();
+        Theme.text(g, font, Theme.fit(font, line(last), room), left + Layout.PAD, low, last.bad() ? Theme.WARN : Theme.DIM);
+        if (os.at(left, low - 1, wide, Layout.LINE)) os.say(g, menu.log.stream().map(JobsApp::line).toList());
+    }
+    private static Component line(Crontab.Entry e) { return Text.of("tasks.log", JobWords.clock(e.time()), e.job(), e.text()); }
+
     /** A thin bar along the edge of the view while the page is larger than it. */
-    private static void bar(GuiGraphicsExtractor g, int page, int view, double pan, boolean down) {
+    private void bar(GuiGraphicsExtractor g, int page, int view, double pan, boolean down) {
         if (page <= view) return;
         int length = Math.max(8, view * view / page), from = (int) Math.round(-pan * (view - length) / (page - view));
-        if (down) g.fill(VIEW_X + VIEW_W - 2, VIEW_Y + from, VIEW_X + VIEW_W, VIEW_Y + from + length, Theme.DIM);
-        else g.fill(VIEW_X + from, VIEW_Y + VIEW_H - 2, VIEW_X + from + length, VIEW_Y + VIEW_H, Theme.DIM);
+        if (down) g.fill(viewX + viewW - 2, viewY() + from, viewX + viewW, viewY() + from + length, Theme.DIM);
+        else g.fill(viewX + from, viewY() + viewH - 2, viewX + from + length, viewY() + viewH, Theme.DIM);
     }
 
     private Component reading(Draft d) {
@@ -571,38 +633,20 @@ final class CrontabScreen extends SyncedScreen<CrontabMenu> {
         return at.isEmpty() ? JobWords.says(task.when(), next) : JobWords.says(Edit.at(task, at));
     }
 
-    @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    @Override void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (suggest != null) {
             g.pose().pushMatrix();
-            g.pose().translate(-leftPos, -topPos);
-            suggest.draw(g, font, mouseX + leftPos, mouseY + topPos);
+            g.pose().translate(-os.left(), -os.top());
+            suggest.draw(g, font, mouseX + os.left(), mouseY + os.top());
             g.pose().popMatrix();
             return;
         }
-        for (int i = 0; i < menu.jobs.size(); i++) {
-            if (!over(8, LIST_Y + i * ROW, LIST_W, ROW)) continue;
-            List<Component> lines = new ArrayList<>(List.of(label(i), Text.of("tasks.state." + state(i).name().toLowerCase(Locale.ROOT))));
-            if (menu.jobs.get(i).next() != Long.MIN_VALUE) lines.add(Text.of("tasks.next", JobWords.clock(menu.jobs.get(i).next())));
-            tip(g, lines);
-        }
-    }
-
-    @Override protected int drawerHeight() { return 20 + HOST_ROW * Math.clamp(menu.hosts.size(), 3, HOST_ROWS); }
-    @Override protected void drawDrawer(GuiGraphicsExtractor g) {
-        if (menu.hosts.isEmpty()) {
-            g.textWithWordWrap(font, Text.of("tasks.hosts.none"), 8, 7, DRAWER - 14, Theme.DIM, false);
-            return;
-        }
-        int all = menu.hosts.size();
-        hostScroll = Math.clamp(hostScroll, 0, Math.max(0, all - HOST_ROWS));
-        int shown = Math.min(HOST_ROWS, all), textW = DRAWER - (all > HOST_ROWS ? 20 : 14);
-        for (int i = 0; i < shown; i++) {
-            Theme.text(g, font, Theme.fit(font, Component.literal(menu.hosts.get(hostScroll + i)), textW), 8, 8 + i * HOST_ROW, Theme.TEXT);
-        }
-        if (all > HOST_ROWS) {
-            int y = 8, h = HOST_ROWS * HOST_ROW;
-            g.fill(DRAWER - 6, y, DRAWER - 4, y + h, Theme.EDGE);
-            g.fill(DRAWER - 6, y + h * hostScroll / all, DRAWER - 4, y + h * (hostScroll + HOST_ROWS) / all, Theme.TEXT);
+        for (int i = 0; i < rows() && !hosts; i++) {
+            int job = i + scroll;
+            if (job >= menu.jobs.size() || !os.at(x + 2, bodyY + 2 + i * rowH, listW - 4, rowH)) continue;
+            List<Component> lines = new ArrayList<>(List.of(label(job), Text.of("tasks.state." + state(job).name().toLowerCase(Locale.ROOT))));
+            if (menu.jobs.get(job).next() != Long.MIN_VALUE) lines.add(Text.of("tasks.next", JobWords.clock(menu.jobs.get(job).next())));
+            os.say(g, lines);
         }
     }
 }

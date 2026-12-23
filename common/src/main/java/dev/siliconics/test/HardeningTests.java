@@ -107,8 +107,8 @@ final class HardeningTests {
         Computer one = b.computer(first.at, "ssd"), two = b.computer(second.at, "ssd", "ssd");
         for (Arm a : List.of(near, far)) h.setBlock(a.at, Blocks.BARREL.defaultBlockState());
         Fabricator fab = (Fabricator) b.machine("fabricator", maker.at, Direction.NORTH);
-        fab.setItem(0, RecipeStick.write(new Recipe("split", new ResAmount(part, 9), List.of(new Ingredient(List.of(whole), 1)), List.of(), "", true)));
-        fab.setItem(1, RecipeStick.write(new Recipe("join", new ResAmount(whole, 1), List.of(new Ingredient(List.of(part), 9)), List.of(), "", true)));
+        fab.oldStick(0, RecipeStick.write(new Recipe("split", new ResAmount(part, 9), List.of(new Ingredient(List.of(whole), 1)), List.of(), "", true)));
+        fab.oldStick(1, RecipeStick.write(new Recipe("join", new ResAmount(whole, 1), List.of(new Ingredient(List.of(part), 9)), List.of(), "", true)));
         List<Arm> arms = List.of(first, second, near, far, maker);
         for (Arm a : arms) b.fine(b.cable(a.at, a.side.getOpposite(), HUB, a.side));
 
@@ -194,7 +194,11 @@ final class HardeningTests {
         save.drives().forEach(d -> n[0] += 9 * d.contents().getOrDefault(whole, 0L) + d.contents().getOrDefault(part, 0L));
         Set<JobBoard> boards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (NetDevice d : devices) boards.add(b.networks().jobs(d.id()));
-        for (JobBoard board : boards) for (Job j : board.jobs()) n[0] += 9 * j.held().getOrDefault(whole, 0L) + j.held().getOrDefault(part, 0L);
+        for (JobBoard board : boards) for (Job j : board.jobs()) {
+            n[0] += 9 * j.held().getOrDefault(whole, 0L) + j.held().getOrDefault(part, 0L);
+            // Either recipe takes nine nuggets' worth.
+            for (Job.Batch batch : j.batches()) n[0] += 9 * batch.runs();
+        }
         return n[0];
     }
 

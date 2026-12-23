@@ -26,6 +26,13 @@ public record FileRow(ItemStack stack, Component where, boolean drives) {
 
     public String name() { return RecipeStick.file(stack); }
 
+    /** The recipes on the drives alone. */
+    public static List<FileRow> onDrives(Network network) {
+        List<FileRow> out = new ArrayList<>();
+        for (RecipeFiles.File f : RecipeFiles.of(network)) if (out.size() < MOST) out.add(new FileRow(f.stack(), Text.of("terminal.files.drives"), true));
+        return out;
+    }
+
     static List<FileRow> of(Network network) {
         List<FileRow> out = new ArrayList<>();
         for (RecipeFiles.File f : RecipeFiles.of(network)) out.add(new FileRow(f.stack(), Text.of("terminal.files.drives"), true));
@@ -37,7 +44,7 @@ public record FileRow(ItemStack stack, Component where, boolean drives) {
         return out.size() > MOST ? out.subList(0, MOST) : out;
     }
 
-    static void write(RegistryFriendlyByteBuf buf, List<FileRow> rows) {
+    public static void write(RegistryFriendlyByteBuf buf, List<FileRow> rows) {
         buf.writeVarInt(rows.size());
         for (FileRow r : rows) {
             ItemStack.STREAM_CODEC.encode(buf, r.stack);
@@ -46,7 +53,7 @@ public record FileRow(ItemStack stack, Component where, boolean drives) {
         }
     }
 
-    static List<FileRow> read(RegistryFriendlyByteBuf buf) {
+    public static List<FileRow> read(RegistryFriendlyByteBuf buf) {
         List<FileRow> out = new ArrayList<>();
         for (int i = buf.readVarInt(); i > 0; i--) out.add(new FileRow(ItemStack.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readBoolean()));
         return out;

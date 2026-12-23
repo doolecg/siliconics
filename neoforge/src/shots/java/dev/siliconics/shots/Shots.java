@@ -145,6 +145,18 @@ public final class Shots {
                 if (!(at instanceof net.minecraft.world.Container) && at instanceof dev.siliconics.block.MachineEntity m) at = m.deviceAt(Direction.UP, 0);
                 ((net.minecraft.world.Container) at).setItem(Integer.parseInt(a[4]), stack(a[5], a.length > 6 ? Integer.parseInt(a[6]) : 1));
             });
+            // module <x> <y> <z> <slot> <item>: into the module slots of a machine
+            case "module" -> server(p -> ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).upgrades().setItem(Integer.parseInt(a[4]), stack(a[5], 1)));
+            // stick <x> <y> <z> <slot> <maker or -> <result> <count> <input> <count>...: a recipe stick for a memory reader or a fabricator
+            case "stick" -> server(p -> {
+                var keys = dev.siliconics.Keys.in(p.registryAccess());
+                List<dev.siliconics.core.craft.Ingredient> inputs = new ArrayList<>();
+                for (int i = 8; i < a.length; i += 2) inputs.add(new dev.siliconics.core.craft.Ingredient(List.of(keys.of(stack(a[i], 1))), Integer.parseInt(a[i + 1])));
+                var result = new dev.siliconics.core.ResAmount(keys.of(stack(a[6], 1)), Integer.parseInt(a[7]));
+                var written = dev.siliconics.automation.RecipeStick.write(new dev.siliconics.core.craft.Recipe(a[6], result, inputs, List.of(), a[5].equals("-") ? "" : a[5], a[5].equals("-")));
+                var at = p.level().getBlockEntity(pos(a, 1));
+                (at instanceof dev.siliconics.automation.MemoryReader r ? r.sticks() : ((dev.siliconics.automation.Fabricator) at).stick()).setItem(Integer.parseInt(a[4]), written);
+            });
             // feed <x> <y> <z>: keep this block full of energy from now on
             case "feed" -> fed.add(pos(a, 1));
             // lay <type> <colour or -1> <x> <y> <z> <side> <x> <y> <z> <side>: a cable between sides of two blocks

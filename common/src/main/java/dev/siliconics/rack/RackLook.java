@@ -53,7 +53,7 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
     static List<ModelBox> boxes(List<RackLook> looks, List<Lead> leads, Direction facing, boolean upper) {
         double floor = upper ? 16 : 0;
         List<ModelBox> out = new ArrayList<>();
-        for (double x : new double[] {0, 14.5}) for (double z : new double[] {0, 14.5}) box(out, floor, x, 1, z, x + 1.5, 31, z + 1.5, all("block/part/steel"));
+        for (double x : new double[] {0, 14.5}) for (double z : new double[] {0, 14.5}) box(out, floor, x, 1, z, x + 1.5, 31, z + 1.5, all(FRAME));
         // The casing: its sides and back, and the dark inside that shows between the units. It ends just inside the floor and the lid,
         // because two faces at one height flicker.
         // It stops short of the back, where the leads lie between two side panels.
@@ -63,8 +63,8 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
         for (double x : new double[] {0.5, 14.6}) box(out, floor, x, 0.95, BACK - 0.5, x + 0.9, 31.05, 15.4, all("block/rack_side"));
         entries(out, floor);
         foot(out, floor);
-        box(out, floor, 0, 0, 0, 16, 1, 16, all("block/part/steel"));
-        box(out, floor, 0, 31, 0, 16, 32, 16, faces("block/part/steel", Side.UP, "block/machine_top"));
+        box(out, floor, 0, 0, 0, 16, 1, 16, faces(FRAME, Side.DOWN, "block/machine_top"));
+        box(out, floor, 0, 31, 0, 16, 32, 16, faces(FRAME, Side.UP, "block/machine_top"));
         List<Laid> laid = lay(leads, looks);
         sockets(out, floor, columns(laid, RackEntity.SOCKET, SOCKETS), row(RackEntity.SOCKET, 1));
         for (RackLook look : looks) look.add(out, floor, columns(laid, look.at, look.ports), laid);
@@ -85,24 +85,25 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
         if (to <= from) return;
         double tall = top - bottom;
         // A unit that spans both halves shows its own slice of the picture in each.
-        float v0 = (float) ((top - to) / tall * 4), v1 = (float) ((top - from) / tall * 4);
+        float v0 = (float) ((top - to) / tall * rows() / 2), v1 = (float) ((top - from) / tall * rows() / 2);
         // A small gap keeps one unit apart from the next.
         double low = from == bottom ? from + 0.3 : from;
-        Map<Side, ModelBox.Face> front = all("block/part/steel");
-        front.put(Side.NORTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv(0, v0, 16, v1), 0, false));
+        Map<Side, ModelBox.Face> front = all(BODY);
+        front.put(Side.NORTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv(0, v0, WIDE, v1), 0, false));
         out.add(new ModelBox(1.5, low - floor, FRONT, 14.5, to - floor, 2, null, front));
-        Map<Side, ModelBox.Face> back = all("block/part/steel");
+        if (type.height > 1) handles(out, floor, top, tall);
+        Map<Side, ModelBox.Face> back = all(BODY);
         // The back shows the same picture, because that is how a player who plugs cables in there tells the units apart.
-        back.put(Side.SOUTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv(0, v0, 16, v1), 0, false));
+        back.put(Side.SOUTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv(0, v0, WIDE, v1), 0, false));
         out.add(new ModelBox(1.5, low - floor, BACK - 0.7, 14.5, to - floor, BACK, null, back));
         if (type == UnitType.PATCH_PANEL) panel(out, low - floor, to - floor, v0, v1, laid);
         if (ports > 0) sockets(out, floor, columns, row(at, type.height));
-        // The lamp sits in the second row of the picture, or in the middle of the bay of a taller unit.
-        double lamp = type.height == 1 ? row(tall) : PIXEL, middle = top - (type.height == 1 ? 1.5 : 2) * row(tall);
+        // The lamp sits in the second row of the picture, and in the two rows from there on in a taller unit.
+        double lamp = (type.height == 1 ? 1 : 2) * row(tall), middle = top - (bars >= 0 ? 4 : type.height == 1 ? 1.5 : 2) * row(tall);
         bays(out, floor, top, row(tall));
         for (int i = 0; i < (bars < 0 ? 1 : 3); i++) {
             int lit = bars < 0 || i < bars ? light : bars == 0 && i == 0 ? 3 : 0;
-            if (type != UnitType.PATCH_PANEL || light > 0) lamp(out, floor, 1 + 2 * i, 1, middle, lamp, FRONT, "block/part/" + LEDS[lit], lit > 0);
+            if (type != UnitType.PATCH_PANEL || light > 0) lamp(out, floor, bars < 0 ? 3 : 5 + 3 * i, bars < 0 && type.height > 1 ? 1 : 2, middle, lamp, FRONT, "block/part/" + LEDS[lit], lit > 0);
         }
     }
 
@@ -115,7 +116,7 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
     private static double socket(int column) { return FIRST + column * NEXT; }
 
     private static void sockets(List<ModelBox> out, double floor, List<Integer> columns, double y) {
-        box(out, floor, socket(columns.getFirst()) - 0.6, y - 0.6, BACK - 0.1, socket(columns.getLast()) + 0.6, y + 0.6, BACK + PROUD, all("block/part/alu"));
+        box(out, floor, socket(columns.getFirst()) - 0.6, y - 0.6, BACK - 0.1, socket(columns.getLast()) + 0.6, y + 0.6, BACK + PROUD, all(StrandLook.RIM_TEXTURE));
         for (int i : columns) {
             box(out, floor, socket(i) - 0.36, y - 0.4, BACK, socket(i) + 0.36, y + 0.4, BACK + PROUD + 0.03, all("block/part/dark"));
             box(out, floor, socket(i) - 0.24, y - 0.35, BACK + 0.02, socket(i) + 0.24, y - 0.2, BACK + PROUD + 0.06, all("block/part/gold"));
@@ -124,8 +125,8 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
 
     /** The sockets of the rack itself, under the units, with the colours of the two entries in the casing. */
     private static void foot(List<ModelBox> out, double floor) {
-        box(out, floor, 1.45, 0.85, 0.9, 14.55, FOOT - 0.2, 2, all("block/part/steel"));
-        box(out, floor, 1.45, 0.85, BACK - 0.7, 14.55, FOOT - 0.2, BACK, all("block/part/steel"));
+        box(out, floor, 1.45, 0.85, 0.9, 14.55, FOOT - 0.2, 2, all(BODY));
+        box(out, floor, 1.45, 0.85, BACK - 0.7, 14.55, FOOT - 0.2, BACK, all(FRAME));
         box(out, floor, 2.2, 1.9, BACK - 0.1, 4, 3.1, BACK + PROUD, all(NETWORK));
         inlet(out, floor, row(RackEntity.SOCKET, 1));
     }
@@ -134,9 +135,13 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
     private static void entries(List<ModelBox> out, double floor) {
         for (int half = 0; half < 2; half++) for (int side = 0; side < 2; side++) {
             double y = half * 16;
-            plate(out, floor, side, 0.3, y + 2, 2, y + 15, 14, "block/part/steel");
-            plate(out, floor, side, 0.2, y + 2.7, 2.7, y + 13.3, 13.3, "block/part/dark");
-            plate(out, floor, side, 0.15, y + 13.7, 3, y + 14.6, 13, half == 0 ? POWER : NETWORK);
+            String entry = "block/part/rack_entry", bar = half == 0 ? "block/part/bar_orange" : "block/part/bar_teal";
+            plate(out, floor, side, 0.3, y + 2, 2, y + 14, 14, entry);
+            for (double end : new double[] {2, 13}) {
+                plate(out, floor, side, 0.15, y + end, 2, y + end + 1, 14, entry);
+                plate(out, floor, side, 0.15, y + 3, end, y + 13, end + 1, entry);
+                plate(out, floor, side, 0.1, y + end + 0.1, 4, y + end + 0.9, 12, bar);
+            }
         }
     }
     private static void plate(List<ModelBox> out, double floor, int side, double x, double y0, double z0, double y1, double z1, String texture) {
@@ -152,8 +157,8 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
         for (double gap : gaps) {
             double to = Math.min(gap - SLOT, INLET);
             if (to - from > 0.1) {
-                Map<Side, ModelBox.Face> faces = all("block/part/steel");
-                faces.put(Side.SOUTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv((float) ((from - 1.5) / 13 * 16), v0, (float) ((to - 1.5) / 13 * 16), v1), 0, false));
+                Map<Side, ModelBox.Face> faces = all(BODY);
+                faces.put(Side.SOUTH, new ModelBox.Face("block/part/" + type.front, new ModelBox.Uv((float) (from - 1.5), v0, (float) (to - 1.5), v1), 0, false));
                 out.add(new ModelBox(from, low, BACK, to, high, 15.9, null, faces));
             }
             from = gap + SLOT;
@@ -263,26 +268,41 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
 
     // ------------------------------------------------------------------ the front
     /** Where the fronts stand, and the width of one pixel of their pictures. */
-    private static final double FRONT = 0.6, LEFT = 1.5, PIXEL = 13 / 16.0;
-    /** The height of one of the four rows of a front's picture. A unit is drawn a little short of its place, to keep it apart from the next. */
-    private static double row(double tall) { return (tall - 0.3) / 4; }
+    private static final double FRONT = 0.6, LEFT = 1.5, PIXEL = 0.5;
+    /** How much of the texture a front takes across: 26 of its 32 pixels. */
+    private static final float WIDE = 13;
+    /** The steel of the posts, the lid and the floor, and that of the units and the panel under them. */
+    private static final String FRAME = "block/part/rack_frame", BODY = "block/part/rack_foot";
+    /** How many rows of pixels the picture of a front has, so that they come out nearly square. */
+    private int rows() { return type.height == 1 ? 4 : type.height == 2 ? 8 : 13; }
+    /** The height of one of them. A unit is drawn a little short of its place, to keep it apart from the next. */
+    private double row(double tall) { return (tall - 0.3) / rows(); }
 
-    /** A tray with a lamp for each drive, and a lamp alone over each port. Places are in pixels of the front pictures, as tools/parts.py draws them. */
+    /** A bar to pull a tall unit out by, on the plate at each of its ends. */
+    private void handles(List<ModelBox> out, double floor, double top, double tall) {
+        double row = row(tall), high = top - 2.5 * row, low = top - (rows() - 2.5) * row;
+        for (double x : new double[] {LEFT + 0.25, 16 - LEFT - 0.75}) {
+            box(out, floor, x, low, FRONT - 0.45, x + 0.5, high, FRONT - 0.2, all("block/part/steel"));
+            for (double y : new double[] {low, high - 0.4}) box(out, floor, x, y, FRONT - 0.2, x + 0.5, y + 0.4, FRONT, all("block/part/steel"));
+        }
+    }
+
+    /** A tray with a lamp for each drive, and a lamp alone over each port. Places are in pixels of the front pictures, as tools/build_all_blocks.py draws them. */
     private void bays(List<ModelBox> out, double floor, double top, double row) {
         if (bays.isEmpty()) return;
         if (type.ports()) {
             for (int i = 0; i < bays.size(); i++) {
-                if (bays.get(i) != Light.EMPTY) lamp(out, floor, 3 + 2 * i, 1, top - row * 0.5, row * 0.6, FRONT, NasLook.lamp(bays.get(i), light > 0, at * 5 + i), light > 0);
+                if (bays.get(i) != Light.EMPTY) lamp(out, floor, 6 + 3 * i, 2, top - row * 0.5, row * 0.7, FRONT, NasLook.lamp(bays.get(i), light > 0, at * 5 + i), light > 0);
             }
             return;
         }
         boolean server = type == UnitType.SERVER;
         int rows = server ? 1 : bays.size() / 4, columns = bays.size() / rows;
-        double left = server ? 7 : 3, wide = (15 - left) / columns, step = row * 2 / rows, gap = 0.15;
+        double left = server ? 12 : 4, wide = (24 - left) / columns, step = row * (rows() - 2) / rows, gap = 0.12;
         for (int i = 0; i < bays.size(); i++) {
             if (bays.get(i) == Light.EMPTY) continue;
             double x = left + i % columns * wide, y = top - row - i / columns * step, z = FRONT - 0.1;
-            Map<Side, ModelBox.Face> tray = all("block/part/steel");
+            Map<Side, ModelBox.Face> tray = all("block/part/drive_tray");
             tray.put(Side.NORTH, new ModelBox.Face("block/part/drive_tray", new ModelBox.Uv(0, 0, 16, 16), 0, false));
             box(out, floor, 16 - LEFT - (x + wide) * PIXEL + gap, y - step + gap, z, 16 - LEFT - x * PIXEL - gap, y - gap, FRONT, tray);
             double size = Math.min(0.5, step / 3);

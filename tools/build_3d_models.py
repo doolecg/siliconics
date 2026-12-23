@@ -184,6 +184,37 @@ def add_front_protrusion(els, name, x0, y0, x1, y1, z0=0.9, z1=2.0):
         "down":  [16 - x1, max(0, 16 - y0 - dz), 16 - x0, min(16, max(dz, 16 - y0))],
     }))
 
+# The middles of the nine ports of a memory reader, and half the size of one. HollowMachineRenderer puts the sticks into them.
+READER_PORTS = [(x, y) for y in (12.3, 9.55, 6.8) for x in (12.05, 8.38, 4.71)]
+READER_PORT = (1.2, 0.75)
+
+def memory_reader_els(lit):
+    """A deep bay with nine steel ports, a lip under it, and the reading bar in the panel below."""
+    steel, panel, above, ahead, dark = (0, 0), (0, 4), (0, 8), (0, 9), (0, 10)
+    def part(name, a, b, at, **more):
+        w, h, d = (b[i] - a[i] for i in range(3))
+        def uv(du, dv, at=at): return [at[0], at[1], at[0] + du, at[1] + dv]
+        sides = {"north": uv(w, h), "south": uv(w, h), "east": uv(d, h), "west": uv(d, h), "up": uv(w, d), "down": uv(w, d)}
+        return solid_box(name, a, b, all_faces("#parts"), inner_tex="#parts", allow_cull=False, uv_overrides=sides | more.pop("uv", {}), **more)
+    els = [el for el in watertight_chassis(bay_x=(2.5, 13.5), bay_y=(5, 14), bay_z=3.0) if el["name"] != "front_bottom_sill"]
+    # What faces into the bay is as dark as its back.
+    inside = {"front_post_west": ("east", [12, 0.35, 15, 15]), "front_post_east": ("west", [12, 0.35, 15, 15]), "front_top_lintel": ("down", [0, 10, 11, 13])}
+    for el in els:
+        if el["name"] in inside:
+            face, uv = inside[el["name"]]
+            el["faces"][face] = {"uv": uv, "texture": "#parts"}
+    els.append(solid_box("sill", (2.5, 1, 0), (13.5, 2, 3), all_faces("#front"), inner_tex="#top"))
+    els.append(part("panel", (2.5, 2, 0.9), (13.5, 4.6, 3), panel))
+    els.append(part("lip", (2.5, 4.6, 0.15), (13.5, 5, 3), steel))
+    els.append(part("reading_bar", (4, 3, 0.1), (12, 3.7, 0.9), ahead, light_emission=15 if lit else 7,
+                    uv={"up": [*above, 8, 8.8], "down": [*ahead, 8, 9.8]}))
+    w, h = READER_PORT
+    for i, (x, y) in enumerate(READER_PORTS):
+        for end, a, b, at in (("top", (x - w, y + 0.35, 2.55), (x + w, y + h, 3), steel), ("foot", (x - w, y - h, 2.55), (x + w, y - 0.35, 3), steel),
+                              ("left", (x - w, y - 0.35, 2.55), (x - 0.8, y + 0.35, 3), steel), ("right", (x + 0.8, y - 0.35, 2.55), (x + w, y + 0.35, 3), steel)):
+            els.append(part(f"port_{i}_{end}", tuple(round(v, 3) for v in a), tuple(round(v, 3) for v in b), at))
+    return els
+
 # ---------------------------------------------------------------------------
 # 3. Six AE2-Inscriber-Style Hollow Functional Machines (Static Frame + Stage;
 #    Animated moving carriages/pistons/lasers rendered smoothly by HollowMachineRenderer!)
@@ -225,7 +256,7 @@ def hollow_lithography_els(lit=False):
     ]
     return els
 
-def hollow_fabricator_els():
+def hollow_fabricator_els(lit=False):
     return [
         solid_box("base", (0, 0, 0), (16, 3.0, 16), {
             "up": "#top", "down": "#top", "north": "#orange", "south": "#orange", "east": "#orange", "west": "#orange",
@@ -238,9 +269,9 @@ def hollow_fabricator_els():
         solid_box("rear_col_e", (12.8, 3.0, 12.4), (16, 13.4, 16), all_faces("#side"), inner_tex="#top"),
         solid_box("rear_bridge", (3.2, 3.0, 13.8), (12.8, 13.4, 16), all_faces("#side"), inner_tex="#top"),
         solid_box("front_rod_w", (0.5, 3.0, 0.5), (2.1, 13.4, 2.1), all_faces("#pillar"), inner_tex="#pillar", pixel_map=True, allow_cull=False),
-        # Illuminated 3x3 micro-CNC build plate inside hollow bay (full 3x3 grid on top, 1:1 edge rim on sides!)
-        solid_box("build_grid", (2.8, 3.0, 2.8), (13.2, 4.0, 13.2), all_faces("#fab_grid"), inner_tex="#fab_grid", pixel_map=True, allow_cull=False,
-                  uv_overrides={"up": [0, 0, 16, 16], "down": [0, 0, 16, 16]}, light_emission=12),
+        # A hot plate, dim while nothing is made
+        solid_box("build_grid", (2.8, 3.0, 2.8), (13.2, 4.0, 13.2), all_faces("#fab_edge") | {"up": "#fab_grid"}, inner_tex="#fab_edge", allow_cull=False,
+                  uv_overrides={"up": [0, 0, 16, 16]} | {f: [2.8, 0, 13.2, 1] for f in ("north", "south", "east", "west")}, light_emission=15 if lit else 3),
     ]
 
 def hollow_recovery_bench_els():
@@ -450,6 +481,12 @@ def build_all():
         write_model(name, machine_textures(ftex, side=side_tex), elements=els)
         count += 1
 
+    # Memory reader: nine ports that stand out in the bay, over a reading bar in its own slot
+    for on in ("", "_on"):
+        textures = machine_textures(f"siliconics:block/memory_reader_front{on}", side="siliconics:block/memory_reader_side", top="siliconics:block/memory_reader_top")
+        write_model(f"memory_reader{on}", textures | {"parts": f"siliconics:block/memory_reader_parts{on}"}, elements=memory_reader_els(on == "_on"))
+        count += 1
+
     # 4. Repeater (solid watertight)
     els = watertight_chassis(bay_x=(2, 14), bay_y=(5, 11), bay_z=1.8)
     add_front_protrusion(els, "relay_hub", 5, 4, 11, 12, z0=0.0, z1=1.8)
@@ -461,6 +498,24 @@ def build_all():
         els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
         add_front_protrusion(els, "qpart_0", 7, 6, 9, 12, z0=0.9, z1=2.0)
         write_model(name, machine_textures(ftex), elements=els)
+        count += 1
+
+    # Quantum sensor: a lens in a well in the lid, and its barrel over the ground it reads
+    for name in ("quantum_sensor", "quantum_sensor_on"):
+        lit = name.endswith("_on")
+        els = [e for e in watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0) if e["name"] != "core_body"]
+        els.append(solid_box("core_body", (0.35, 1, 2.0), (15.65, 13.5, 15), {
+            "north": "#front", "south": "#side", "east": "#side", "west": "#side", "up": "#top", "down": "#top",
+        }, inner_tex="#top"))
+        for tag, a, b in (("west", (0.35, 2.0), (4, 15)), ("east", (12, 2.0), (15.65, 15)), ("north", (4, 2.0), (12, 4)), ("south", (4, 12), (12, 15))):
+            els.append(solid_box(f"lid_{tag}", (a[0], 13.5, a[1]), (b[0], 15.65, b[1]), {
+                "south": "#side", "east": "#side", "west": "#side", "up": "#top", "down": "#top", "north": "#top",
+            }, inner_tex="#top"))
+        els.append(solid_box("lens", (5, 13.5, 5), (11, 14.6, 11), all_faces("#top"), inner_tex="#top", allow_cull=False,
+                             uv_overrides={f: [5, 3, 11, 4] for f in ("north", "south", "east", "west")}, light_emission=15 if lit else None))
+        add_front_protrusion(els, "barrel", 6, 12, 10, 13, z0=0.9, z1=2.0)
+        tail = "_on" if lit else ""
+        write_model(name, machine_textures(f"siliconics:block/quantum_sensor_front{tail}", top=f"siliconics:block/quantum_sensor_top{tail}"), elements=els)
         count += 1
 
     for name, ftex, ctex in (
@@ -488,8 +543,9 @@ def build_all():
                 elements=hollow_lithography_els(False))
     write_model("lithography_on", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/lithography_front_on", "wafer": "siliconics:block/hollow_wafer"},
                 elements=hollow_lithography_els(True))
-    write_model("fabricator", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/fabricator_front", "fab_grid": "siliconics:block/hollow_fab_grid"},
-                elements=hollow_fabricator_els())
+    for on in ("", "_on"):
+        write_model(f"fabricator{on}", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/fabricator_front", "fab_grid": f"siliconics:block/hollow_fab_grid{on}", "fab_edge": "siliconics:block/hollow_fab_edge"},
+                    elements=hollow_fabricator_els(on == "_on"))
     write_model("recovery_bench", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/recovery_bench", "pcb": "siliconics:block/hollow_pcb"},
                 elements=hollow_recovery_bench_els())
     write_model("matter_condenser", {**HOLLOW_TEX_COMMON, "particle": "siliconics:block/matter_condenser_front"},

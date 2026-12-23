@@ -3,7 +3,7 @@ title: Recipe Files and Autocrafting
 icon: recipe_stick
 category: crafting
 order: 2
-items: recipe_stick, recipe_file, pattern_terminal, pattern_wall_terminal, fabricator
+items: recipe_stick, recipe_file, pattern_terminal, pattern_wall_terminal
 ---
 A recipe file teaches your network how to make something, so that you can order it from a terminal. A pickaxe is a file called iron_pickaxe.rci.
 
@@ -15,13 +15,12 @@ A recipe file teaches your network how to make something, so that you can order 
 
 | Saved to | What it is for |
 |---|---|
-| Stick | Fit it in a [Fabricator](item:fabricator) or a [machine card](page:machine_card) |
-| Drives | Every fabricator on the network can use it at once |
+| Stick | Install it with a [Memory Reader](page:fabricators), or fit it in a [machine card](page:machine_card) |
+| Drives | Every [Fabricator](page:fabricators) on the network can use it at once |
 | Both | A stick and a copy on the drives |
 
 {recipe:pattern_terminal}
 {recipe:recipe_stick}
-{recipe:fabricator}
 
 For a furnace or another machine, switch to Processing and type the machine group of its [machine card](page:machine_card). A file on the drives goes to the card with that group.
 
@@ -33,6 +32,4 @@ In a processing recipe:
 
 The Recipes page of any terminal lists every file and where it is. A pattern terminal can open a file again to change it. Saving under the same name replaces the old file.
 
-A fabricator holds nine sticks. Empty buckets and other leftovers come back to your storage.
-
-Next, read [Reading a Plan](page:plans) to see how orders work.
+Next, read [Fabricators](page:fabricators) to see who does the work.

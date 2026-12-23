@@ -1,11 +1,8 @@
 package dev.siliconics.computer;
 
 import dev.siliconics.core.security.Right;
-import dev.siliconics.core.sim.Advice;
 import dev.siliconics.core.sim.PartSpec;
-import dev.siliconics.menu.SyncedMenu;
-import dev.siliconics.network.Network;
-import dev.siliconics.network.Networks;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.network.Remote;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,46 +14,39 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** The inside of a computer: its board, the parts on it, and how it runs. */
-public final class ComputerMenu extends SyncedMenu {
-    public static final int POWER = 0, RESET = 1, RENAME = 2, PRIORITY = 3, TASKS = 4, TAKE = 5;
+/** The inside of a computer: its board and the parts on it. */
+public final class ComputerMenu extends PcMenu {
     /** Where the board starts in the window, and where each slot is on it. */
-    public static final int LEFT = 8, TOP = 24, WIDTH = 196, HEIGHT = 116;
+    public static final int LEFT = Layout.MARGIN, TOP = Layout.TOP, WIDTH = 196, HEIGHT = 116;
+    /** The row under the board: the order of the storage, or what is wrong. */
+    public static final int FOOT_Y = TOP + HEIGHT + Layout.GAP, WINDOW = WIDTH + 2 * LEFT, PLAYER_Y = Layout.playerY(FOOT_Y + Layout.STATUS);
     public static final int[][] AT = {
-            {174, 96}, {40, 20}, {8, 20}, {168, 20},
-            {80, 20}, {99, 20}, {118, 20}, {137, 20},
+            {174, 96}, {47, 23}, {8, 20}, {165, 20},
+            {84, 20}, {103, 20}, {122, 20}, {141, 20},
             {8, 57}, {8, 76}, {8, 95}, {100, 57}, {100, 76},
-            {156, 57}, {175, 57}, {156, 76}, {175, 76}};
+            {156, 57}, {175, 57}, {156, 76}, {175, 76}, {121, 96}};
 
     private final Container parts;
-    private final @Nullable Computer computer;
-
     private int labelled;
+    private boolean shifting;
 
-    public String name = "", problem = "", advice = "", pulled = "";
-    public boolean switched, running;
-    public int priority, take;
-    public double celsius, throttleFrom, watts, wants, supply, cooling, operations, operationsNeeded, ramMb, ramNeeded, usedKb, capacityKb, speed;
-
-    public ComputerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
-        this(id, inventory, new SimpleContainer(Computer.SLOTS), null);
-        extra.readBlockPos();
-    }
+    public ComputerMenu(int id, Inventory inventory, @Nullable RegistryFriendlyByteBuf extra) { this(id, inventory, new SimpleContainer(Computer.SLOTS), null); }
     public ComputerMenu(int id, Inventory inventory, Computer computer) { this(id, inventory, computer, computer); }
 
     private ComputerMenu(int id, Inventory inventory, Container parts, @Nullable Computer computer) {
-        super(Hardware.COMPUTER_MENU.get(), id, inventory);
+        super(Hardware.COMPUTER_MENU.get(), id, inventory, computer);
         this.parts = parts;
-        this.computer = computer;
         for (int i = 0; i < Computer.SLOTS; i++) addSlot(new PartSlot(i, LEFT + AT[i][0] + 1, TOP + AT[i][1] + 1));
-        playerSlots(inventory, 26, TOP + HEIGHT + 27);
+        playerSlots(inventory, Layout.playerX(WINDOW), PLAYER_Y);
     }
 
     private final class PartSlot extends Slot {
         PartSlot(int index, int x, int y) { super(parts, index, x, y, Section.CONTAINER); }
         @Override public boolean mayPlace(ItemStack stack) {
             PartSpec p = Part.of(player.registryAccess(), stack);
-            return p != null && mayChange() && Computer.fits(getContainerSlot(), p, board());
+            // A drive becomes an OS drive only when it is put in that slot on purpose.
+            if (shifting && getContainerSlot() == Computer.OS && !OsLabel.on(stack)) return false;
+            return p != null && mayChange() && Computer.accepts(getContainerSlot(), stack, p, board());
         }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }
@@ -69,52 +59,21 @@ public final class ComputerMenu extends SyncedMenu {
 
     /** Parts are moved by hand, so not from a screen opened far away through the network map. */
     private boolean mayChange() { return computer == null || allows(Right.MANAGE) && Remote.near(player, computer.host); }
-    private boolean allows(Right right) { return player instanceof ServerPlayer p && Networks.of(p.level().getServer()).allows(p, computer.id(), right); }
     public @Nullable PartSpec board() { return Part.of(player.registryAccess(), parts.getItem(Computer.BOARD)); }
     // The right to view is checked again here, so that taking it away closes the screen.
     @Override public boolean stillValid(Player player) { return computer == null ? parts.stillValid(player) : Remote.stillValid(player, computer) && (!(player instanceof ServerPlayer) || allows(Right.VIEW)); }
 
-    @Override public void broadcastChanges() {
-        if (computer != null && labelled++ % 20 == 0) computer.bay().label(computer.contents());
-        super.broadcastChanges();
+    @Override public ItemStack quickMoveStack(Player player, int index) {
+        shifting = true;
+        try {
+            return super.quickMoveStack(player, index);
+        } finally {
+            shifting = false;
+        }
     }
 
-    @Override protected void write(RegistryFriendlyByteBuf buf) {
-        Network n = computer.network();
-        Advice worst = computer.advice();
-        buf.writeUtf(computer.name().getString());
-        buf.writeUtf(computer.stats().on() ? "" : computer.stats().problem());
-        buf.writeUtf(worst == null ? "" : worst.suggestion());
-        buf.writeUtf(computer.pulled());
-        buf.writeBoolean(computer.switched());
-        buf.writeBoolean(computer.on());
-        buf.writeInt(computer.priority());
-        buf.writeInt(computer.take());
-        for (double v : new double[] {Math.round(computer.celsius()), computer.networks().sim().throttleFromCelsius(), Math.round(computer.watts()), Math.round(computer.wants()), computer.stats().supplyWatts(),
-                computer.coolingWatts(), n == null ? computer.stats().operationsPerTick() : Math.round(n.operations()), n == null ? 0 : Math.round(n.demand().operations()),
-                n == null ? computer.stats().ramMb() : n.ramMb(), n == null ? 0 : n.demand().ramMb(), computer.usedKb(), computer.capacityKb(), n == null ? 0 : Math.round(n.speed() * 100) / 100.0}) buf.writeDouble(v);
-    }
-    @Override public void read(RegistryFriendlyByteBuf buf) {
-        name = buf.readUtf(); problem = buf.readUtf(); advice = buf.readUtf(); pulled = buf.readUtf();
-        switched = buf.readBoolean(); running = buf.readBoolean(); priority = buf.readInt(); take = buf.readInt();
-        celsius = buf.readDouble(); throttleFrom = buf.readDouble(); watts = buf.readDouble(); wants = buf.readDouble(); supply = buf.readDouble(); cooling = buf.readDouble();
-        operations = buf.readDouble(); operationsNeeded = buf.readDouble(); ramMb = buf.readDouble(); ramNeeded = buf.readDouble();
-        usedKb = buf.readDouble(); capacityKb = buf.readDouble(); speed = buf.readDouble();
-    }
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
-        if (action == TASKS) {
-            if (allows(Right.VIEW)) Remote.turn(player, () -> computer.openTasks(player));
-            return;
-        }
-        if (!allows(Right.MANAGE)) return;
-        switch (action) {
-            case POWER -> computer.switched(!computer.switched());
-            case RESET -> computer.restart();
-            case RENAME -> computer.rename(buf.readUtf(32));
-            case PRIORITY -> computer.priority(buf.readInt());
-            case TAKE -> computer.take(buf.readInt());
-            default -> { return; }
-        }
-        syncSoon();
+    @Override public void broadcastChanges() {
+        if (computer != null && labelled++ % 20 == 0) computer.label();
+        super.broadcastChanges();
     }
 }

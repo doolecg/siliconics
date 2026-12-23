@@ -1,6 +1,7 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Remote;
 import java.util.UUID;
@@ -16,7 +17,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The tapes of a library and how full they are. */
 public final class TapeMenu extends SyncedMenu {
-    public static final int LEFT = 17, TOP = 30;
+    public static final int WIDTH = 186, LEFT = (WIDTH - TapeLibraryEntity.TAPES * Layout.SLOT) / 2, STATUS_Y = Layout.TOP + Layout.SLOT + Layout.GAP, BAR_Y = STATUS_Y + Layout.STATUS + Layout.GAP,
+            PLAYER_Y = Layout.playerY(BAR_Y + 8);
 
     private final Container tapes;
     private final @Nullable TapeLibraryEntity library;
@@ -35,14 +37,14 @@ public final class TapeMenu extends SyncedMenu {
         this.tapes = tapes;
         this.library = library;
         for (int i = 0; i < TapeLibraryEntity.TAPES; i++) {
-            addSlot(new Slot(tapes, i, LEFT + i * 19 + 1, TOP + 1, Slot.Section.CONTAINER) {
+            addSlot(new Slot(tapes, i, LEFT + i * Layout.SLOT + 1, Layout.TOP + 1, Slot.Section.CONTAINER) {
                 @Override public boolean mayPlace(ItemStack stack) { return stack.is(NasFeature.TAPE.get()) && mayChange(); }
                 @Override public boolean mayPickup(Player who) { return mayChange(); }
                 @Override public int getMaxStackSize() { return 1; }
                 @Override public int getMaxStackSize(ItemStack stack) { return 1; }
             });
         }
-        playerSlots(inventory, 13, TOP + 62);
+        playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
     private boolean mayChange() { return library == null || player instanceof ServerPlayer p && library.allows(p, Right.MANAGE) && Remote.near(p, library); }

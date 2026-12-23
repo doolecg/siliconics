@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.item.component.ItemContainerContents;
 
-/** Port plates, the cards that go in them, the fabricator, the card holder, the config stick and the cable cover. */
+/** Port plates, the cards that go in them, the fabricator, the memory reader, the card holder, the config stick and the cable cover. */
 public final class Automation {
     public static final Config.Option<Integer> FLUID = Config.number("cards.fluidPerMove", 250, 1, 64_000, "Thousandths of a bucket a fluid card moves in one run without stack modules.");
     static final Config.Option<Integer>
@@ -45,15 +45,17 @@ public final class Automation {
     public static final Reg.Entry<CardItem> ITEM_CARD = card("item_card", CardKind.ITEM), FLUID_CARD = card("fluid_card", CardKind.FLUID),
             POWER_CARD = card("power_card", CardKind.POWER), REDSTONE_CARD = card("redstone_card", CardKind.REDSTONE),
             MACHINE_CARD = card("machine_card", CardKind.MACHINE), WORLD_CARD = card("world_card", CardKind.WORLD);
-    public static final Reg.Entry<Item> SPEED_MODULE = Reg.item("speed_module"), STACK_MODULE = Reg.item("stack_module"),
+    public static final Reg.Entry<Item> SPEED_MODULE = Reg.item("speed_module"), EFFICIENCY_MODULE = Reg.item("efficiency_module"), STACK_MODULE = Reg.item("stack_module"),
             FUZZY_MODULE = Reg.item("fuzzy_module"), EXTRA_FILTER_MODULE = Reg.item("extra_filter_module");
     public static final Reg.Entry<ConfigStick> CONFIG_STICK = Reg.item("config_stick", p -> new ConfigStick(p.stacksTo(1)));
     public static final Reg.Entry<CardHolder> CARD_HOLDER = Reg.item("card_holder", p -> new CardHolder(p.stacksTo(1)));
     public static final Reg.Entry<CableCover> COVER = Reg.item("cable_cover", CableCover::new);
     public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, Shapes.block());
+    public static final MachineBlock.Machine<MemoryReader> MEMORY_READER = MachineBlock.machine("memory_reader", MemoryReader::new, false, null);
 
     public static final Reg.Entry<MenuType<PlateMenu>> PLATE_MENU = Reg.menu("port_plate", PlateMenu::new);
     public static final Reg.Entry<MenuType<FabricatorMenu>> FABRICATOR_MENU = Reg.menu("fabricator", FabricatorMenu::new);
+    public static final Reg.Entry<MenuType<MemoryReaderMenu>> MEMORY_READER_MENU = Reg.menu("memory_reader", MemoryReaderMenu::new);
     public static final Reg.Entry<MenuType<CardHolderMenu>> HOLDER_MENU = Reg.menu("card_holder", CardHolderMenu::new);
 
     private Automation() {}

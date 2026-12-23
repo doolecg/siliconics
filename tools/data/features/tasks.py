@@ -2,7 +2,7 @@
 from lib import text
 
 for key, value in {
-    "title": "Jobs", "heading": "%s, %s", "clock": "Day %s, %s", "board": "Parts",
+    "title": "Jobs", "clock": "Day %s, %s",
     "nodes": "Nodes", "nodes.tip": "Put the job together from nodes", "script": "Script", "script.tip": "Write the job as text",
     "script.hint": "every 10 seconds do\n  move 64 iron_ingot from store to chest1\nend",
     "example": "Example", "example.tip": "Writes an example as the first empty job",
@@ -13,7 +13,7 @@ for key, value in {
     "up": "Up", "down": "Down", "delete": "Delete", "add": "Add a step", "yes": "yes", "no": "no",
     "cannot_draw": "The nodes cannot be drawn until the script can be read. Open Script to mend it, or click Undo",
     "empty": "Click New job to start, or Example to see one", "comment": "A note for people. The computer skips it",
-    "off": "The computer is off", "next": "Runs next: %s", "otherwise": "Otherwise:", "all": "all", "mb": "%s mB",
+    "next": "Runs next: %s", "otherwise": "Otherwise:", "all": "all", "mb": "%s mB",
 
     "state.empty": "Nothing to run", "state.ready": "Has not run yet", "state.running": "Running", "state.done": "Last run worked (exit 0)",
     "state.failed": "Last run failed (exit 1)", "state.broken": "Cannot be read",

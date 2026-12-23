@@ -3,7 +3,7 @@ title: Parts of a Computer
 icon: motherboard
 category: computers
 order: 1
-items: motherboard, motherboard_workstation, motherboard_server, cpu_dual, cpu_octo, cpu_server, cooler, cooler_liquid, psu, psu_gold, psu_server, ram_4, ram_16, ram_64, gpu, gpu_server, nic, nic_10g, nic_100g, hdd, hdd_16, ssd, nvme, ssd_enterprise
+items: motherboard, motherboard_workstation, motherboard_server, cpu_dual, cpu_octo, cpu_server, cooler, cooler_liquid, psu, psu_gold, psu_server, ram_4, ram_16, ram_64, gpu, gpu_server, nic, nic_10g, nic_100g, hdd, hdd_16, hdd_64, hdd_archive, ssd_16, ssd, nvme, ssd_enterprise
 ---
 Better parts make a faster computer. The motherboard decides how many of each you can fit.
 
@@ -12,6 +12,7 @@ Better parts make a faster computer. The motherboard decides how many of each yo
 | CPU | Speed for moving and crafting |
 | RAM | Room for item types |
 | Drive | Room for items |
+| [OS drive](page:os_drive) | Keeps jobs and the address |
 | Graphics card | Crafts many copies at once |
 | Network card | Faster links |
 | Power supply | Watts for all the rest |

@@ -11,6 +11,8 @@ A NAS takes snapshots and sends them to a second NAS or a [Tape Library](item:ta
 
 A [Backup Tape](item:backup_tape) holds 20 TB. Tapes are slow but cheap for their size.
 
+Backups do not cover an [OS drive](page:os_drive).
+
 Restoring gives back only what is missing. It never makes a second copy of items you still have.
 
 Put the target in another base. Then an explosion or a raid at home cannot reach both.

@@ -84,7 +84,9 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 
 | Registry | Tags used or supplied |
 |---|---|
-| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks and `siliconics:not_storable` prevents moving blocks into pocket worlds. |
+| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks, `siliconics:not_storable` prevents moving blocks into pocket worlds, `siliconics:grows_on_pad` names the plants that a growth pad speeds up and `siliconics:not_sensed` hides ores from quantum sensors. |
+| Entity types | `siliconics:not_on_pad` names mobs that no mob disk takes. |
+| Structures | `siliconics:sensed` chooses the structures a quantum sensor shows. Name each in the language files as `structure.<namespace>.<path>`. |
 | Items | `siliconics:not_makeable` excludes a stack from matter processing. `siliconics:repairs_clean_suit` and `siliconics:repairs_qpu` define repair ingredients. |
 | Fluids | `siliconics:pad_fluids` controls the fluids available to fluid disks. |
 | Biomes | `siliconics:has_structure/office`, `siliconics:has_structure/server_room`, `siliconics:has_structure/radio_hut` and `siliconics:has_structure/buried_data_centre` choose where ruins can generate. |
@@ -132,6 +134,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `computer.throttleFromCelsius` | Throttling starts at | Server | `85` | A CPU slows down above this temperature. |
 | `computer.throttleFullCelsius` | Throttling is full at | Server | `100` | A CPU is slowest at this temperature. It must be above the temperature where throttling starts. |
 | `computer.throttledSpeed` | Throttled speed | Server | `0.25` | Speed of a CPU that is slowed as far as it goes. |
+| `crafting.fabricatorTicks` | Ticks per craft | Server | `10` | Ticks a fabricator without speed modules takes for one craft. 0 crafts at once, as fast as the computers allow. |
 | `cryostat.coldKelvin` | Working temperature | Server | `1.0` | The cryostat works at this temperature in kelvin and below. |
 | `cryostat.coolSeconds` | Seconds to cool | Server | `60.0` | Seconds a cryostat takes to cool from room temperature. |
 | `cryostat.warmSeconds` | Seconds to warm | Server | `120.0` | Seconds a cryostat takes to warm up again. |
@@ -145,9 +148,13 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `generator.buffer` | Generator storage | Server | `20000` | FE the generator holds. |
 | `generator.output` | Power made | Server | `40` | FE the generator makes each tick while it burns fuel. |
 | `guide.giveOnJoin` | Guidebook for new players | Server | `false` | Give every new player a guidebook the first time they join. |
+| `jump.fe` | Energy per jump | Server | `100000` | FE for each jump from a pad. |
+| `jump.on` | Jump pads | Server | `true` | Whether jump pads work. |
+| `jump.qubits` | Jump pad qubits | Server | `16` | Qubits a jump pad holds while it is ready. |
+| `jump.waitTicks` | Time on a jump pad | Server | `40` | Ticks a player has to stand on a jump pad. |
 | `link.gbPerQubit` | Speed per qubit | Server | `1.0` | Speed in Gb that each qubit gives to two networks joined by entangled links. |
-| `link.maxDistance` | Longest link | Server | `0` | Largest distance in blocks between an entangled link and its target. 0 sets no limit. |
-| `link.otherDimensions` | Links across dimensions | Server | `true` | Whether entangled links may reach into other dimensions. |
+| `link.maxDistance` | Longest link | Server | `0` | Largest distance in blocks between an entangled link or a jump pad and its target. 0 sets no limit. |
+| `link.otherDimensions` | Links across dimensions | Server | `true` | Whether entangled links and jump pads may reach into other dimensions. |
 | `lithography.buffer` | Power stored | Server | `10000` | FE the lithography machine holds. |
 | `lithography.intake` | Power drawn | Server | `40` | Most FE each tick the lithography machine draws from a power cable. |
 | `matter.commonFe` | Common item power | Server | `1000000` | FE to make a common item. |
@@ -178,7 +185,14 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `network.tickBudgetMs` | Time budget per network | Server | `2.0` | Milliseconds per tick one network may use. Work beyond it waits for the next tick. |
 | `network.totalBudgetMs` | Time budget for all networks | Server | `20.0` | Milliseconds per tick that all networks together may use. They share it equally, and work beyond it waits for the next tick. |
 | `pad.fluidFe` | Energy per bucket | Server | `10000` | FE a world loader spends on each bucket of fluid. |
+| `pad.growthFe` | Energy per growth turn | Server | `1000` | FE a world loader spends on each extra growth turn of a plant. |
+| `pad.mobFePerHealth` | Energy per mob health | Server | `2000` | FE a world loader spends on a mob for each point of its health. |
+| `pad.mostMobs` | Most mobs alive | Server | `32` | Living mobs of one world loader, which makes no more until there are fewer. 0 turns mob pads off. |
+| `pad.mostQubits` | Most qubits of a disk | Server | `128` | Most qubits one disk for a pad can be set to. |
 | `pad.oreFe` | Energy per ore | Server | `20000` | FE a world loader spends on each block of ore. |
+| `pad.qubitsPerGrowth` | Qubits per growing speed | Server | `8` | Qubits that add the usual growing speed once more. |
+| `pad.qubitsPerMob` | Qubits per mob | Server | `16` | Qubits for each mob a mob pad makes in one round. |
+| `pad.qubitsPerWeight` | Qubits per ore weight | Server | `16` | Qubits that add the own weight of a favoured ore once more. |
 | `pad.seconds` | Seconds between fillings | Server | `10` | Least seconds between two fillings of a pad. |
 | `plate.feedFePerTick` | Plate power feed | Server | `1000` | FE per tick a port plate gives its block from a power cable, or a world port with a power card gives its block. |
 | `pocket.baseFe` | Energy per move | Server | `100000` | FE it takes to store a world or to load it again, whatever its size. |
@@ -195,6 +209,8 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `portable.capacity` | Portable terminal capacity | Server | `100000` | FE that a portable terminal holds. |
 | `portable.chargePerTick` | Charging over Wi-Fi | Server | `1` | FE that a powered access point gives a portable terminal in its range each tick. |
 | `portable.energyPerTick` | Portable terminal use | Server | `5` | FE that a portable terminal uses each tick while its screen is open. |
+| `portable.remoteKeepLoaded` | Keep the quantum computer loaded | Server | `true` | A quantum computer that portable terminals reach from anywhere keeps its own chunk and the eight around it loaded. |
+| `portable.remoteQubits` | Qubits out of range | Server | `8` | Qubits an open portable terminal out of Wi-Fi range holds. |
 | `power.computerIdleShare` | Idle computer draw | Server | `0.4` | Part of its full power that a computer draws when it has nothing to do. |
 | `power.copperWatts` | Copper cable limit | Server | `60.0` | Watts one copper data run can carry. |
 | `power.fanUnitWatts` | Fan unit power | Server | `15.0` | Watts a fan unit draws. |
@@ -231,6 +247,11 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `security.slowSeconds` | Slowdown length | Server | `60` | Seconds a slowdown lasts. |
 | `security.slowWaitSeconds` | Slowdown pause | Server | `600` | Seconds after a slowdown before the same network can be slowed again. |
 | `security.takeSeconds` | Seconds between takes | Server | `10` | Seconds between two stacks taken from one network. |
+| `sensor.fePerChunk` | Energy per chunk | Server | `40000` | FE a quantum sensor spends on each chunk it reads. |
+| `sensor.mostChunks` | Greatest range | Server | `8` | Chunks a quantum sensor reaches in every direction at most. 0 turns it off. |
+| `sensor.openSpace` | Show open space | Server | `true` | Whether a quantum sensor shows open space, among it rooms that players have dug. |
+| `sensor.qubitsPerChunk` | Qubits per chunk of range | Server | `16` | Qubits a quantum sensor holds for each chunk of its range while it scans. |
+| `sensor.slicesPerTick` | Scanning speed | Server | `1` | Parts of a chunk, 16 blocks high each, that a quantum sensor reads in one tick. |
 | `sound.alerts` | Alert volume | Client | `1.0` | Volume of alarms about failed drives and lost cooling. |
 | `sound.drives` | Drive volume | Client | `1.0` | Volume of hard drives and tapes. |
 | `sound.fans` | Fan volume | Client | `1.0` | Volume of fans in computers, switches and storage. |

@@ -1,6 +1,7 @@
 package dev.siliconics.pocket;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +21,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The disk in a world loader, its energy, and the pad seen from above. */
 public final class LoaderMenu extends SyncedMenu {
-    public static final int STORE = 0, LOAD = 1, TOGGLE = 2, HEIGHT = 3, SEND = 4, FETCH = 5;
-    public static final int SLOT_X = 33, SLOT_Y = 26, PLAYER_Y = 122;
+    public static final int STORE = 0, LOAD = 1, TOGGLE = 2, HEIGHT = 3, SEND = 4, FETCH = 5, QUBITS = 6;
+    public static final int WIDTH = 194, SLOT_X = 24, SLOT_Y = Layout.TOP + 1, MAP = 66, NOTE_Y = Layout.TOP + MAP + Layout.GAP, PLAYER_Y = Layout.playerY(NOTE_Y + Layout.note(2));
     private static final int LOOK_EVERY = 20;
 
     private final @Nullable WorldLoader loader;
@@ -29,6 +30,8 @@ public final class LoaderMenu extends SyncedMenu {
     private byte[] seen = {};
 
     public long stored, capacity, cost;
+    /** The part of the pad that the favoured ore gets, from 0 to 1. */
+    public double share;
     public int height, width, depth;
     public boolean on, lost;
     /** Whether a quantum computer is on the same network, and whether it has started. */
@@ -59,7 +62,8 @@ public final class LoaderMenu extends SyncedMenu {
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
-        playerSlots(inventory, 17, PLAYER_Y);
+        upgradeSlots(loader, WIDTH, true);
+        playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
     private boolean mayChange() { return loader == null || player instanceof ServerPlayer p && loader.allows(p, Right.MANAGE); }
@@ -74,6 +78,7 @@ public final class LoaderMenu extends SyncedMenu {
     private void look(ServerLevel level) {
         loader.look(level);
         cost = loader.cost(level);
+        share = loader.share(level);
         Pad p = loader.pad().pad();
         seen = new byte[p == null ? 0 : p.width() * p.depth()];
         for (int i = 0; i < seen.length; i++) {
@@ -93,6 +98,7 @@ public final class LoaderMenu extends SyncedMenu {
         buf.writeVarLong(loader.energy().stored());
         buf.writeVarLong(loader.energy().capacity());
         buf.writeVarLong(cost);
+        buf.writeDouble(share);
         buf.writeVarInt(loader.height());
         Pad p = loader.pad().pad();
         buf.writeVarInt(p == null ? 0 : p.width());
@@ -117,6 +123,7 @@ public final class LoaderMenu extends SyncedMenu {
         stored = buf.readVarLong();
         capacity = buf.readVarLong();
         cost = buf.readVarLong();
+        share = buf.readDouble();
         height = buf.readVarInt();
         width = buf.readVarInt();
         depth = buf.readVarInt();
@@ -148,6 +155,7 @@ public final class LoaderMenu extends SyncedMenu {
             case HEIGHT -> loader.height(buf.readVarInt());
             case SEND -> loader.send(player);
             case FETCH -> loader.fetch(player, buf.readVarInt());
+            case QUBITS -> loader.qubits(buf.readVarInt());
             default -> { return; }
         }
         age = 0;

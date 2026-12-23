@@ -42,11 +42,17 @@ text(f"block.{MOD}.world_edge", "Edge of the World")
 model("block/world_edge", boxes(X.world_edge()))
 blockstate("world_edge", {"variants": {"": {"model": f"{MOD}:block/world_edge"}}})
 item("world_disk", "World Disk")
-item("ore_disk", "Ore Disk")
+item("ore_disk", "Ore Disk", hint="Use it on an ore to favour that ore. Sneak and use it in the air to clear it")
 item("fluid_disk", "Fluid Disk")
+# These three wear the picture of the ore disk until they have their own.
+item("growth_disk", "Growth Disk", "ore_disk")
+item("jump_disk", "Jump Disk", "ore_disk", hint="Use it on the World Loader of the pad to go to. Sneak and use it in the air to clear it")
+item("mob_disk", "Mob Disk", "ore_disk")
 
 tag("block", "not_storable", "minecraft:moving_piston", "minecraft:nether_portal", "minecraft:end_portal", "minecraft:end_gateway")
 tag("fluid", "pad_fluids", "minecraft:water", "minecraft:lava")
+tag("block", "grows_on_pad", "#minecraft:crops", "#minecraft:saplings", *(f"minecraft:{plant}" for plant in ("nether_wart", "sugar_cane", "cactus", "bamboo", "bamboo_sapling", "cocoa", "sweet_berry_bush", "kelp", "chorus_flower")))
+tag("entity_type", "not_on_pad", "#c:bosses", "#c:capturing_not_supported", "minecraft:warden", "minecraft:villager", "minecraft:wandering_trader")
 
 # ---------------------------------------------------------------- the dimension: nothing but the plots
 never = {"can_set_spawn": "never", "can_sleep": "never"}
@@ -79,6 +85,9 @@ shaped("world_socket", ["cdc", "dqd", "chc"], {"c": "quantum_casing", "d": "cat6
 shaped("world_disk", ["cec", "sqs", "cec"], {"c": CHORUS, "e": "minecraft:ender_eye", "s": SHELL, "q": "ssd_enterprise"})
 shaped("ore_disk", ["igi", "dwd", "ili"], {"i": "minecraft:iron_block", "g": "minecraft:gold_block", "d": "minecraft:diamond", "w": "world_disk", "l": "minecraft:lapis_block"})
 shaped("fluid_disk", ["bwb"], {"b": "minecraft:bucket", "w": "world_disk"})
+shaped("growth_disk", ["bhb", "gwg", "bmb"], {"b": "minecraft:bone_block", "h": "minecraft:hay_block", "g": "minecraft:golden_carrot", "w": "world_disk", "m": "minecraft:moss_block"})
+shaped("jump_disk", ["pep", "ewe", "plp"], {"p": "minecraft:ender_pearl", "e": "minecraft:ender_eye", "w": "world_disk", "l": "entangled_link"})
+shaped("mob_disk", ["bsb", "ewe", "brb"], {"b": "minecraft:bone_block", "s": "minecraft:wither_skeleton_skull", "e": "minecraft:echo_shard", "w": "world_disk", "r": "minecraft:rotten_flesh"})
 
 # ---------------------------------------------------------------- words
 for key, value in {
@@ -88,7 +97,9 @@ for key, value in {
     "frame.no_port": "The shell needs a quantum port, for instance at %s, %s, %s",
     "quantum.light": "Quantum computer", "quantum.capacitor": "Capacitor", "quantum.on": "On", "quantum.off": "Off",
     "quantum.broken": "The shell is open", "quantum.no_qpu": "Put in a QPU", "quantum.no_power": "Connect a heavy cable", "quantum.not_clean": "Needs a clean room", "quantum.running": "Running",
-    "quantum.charging": "Charging to start: %s of %s FE", "quantum.free": "%s free", "quantum.qubits": "Worlds use %s of %s qubits",
+    "quantum.charging": "Charging to start: %s of %s FE", "quantum.qubits": "Qubits used: %s of %s",
+    "quantum.used_by": "%s: %s qubits", "quantum.worlds": "Stored worlds", "quantum.never_lent": "One qubit always stays free",
+    "quantum.remote": "Remote", "quantum.remote.tip": "Portable Terminals of this network work anywhere, for %s qubits each",
     "quantum.no_coolant": "Needs water as coolant", "quantum.low_coolant": "Is running out of cooling water", "quantum.coolant": "Coolant", "quantum.coolant_held": "%s of %s mB of water", "quantum.coolant_full": "The coolant tank has no room for that",
     "quantum.coolant_bucket": "Click with a water bucket, or pipe water into a port", "quantum.coolant_network": "Water stored on the network goes in by itself", "overlay.coolant": "Coolant: %s of %s mB",
     "world.empty": "Room for a world disk", "world.off": "Switched off", "world.running": "Running", "world.not_started": "The computer is not running",
@@ -106,13 +117,14 @@ for key, value in {
     "port.card": "Room for a power card", "port.card.tip": "With one it gives energy to the block it is on", "port.gives": "Gives the block up to %s FE a tick",
     "port.side": "Side: %s", "port.side.tip": "The side of the block it works on", "port.side.tip.more": "A furnace takes ore at the top and fuel at a side, and gives ingots out at the bottom",
     "port.takes": "Takes", "port.only": "Only", "port.holds": "Holds", "port.recipes": "Recipes: %s",
-    "ore_disk.tip": "Covers a pad of quantum plates with ore", "fluid_disk.blank": "Use it on a spring of water or lava to set it", "fluid_disk.holds": "Fills a pad with %s",
+    "ore_disk.tip": "Covers a pad of quantum plates with ore", "ore_disk.set": "Favours %s", "ore_disk.refused": "%s cannot be made on a pad", "ore_disk.cleared": "Favours no ore", "fluid_disk.blank": "Use it on a spring of water or lava to set it", "fluid_disk.holds": "Fills a pad with %s",
     "fluid_disk.set": "Set to %s", "fluid_disk.refused": "%s cannot be made on a pad",
     "pocket.inside": "You are in a stored world. It needs a running computer", "pocket.stopping": "This world has stopped. It ends in %s s",
     "loader.store": "Store", "loader.store.tip": "Takes all that stands on the pad on to the disk. Players on it go with it",
     "loader.load": "Load", "loader.load.tip": "Puts the world back on the pad and leaves the disk empty",
     "loader.pad": "%s × %s pad", "loader.pad_none": "No pad", "loader.world": "%s × %s world", "loader.height": "%s high", "loader.cost": "Costs %s FE",
-    "loader.insert": "Put in a world, ore or fluid disk", "loader.ready_store": "Ready to store what is on the pad", "loader.ready_load": "Ready to load this world",
+    "loader.insert": "Put in a world disk or a disk for pads", "loader.ready_store": "Ready to store what is on the pad", "loader.ready_load": "Ready to load this world",
+    "loader.qubits": "%s qubits", "loader.share": "%s %% of the pad", "loader.status.no_qubits": "Too few free qubits",
     "loader.no_energy": "Not enough energy yet. A heavy cable fills it faster",
     "loader.no_pad": "Lay quantum plates beside the loader", "loader.pad_big": "A pad is 16 × 16 plates at most", "loader.pad_holes": "The plates have to form a full rectangle",
     "loader.pad_small": "The pad is smaller than this world", "loader.too_high": "This reaches above the top of the world", "loader.nothing": "Nothing stands on the pad",
@@ -127,6 +139,19 @@ for key, value in {
     "loader.no_slot": "The quantum computer has no free slot for a world", "loader.not_yours": "You may not change the worlds of this computer",
     "loader.fetch": "Take back", "loader.fetch.none": "No world in this slot", "loader.fetch.tip": "Stops this world and brings its disk here",
     "loader.status.no_computer": "Needs a running quantum computer on its network",
-    "loader.status.idle": "Nothing to do", "loader.status.off": "Switched off", "loader.status.charging": "Charging for the next filling", "loader.status.cooling": "Waiting for the next filling",
+    "loader.status.idle": "Nothing to do", "loader.status.off": "Switched off", "loader.status.charging": "Charging", "loader.status.cooling": "Waiting for the next filling",
     "loader.status.full": "The pad is full", "loader.status.no_fluid": "Use the disk on a spring of water or lava first", "loader.status.no_ores": "No data pack names any ore", "loader.status.pad": "There is a fault on the pad",
+    "growth_disk.tip": "Makes plants on a pad grow faster", "loader.plants": "Plants", "loader.growth": "%s × the speed",
+    "loader.status.no_plants": "Nothing on the pad can grow", "loader.status.ripe": "Everything is ripe", "loader.status.growing": "Growing",
+    "loader.status.switched_off": "The server has switched this off",
+    "jump_disk.set": "Leads to the loader at %s, %s, %s", "jump_disk.cleared": "Leads nowhere", "jump_disk.holds": "Leads to %s, %s, %s in %s", "jump.wait": "Jumping in %s",
+    "loader.status.no_target": "Use the disk on the World Loader of another pad first", "loader.status.ready": "Ready. Stand on the pad to jump",
+    "loader.jump_no_room": "There is no free place on the other pad", "loader.jump_far_off": "The other loader is switched off", "loader.jump_far_busy": "The other pad is used by another disk",
+    "loader.jump_gone": "The loader or the pad at the other end is gone", "loader.jump_too_far": "The other pad is too far away, or in a dimension links may not reach",
+    "loader.jump_no_right": "You need the right to look at the network at both ends", "loader.jump_in_world": "Jump pads do not lead into or out of a stored world",
+    "mob_disk.blank": "Use it on a mob to choose which kind it makes", "mob_disk.holds": "Makes %s on a pad", "mob_disk.set": "Set to %s", "mob_disk.refused": "%s cannot be made on a pad",
+    "loader.mobs": "%s every %s s", "loader.status.no_mob": "Use the disk on a mob first", "loader.status.peaceful": "This mob does not live on Peaceful",
+    "loader.status.no_room": "This mob has no room on the pad. One that lives in water needs water", "loader.status.crowded": "Enough of its mobs are alive. It waits until there are fewer",
 }.items(): text(f"siliconics.{key}", value)
+# The game has no names for its dimensions.
+for name, label in (("overworld", "Overworld"), ("the_nether", "The Nether"), ("the_end", "The End")): text(f"dimension.minecraft.{name}", label)

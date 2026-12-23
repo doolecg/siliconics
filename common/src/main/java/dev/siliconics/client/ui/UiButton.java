@@ -17,12 +17,15 @@ import org.jspecify.annotations.Nullable;
 
 /** A button in the look of the mod, with words, a picture, or both. */
 public final class UiButton extends AbstractWidget {
+    private static final int RED = 0xFFEB8F8A;
     private final Runnable press;
     private Supplier<Component> label;
     private @Nullable Supplier<String> icon;
     private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true;
     private Supplier<List<Component>> tip = List::of;
-    private boolean tab;
+    private enum Shape { PLAIN, TAB, KEY, START, PROGRAM, CROSS }
+    private Shape shape = Shape.PLAIN;
+    private boolean danger;
     private @Nullable IntSupplier swatch;
 
     public UiButton(int x, int y, int w, int h, Component label, Runnable press) {
@@ -41,8 +44,17 @@ public final class UiButton extends AbstractWidget {
     public UiButton shown(BooleanSupplier shown) { this.shown = shown; return this; }
     public UiButton tip(Supplier<List<Component>> tip) { this.tip = tip; return this; }
     /** Draws it as a tab on the left edge of a window. */
-    public UiButton tab() { tab = true; return this; }
-
+    public UiButton tab() { shape = Shape.TAB; return this; }
+    /** Draws it in red, for what cannot be undone. */
+    public UiButton danger() { danger = true; return this; }
+    /** Draws it as a switch on the side of a computer's case. Its picture has a lit form and one for a switch that is out of use. */
+    public UiButton key(Supplier<String> icon) { shape = Shape.KEY; return icon(icon); }
+    /** Draws it as the button in the corner of the desktop, with an orange mark at its left end. */
+    public UiButton start() { shape = Shape.START; return this; }
+    /** Draws it as a program on the desktop: a picture 24 wide and high with the label under it. */
+    public UiButton program(Supplier<String> icon) { shape = Shape.PROGRAM; return icon(icon); }
+    /** Draws it as the cross in the corner of a program's window. */
+    public UiButton cross() { shape = Shape.CROSS; return this; }
     /** Draws it as a patch of colour, or as an empty one for 0. */
     public UiButton swatch(IntSupplier colour) { swatch = colour; return this; }
 
@@ -58,14 +70,40 @@ public final class UiButton extends AbstractWidget {
             swatch(g, swatch.getAsInt());
             return;
         }
+        if (shape == Shape.PROGRAM) {
+            if (isHighlighted()) {
+                g.fill(getX(), getY(), getRight(), getBottom(), 0x28A9B1B9);
+                g.outline(getX(), getY(), getWidth(), getHeight(), 0x50A9B1B9);
+            }
+            Theme.draw(g, icon.get(), getX() + (getWidth() - 24) / 2, getY() + 4);
+            Theme.text(g, font, getMessage(), getX() + (getWidth() - font.width(getMessage())) / 2, getBottom() - 12, isHighlighted() ? 0xFFFFFFFF : Theme.TEXT);
+            finish(g);
+            return;
+        }
+        if (shape == Shape.CROSS) {
+            Theme.draw(g, isHighlighted() ? "close_hover" : "close", getX(), getY());
+            finish(g);
+            return;
+        }
+        if (shape == Shape.KEY) {
+            boolean down = state.equals("active");
+            Theme.draw(g, state.equals("normal") ? "key" : "key_" + state, getX(), getY());
+            Theme.draw(g, icon.get() + (active ? "" : "_off"), getX() + 2, getY() + (down ? 2 : 1));
+            if (down) Theme.draw(g, "key_bar", getX() - 3, getY() + 2);
+            finish(g);
+            return;
+        }
+        if (danger && active) state = isHighlighted() ? "danger_hover" : "danger";
+        boolean tab = shape == Shape.TAB, start = shape == Shape.START;
         if (tab) Theme.draw(g, on.getAsBoolean() ? "tab_selected" : "tab_unselected", getX(), getY(), getWidth(), getHeight());
-        else Theme.draw(g, small ? state.equals("normal") ? "small_button" : "small_button_" + state : "button_" + state, getX(), getY(), getWidth(), getHeight());
-        int colour = !active ? Theme.DIM : on.getAsBoolean() ? Theme.GOLD : isHighlighted() ? 0xFFFFFFFF : Theme.TEXT;
+        else Theme.draw(g, small && !danger ? state.equals("normal") ? "small_button" : "small_button_" + state : "button_" + state, getX(), getY(), getWidth(), getHeight());
+        int colour = !active ? Theme.MUTED : on.getAsBoolean() ? Theme.GOLD : isHighlighted() ? 0xFFFFFFFF : danger ? RED : tab ? Theme.DIM : Theme.TEXT;
         if (icon != null) Theme.draw(g, icon.get(), getX() + (getWidth() - 12) / 2, getY() + (getHeight() - 12) / 2);
         else {
-            Component text = Theme.fit(font, getMessage(), getWidth() - 2);
-            Theme.text(g, font, text, getX() + (getWidth() - font.width(text)) / 2, getY() + (getHeight() - 8) / 2, colour);
+            Component text = Theme.fit(font, getMessage(), getWidth() - (small ? 2 : 4));
+            Theme.text(g, font, text, getX() + (getWidth() - font.width(text)) / 2 + (start ? 1 : 0), getY() + (getHeight() - 8) / 2, colour);
         }
+        if (start) g.fill(getX() + 2, getY() + 2, getX() + 4, getBottom() - 3, Theme.WARN);
         finish(g);
     }
 
@@ -77,7 +115,7 @@ public final class UiButton extends AbstractWidget {
 
     private void swatch(GuiGraphicsExtractor g, int colour) {
         int x = getX(), y = getY(), right = getRight(), bottom = getBottom();
-        g.fill(x, y, right, bottom, on.getAsBoolean() ? Theme.GOLD : isHighlighted() ? 0xFFFFFFFF : Theme.DARK);
+        g.fill(x, y, right, bottom, on.getAsBoolean() ? Theme.GOLD : isHighlighted() ? 0xFFFFFFFF : Theme.SLOT);
         g.fill(x + 1, y + 1, right - 1, bottom - 1, colour == 0 ? Theme.SLOT : colour);
         // None is an empty patch with a stroke through it.
         if (colour == 0) for (int i = 1; i < getHeight() - 1; i++) g.fill(right - 2 - (i - 1) * (getWidth() - 2) / (getHeight() - 2), y + i, right - 1 - (i - 1) * (getWidth() - 2) / (getHeight() - 2), y + i + 1, Theme.DIM);

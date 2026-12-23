@@ -43,7 +43,7 @@ public final class PracticeClient {
     private static final KeyMapping OPEN = new KeyMapping("key.siliconics.practice", InputConstants.KEY_H, GuideClient.CATEGORY);
     /** The name of its folder among the saves. */
     private static final String FOLDER = "siliconics_practice";
-    private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0212429, WIDEST_SCREEN = 256;
+    private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0232226, WIDEST_SCREEN = 256;
 
     record State(int chapter, int step, Practice.Phase phase, int finished, List<BlockPos> marks) {
         Course.Chapter course() { return Course.CHAPTERS.get(chapter); }
@@ -118,7 +118,7 @@ public final class PracticeClient {
         g.outline(MARGIN, y, WIDTH, h, Theme.EDGE);
         y += PAD;
         for (FormattedCharSequence line : heading) {
-            g.text(font, line, x, y, Theme.TEXT, false);
+            g.text(font, line, x, y, Theme.TEXT, true);
             y += LINE;
         }
         y += 3;
@@ -127,7 +127,7 @@ public final class PracticeClient {
             y += bar;
         }
         for (FormattedCharSequence line : lines) {
-            g.text(font, line, x, y, s.good() ? Theme.OK : Theme.TEXT, false);
+            g.text(font, line, x, y, s.good() ? Theme.OK : Theme.TEXT, true);
             y += LINE;
         }
         Theme.text(g, font, s.phase == Practice.Phase.DONE ? text("done") : text("hint", key), x, y + 3, s.phase == Practice.Phase.DONE ? Theme.OK : Theme.DIM);

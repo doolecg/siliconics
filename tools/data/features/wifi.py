@@ -30,6 +30,7 @@ for key, value in {
     "wifi.full": "This access point takes no more modules",
     "portable.not_linked": "Use this on an access point or a terminal to link it",
     "portable.no_signal": "No signal from its network", "portable.flat": "The battery is flat",
+    "portable.computer_off": "The quantum computer at home is not running", "portable.no_qubits": "The quantum computer has too few free qubits",
     "portable.charge": "Battery at %s", "portable.linked": "Linked to a network", "portable.none": "You carry no portable terminal",
     "display.off": "The display has no power", "display.blank": "Use an item on the display to choose what it shows",
     "display.fluid": "Use a bucket or a tank to move this fluid",

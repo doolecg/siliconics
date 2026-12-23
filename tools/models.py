@@ -37,7 +37,8 @@ def strap(points, axis, r):
 def b(x0, x1, z0, z1, tex, **k): return Box((x0, x0, z0), (x1, x1, z1), tex, **k)
 PART = {
   # Where a cable meets a machine: one flat plate with a status light. Cards sit inside it, out of sight.
-  "plate":   [b(2, 14, 0, 1.2, "port_plate"), Box((7, 13, 1.2), (9, 14, 1.22), "glow_green", glow=("*",))],
+  "plate":   [b(2, 14, 0, 1.2, "port_plate"), Box((2, 2, 1.2), (14, 3, 1.7), "port_plate"), Box((2, 13, 1.2), (14, 14, 1.7), "port_plate"),
+              Box((2, 3, 1.2), (3, 13, 1.7), "port_plate"), Box((13, 3, 1.2), (14, 13, 1.7), "port_plate"), Box((7, 13, 1.7), (9, 14, 1.72), "glow_green", glow=("*",))],
   "terminal": [b(1, 15, 0, 2, {"north": "terminal_panel", "*": "plate1"}, glow=("north",))],
   "display": [b(2, 14, 0, 2, {"north": "display_front", "*": "plate2"})],
   "wifi":    [b(3, 13, 0, 2, {"north": "wifi_front", "*": "wifi_front"})],
@@ -49,17 +50,17 @@ def chest():
             Box((1, 10, 1), (15, 14, 15), {"north": q(42, 19, 56, 15), "up": q(28, 0, 42, 14), "*": q(14, 19, 28, 15)}), Box((7, 8, 0), (9, 12, 1), "plate5")]
 def rack(units, top, bottom):
     lo, hi = (1 if bottom else 0), (15 if top else 16)    # the casing stops inside the floor and the lid, or their faces would flicker
-    out = [Box((x, lo, z), (x + 1.5, hi, z + 1.5), "steel") for x in (0, 14.5) for z in (0, 14.5)] + [Box((.5, lo - .1 * bottom, 1.6), (15.5, hi + .1 * top, 15.5), {"*": "rack_side", "north": "dark"})]
-    if top: out.append(Box((0, 15, 0), (16, 16, 16), {"up": "machine_top", "*": "steel"}))
-    if bottom: out.append(Box((0, 0, 0), (16, 1, 16), "steel"))
+    out = [Box((x, lo, z), (x + 1.5, hi, z + 1.5), "rack_frame") for x in (0, 14.5) for z in (0, 14.5)] + [Box((.5, lo - .1 * bottom, 1.6), (15.5, hi + .1 * top, 15.5), {"*": "rack_side", "north": "dark"})]
+    if top: out.append(Box((0, 15, 0), (16, 16, 16), {"up": "machine_top", "*": "rack_frame"}))
+    if bottom: out.append(Box((0, 0, 0), (16, 1, 16), "rack_frame"))
     for i, u in enumerate(units):
-        out.append(Box((1.5, 12.1 - 4 * i, .9 if i % 2 else .6), (14.5, 15.9 - 4 * i, 2), {"north": (f"unit_{u}", (0, 0, 16, 4), 0), "*": "steel"}))
+        out.append(Box((1.5, 12.1 - 4 * i, .9 if i % 2 else .6), (14.5, 15.9 - 4 * i, 2), {"north": (f"unit_{u}", (0, 0, 13, 4 if u in ("server", "nas", "battery") else 2), 0), "*": "rack_foot"}))
     return out
 def rack_unit(front, height):
     """A unit out of its rack: a slab as high as its place, behind a front plate that is wider than its body."""
     lo, hi = 8 - height * 2, 8 + height * 2
-    return [Box((0, lo, 0), (16, hi, 1), {"north": (front, (0, 0, 16, 4), 0), "*": "steel"}),
-            Box((1, lo, 1), (15, hi, 16), {"up": ("machine_top", (0, 0, 16, 16), 0), "down": ("machine_top", (0, 0, 16, 16), 0), "north": None, "*": "steel"})]
+    return [Box((0, lo, 0), (16, hi, 1), {"north": (front, (0, 8, 8, 8 + 2 * height), 0), "*": "rack_foot"}),
+            Box((1, lo, 1), (15, hi, 16), {"up": ("machine_top", (0, 0, 16, 16), 0), "down": ("machine_top", (0, 0, 16, 16), 0), "north": None, "*": "rack_foot"})]
 def monitor(tex):
     """Flat desk monitor with a keyboard in front of it."""
     return [Box((0, 3.5, 7), (16, 15, 8.5), "dark"), Box((3, 5, 8.5), (13, 13, 10), "alu"), Box((.8, 4.5, 6.8), (15.2, 14.2, 7.1), {"*": "dark", "north": (tex, (0, 0, 16, 16), 0)}, glow=("north",)), Box((7, .5, 8.6), (9, 6, 9.8), "alu"), Box((4.5, 0, 6), (11.5, .5, 11), "alu"),

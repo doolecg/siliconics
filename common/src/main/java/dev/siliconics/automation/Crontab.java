@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.OsDrives;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.cron.Clock;
@@ -11,6 +12,7 @@ import dev.siliconics.core.cron.Problem;
 import dev.siliconics.core.cron.Program;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.net.NetGraph;
+import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.ResourcePort;
 import dev.siliconics.terminal.Terminals;
@@ -36,12 +38,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The jobs of one computer. A script is read once, when it is written, and then costs nothing until it is due. What it moves
+ * Runs the jobs on the OS drive of a computer. A script is read once, when it is written, and then costs nothing until it is due. What it moves
  * is spread over ticks, and port plates with a name are the hosts it works on.
  */
 public final class Crontab {
-    /** How many jobs a computer has, and how long a script can be. */
-    public static final int JOBS = 8, LENGTH = 2_000;
+    /** How many jobs an OS drive has room for, and how long a script can be. */
+    public static final int JOBS = OsDisk.JOBS, LENGTH = 2_000;
     private static final int LOG = 20;
     /** How many pairs of a thing and a host a task tries in one tick before it goes on in the next. */
     private static final int TRIES = 64;
@@ -73,10 +75,38 @@ public final class Crontab {
     private double credit;
     /** Whether the computer was running when last heard of, so that loading the world does not count as a start. */
     private boolean up;
+    /** Where the scripts are kept, or null without an OS drive. */
+    private @Nullable OsDisk disk;
+    /** Scripts from a save older than OS drives, until the computer has put them on one. */
+    private List<String> old = List.of();
 
     public Crontab(Computer computer) {
         this.computer = computer;
         for (int i = 0; i < JOBS; i++) jobs[i] = new Job(i + 1);
+    }
+
+    // ------------------------------------------------------------------ the OS drive
+    public @Nullable OsDisk disk() { return disk; }
+    /** @param start whether jobs that run when the computer starts do so now */
+    public void insert(OsDisk disk, boolean start) {
+        eject();
+        this.disk = disk;
+        for (int i = 0; i < JOBS; i++) {
+            jobs[i].read(disk.job(i));
+            jobs[i].boot = start;
+        }
+        computer.wake(1);
+    }
+    public void eject() {
+        disk = null;
+        for (Job j : jobs) j.read("");
+        log.clear();
+    }
+    /** The scripts an older save had in the computer, once. */
+    public List<String> takeOld() {
+        List<String> out = old;
+        old = List.of();
+        return out;
     }
 
     // ------------------------------------------------------------------ what the screen shows
@@ -89,10 +119,12 @@ public final class Crontab {
     public List<Component> warnings() { return Arrays.stream(jobs).map(j -> j.warning).filter(Objects::nonNull).toList(); }
 
     public void write(int job, String text) {
+        if (disk == null) return;
         String now = text.length() > LENGTH ? text.substring(0, LENGTH) : text;
         if (now.equals(jobs[job].text)) return;
         jobs[job].read(now);
-        computer.host.setChanged();
+        disk.job(job, now);
+        OsDrives.of(computer.level().getServer()).setDirty();
         computer.wake(1);
     }
     /** Starts a job at once, whatever its schedule says. */
@@ -468,17 +500,11 @@ public final class Crontab {
 
     // ------------------------------------------------------------------ saving
     public void save(ValueOutput out) {
-        texts(out);
         out.putBoolean("cron_up", up);
-    }
-    /** Only the scripts, which go with a computer that is picked up. */
-    public void texts(ValueOutput out) {
-        List<String> all = Arrays.stream(jobs).map(j -> j.text).toList();
-        if (all.stream().anyMatch(t -> !t.isEmpty())) out.store("jobs", TEXTS, all);
+        if (!old.isEmpty()) out.store("jobs", TEXTS, old);
     }
     public void load(ValueInput in) {
-        List<String> all = in.read("jobs", TEXTS).orElse(List.of());
-        for (int i = 0; i < JOBS; i++) jobs[i].read(i < all.size() ? all.get(i) : "");
+        old = in.read("jobs", TEXTS).filter(all -> all.stream().anyMatch(t -> !t.isBlank())).orElse(List.of());
         up = in.getBooleanOr("cron_up", false);
     }
 }

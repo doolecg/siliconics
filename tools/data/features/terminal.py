@@ -87,7 +87,7 @@ for key, value in {
     "jobs.none": "No jobs", "jobs.what": "%s x %s", "jobs.cancel": "Cancel", "jobs.close": "Close",
     "jobs.state.crafting": "Crafting with %2$s of RAM", "jobs.state.batching": "Crafting in batches with %2$s of RAM",
     "jobs.state.waiting_for_machine": "Waiting for %1$s", "jobs.state.storage_full": "Storage is full",
-    "jobs.state.slow_cpu": "Slowed by the CPU", "jobs.state.slow_ram": "Slowed by memory", "jobs.state.no_fabricator": "There is no fabricator",
+    "jobs.state.slow_cpu": "Slowed by the CPU", "jobs.state.slow_ram": "Slowed by memory", "jobs.state.no_fabricator": "There is no fabricator", "jobs.state.fabricators_busy": "All fabricators are busy",
     "problem.short_computer": "Add a computer", "problem.short_cpu": "Add a faster CPU", "problem.short_ram": "Add more memory",
     "problem.short_power": "Add more power", "problem.short_cooling": "Fit a better cooler",
     "jei.not_crafting": "Only crafting and pattern terminals take recipes", "jei.use_pattern": "Only a pattern terminal takes this recipe", "jei.missing": "Some items are missing",

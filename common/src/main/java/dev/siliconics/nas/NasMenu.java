@@ -1,5 +1,6 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.computer.OsLabel;
 import dev.siliconics.computer.Part;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.PartSpec;
@@ -7,6 +8,7 @@ import dev.siliconics.core.sim.PartType;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.RaidLevel;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -28,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 /** The NAS manager. Every change needs the right to manage, checked here because the client may send anything. */
 public final class NasMenu extends SyncedMenu {
     public static final int MAKE = 0, REMOVE = 1, SPARE = 2, SCHEDULE = 3, TARGET = 4, SNAPSHOT = 5, RESTORE = 6, PRIORITY = 7, TAKE = 8;
-    public static final int WIDTH = 186, BAYS_TOP = 26, BAY_STEP = 27, ROW = 40, INVENTORY_TOP = 156;
+    public static final int WIDTH = 186, BAY_STEP = 27, LIGHT = Layout.SLOT + 1, SPARE_Y = LIGHT + 6 + 1, ROW = SPARE_Y + Layout.DENSE + Layout.GAP,
+            METER_Y = Layout.TOP + 2 * ROW, STATUS_Y = METER_Y + 8 + Layout.GAP, FOOT_Y = STATUS_Y + Layout.STATUS + Layout.GAP, PLAYER_Y = Layout.playerY(FOOT_Y + Layout.BUTTON);
 
     public record BayView(Nas.Light light, int health, boolean spare) {}
     /** @param bay the bay holding each slot's drive, or -1 */
@@ -66,18 +69,19 @@ public final class NasMenu extends SyncedMenu {
         this.bays = bays;
         this.drives = drives;
         this.nas = nas;
-        for (int i = 0; i < bays; i++) addSlot(new BaySlot(i, bayX(bays, i) + 1, bayY(i) + 1));
-        playerSlots(inventory, 13, INVENTORY_TOP);
+        for (int i = 0; i < bays; i++) addSlot(new BaySlot(i, bayX(bays, i) + 1, bayY(bays, i) + 1));
+        playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
     public static int bayX(int bays, int i) { return (WIDTH - Math.min(6, bays) * BAY_STEP) / 2 + i % 6 * BAY_STEP + (BAY_STEP - 18) / 2; }
-    public static int bayY(int i) { return BAYS_TOP + i / 6 * ROW; }
+    /** A single row stands in the middle of the room for two. */
+    public static int bayY(int bays, int i) { return Layout.TOP + (bays > 6 ? i / 6 * ROW : ROW / 2); }
 
     private final class BaySlot extends Slot {
         BaySlot(int index, int x, int y) { super(drives, index, x, y, Section.CONTAINER); }
         @Override public boolean mayPlace(ItemStack stack) {
             PartSpec p = Part.of(player.registryAccess(), stack);
-            return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && mayChange();
+            return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack) && mayChange();
         }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }

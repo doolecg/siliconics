@@ -8,6 +8,7 @@ import dev.siliconics.core.net.Role;
 import dev.siliconics.gear.Gear;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.gear.MapView;
+import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The network as a tree. Line thickness shows speed, and colour appears only where something needs attention. */
 final class MapScreen extends SyncedScreen<MapMenu> {
-    private static final int LEFT = 6, TOP = 22, WIDTH = 308, HEIGHT = 192;
+    private static final int WINDOW = 320, LEFT = Layout.MARGIN, TOP = Layout.TOP, WIDTH = WINDOW - 2 * LEFT, HEIGHT = 190;
     private static final int BOX_W = 104, BOX_H = 18, STEP_X = 112, STEP_Y = 40;
 
     private Map<Long, MapLayout.Point> places = Map.of();
@@ -27,7 +28,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
     private double panX = 8, panY = 8, zoom = 1;
     private boolean pressed, dragged, moved;
 
-    MapScreen(MapMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 320, 220); }
+    MapScreen(MapMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WINDOW, TOP + HEIGHT + Layout.MARGIN); }
 
     @Override protected void build() {
         light(Text.of("light.network"), () -> slow() > 0 || faults() > 0 ? Theme.Level.WARN : Theme.Level.OK,
@@ -93,8 +94,8 @@ final class MapScreen extends SyncedScreen<MapMenu> {
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         lay();
-        g.fill(LEFT, TOP, LEFT + WIDTH, TOP + HEIGHT, Theme.SLOT);
-        g.enableScissor(LEFT, TOP, LEFT + WIDTH, TOP + HEIGHT);
+        Theme.draw(g, "inset", LEFT, TOP, WIDTH, HEIGHT);
+        g.enableScissor(LEFT + 1, TOP + 1, LEFT + WIDTH - 1, TOP + HEIGHT - 1);
         g.pose().pushMatrix();
         g.pose().translate((float) (LEFT + panX), (float) (TOP + panY));
         g.pose().scale((float) zoom, (float) zoom);
@@ -106,14 +107,14 @@ final class MapScreen extends SyncedScreen<MapMenu> {
             line(g, r[0], r[3], r[2], r[3], width(link.gb()), colour);
             line(g, r[2], r[3], r[2], r[4], width(link.gb()), colour);
         }
+        MapView.Node under = nodeAt(mouseX, mouseY);
         for (MapView.Node node : menu.devices.values()) {
             MapLayout.Point p = places.get(node.id());
             if (p == null) continue;
             int x = x(p), y = y(p);
-            g.fill(x, y, x + BOX_W, y + BOX_H, Theme.PANEL);
-            g.outline(x, y, BOX_W, BOX_H, node.status() == MapView.Status.FAULT ? Theme.BAD : node.status() == MapView.Status.OFF ? Theme.WARN : Theme.DARK);
-            shape(g, node, x + 4, y + 4);
-            Theme.text(g, font, Theme.fit(font, Gear.name(node.name(), node.kind()), BOX_W - 20), x + 17, y + 5,
+            Theme.row(g, x, y, BOX_W, BOX_H, node.status() == MapView.Status.FAULT ? Theme.BAD : node.status() == MapView.Status.OFF ? Theme.WARN : Theme.IRON, node == under);
+            shape(g, node, x + 6, y + 4);
+            Theme.text(g, font, Theme.fit(font, Gear.name(node.name(), node.kind()), BOX_W - 20 - Layout.PAD), x + 20, y + 5,
                     node.status() == MapView.Status.OFF ? Theme.DIM : Theme.TEXT);
         }
         g.pose().popMatrix();
@@ -129,7 +130,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
             g.fill(x + 8, y, x + 9, y + 5, c);
         } else if (node.role() == Role.SWITCH) {
             g.fill(x, y + 3, x + 10, y + 8, c);
-            for (int i = 1; i < 9; i += 2) g.fill(x + i, y + 5, x + i + 1, y + 6, Theme.PANEL);
+            for (int i = 1; i < 9; i += 2) g.fill(x + i, y + 5, x + i + 1, y + 6, Theme.PLATE);
         } else if (node.kind().endsWith("computer")) {
             for (int i = 0; i < 3; i++) g.fill(x, y + i * 4, x + 10, y + i * 4 + 2, c);
         } else {
@@ -192,16 +193,16 @@ final class MapScreen extends SyncedScreen<MapMenu> {
     private void history(GuiGraphicsExtractor g, MapView.Link link) {
         List<Integer> steps = link.history();
         if (steps.isEmpty()) return;
-        int bars = 28, w = steps.size() * 3 + 7, h = bars + 18, x = LEFT + 4, y = TOP + HEIGHT - 4 - h;
-        g.fill(x, y, x + w, y + h, Theme.PANEL);
-        g.outline(x, y, w, h, Theme.DARK);
-        Theme.text(g, font, Theme.fit(font, Text.of("map.history"), w - 8), x + 4, y + 4, Theme.DIM);
-        int base = y + h - 4;
-        g.fill(x + 4, base, x + w - 4, base + 1, Theme.EDGE);
+        int bars = 28, w = steps.size() * 3 - 1 + 2 * Layout.PAD, h = bars + Layout.LINE + 2 * Layout.PAD, x = LEFT + Layout.GAP, y = TOP + HEIGHT - Layout.GAP - h;
+        g.fill(x, y, x + w, y + h, Theme.PLATE);
+        g.outline(x, y, w, h, Theme.RIM);
+        Theme.text(g, font, Theme.fit(font, Text.of("map.history"), w - 2 * Layout.PAD), x + Layout.PAD, y + Layout.PAD, Theme.DIM);
+        int base = y + h - Layout.PAD - 1;
+        g.fill(x + Layout.PAD, base, x + w - Layout.PAD, base + 1, Theme.RIM);
         int busy = (int) Math.round(Gear.BUSY_SHARE.get() * 100);
         for (int i = 0; i < steps.size(); i++) {
             int share = steps.get(i), tall = Math.round(share * bars / 100f);
-            if (tall > 0) g.fill(x + 4 + i * 3, base - tall, x + 6 + i * 3, base, share >= busy ? Theme.WARN : Theme.LINK);
+            if (tall > 0) g.fill(x + Layout.PAD + i * 3, base - tall, x + Layout.PAD + 2 + i * 3, base, share >= busy ? Theme.WARN : Theme.LINK);
         }
     }
 

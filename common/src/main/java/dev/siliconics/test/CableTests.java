@@ -7,6 +7,7 @@ import dev.siliconics.cable.Cables;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.cable.Strand;
+import dev.siliconics.cable.StrandLook;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
 import dev.siliconics.network.DeviceHost;
@@ -119,7 +120,7 @@ final class CableTests {
         b.computer(to);
         b.fine(b.cable(CableType.CAT5E, 0, from, Direction.SOUTH, to, Direction.NORTH));
         for (int z = 6; z < 9; z++) {
-            long rims = b.bundle(new BlockPos(3, 1, z)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/alu"))).count();
+            long rims = b.bundle(new BlockPos(3, 1, z)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals(StrandLook.RIM_TEXTURE))).count();
             b.same(rims, z == 7 ? 0 : 1, "sockets at " + z);
         }
         h.succeed();

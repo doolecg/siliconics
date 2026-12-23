@@ -1,8 +1,9 @@
 package dev.siliconics.making;
 
 import dev.siliconics.sound.Sounds;
-import dev.siliconics.block.Ejector;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.block.Sides;
+import dev.siliconics.block.Upgrades;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.PowerGrid;
 import dev.siliconics.platform.EnergyPort;
@@ -58,7 +59,8 @@ public final class Lithography extends PoweredMachine {
     /** What is being made, so that work on one thing is never counted towards another. */
     private ItemStack making = ItemStack.EMPTY;
     private State state = State.IDLE;
-    final Ejector ejector = new Ejector();
+    private final Sides sides = new Sides(this);
+    private final Upgrades modules = new Upgrades(true, this::setChanged);
     /** The steppers are heard again only after this game time, which is about the length of the recording. */
     private long nextSound;
 
@@ -70,8 +72,8 @@ public final class Lithography extends PoweredMachine {
         @Override public int powerPorts() { return POWER_SOCKETS; }
         /** Stops asking a little before the buffer is full, because the power grid plans only twice a second. */
         @Override public double wants() {
-            int most = Making.LITHOGRAPHY_INTAKE.get();
-            return energy.capacity() - energy.stored() < most * 11L ? 0 : most * PowerGrid.WATTS_PER_FE.get();
+            long most = Math.min((long) Math.ceil(Making.LITHOGRAPHY_INTAKE.get() * modules.draw()), energy.capacity() / 11);
+            return energy.capacity() - energy.stored() < most * 11 ? 0 : most * PowerGrid.WATTS_PER_FE.get();
         }
         @Override public void powered(double watts) {
             carry += watts / PowerGrid.WATTS_PER_FE.get();
@@ -84,6 +86,8 @@ public final class Lithography extends PoweredMachine {
     public Lithography(BlockPos pos, BlockState state) { super(Making.LITHOGRAPHY.entity().get(), pos, state, SLOTS, Making.LITHOGRAPHY_BUFFER.get()); }
 
     @Override protected NetDevice device() { return device; }
+    @Override public Upgrades upgrades() { return modules; }
+    @Override public Sides sides() { return sides; }
     @Override public EnergyPort energyAt(@Nullable Direction side) { return intake; }
 
     /** Whether the slot takes this item, on either side of the game. */
@@ -99,7 +103,8 @@ public final class Lithography extends PoweredMachine {
         return false;
     }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return level != null && takes(level, slot, stack); }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == OUTPUT; }
+    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return sides.opensIn(side) && canPlaceItem(slot, stack); }
+    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == OUTPUT && sides.opensOut(side); }
 
     private @Nullable Work find(ServerLevel level) {
         ItemStack wafer = getItem(WAFER), extra = getItem(EXTRA), mask = getItem(MASK);
@@ -122,7 +127,7 @@ public final class Lithography extends PoweredMachine {
 
     @Override public void serverTick(ServerLevel level) {
         state = work(level);
-        if (ejector.push(level, getBlockPos(), getItem(OUTPUT))) setChanged();
+        sides.work(level, this);
         MachineBlock.lit(this, state == State.WORKING);
         if (state == State.WORKING && level.getGameTime() >= nextSound) {
             nextSound = level.getGameTime() + 60;
@@ -145,9 +150,10 @@ public final class Lithography extends PoweredMachine {
         }
         if (!fits(work.result())) return State.OUTPUT_FULL;
         if (work.clean() && !CLEAN.test(level, getBlockPos())) return State.NOT_CLEAN;
-        long step = Math.min(goal - spent, (goal + work.ticks() - 1) / work.ticks());
-        long got = work.energy() > 0 ? energy.extract(step, true) : step;
+        long step = Math.min(goal - spent, (goal + work.ticks() - 1) / work.ticks() * modules.steps(level.getGameTime()));
+        long got = work.energy() > 0 ? Math.min(step, modules.affords(energy)) : step;
         if (got <= 0) return State.NO_POWER;
+        if (work.energy() > 0) modules.pay(energy, got);
         spent += got;
         setChanged();
         if (spent >= goal) {
@@ -167,14 +173,12 @@ public final class Lithography extends PoweredMachine {
 
     @Override protected void save(ValueOutput out) {
         super.save(out);
-        ejector.save(out);
         out.putLong("spent", spent);
         out.putLong("goal", goal);
         if (!making.isEmpty()) out.store("making", ItemStack.CODEC, making);
     }
     @Override protected void load(ValueInput in) {
         super.load(in);
-        ejector.load(in);
         spent = in.getLongOr("spent", 0);
         goal = in.getLongOr("goal", 0);
         making = in.read("making", ItemStack.CODEC).orElse(ItemStack.EMPTY);

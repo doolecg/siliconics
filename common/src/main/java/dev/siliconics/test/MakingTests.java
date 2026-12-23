@@ -1,6 +1,7 @@
 package dev.siliconics.test;
 
 import dev.siliconics.Siliconics;
+import dev.siliconics.block.Sides;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.CableType;
@@ -43,7 +44,7 @@ final class MakingTests {
     private MakingTests() {}
 
     static void register() {
-        SharedGameTests.add("lithographyEjects", 100, MakingTests::lithographyEjects);
+        SharedGameTests.add("machineWorksAtItsSides", 200, MakingTests::machineWorksAtItsSides);
         SharedGameTests.add("chainMakesChip", 300, MakingTests::chainMakesChip);
         SharedGameTests.add("wrongMaskDoesNothing", 300, MakingTests::wrongMaskDoesNothing);
         SharedGameTests.add("maskIsKept", 500, MakingTests::maskIsKept);
@@ -390,7 +391,7 @@ final class MakingTests {
     }
 
     private static final String[] HARDWARE = {"motherboard", "motherboard_workstation", "motherboard_server", "cpu_dual", "cpu_octo", "cpu_server", "cooler", "cooler_liquid",
-            "psu", "psu_gold", "psu_server", "ram_4", "ram_16", "ram_64", "gpu", "gpu_server", "nic", "nic_10g", "nic_100g", "hdd", "hdd_16", "ssd", "nvme", "ssd_enterprise", "tower_case"};
+            "psu", "psu_gold", "psu_server", "ram_4", "ram_16", "ram_64", "gpu", "gpu_server", "nic", "nic_10g", "nic_100g", "hdd", "hdd_16", "hdd_64", "hdd_archive", "ssd_16", "ssd", "nvme", "ssd_enterprise", "tower_case"};
 
     private static void hardwareRecipesLoad(GameTestHelper h) {
         var recipes = h.getLevel().recipeAccess();
@@ -421,26 +422,54 @@ final class MakingTests {
         h.succeed();
     }
 
-    private static void lithographyEjects(GameTestHelper h) {
+    private static void press(Bench b, Lithography machine, int action, java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> more) {
+        b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(machine.getBlockPos()));
+        b.player.containerMenu = machine.createMenu(1, b.player.getInventory(), b.player);
+        dev.siliconics.Packets.receive(new dev.siliconics.Packets.ToServer("menu", dev.siliconics.Packets.pack(b.h.getLevel().registryAccess(), buf -> {
+            buf.writeVarInt(1);
+            buf.writeVarInt(action);
+            more.accept(buf);
+        })), b.player);
+        b.player.containerMenu = b.player.inventoryMenu;
+    }
+    /** One click on a side in the map of a machine. */
+    private static void turn(Bench b, Lithography machine, Sides.Face face, boolean back) {
+        press(b, machine, -1, buf -> { buf.writeEnum(face); buf.writeBoolean(back); });
+    }
+
+    /** It takes from a chest on its left, puts into a barrel below, and leaves alone what no side was set for. */
+    private static void machineWorksAtItsSides(GameTestHelper h) {
         Bench b = new Bench(h);
         BlockPos at = new BlockPos(5, 2, 5);
-        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        // It faces north, so its left side is the east.
+        for (BlockPos box : List.of(at.below(), at.east(), at.south())) h.setBlock(box, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
         Lithography machine = (Lithography) b.machine("lithography", at, net.minecraft.core.Direction.NORTH);
         machine.setItem(Lithography.OUTPUT, Bench.stack("chip_basic", 5));
-        var barrel = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at.below()));
+        var below = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at.below()));
+        var left = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at.east()));
+        var behind = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at.south()));
+        left.setItem(0, new ItemStack(Items.DIRT, 9));
+        left.setItem(4, Bench.stack("wafer", 6));
         h.runAfterDelay(30, () -> {
-            b.check(barrel.isEmpty(), "it ejects before anyone chose a side");
-            b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(at)));
-            b.player.containerMenu = machine.createMenu(1, b.player.getInventory(), b.player);
-            dev.siliconics.Packets.receive(new dev.siliconics.Packets.ToServer("menu", dev.siliconics.Packets.pack(h.getLevel().registryAccess(), buf -> {
-                buf.writeVarInt(1);
-                buf.writeVarInt(dev.siliconics.making.LithographyMenu.EJECT);
-            })), b.player);
-            b.player.containerMenu = b.player.inventoryMenu;
+            b.check(below.isEmpty() && machine.getItem(Lithography.WAFER).isEmpty(), "it moves things before anyone set a side");
+            turn(b, machine, Sides.Face.LEFT, false);
+            turn(b, machine, Sides.Face.BOTTOM, false);
+            turn(b, machine, Sides.Face.BOTTOM, false);
+            turn(b, machine, Sides.Face.TOP, true);
+            b.check(machine.sides().mode(Sides.Face.LEFT) == Sides.Mode.IN && machine.sides().mode(Sides.Face.BOTTOM) == Sides.Mode.OUT && machine.sides().mode(Sides.Face.TOP) == Sides.Mode.BOTH, "the clicks set other modes");
         });
         h.runAfterDelay(60, () -> {
-            b.same(barrel.getItem(0).getCount(), 5, "chips in the barrel below");
+            b.same(below.getItem(0).getCount(), 5, "chips in the barrel below");
             b.check(machine.getItem(Lithography.OUTPUT).isEmpty(), "chips are still in the machine");
+            b.same(machine.getItem(Lithography.WAFER).getCount(), 6, "wafers taken from the left");
+            b.same(left.getItem(0).getCount(), 9, "dirt that it has no use for");
+            b.check(behind.isEmpty(), "something went to the back");
+            ItemStack chip = Bench.stack("chip_basic", 1), wafer = Bench.stack("wafer", 1);
+            b.check(!machine.canTakeItemThroughFace(Lithography.OUTPUT, chip, net.minecraft.core.Direction.EAST), "a pipe takes chips out of a side for input");
+            b.check(!machine.canPlaceItemThroughFace(Lithography.WAFER, wafer, net.minecraft.core.Direction.DOWN), "a pipe puts wafers into a side for output");
+            b.check(machine.canTakeItemThroughFace(Lithography.OUTPUT, chip, net.minecraft.core.Direction.SOUTH) && machine.canPlaceItemThroughFace(Lithography.WAFER, wafer, net.minecraft.core.Direction.SOUTH), "a side that was left alone is closed");
+            press(b, machine, -2, buf -> {});
+            b.same(machine.sides().packed(), 0, "sides set after a reset");
             h.succeed();
         });
     }

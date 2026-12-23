@@ -346,11 +346,17 @@ public final class PortPlate extends CablePart implements MenuProvider {
     }
 
     // ------------------------------------------------------------------ look and saving
+    private static final String TEXTURE = "block/part/port_plate";
+    private static final double PANEL = 1.2, FRAME = 1.7;
+
     @Override public List<ModelBox> boxes() {
         String led = switch (light) { case OK -> "green"; case WAITING -> "amber"; case CUT -> "red"; };
-        return List.of(ModelBox.of(2, 2, 0, 14, 14, 1.2, "block/part/port_plate"),
+        // The panel comes first: it sets how deep plugs go. The frame stands out round it and hides the edges of the sockets.
+        return List.of(ModelBox.of(2, 2, 0, 14, 14, PANEL, TEXTURE),
+                ModelBox.of(2, 2, PANEL, 14, 3, FRAME, TEXTURE), ModelBox.of(2, 13, PANEL, 14, 14, FRAME, TEXTURE),
+                ModelBox.of(2, 3, PANEL, 3, 13, FRAME, TEXTURE), ModelBox.of(13, 3, PANEL, 14, 13, FRAME, TEXTURE),
                 // In the middle of the top edge, the one place no plug covers.
-                ModelBox.lamp(7, 13, 9, 14, 1.2, Side.SOUTH, "block/part/led_" + led, true));
+                ModelBox.lamp(7, 13, 9, 14, FRAME, Side.SOUTH, "block/part/led_" + led, true));
     }
 
     @Override public void saveLook(ValueOutput out) {

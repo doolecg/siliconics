@@ -10,7 +10,7 @@ SIGNS = {
     "tower_case": ("Tower Case", "Basic board, CPU,", "cooler, PSU, 4 GB", "RAM, hard drive",),
     "terminal": ("Terminal", "Finds and takes", "your items. Cable", "goes in the back",),
     "generators": ("3 Generators", "1,200 W on one", "power cable. Each", "machine taps it",),
-    "server_computer": ("Server computer", "8 cores, 32 GB,", "10 Gb card, GPU.", "No drive inside",),
+    "server_computer": ("Server computer", "8 cores, 32 GB,", "10 Gb card, GPU.", "Only an OS drive",),
     "port_switch": ("24-port Switch", "Everything meets", "here. Two cables", "to the server",),
     "bay_nas": ("8-bay NAS", "RAID 6 + a spare", "Two drives may", "fail at once",),
     "tape_library": ("Tape Library", "Daily backup", "of the NAS",),
@@ -21,7 +21,8 @@ SIGNS = {
     "job_monitor": ("Job Monitor", "Every order and", "what slows it",),
     "on_the_cable": ("On the cable", "Wi-Fi point, two", "item displays, two", "wall terminals",),
     "port_switch_2": ("8-port Switch", "Joins the cards", "with one cable to", "the big switch",),
-    "fabricator": ("Fabricator", "Crafts with the 7", "recipe sticks", "inside it",),
+    "memory_reader": ("Memory Reader", "Copies recipe", "sticks to the", "drives",),
+    "fabricator": ("Fabricators", "Make what you", "order. The second", "has a speed module",),
     "import_chest": ("Import chest", "Put loot in here.", "It goes to your", "storage",),
     "furnace": ("Furnace", "Machine card with", "2 recipe sticks.", "Coal kept at 16",),
     "stock_chest": ("Stock chest", "Kept filled with", "64 torches and", "64 bread",),
@@ -41,7 +42,44 @@ SIGNS = {
     "world_loader": ("World Loaders", "Each has a data", "cable and a power", "cable",),
     "furnace_world": ("Furnace world", "A copy of the one", "that runs. Blue:", "in. Orange: out",),
     "ore_pad": ("Ore pad", "Grows new ore as", "you mine it. Take", "a pickaxe",),
+    "growth_pad": ("Growth pad", "64 qubits make the", "wheat grow nine", "times as fast",),
+    "jump_pad": ("Jump pad", "Stand on it for two", "seconds. It leads", "back to the gate",),
+    "sensor": ("Quantum Sensor", "Click it for a map", "of the ore under", "this street",),
     "terminal_2": ("Terminal", "Shows what is in", "both bases",),
+    "small_network": ("Small network", "Generator, tower,", "switch, terminal.", "This side has 10",),
+    "jobs_computer": ("Computer", "Click it, then", "Jobs. Its OS drive", "holds eight",),
+    "jobs_chest": ("chest1", "The name its port", "plate has in the", "jobs",),
+    "jobs_furnace": ("furnace1", "A job brings ore", "and coal and takes", "the iron",),
+    "jobs_lamp": ("lamp1, button1", "Press the button", "for bread. The lamp", "says it runs low",),
+    "ore_chest": ("Ore chest", "Put any raw ore", "in here",),
+    "ore_furnaces": ("Four furnaces", "Three cards each:", "ore in, coal in,", "ingots out",),
+    "ore_ingots": ("Ingot chest", "Kept at 64 of", "each. The rest is", "in the terminal",),
+    "sorting_chest": ("Loot chest", "Put anything in.", "It finds its own", "barrel",),
+    "sort_1": ("Metal", "and its ores",),
+    "sort_2": ("Wood", "and sticks",),
+    "sort_3": ("Stone", "and earth",),
+    "sort_4": ("Food", "and crops",),
+    "sort_5": ("Gems", "and dusts",),
+    "farm_plates": ("World cards", "Each looks down at", "a cane and breaks", "it when it grows",),
+    "farm_cane": ("Sugar cane", "The lowest piece", "stays, so it grows", "again",),
+    "water_spring": ("Spring", "Three sources side", "by side never run", "dry",),
+    "water_tanks": ("12 fluid tanks", "Joined into one.", "They hold 768", "buckets",),
+    "matter_stone": ("Cobblestone", "Lava meets water.", "A world card mines", "it in between",),
+    "matter_condenser": ("Condenser", "Gets what is over", "1,000 and makes", "pellets of it",),
+    "storage_nas": ("8-bay NAS", "Six 64 GB drives", "in RAID 6, and room", "for two more",),
+    "storage_displays": ("Item displays", "Click one with an", "item to choose it.", "They count live",),
+    "storage_wall": ("Wi-Fi point", "Take the portable", "terminal from the", "chest and try it",),
+    "repair_nas": ("4-bay NAS", "RAID 5. One drive", "has failed, and all", "is still there",),
+    "repair_spares": ("New drive", "Swap it for the", "failed one, and the", "NAS rebuilds",),
+    "repair_monitor": ("Warning Monitor", "Says which drive", "it is",),
+    "repair_bench": ("Recovery Bench", "Mends the failed", "drive, so that you", "can use it again",),
+    "channels_one": ("Purple channel", "Stone goes from", "this chest to the", "next one",),
+    "channels_two": ("Blue channel", "Sand does the same", "through the same", "switch",),
+    "power_generators": ("3 Generators", "1,200 W together", "on one power", "cable",),
+    "power_bank": ("Battery Bank", "Takes what is left", "over and gives it", "back when short",),
+    "power_modules": ("Modules", "Two for speed and", "two for efficiency", "at its right edge",),
+    "power_bench": ("Recovery Bench", "On the same power", "cable",),
+    "nether_link": ("Entangled Link", "Stands in for a", "chest at 8, 60, 8", "in the Nether",),
 }
 BOOKS = {
     "making_parts_book": (
@@ -56,7 +94,7 @@ BOOKS = {
     ),
     "the_best_base_book": (
         "THE BEST BASE\n\nThis is the setup to aim for. Copy it left to right.\n\nOne computer thinks, a NAS stores, and a switch in the middle joins everything.",
-        "WHY A NAS\n\nA drive in the computer has no copy, and its items are lost if it fails. So this server has none.\n\nThis NAS has 6 drives in RAID 6. Any two may fail and nothing is lost. Bay 7 is a hot spare that repairs the array by itself.",
+        "WHY A NAS\n\nA drive in the computer has no copy, and its items are lost if it fails. So this server has only an OS drive, which holds no items.\n\nThis NAS has 6 drives in RAID 6. Any two may fail and nothing is lost. Bay 7 is a hot spare that repairs the array by itself.",
         "CABLES\n\nBlue: server, twice, for double speed\nLime: NAS, twice\nRed: backup\nOrange: router\nYellow: terminals\nWhite: monitors\nLight blue: the automation on the right",
         "Use one colour for each job and you can always follow a fault. Point at a cable and its whole run lights up.",
         "POWER\n\n10 W is 1 FE a tick. Three generators give 1,200 W.\n\nTerminals need no power cable. Copper data cable feeds them.",
@@ -67,7 +105,8 @@ BOOKS = {
         "AUTOMATION\n\nA cable that ends on a chest or machine makes a port plate. Cards in the plate decide what moves.\n\nClick the plates on top of these blocks with an empty hand.",
         "TRY THIS\n\nAt the crafting terminal, order 50 iron pickaxes.\n\nThe network smelts raw iron in this furnace, turns logs into planks and sticks, and crafts the rest.",
         "Put anything in the import chest. A moment later it is in the terminal.\n\nTake torches out of the stock chest and it is filled again.",
-        "To teach it more, lay out a recipe in the pattern terminal and save it to the drives. The fabricator uses it at once.",
+        "To teach it more, lay out a recipe in the pattern terminal and save it to the drives, or write it on a stick and install that in the memory reader. Every fabricator can make it at once.",
+        "FASTER\n\nOne fabricator makes one thing at a time. With two, an order is shared between them.\n\nSpeed modules go into the slots at the right edge of the window.",
     ),
     "racks_book": (
         "RACKS\n\nThe same base as before on one block of floor, with better parts.\n\nClick a unit to open it. Sneak and click with an empty hand to take it out.",
@@ -89,10 +128,104 @@ BOOKS = {
         "PRIORITY\n\nEach world has a number in the screen of the computer. The highest starts first, and is served first when items run short.",
         "ORE PAD\n\nThe loader on the right holds an ore disk. It saves up energy and covers the pad with ore again and again.\n\nA mining machine on the pad can do the digging.",
     ),
+    "pads_book": (
+        "PADS\n\nA world loader does what its disk says on the quantum plates beside it.\n\nMost disks hold qubits of the quantum computer while they work. Click the computer to see who holds how many.",
+        "GROWTH DISK\n\nClick the loader at the wheat to give it more qubits or fewer.\n\nTRY THIS\n\nBreak the wheat, plant the seeds from the chest and watch them ripen.",
+        "JUMP DISK\n\nIt takes whoever stands on the pad to another one, in any dimension.\n\nTo choose where it leads, click the loader of the other pad with the disk.",
+        "QUANTUM SENSOR\n\nIt maps ores, caves and ruins in the ground. More qubits reach further.\n\nSomebody has buried ore under this street. Find the diamonds.",
+        "OTHER DISKS\n\nA mob disk makes mobs of the kind you click with it. An ore disk favours the ore you click with it.\n\nWith Remote on, the computer also joins your portable terminal from anywhere.",
+    ),
     "far_bases_book": (
         "FAR BASES\n\nTwo computers with radio cards and dishes join their bases with no cable.\n\nThe basic card reaches 2,000 blocks and the advanced one 10,000.",
         "The other base is 50 blocks behind this wall. Both terminals show the same items.\n\nRain halves the speed. Fibre does not care about the weather, and an entangled link works between dimensions.",
     ),
 }
+BOOKS |= {
+    "jobs_book": (
+        "TIMED JOBS\n\nA computer with an OS drive runs jobs by itself. Click the tower, and then Jobs on its desktop.\n\nThis one has all eight places filled.",
+        "TRY THIS\n\nPress the button. The job Delivery puts 16 bread in the chest.\n\nPress it three times, and the lamp comes on: the job Low on bread saw that fewer than 100 are left.",
+        "NAMES\n\nA job knows a block by the name of its port plate. Click a plate to give it one.\n\nThese are chest1, furnace1, lamp1 and button1. The drives are always called store.",
+        "READ THEM\n\nClick Script at the top of a job to see it as text, and Nodes to see it as boxes. Change one and the other follows.",
+    ),
+    "ore_book": (
+        "ORE LINE\n\nThe chest on the left empties into storage. Four furnaces take ore from there, each as it has room.\n\nIt needs no recipes and no jobs, only item cards.",
+        "THE CARDS\n\nClick a plate on a furnace. It has three cards:\n\n1. Keeps 8 ore at the top\n2. Keeps 8 coal at the side\n3. Takes ingots out at the bottom",
+        "TO MAKE MORE\n\nAdd a furnace, a cable to it and the same three cards. A config stick copies a whole plate to another.",
+    ),
+    "sorting_book": (
+        "A CHEST THAT SORTS\n\nWhat you put in the chest goes into storage, and each thing lands in the barrel that wants it.",
+        "THE CARDS\n\nThe card on each barrel is on Store, with a few samples and a priority of 10.\n\nThe drive in the computer has 0, so it gets only what no barrel wants.",
+        "TRY THIS\n\nOpen the terminal: it shows what is in all the barrels at once. Take some bread out, and it leaves its barrel.",
+    ),
+    "farm_book": (
+        "SUGAR CANE FARM\n\nThe second piece of each cane is broken as soon as it grows. It goes straight into storage and never falls on the ground.",
+        "THE CARDS\n\nA world card on Import works on the block in front of its plate. These have sugar cane as their only sample, so they touch nothing else.",
+        "OTHER PLANTS\n\nMelons, pumpkins, cactus, bamboo and kelp work the same way.\n\nA cable makes no plate at a plant. Put a port plate on the end of the cable by hand.",
+    ),
+    "water_book": (
+        "ENDLESS WATER\n\nA world card draws water from the middle of three sources. The game fills it up again each time, so it never runs out.",
+        "THE TANKS\n\nTanks that touch are one tank. A single cable makes all of it part of your storage.\n\nIt shows in the terminal, and recipes can use it.",
+        "TRY THIS\n\nClick a tank with an empty bucket to take some water out, and watch the level come back.",
+    ),
+    "matter_book": (
+        "COBBLESTONE TO MATTER\n\nThe world card on the left mines cobblestone without end. Four speed modules make it quick.",
+        "THE JOB\n\nWhen there is more than 1,000 cobblestone, a job moves 64 at a time into the condenser. 256 items make one matter pellet.\n\nClick the tower, then Jobs, to read it.",
+        "WHAT FOR\n\nA replicator makes items from pellets. The clean room across the street has one.\n\nThe same job works for anything you have too much of.",
+    ),
+    "storage_book": (
+        "STORAGE WALL\n\nEvery display on this wall counts one item, live. They share one cable that runs from switch to switch.",
+        "TRY THIS\n\nTake the portable terminal out of the chest and use it. The Wi-Fi point at the end of the wall joins it to this network.",
+        "THE DRIVES\n\nSix drives in RAID 6. Any two may fail and nothing is lost.\n\nDrives come in many sizes. Point at one to see how much it holds.",
+    ),
+    "repair_book": (
+        "A FAILED DRIVE\n\nDrives wear out. This NAS has three drives in RAID 5, and one of them has just failed.\n\nOpen the terminal: every item is still there.",
+        "MEND IT\n\n1. Open the NAS. The failed drive has a red light\n2. Take it out\n3. Put in the new drive from the chest\n\nThe array rebuilds by itself.",
+        "Do not wait too long. In RAID 5 a second failure loses everything.\n\nRAID 6 stands two failures, and a hot spare starts the rebuild without you.",
+        "THE OLD DRIVE\n\nThe recovery bench mends it for a few materials. Click the bench to see which.",
+    ),
+    "channels_book": (
+        "CHANNELS\n\nFour chests on one switch. Stone goes from the first to the second, and sand from the third to the fourth.\n\nThe two never mix.",
+        "HOW\n\nEach card has a channel, shown as a colour at the bottom of its window. Cards meet only cards of the same colour.\n\nThey move things straight from chest to chest, without your storage.",
+        "WHAT FOR\n\nKeep a farm or a factory apart from your main storage, on the cables you already have.\n\nA channel is a VLAN. A router lets chosen ones talk to each other.",
+    ),
+    "power_book": (
+        "POWER\n\nOne power cable along the back feeds everything it passes.\n\n10 W is 1 FE a tick. Generators of other mods work as well.",
+        "MODULES\n\nClick the lithography machine. The slots at its right edge take speed and efficiency modules.\n\nWith two of each it works twice as fast, and a chip costs little more than half the energy.",
+        "WHEN IT RUNS SHORT\n\nThe battery bank fills while there is power to spare. When the generators stop, it carries the machines on.",
+    ),
+    "nether_book": (
+        "CHEST IN THE NETHER\n\nThe terminal here shows quartz, glowstone and netherite scrap. All of it lies in a chest in the Nether.",
+        "HOW\n\nThe entangled link stands in for that chest. An item card on Store makes what it holds part of this storage.\n\nTake an item out in the terminal, and it leaves that chest.",
+        "BIND ONE\n\nClick the far block with a link tool, and then the link.\n\nThe far block must be loaded. If it is not, the light turns amber and nothing moves.",
+    ),
+}
+BAYS = {
+    "starter": ("First computer", "The cheapest network that works"),
+    "chips": ("Making parts", "From quartz to chips"),
+    "base": ("A base that lasts", "Copy this one from left to right"),
+    "cards": ("Cards and crafting", "Order something, and it gets made"),
+    "rack": ("A base in a rack", "The same on one block of floor"),
+    "relay": ("Far bases", "Two bases joined by radio"),
+    "quantum": ("Quantum computer", "Holds 64 million items and plans any order at once"),
+    "worlds": ("Worlds on disks", "Factories that take up no room"),
+    "pads": ("Qubits at work", "Fast crops, jump pads and a map of the ground"),
+    "jobs": ("Timed jobs", "Eight scripts on one OS drive"),
+    "ore": ("Ore line", "Four furnaces share one chest"),
+    "sorting": ("Chest that sorts", "Everything finds its own barrel"),
+    "farm": ("Sugar cane farm", "It harvests by itself"),
+    "water": ("Endless water", "A spring, one card and twelve tanks"),
+    "matter": ("Cobble to matter", "What is left over becomes pellets"),
+    "storage": ("Storage wall", "See what you have as you walk by"),
+    "repair": ("A failed drive", "Nothing is lost, and you mend it"),
+    "channels": ("Channels", "Two flows in one switch that never mix"),
+    "power": ("Power and modules", "One cable for every machine"),
+    "nether": ("Chest in the Nether", "On your terminal over here"),
+}
+for key, (name, what) in BAYS.items():
+    text(f"siliconics.tour.bay.{key}", name)
+    text(f"siliconics.tour.bay.{key}.sub", what)
+text("siliconics.tour.gate", "Siliconics")
+text("siliconics.tour.gate.left", "Build it")
+text("siliconics.tour.gate.right", "Use it")
 for key, lines in (SIGNS | BOOKS).items():
     for number, line in enumerate(lines, 1): text(f"siliconics.tour.{key}.{number}", line)

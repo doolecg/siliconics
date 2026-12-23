@@ -125,13 +125,13 @@ final class Suggest {
 
     void draw(GuiGraphicsExtractor g, Font font, int mx, int my) {
         g.nextStratum();
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.DARK);
-        g.fill(x, y, x + w, y + h, Theme.PANEL);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.RIM);
+        g.fill(x, y, x + w, y + h, Theme.HEADER);
         for (int i = 0; i < ROWS && i + scroll < entries.size(); i++) {
             Entry e = entries.get(i + scroll);
             int at = y + 1 + i * ROW;
             boolean marked = i + scroll == chosen;
-            if (marked || over(mx, my) && my >= at && my < at + ROW) g.fill(x, at, x + w, at + ROW, marked ? Theme.SLOT : Theme.EDGE);
+            if (marked || over(mx, my) && my >= at && my < at + ROW) g.fill(x, at, x + w, at + ROW, marked ? Theme.EDGE : Theme.PLATE);
             int left = x + 3;
             if (!e.icon.isEmpty()) {
                 g.pose().pushMatrix();

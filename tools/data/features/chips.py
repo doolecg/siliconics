@@ -60,6 +60,7 @@ shaped("motherboard", ["dbd", "wqw", "iii"], {"d": DIAMOND, "b": "chip_basic", "
 shaped("cpu_dual", ["qdq", "cbc", "qdq"], {"q": QUARTZ, "d": DIAMOND, "c": COPPER, "b": "chip_basic"})
 shaped("ram_4", ["bdb", "www"], {"b": "chip_basic", "d": DIAMOND, "w": "copper_wire"})
 shaped("hdd", ["iqi", "idi", "ibi"], {"i": IRON, "q": QUARTZ, "d": DIAMOND, "b": "chip_basic"})
+shaped("ssd_16", ["cqc", "bdb", "cqc"], {"c": COPPER, "q": QUARTZ, "d": DIAMOND, "b": "chip_basic"})
 
 # Workstation: gold and the finer mask.
 shaped("motherboard_workstation", ["gag", "bmb", "ggg"], {"g": GOLD, "a": "chip_advanced", "b": "chip_basic", "m": "motherboard"})
@@ -68,6 +69,7 @@ shaped("cooler_liquid", ["gpg", "pcp", "gpg"], {"g": GOLD, "p": PANE, "c": "cool
 shaped("psu_gold", ["ggg", "gpg", "gag"], {"g": GOLD, "p": "psu", "a": "chip_advanced"})
 shaped("ram_16", ["gag", "r r"], {"g": GOLD, "a": "chip_advanced", "r": "ram_4"})
 shaped("hdd_16", ["gag", "h h"], {"g": GOLD, "a": "chip_advanced", "h": "hdd"})
+shaped("hdd_64", ["iai", "hdh", "iii"], {"i": IRON, "a": "chip_advanced", "h": "hdd_16", "d": DIAMOND})
 shaped("ssd", ["gqg", "aqa", "gqg"], {"g": GOLD, "q": QUARTZ, "a": "chip_advanced"})
 
 # Datacentre: netherite.
@@ -81,4 +83,5 @@ shaped("nic_10g", ["gkg", "pcp", " e "], {"g": GOLD, "k": "network_chip", "p": "
 shaped("nic_100g", ["ene", "fcf", "ggg"], {"e": "chip_elite", "n": SCRAP, "f": "glass_fibre", "c": "nic_10g", "g": GOLD})
 shaped("nic_800g", ["eqe", "qcq", "ggg"], {"e": "chip_elite", "q": "qsfp_transceiver", "c": "nic_100g", "g": GOLD})
 shaped("nvme", ["geg", "ese", "geg"], {"g": GOLD, "e": "chip_elite", "s": "ssd"})
+shaped("hdd_archive", ["ene", "hhh", "iii"], {"e": "chip_elite", "n": SCRAP, "h": "hdd_64", "i": "minecraft:iron_block"})
 shaped("ssd_enterprise", ["ene", "vsv", "ggg"], {"e": "chip_elite", "n": SCRAP, "v": "nvme", "s": "ssd", "g": GOLD})

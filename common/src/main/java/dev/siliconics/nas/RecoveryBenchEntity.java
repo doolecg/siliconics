@@ -1,6 +1,7 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.block.Upgrades;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.computer.Hardware;
@@ -43,6 +44,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private final Buffer energy = new Buffer(2_000, this::setChanged);
+    private final Upgrades modules = new Upgrades(true, this::setChanged);
     private int progress, needed;
     private Idle idle = Idle.EMPTY;
 
@@ -55,8 +57,8 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
         @Override public int powerPorts() { return POWER_SOCKETS; }
         /** Stops asking a little before the buffer is full, because the power grid plans only twice a second. */
         @Override public double wants() {
-            int most = NasFeature.BENCH_INTAKE.get();
-            return energy.capacity() - energy.stored() < most * 11L ? 0 : most * PowerGrid.WATTS_PER_FE.get();
+            long most = Math.min((long) Math.ceil(NasFeature.BENCH_INTAKE.get() * modules.draw()), energy.capacity() / 11);
+            return energy.capacity() - energy.stored() < most * 11 ? 0 : most * PowerGrid.WATTS_PER_FE.get();
         }
         @Override public void powered(double watts) {
             carry += watts / PowerGrid.WATTS_PER_FE.get();
@@ -72,6 +74,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
     /** 0 to 1. */
     public double progress() { return needed <= 0 ? 0 : (double) progress / needed; }
     @Override protected NetDevice device() { return device; }
+    @Override public Upgrades upgrades() { return modules; }
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
     public @Nullable RecoveryRecipe recipe(ServerLevel level) {
@@ -120,7 +123,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
         }
         if (!items.get(OUTPUT).isEmpty()) return Idle.BLOCKED;
         if (!use(recipe, false)) return Idle.MATERIALS;
-        return energy.stored() < NasFeature.BENCH_FE.get() ? Idle.NO_POWER : Idle.WORKING;
+        return modules.affords(energy) < NasFeature.BENCH_FE.get() ? Idle.NO_POWER : Idle.WORKING;
     }
 
     @Override public void serverTick(ServerLevel level) {
@@ -138,9 +141,13 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
             if (idle != Idle.NO_POWER) progress = 0;
             return;
         }
-        energy.extract(NasFeature.BENCH_FE.get(), true);
         needed = recipe.ticks();
-        if (++progress >= needed) finish(level, recipe);
+        int fe = NasFeature.BENCH_FE.get();
+        for (int i = modules.steps(level.getGameTime()); i > 0 && progress < needed && modules.affords(energy) >= fe; i--) {
+            modules.pay(energy, fe);
+            progress++;
+        }
+        if (progress >= needed) finish(level, recipe);
         setChanged();
     }
 

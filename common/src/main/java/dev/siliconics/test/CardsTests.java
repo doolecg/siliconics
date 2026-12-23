@@ -6,7 +6,6 @@ import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.ConfigStick;
-import dev.siliconics.automation.Fabricator;
 import dev.siliconics.automation.MachineSetup;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.automation.PlateMenu;
@@ -681,12 +680,12 @@ final class CardsTests {
         Bench b = new Bench(h);
         Computer c = b.computer(A, "ssd");
         b.machine("fabricator", B, Direction.NORTH);
-        Fabricator fab = be(h, B, Fabricator.class);
-        fab.setItem(0, stick(b, "minecraft:cake", 1, true, "", List.of(), "minecraft:milk_bucket", 3, "minecraft:sugar", 2, "minecraft:egg", 1, "minecraft:wheat", 3));
-        fab.setItem(1, stick(b, "minecraft:sugar", 3, true, "", List.of(new ResAmount(b.key("minecraft:glass_bottle"), 1)), "minecraft:honey_bottle", 1));
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         h.runAfterDelay(5, () -> {
             Network n = b.network(c);
+            var registries = h.getLevel().registryAccess();
+            RecipeFiles.install(n, registries, stick(b, "minecraft:cake", 1, true, "", List.of(), "minecraft:milk_bucket", 3, "minecraft:sugar", 2, "minecraft:egg", 1, "minecraft:wheat", 3));
+            RecipeFiles.install(n, registries, stick(b, "minecraft:sugar", 3, true, "", List.of(new ResAmount(b.key("minecraft:glass_bottle"), 1)), "minecraft:honey_bottle", 1));
             for (String[] s : new String[][] {{"milk_bucket", "3"}, {"egg", "1"}, {"wheat", "3"}, {"honey_bottle", "1"}}) {
                 n.insert(null, 0, b.key("minecraft:" + s[0]), Integer.parseInt(s[1]), true);
             }

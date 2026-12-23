@@ -151,7 +151,11 @@ final class PracticeTests {
                 .step("cable", () -> p.cable(CableType.CAT5E, 11, Builder.side(tower, Direction.EAST), Builder.side(screen, Direction.NORTH)))
                 .step("store", () -> p.insert("cobblestone", 64)).step("take", () -> p.room.computerNetwork().extract(null, 0, p.room.key("cobblestone"), 1, true))
                 .step("pull", () -> p.computer().setItem(Computer.RAM, ItemStack.EMPTY))
-                .step("restart", () -> { p.computer().setItem(Computer.RAM, Builder.stack("ram_4", 1)); p.computer().switched(true); });
+                .step("restart", () -> { p.computer().setItem(Computer.RAM, Builder.stack("ram_4", 1)); p.computer().switched(true); })
+                .step("os", () -> {
+                    p.computer().setItem(Computer.OS, Builder.stack("hdd", 1));
+                    p.computer().turn(p.b.player, true);
+                });
     }
 
     private static void cards(Play p) {
@@ -223,7 +227,8 @@ final class PracticeTests {
     }
     private static void tasks(Play p) {
         var tasks = (Supplier<Crontab>) () -> p.computer().tasks();
-        p.step("name", () -> p.room.plateAt(p.at(12, 5)).device().rename("chest1"))
+        p.step("os", () -> p.computer().setItem(Computer.OS, Builder.stack("hdd", 1)))
+                .step("name", () -> p.room.plateAt(p.at(12, 5)).device().rename("chest1"))
                 .step("every", () -> tasks.get().write(0, "every 5 seconds do\nmove 8 cobblestone from store to chest1"))
                 .step("cron", () -> {
                     tasks.get().write(1, "every hour do\nmove 1 bread from store to chest1");

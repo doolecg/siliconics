@@ -6,6 +6,7 @@ import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.core.guide.Playback;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideScene;
+import dev.siliconics.menu.Layout;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 /** Plays the scenes of one item over the whole screen. The caption stands beside the block it is about, and the bar at the bottom has a piece for each step. */
 final class SceneScreen extends Screen {
     private static final int HEAD = 30, FOOT = 46, MARGIN = 12, CAPTION = 150, BAR = 5;
-    private static final int SHADE = 0xE01B1E23, BOX = 0xF0212429;
+    private static final int SHADE = 0xE0171619, BOX = 0xF0232226, BUTTON = 60, WIDE_BUTTON = 90;
 
     private final GuideIndex book;
     private final List<String> scenes;
@@ -49,16 +50,16 @@ final class SceneScreen extends Screen {
     }
 
     @Override protected void init() {
-        int y = height - 26, x = width / 2 - 93;
-        addRenderableWidget(new UiButton(x, y, 60, 16, Component.translatable("siliconics.guide.previous"), () -> play().from(play().step() - 1)));
-        addRenderableWidget(new UiButton(x + 63, y, 60, 16, Component.empty(), play()::toggle).label(() -> Component.translatable("siliconics.guide." + (play().playing() ? "pause" : over() ? "again" : "play"))));
-        addRenderableWidget(new UiButton(x + 126, y, 60, 16, Component.translatable("siliconics.guide.next"), () -> play().from(play().step() + 1)));
+        int y = height - MARGIN - Layout.BUTTON, step = BUTTON + Layout.SPLIT, x = (width - 3 * step + Layout.SPLIT) / 2;
+        addRenderableWidget(new UiButton(x, y, BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.previous"), () -> play().from(play().step() - 1)));
+        addRenderableWidget(new UiButton(x + step, y, BUTTON, Layout.BUTTON, Component.empty(), play()::toggle).label(() -> Component.translatable("siliconics.guide." + (play().playing() ? "pause" : over() ? "again" : "play"))));
+        addRenderableWidget(new UiButton(x + 2 * step, y, BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.next"), () -> play().from(play().step() + 1)));
         if (scenes.size() > 1) {
-            addRenderableWidget(new UiButton(width - MARGIN - 90, y, 90, 16, Component.translatable("siliconics.guide.other_scene"), () -> choose(chosen + 1))
+            addRenderableWidget(new UiButton(width - MARGIN - WIDE_BUTTON, y, WIDE_BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.other_scene"), () -> choose(chosen + 1))
                     .tip(() -> List.of(Component.translatable(book.scenes().get(scenes.get((chosen + 1) % scenes.size())).title()))));
         }
         String page = item.isEmpty() ? null : book.page(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
-        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, 90, 16, Component.translatable("siliconics.guide.read"), () -> minecraft.gui.setScreen(new GuideScreen(book, page))));
+        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, WIDE_BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.read"), () -> minecraft.gui.setScreen(new GuideScreen(book, page))));
     }
 
     private boolean over() { return play().step() == scene().steps().size() - 1 && !play().playing(); }
@@ -94,7 +95,7 @@ final class SceneScreen extends Screen {
 
     private void caption(GuiGraphicsExtractor g, double @Nullable [] mark) {
         List<FormattedCharSequence> lines = font.split(Component.translatable(scene().steps().get(play().step()).caption()), CAPTION);
-        int w = lines.stream().mapToInt(font::width).max().orElse(0) + 12, h = lines.size() * 10 + 9;
+        int w = lines.stream().mapToInt(font::width).max().orElse(0) + 2 * Layout.PAD, h = Layout.note(lines.size());
         int x = (width - w) / 2, y = height - FOOT - h - 4;
         if (mark != null) {
             // On the side with more room, and above the block, so that it covers as little of the scene as it can.
@@ -105,7 +106,7 @@ final class SceneScreen extends Screen {
         }
         g.fill(x, y, x + w, y + h, BOX);
         g.outline(x, y, w, h, Theme.EDGE);
-        for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + 6, y + 5 + i * 10, Theme.TEXT, false);
+        for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + Layout.PAD, y + Layout.PAD + i * Layout.LINE, Theme.TEXT, true);
     }
 
     /** Each piece is as long as its step, so the bar moves at one speed. */

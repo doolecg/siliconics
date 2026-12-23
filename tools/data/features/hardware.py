@@ -6,7 +6,11 @@ block("tower_case", "Tower Case", M.tower_case(), facing="horizontal")
 
 
 def part(name, label, kind, tier, picture=None, **stats):
-    item(name, label, picture or name)
+    if kind == "drive" and not stats.keys() & {"m2", "cold"}:
+        # These can be the OS drive of a computer, and then have a copper cap.
+        item_model(name, {"type": "minecraft:condition", "property": "minecraft:has_component", "component": f"{MOD}:os", "on_true": flat(f"{name}_os"), "on_false": flat(name)})
+        text(f"item.{MOD}.{name}", label)
+    else: item(name, label, picture or name)
     raw(f"data/{MOD}/{MOD}/part/{name}.json", {"type": kind, "tier": tier, "stats": {k.replace("__", "."): float(v) for k, v in stats.items()}})
 
 
@@ -35,6 +39,9 @@ part("nic_800g", "800 Gb Fibre Network Card", "nic", 3, gbps=800, ports=2, watts
 # Drives. ops is items each tick, hours is time powered on, and writes is items written before the drive wears out.
 part("hdd", "4 GB Hard Drive", "drive", 1, gb=4, ops=8, hours=100, watts=6)
 part("hdd_16", "16 GB Hard Drive", "drive", 1, gb=16, ops=16, hours=150, watts=8)
+part("hdd_64", "64 GB Hard Drive", "drive", 2, gb=64, ops=16, hours=200, watts=10)
+part("hdd_archive", "4 TB Archive Drive", "drive", 3, gb=4000, ops=32, hours=400, watts=14)
+part("ssd_16", "16 GB Solid State Drive", "drive", 1, gb=16, ops=48, writes=1_000_000, watts=2)
 part("ssd", "64 GB Solid State Drive", "drive", 2, gb=64, ops=64, writes=4_000_000, watts=3)
 part("nvme", "256 GB NVMe Drive", "drive", 2, gb=256, ops=256, writes=16_000_000, watts=6, m2=1)
 part("ssd_enterprise", "1 TB Enterprise Drive", "drive", 3, gb=1000, ops=128, writes=200_000_000, watts=9)
@@ -49,16 +56,27 @@ for key, value in {
     "part.slots.ram": "RAM slots: %s", "part.slots.gpu": "Graphics slots: %s", "part.slots.nic": "Network card slots: %s", "part.slots.drive": "SATA drives: %s", "part.slots.m2": "M.2 drives: %s",
     "drive.health": "Health: %s", "drive.failed": "This drive has failed. Repair it at a recovery bench", "drive.stored": "Stored: %s in %s types",
     "drive.member": "Part of a %s array", "drive.array_stored": "The array holds %s in %s types", "drive.holds": "%s %s", "drive.more": "and %s more types",
+    "os.name": "SiliconOS", "os.watts": "%s W", "os.home": "Back to the desktop", "os.close": "Close", "os.to_hardware": "Open hardware",
+    "os.off": "The computer is off", "os.off.press": "Press Power to start it",
+    "os.no_drive": "No OS drive", "os.no_drive.fit": "Fit an empty hard drive or SATA SSD in the bay marked OS",
+    "os.app.jobs": "Jobs", "os.app.jobs.tip": "Programs that run by themselves, built from nodes or written as a script",
+    "os.app.storage": "Storage", "os.app.storage.tip": "How full and how worn the drives are", "os.app.settings": "Settings", "os.app.settings.tip": "The name of the computer and its OS drive",
+    "os.storage.used": "%s of %s", "os.storage.share": "%s used", "os.storage.none": "There is no drive that holds items", "os.storage.system": "Holds no items, does not wear",
+    "os.storage.m2": "M.2 %s", "os.storage.sata": "SATA %s",
+    "os.settings.name": "Computer name", "os.settings.name.hint": "Computer", "os.settings.save": "Save",
+    "os.settings.erase": "Erase OS drive", "os.settings.erase.sure": "Click again to erase", "os.settings.erase.tip": "Deletes all jobs and the address, and gives you the drive back empty. This cannot be undone",
+    "os.drive": "OS drive", "os.can_be": "While empty, it can be the OS drive of a computer", "os.address": "Address: %s", "os.jobs": "Jobs: %s", "os.not_storage": "Holds no items. Erase it in the settings of the computer to use it for storage",
+    "os.refused.used": "An OS drive must be empty. Take the items off it first", "os.refused.failed": "This drive has failed. Repair it first",
+    "os.refused.array": "This drive is part of a RAID array", "os.refused.kind": "The OS slot takes a hard drive or a SATA SSD",
     "computer.pulled_any": "Shut down because a part was taken out",
     "computer.pulled.board": "Shut down: the board was taken out", "computer.pulled.cpu": "Shut down: the CPU was taken out", "computer.pulled.cooler": "Shut down: the cooler was taken out",
     "computer.pulled.psu": "Shut down: the power supply was taken out", "computer.pulled.ram": "Shut down: RAM was taken out", "computer.pulled.pcie": "Shut down: a PCIe card was taken out",
     "computer.pulled.m2": "Shut down: an M.2 drive was taken out",
-    "computer.tasks": "Jobs", "computer.tasks.tip": "Programs that run by themselves, built from nodes or written as a script",
-    "computer.power": "Power", "computer.reset": "Reset", "computer.fit_board": "Fit a motherboard", "computer.no_power": "Connect a power cable",
+    "computer.power": "Power", "computer.reset": "Reset", "computer.desktop": "Desktop", "computer.hardware": "Hardware", "computer.fit_board": "Fit a motherboard", "computer.no_power": "Connect a power cable",
     "computer.watts": "%s of %s W", "computer.celsius": "%s °C", "computer.operations": "%s of %s operations a tick", "computer.memory": "%s of %s in use",
-    "light.power": "Power", "light.heat": "Heat", "light.cpu": "CPU", "light.ram": "RAM", "light.disk": "Storage", "light.network": "Network", "light.raid": "RAID",
-    "drawer.power": "Power", "drawer.heat": "Heat", "drawer.cpu": "CPU", "drawer.ram": "RAM", "drawer.disk": "Disk",
-    "slot.cpu": "CPU", "slot.cooler": "COOL", "slot.ram": "RAM", "slot.pcie": "PCIE", "slot.m2": "M.2", "slot.sata": "SATA", "slot.psu": "PSU", "slot.board": "BOARD",
+    "light.power": "Power", "light.work": "Work", "light.fluid": "Fluid", "light.clean": "Clean room", "light.cold": "Cooling", "light.heat": "Heat", "light.cpu": "CPU", "light.ram": "RAM", "light.disk": "Storage", "light.network": "Network", "light.raid": "RAID",
+    "drawer.power": "Power", "drawer.heat": "Heat", "drawer.cpu": "CPU", "drawer.ram": "RAM", "drawer.disk": "Disk", "drawer.address": "Address",
+    "slot.cpu": "CPU", "slot.cooler": "COOL", "slot.ram": "RAM", "slot.pcie": "PCIE", "slot.m2": "M.2", "slot.sata": "SATA", "slot.psu": "PSU", "slot.board": "BOARD", "slot.os": "OS",
     "problem.no_board": "No motherboard fitted", "problem.no_cpu": "No CPU fitted", "problem.no_ram": "No RAM fitted", "problem.no_psu": "No power supply fitted",
     "problem.part_too_new": "A part is too new for this motherboard",
     "advice.add_computer": "There is no computer. Add one to work at full speed", "advice.add_power": "Short of power. Add a generator or a bigger power supply",

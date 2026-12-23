@@ -59,6 +59,10 @@ MAPS = {
     "clean_wall": Depth().rect(2, 2, 12, 12, .5), "clean_glass": Depth().rect(2, 2, 12, 12, 1),
 }
 MAPS["router_front_on"] = MAPS["router_front"]
+MAPS["memory_reader_front"] = MAPS["memory_reader_front_on"] = casing().rect(3, 2, 10, 11, 2).rects(1.2, *((x, y, 2, 2) for x in (4, 7, 10) for y in (3, 6, 9))).rect(4, 12, 8, 1, .8)
+MAPS["quantum_sensor_front"] = MAPS["quantum_sensor_front_on"] = machine().rect(6, 3, 4, 1, .75)
+MAPS["quantum_sensor_top"] = MAPS["quantum_sensor_top_on"] = Depth().rect(4, 4, 8, 8, 2.5).rect(5, 5, 6, 6, 1.4)
+MAPS["memory_reader_side"], MAPS["memory_reader_top"] = Depth().rect(4, 4, 8, 8, .35), Depth().rect(3, 3, 10, 10, .35)
 for _n in range(5): MAPS[f"battery_bank_{_n}"] = casing().rect(2, 3, 12, 8, 1.75).rects(.5, *((x, 4, 2, 7) for x in (2, 5, 9, 12))).rect(5, 12, 6, 1, 1.25).rect(6, 12, 4, 1, .25)
 # The louvres of a clean room filter slope: each of their four rows lies a little further out than the one below.
 def port():

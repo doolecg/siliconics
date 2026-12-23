@@ -64,7 +64,7 @@ final class ScenePlayer {
 
         int at = viewY + VIEW + 3;
         for (FormattedCharSequence line : font.split(Component.translatable(step.caption()), width)) {
-            g.text(font, line, x, at, Theme.WARN, false);
+            g.text(font, line, x, at, Theme.WARN, true);
             at += 10;
         }
         at += 2;

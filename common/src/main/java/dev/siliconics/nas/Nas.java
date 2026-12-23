@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Text;
 import dev.siliconics.computer.DriveBay;
 import dev.siliconics.computer.DriveItem;
+import dev.siliconics.computer.OsLabel;
 import dev.siliconics.computer.Part;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Role;
@@ -675,7 +676,7 @@ public class Nas extends NetDevice implements Container, BackupTarget {
     @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         PartSpec p = spec(stack);
-        return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0;
+        return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack);
     }
     @Override public void clearContent() { items.clear(); setChanged(); }
 }

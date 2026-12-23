@@ -38,6 +38,9 @@ def recovery(name, what, materials, results=(), ticks=200):
 # A failed drive keeps its own model and, on the default setting, everything on it.
 recovery("hdd", "hdd", [("iron_ingot", 2), ("redstone", 2)])
 recovery("hdd_16", "hdd_16", [("iron_ingot", 3), ("redstone", 3)])
+recovery("hdd_64", "hdd_64", [("iron_ingot", 4), ("redstone", 4)])
+recovery("hdd_archive", "hdd_archive", [("iron_ingot", 6), ("redstone", 6), ("diamond", 1)])
+recovery("ssd_16", "ssd_16", [("copper_ingot", 2), ("redstone", 2)])
 recovery("ssd", "ssd", [("copper_ingot", 4), ("redstone", 4)])
 recovery("nvme", "nvme", [("gold_ingot", 2), ("redstone", 6)])
 recovery("ssd_enterprise", "ssd_enterprise", [("gold_ingot", 4), ("redstone", 6), ("diamond", 1)])
@@ -47,7 +50,7 @@ recovery("broken_cpu", "broken_cpu", [("gold_ingot", 2), ("redstone", 4)], [("cp
 recovery("broken_ram", "broken_ram", [("gold_ingot", 1), ("redstone", 2)], [("ram_4", 6), ("ram_16", 3), ("ram_64", 1)])
 recovery("broken_board", "broken_board", [("copper_ingot", 4), ("redstone", 2), ("gold_ingot", 1)], [("motherboard", 6), ("motherboard_workstation", 3), ("motherboard_server", 1)])
 recovery("broken_psu", "broken_psu", [("iron_ingot", 3), ("copper_ingot", 3)], [("psu", 6), ("psu_gold", 3), ("psu_server", 1)])
-recovery("broken_drive", "broken_drive", [("iron_ingot", 2), ("redstone", 3)], [("hdd", 50), ("hdd_16", 30), ("ssd", 15), ("nvme", 4), ("ssd_enterprise", 1)])
+recovery("broken_drive", "broken_drive", [("iron_ingot", 2), ("redstone", 3)], [("hdd", 40), ("hdd_16", 24), ("ssd_16", 16), ("ssd", 10), ("hdd_64", 5), ("nvme", 4), ("ssd_enterprise", 1)])
 
 for key, value in {
     "device.nas": "NAS", "device.tape_library": "Tape Library",
@@ -75,7 +78,7 @@ for key, value in {
     "nas.confirm": "Press again to remove the array",
     "nas.warn_drive": "The drive in bay %s of %s has failed", "nas.warn_array": "An array in %s has gone offline",
     "tape.backups": "Backups held: %s", "tape.capacity": "%s of %s used", "tape.off": "Connect a power cable",
-    "bench.empty": "Put in a failed drive or a broken part", "bench.working": "Repairing", "bench.no_need": "This item needs no repair",
+    "bench.empty": "Put in a broken part", "bench.working": "Repairing", "bench.no_need": "This item needs no repair",
     "bench.materials": "Add the materials", "bench.blocked": "Take the finished item out", "bench.no_power": "Connect a power cable",
     "bench.needs": "Needs",
 }.items():

@@ -1,6 +1,10 @@
 package dev.siliconics.menu;
 
 import dev.siliconics.Packets;
+import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Sides;
+import dev.siliconics.block.Upgrades;
+import dev.siliconics.core.security.Right;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -9,9 +13,11 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A menu whose screen shows more than slots. The server writes the whole view with {@link #write}, and it is sent only when it
@@ -19,6 +25,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public abstract class SyncedMenu extends AbstractContainerMenu {
     private static final int SYNC_EVERY = 4;
+    /** Actions that every machine with {@link Sides} has. Those of a menu itself start at 0. */
+    private static final int TURN_SIDE = -1, RESET_SIDES = -2;
 
     public final Player player;
     /** Client side: the screen was opened from another one and offers the way back. */
@@ -26,6 +34,10 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     private byte[] sent;
     private int age;
     private int firstPlayerSlot = -1;
+    private @Nullable Upgrades upgrades;
+    private int firstUpgrade;
+    private @Nullable MachineEntity sided;
+    private @Nullable DataSlot sides;
 
     protected SyncedMenu(MenuType<?> type, int id, Inventory inventory) {
         super(type, id);
@@ -35,7 +47,9 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     public static void register() {
         Packets.onServer("menu", (player, buf) -> {
             int id = buf.readVarInt(), action = buf.readVarInt();
-            if (player.containerMenu instanceof SyncedMenu menu && menu.containerId == id && menu.stillValid(player)) menu.action(player, action, buf);
+            if (!(player.containerMenu instanceof SyncedMenu menu) || menu.containerId != id || !menu.stillValid(player)) return;
+            if (action == TURN_SIDE || action == RESET_SIDES) menu.side(player, action, buf);
+            else menu.action(player, action, buf);
         });
     }
 
@@ -64,6 +78,46 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
         Packets.send(to, "menu", buf -> { buf.writeVarInt(containerId); buf.writeBytes(now); });
     }
 
+    /**
+     * Adds the module slots of a machine, in a strip beside the right edge of a window of this width.
+     *
+     * @param machine null on the client, whose slots are filled by the server
+     * @param powered whether the machine takes efficiency modules
+     */
+    protected final void upgradeSlots(@Nullable MachineEntity machine, int width, boolean powered) {
+        upgrades = machine == null ? new Upgrades(powered, () -> {}) : machine.upgrades();
+        firstUpgrade = slots.size();
+        // A section of their own: the game lays one group over all slots of a section, and this one must not reach over the window.
+        for (int i = 0; i < Upgrades.SLOTS; i++) {
+            addSlot(new Only(upgrades, i, width + Layout.UPGRADES_IN + 1, Layout.UPGRADES_Y + Layout.UPGRADES_PAD + i * Layout.SLOT + 1, Slot.Section.EQUIPMENT) {
+                private boolean may() { return machine == null || player instanceof ServerPlayer p && machine.allows(p, Right.MANAGE); }
+                @Override public boolean mayPlace(ItemStack stack) { return may() && super.mayPlace(stack); }
+                @Override public boolean mayPickup(Player who) { return may(); }
+            });
+        }
+    }
+    /** The modules in the strip, or null for a menu without one. */
+    public final @Nullable Upgrades upgrades() { return upgrades; }
+
+    /** Lets the screen show and change what the machine does at its sides. {@code machine} is null on the client. */
+    protected final void sides(@Nullable MachineEntity machine) {
+        sided = machine;
+        sides = addDataSlot(machine == null ? DataSlot.standalone() : new DataSlot() {
+            @Override public int get() { return machine.sides().packed(); }
+            @Override public void set(int value) {}
+        });
+    }
+    public final boolean hasSides() { return sides != null; }
+    public final Sides.Mode side(Sides.Face face) { return Sides.unpack(sides.get(), face); }
+    /** Client side: asks for the next mode of a side, or the one before it. */
+    public final void turnSide(Sides.Face face, boolean back) { send(TURN_SIDE, buf -> { buf.writeEnum(face); buf.writeBoolean(back); }); }
+    public final void resetSides() { send(RESET_SIDES); }
+    private void side(ServerPlayer by, int action, RegistryFriendlyByteBuf buf) {
+        if (sided == null || !sided.allows(by, Right.MANAGE)) return;
+        if (action == RESET_SIDES) sided.sides().reset();
+        else sided.sides().turn(buf.readEnum(Sides.Face.class), buf.readBoolean());
+    }
+
     /** Adds the player's slots. Call this after the machine's own slots. */
     protected final void playerSlots(Inventory inventory, int left, int top) {
         firstPlayerSlot = slots.size();
@@ -88,6 +142,11 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     /** Vanilla {@link #moveItemStackTo} skips {@link Slot#mayPlace} when merging into a non-empty slot, so check it per slot. */
     private boolean moveIntoMachine(ItemStack stack) {
         boolean moved = false;
+        // A machine may take modules as material too, but whoever brings one to a machine with a slot for it means the slot.
+        for (int i = firstUpgrade; upgrades != null && i < firstUpgrade + Upgrades.SLOTS && !stack.isEmpty(); i++) {
+            Slot target = slots.get(i);
+            if (!target.hasItem() && target.mayPlace(stack) && moveItemStackTo(stack, i, i + 1, false)) moved = true;
+        }
         for (boolean empty : new boolean[] {false, true}) {
             for (int i = 0; i < firstPlayerSlot && !stack.isEmpty(); i++) {
                 Slot target = slots.get(i);

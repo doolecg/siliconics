@@ -6,6 +6,7 @@ import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.DesktopMenu;
 import dev.siliconics.core.clean.RoomCheck;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.sim.PartType;
@@ -88,7 +89,8 @@ public final class Course {
                 step("store", "minecraft:cobblestone 64, minecraft:iron_ingot 32", r -> r.stored("cobblestone") > 0, at("terminal")),
                 step("take", "", Course::tookOut, at("terminal")),
                 step("pull", "", r -> r.computer(c -> !c.pulled().isEmpty()), at("tower_case")),
-                step("restart", "", r -> r.computer(Computer::on), at("tower_case"))));
+                step("restart", "", r -> r.computer(Computer::on), at("tower_case")),
+                step("os", "hdd 1", r -> r.computer(c -> c.os() != null) && r.p.containerMenu instanceof DesktopMenu, at("tower_case"))));
     }
 
     private static Chapter cards() {
@@ -200,6 +202,7 @@ public final class Course {
             r.chest(chestAt(r));
             r.wire(4, Builder.side(r.spot(7, 3), Direction.NORTH), Builder.side(chestAt(r), Direction.NORTH));
         }, r -> r.stock("cobblestone", 256, "bread", 64, "torch", 64, "iron_ingot", 16), List.of(
+                step("os", "hdd 1", r -> r.computer(c -> c.os() != null), at("tower_case")),
                 step("name", "", r -> plate(r) instanceof PortPlate p && Task.host(p.device().customName()).equals("chest1"), Course::plateSpot),
                 step("every", "", r -> r.container(chestAt(r)).countItem(Items.COBBLESTONE) > 0, at("tower_case")),
                 step("cron", "", r -> r.container(chestAt(r)).countItem(Items.BREAD) > 0, at("tower_case")),

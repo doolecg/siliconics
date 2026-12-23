@@ -1,6 +1,7 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -16,7 +17,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The parts in a cryostat whose shell is not whole, and what the shell lacks. */
 public final class CryostatMenu extends SyncedMenu {
-    public static final int QPU_X = 26, DRIVES_X = 80, SLOT_Y = 36, PLAYER_Y = 92;
+    public static final int QPU_X = 8, DRIVES_X = 44, SLOT_Y = Layout.TOP + Layout.LINE + 1, COIL_Y = SLOT_Y - 1 + Layout.SLOT + Layout.GAP, NOTE_Y = COIL_Y + 12 + Layout.GAP,
+            PLAYER_Y = Layout.playerY(NOTE_Y + Layout.note(2));
 
     private final @Nullable Cryostat cryostat;
     private int labelled;

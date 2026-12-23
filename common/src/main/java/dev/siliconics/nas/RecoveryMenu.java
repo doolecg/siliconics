@@ -1,6 +1,7 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The recovery bench: what goes in, what it costs, and how far the work is. */
 public final class RecoveryMenu extends SyncedMenu {
-    private static final int[][] AT = {{20, 30}, {56, 52}, {76, 52}, {96, 52}, {146, 30}};
+    private static final int[][] AT = {{21, 31}, {57, 53}, {77, 53}, {97, 53}, {147, 31}};
+    public static final int WIDTH = 186, STATUS_Y = 71 + Layout.GAP, PLAYER_Y = Layout.playerY(STATUS_Y + Layout.STATUS);
 
     private final Container bench;
     private final @Nullable RecoveryBenchEntity entity;
@@ -45,7 +47,8 @@ public final class RecoveryMenu extends SyncedMenu {
                 @Override public boolean mayPickup(Player who) { return mayChange(); }
             });
         }
-        playerSlots(inventory, 13, 94);
+        upgradeSlots(entity, WIDTH, true);
+        playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
     private boolean mayChange() { return entity == null || player instanceof ServerPlayer p && entity.allows(p, Right.MANAGE); }

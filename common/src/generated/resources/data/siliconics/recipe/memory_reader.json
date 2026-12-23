@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ini",
+    "rcr",
+    "iii"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "n": "siliconics:network_chip",
+    "r": "minecraft:redstone",
+    "c": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:memory_reader"
+  }
+}

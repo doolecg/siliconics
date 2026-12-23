@@ -4,12 +4,14 @@ import dev.siliconics.Keys;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.far.DishEntity;
 import dev.siliconics.far.Dishes;
@@ -17,68 +19,199 @@ import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
+import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.PortMode;
 import dev.siliconics.pocket.WorldLoader;
 import dev.siliconics.quantum.CleanController;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.rack.RackEntity;
+import dev.siliconics.sensor.QuantumSensor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The example stations of the practice world: one for each part of the mod, side by side, all running and explained on signs and in books. */
+/**
+ * The example stations of the practice world: a street with a bay for each thing the mod can do, all running, with labels and a
+ * book. On the left is how to build it, and on the right what to use it for. Each bay counts its places from its own middle line.
+ */
 public final class Stations extends Builder {
-    /** The parts in the order they are built. The last ones need networks that have settled. */
-    public static final List<String> STAGES = List.of("ground", "chips", "starter", "base", "automation", "rack", "quantum", "relay", "worlds", "fill", "stock", "wall", "show", "load", "done");
+    /**
+     * A bay from one place to another along its front. Those that face the other way are built by the same code, turned round.
+     * A {@code deep} one has room behind the machines.
+     */
+    private record Bay(String id, boolean left, int from, int to, boolean deep, Consumer<Stations> build) {
+        int wide() { return to - from + 1; }
+    }
+    private static Bay bay(String id, boolean left, int from, int to, boolean deep, Consumer<Stations> build) { return new Bay(id, left, from, to, deep, build); }
+    /** From the gate on, first those on the left and then those on the right. */
+    private static final List<Bay> BAYS = List.of(
+            bay("starter", true, -27, -19, false, Stations::starter),
+            bay("chips", true, -41, -32, false, Stations::chips),
+            bay("base", true, -17, 21, false, s -> { s.base(); s.automation(); }),
+            bay("rack", true, 20, 33, false, Stations::rack),
+            bay("relay", true, 50, 62, false, Stations::relay),
+            bay("quantum", true, 32, 50, true, Stations::quantum),
+            bay("worlds", true, 78, 131, true, s -> { s.worlds(); s.pads(); }),
+            bay("jobs", false, 0, 12, false, s -> s.uses.jobs()),
+            bay("ore", false, 0, 12, false, s -> s.uses.ore()),
+            bay("sorting", false, 0, 18, false, s -> s.uses.sorting()),
+            bay("farm", false, 0, 12, false, s -> s.uses.farm()),
+            bay("water", false, 0, 12, false, s -> s.uses.water()),
+            bay("matter", false, 0, 14, false, s -> s.uses.matter()),
+            bay("storage", false, 0, 14, false, s -> s.uses.storage()),
+            bay("repair", false, 0, 12, false, s -> s.uses.repair()),
+            bay("channels", false, 0, 13, false, s -> s.uses.channels()),
+            bay("power", false, 0, 12, false, s -> s.uses.power()),
+            bay("nether", false, 0, 12, false, s -> s.uses.nether()));
+    /** The stages in the order they are built. The last ones need networks that have settled. */
+    public static final List<String> STAGES = Stream.of(Stream.of("ground"), BAYS.stream().map(Bay::id), Stream.of("fill", "stock", "wall", "show", "load", "done")).flatMap(s -> s).toList();
+    /** A name over the front of a bay, and what it stands over. */
+    private record Stop(String id, Bay bay, double x) {}
+    private static final List<Stop> PLACES = BAYS.stream().flatMap(b -> switch (b.id) {
+        // These two show two things each.
+        case "base" -> Stream.of(new Stop("base", b, -4), new Stop("cards", b, 14));
+        case "worlds" -> Stream.of(new Stop("worlds", b, 95), new Stop("pads", b, 121));
+        default -> Stream.of(new Stop(b.id, b, (b.from + b.to) / 2.0));
+    }).toList();
+    /** What the list of the practice world takes its player to. */
+    public static final List<String> STOPS = PLACES.stream().map(Stop::id).toList();
     /** Goes up with each change to the stations, so that worlds with older ones build them again. */
-    static final int VERSION = 4;
-    private static final int WEST = -44, EAST = 112, NORTH = -14, SOUTH = 10, HIGH = Y + 10;
+    static final int VERSION = 6;
+
+    /** Where the street begins and how far its middle is from the kerb. The front of a bay is at 3 in its own places. */
+    private static final int GATE = -60, KERB = 5, FRONT = 3, WALL_AT = -3, DEEP_AT = -13, LINTEL = Y + 4, ROOF = Y + 8, PIER = 1, BEAM = GATE - 4;
+    private static final int LENGTH = Math.max(length(true), length(false)), EAST = GATE + LENGTH, WEST = GATE - 18, NORTH = -36, SOUTH = 25, HIGH = Y + 12;
+    /** Where the player begins, looking down the street, and the loader of the pad beside it that the jump pad leads to. */
+    static final BlockPos START = new BlockPos(GATE - 13, Y, 0), ARRIVALS = new BlockPos(GATE - 9, Y, -4);
+
+    private static int length(boolean left) { return PIER + BAYS.stream().filter(b -> b.left == left).mapToInt(b -> b.wide() + PIER).sum(); }
+    /** How far along the street the first place of a bay is. */
+    private static int along(Bay bay) {
+        int at = GATE + PIER;
+        for (Bay b : BAYS) {
+            if (b == bay) return at;
+            if (b.left == bay.left) at += b.wide() + PIER;
+        }
+        throw new IllegalArgumentException(bay.id);
+    }
+    private static Bay named(String id) { return BAYS.stream().filter(b -> b.id.equals(id)).findFirst().orElseThrow(); }
 
     public Stations(ServerPlayer p) { super(p); }
 
+    /** Counts places from the middle line of a bay from now on. */
+    final void into(Bay bay) {
+        // A bay on the right is turned round, so its first place is at its far end.
+        int x = bay.left ? along(bay) - bay.from : along(bay) + bay.to;
+        from(new BlockPos(x, 0, bay.left ? -KERB - 1 - FRONT : KERB + 1 + FRONT), !bay.left);
+    }
+    final void into(String bay) { into(named(bay)); }
+
+    /** Where someone stands to look at a stop of the list, and which way they look. */
+    static BlockPos before(int stop) {
+        Bay bay = PLACES.get(stop).bay;
+        int x = (int) PLACES.get(stop).x;
+        return new BlockPos(bay.left ? along(bay) + x - bay.from : along(bay) + bay.to - x, Y, bay.left ? -KERB + 1 : KERB - 1);
+    }
+    static float facing(int stop) { return PLACES.get(stop).bay.left ? 180 : 0; }
+
     public void stage(String name) {
+        from(BlockPos.ZERO, false);
         switch (name) {
             case "ground" -> ground();
-            case "chips" -> chips();
-            case "starter" -> starter();
-            case "base" -> base();
-            case "automation" -> automation();
-            case "rack" -> rack();
-            case "quantum" -> quantum();
-            case "relay" -> relay();
-            case "worlds" -> worlds();
             case "load" -> load();
-            case "done" -> run("forceload remove %d %d %d %d".formatted(WEST, AWAY.getZ() - 8, EAST, SOUTH));
-            case "fill" -> fill();
-            case "stock" -> stock();
+            case "done" -> run("forceload remove %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+            case "fill" -> { fill(); uses.fill(); }
+            case "stock" -> { stock(); uses.stock(); }
             case "wall" -> wall();
-            case "show" -> show();
+            case "show" -> { show(); uses.show(); }
             case "check" -> check();
-            default -> throw new IllegalArgumentException("no stage " + name);
+            default -> {
+                Bay bay = named(name);
+                into(bay);
+                shell(bay);
+                bay.build.accept(this);
+            }
         }
     }
+    private final Uses uses = new Uses(this);
+    /** A base and what cards do for it, in the places they count from, for tests that need a network at work. */
+    public void baseAtOrigin() {
+        base();
+        automation();
+    }
+
+    // ------------------------------------------------------------------ the street
+    private static final BlockState STEEL = block("minecraft:polished_deepslate"), TRIM = block("minecraft:waxed_cut_copper"), FLOOR = block("minecraft:smooth_stone"), BACK = block("minecraft:white_concrete"),
+            LAMP = block("minecraft:ochre_froglight"), ROAD = block("minecraft:gray_concrete"), GRASS = block("minecraft:grass_block");
+
+    private static BlockPos pos(int x, int y, int z) { return new BlockPos(x, y, z); }
 
     private void ground() {
         // The far ones have to come up as well, however far the player sees.
-        run("forceload add %d %d %d %d".formatted(WEST, AWAY.getZ() - 8, EAST, SOUTH));
+        run("forceload add %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+        noWords();
         // Older stations may stand here, and nothing can be built into them.
-        empty(new BlockPos(WEST, Y, NORTH), new BlockPos(EAST, HIGH, SOUTH));
-        empty(new BlockPos(50, Y, -60), new BlockPos(66, HIGH, -44));
-        run("fill %d -61 %d %d -61 %d smooth_stone".formatted(WEST, NORTH, EAST, SOUTH));
-        run("fill %d -61 4 %d -61 4 polished_andesite".formatted(WEST, EAST));
-        // A wall behind the stations carries the signs.
-        run("fill -42 -60 -3 33 -57 -3 gray_concrete");
-        run("fill 50 -60 -3 66 -57 -3 gray_concrete");
-        run("fill 50 -61 -60 66 -61 -44 smooth_stone");
-        run("setworldspawn -20 -60 8");
+        empty(pos(WEST, Y, NORTH), pos(Math.max(EAST, 112), HIGH, SOUTH));
+        empty(pos(50, Y, -60), pos(66, HIGH, -44));
+        fill(GRASS, pos(WEST, Y - 1, NORTH), pos(Math.max(EAST, 112), Y - 1, SOUTH));
+        fill(GRASS, pos(50, Y - 1, -60), pos(66, Y - 1, -44));
+        fill(ROAD, pos(WEST + 2, Y - 1, -KERB), pos(EAST - 1, Y - 1, KERB));
+        for (int z : new int[] {-KERB, KERB}) fill(STEEL, pos(WEST + 2, Y - 1, z), pos(EAST - 1, Y - 1, z));
+        fill(TRIM, pos(WEST + 2, Y - 1, 0), pos(EAST - 1, Y - 1, 0));
+        for (int x = GATE + 4; x < EAST - 2; x += 10) for (int z : new int[] {-KERB, KERB}) fill(LAMP, pos(x, Y - 1, z), pos(x, Y - 1, z));
+        gate();
+        // Plants grow while someone looks at them.
+        run("gamerule random_tick_speed 60");
+        run("setworldspawn %d %d %d".formatted(START.getX(), Y, START.getZ()));
+    }
+    /** Two posts and a beam over the street, with what is on either side, and before it the pad that the jump pad leads to. */
+    private void gate() {
+        for (int z : new int[] {-KERB, KERB}) fill(STEEL, pos(BEAM, Y, z), pos(BEAM, ROOF, z));
+        fill(STEEL, pos(BEAM, LINTEL + 1, -KERB), pos(BEAM, ROOF - 1, KERB));
+        fill(TRIM, pos(BEAM, LINTEL, -KERB), pos(BEAM, LINTEL, KERB));
+        board(BEAM - 0.03, LINTEL + 1.6, 0.5, 3, "gate");
+        board(BEAM - 0.03, LINTEL + 1.7, -3.3, 1.7, "gate.left");
+        board(BEAM - 0.03, LINTEL + 1.7, 4.3, 1.7, "gate.right");
+        fill(block("quantum_plate"), ARRIVALS.offset(-1, -1, 1), ARRIVALS.offset(1, -1, 3));
+        machine("world_loader", ARRIVALS);
+    }
+
+    /** The floor, walls and roof of a bay, with its name over the front. */
+    private void shell(Bay bay) {
+        int west = bay.from - PIER, east = bay.to + PIER, back = bay.deep ? DEEP_AT : WALL_AT;
+        // Only a clean room needs all of the height.
+        int ceiling = bay.deep ? ROOF : LINTEL + 1;
+        fill(FLOOR, pos(bay.from, Y - 1, back), pos(bay.to, Y - 1, FRONT));
+        fill(BACK, pos(west, Y, back), pos(east, ceiling - 1, back));
+        for (int x : new int[] {west, east}) {
+            fill(BACK, pos(x, Y, back), pos(x, ceiling - 1, FRONT - 1));
+            fill(STEEL, pos(x, Y - 1, FRONT), pos(x, ROOF, FRONT));
+        }
+        fill(STEEL, pos(west, ceiling, back), pos(east, ROOF, FRONT));
+        fill(STEEL, pos(bay.from, LINTEL + 1, FRONT), pos(bay.to, ROOF, FRONT));
+        fill(TRIM, pos(west, LINTEL, FRONT), pos(east, LINTEL, FRONT));
+        for (int z = FRONT - 2; z > back; z -= 3) for (int x = bay.from + 1; x <= bay.to; x += 3) fill(LAMP, pos(x, ceiling, z), pos(x, ceiling, z));
+        // The lamps up there are too far away to light what stands at the back.
+        if (bay.deep) for (int z : new int[] {-2, -9}) for (int x = bay.from + 2; x <= bay.to; x += 4) fill(LAMP, pos(x, Y - 1, z), pos(x, Y - 1, z));
+        for (Stop stop : PLACES) {
+            if (stop.bay != bay) continue;
+            title(stop.x + 0.5, LINTEL + 1.55, FRONT + 1.03, 2.4, "bay." + stop.id);
+            title(stop.x + 0.5, LINTEL + 1.12, FRONT + 1.03, 1.2, "bay." + stop.id + ".sub");
+        }
     }
 
     // ------------------------------------------------------------------ making the parts
@@ -92,7 +225,7 @@ public final class Stations extends Builder {
         machine("recovery_bench", bench);
         fuel(at(-33));
         sign(-38, "lithography", 4);
-        sign(-37, "generator", 3);
+        high(-37, "generator", 3);
         sign(-34, "recovery_bench", 4);
         chest(at(-36), "quartz", 64, "redstone", 64, "copper_ingot", 64, "iron_ingot", 64, "gold_ingot", 64, "diamond", 32, "siliconics:raw_silicon", 64, "siliconics:silicon", 64, "siliconics:wafer", 64,
                 "siliconics:mask_basic", 1, "siliconics:mask_advanced", 1, "siliconics:mask_elite", 1, "siliconics:chip_basic", 64, "siliconics:chip_advanced", 64, "siliconics:chip_elite", 64);
@@ -106,6 +239,7 @@ public final class Stations extends Builder {
         fuel(gen);
         machine("tower_case", tower);
         parts(tower, "motherboard", "cpu_dual", "cooler", "psu", "ram_4", "hdd");
+        put(tower, Computer.OS, "hdd", 1);
         machine("terminal", screen);
         power(side(gen, Direction.EAST), side(tower, Direction.WEST));
         data(CableType.CAT5E, -1, side(tower, Direction.EAST), side(screen, Direction.NORTH));
@@ -124,10 +258,11 @@ public final class Stations extends Builder {
         BlockPos tower = at(B + 4), sw = at(B + 6), nas = at(B + 8), tape = at(B + 10), router = at(B + 12), screen = at(B + 14), pattern = at(B + 15), jobs = at(B + 16), warn = at(B + 17), small = at(8);
         machine("tower_case", tower);
         parts(tower, "motherboard_server", "cpu_octo", "cooler_liquid", "psu_gold", "ram_16", null);
+        put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.RAM + 1, "ram_16", 1);
         put(tower, Computer.PCIE, "nic_10g", 1);
         put(tower, Computer.PCIE + 1, "gpu", 1);
-        // It has no drive of its own, so that everything lands on the NAS.
+        // It stores nothing itself, so that everything lands on the NAS.
         machine("switch_24", sw);
         machine("nas_8", nas);
         for (int i = 0; i < 7; i++) put(nas, i, "hdd_16", 1);
@@ -136,10 +271,10 @@ public final class Stations extends Builder {
         machine("router", router);
         machine("crafting_terminal", screen);
         machine("pattern_terminal", pattern);
-        ((dev.siliconics.terminal.TerminalEntity) level.getBlockEntity(pattern)).terminal().grid().setItem(dev.siliconics.terminal.TerminalAccess.STICK, stack("recipe_stick", 16));
+        ((dev.siliconics.terminal.TerminalEntity) entity(pattern)).terminal().grid().setItem(dev.siliconics.terminal.TerminalAccess.STICK, stack("recipe_stick", 16));
         machine("job_monitor", jobs);
         machine("warning_monitor", warn);
-        machine("switch_8", small);
+        machine("switch_24", small);
         // One power cable along the back serves every machine it passes.
         power(List.of(at(B), at(B + 1), at(B + 2), tower, sw, nas, tape, router, small).stream().map(b -> side(b, Direction.NORTH)).toArray(LayState.Point[]::new));
         // Before the others, so that it can run at the height where the parts on it are easy to reach.
@@ -162,8 +297,8 @@ public final class Stations extends Builder {
         sign(B + 10, "tape_library", 3);
         sign(B + 12, "router", 3);
         sign(B + 14, "crafting_terminal", 4);
-        sign(B + 15, "pattern_terminal", 4);
-        sign(B + 17, "warning_monitor", 4);
+        high(B + 15, "pattern_terminal", 4);
+        high(B + 17, "warning_monitor", 4);
         sign(B + 16, "job_monitor", 3);
         sign(5, "on_the_cable", 4);
         book(B - 2, "the_best_base_book", 7);
@@ -171,17 +306,20 @@ public final class Stations extends Builder {
 
     // ------------------------------------------------------------------ cards and crafting
     private void automation() {
-        BlockPos sw = at(8), fab = at(10), in = at(12), furnace = at(14), stock = at(16), store = at(18);
-        machine("fabricator", fab);
-        Fabricator f = (Fabricator) level.getBlockEntity(fab);
+        BlockPos sw = at(8), reader = at(10), fab = at(11), second = at(12), in = at(14), furnace = at(16), stock = at(18), store = at(20);
+        machine("memory_reader", reader);
         ItemStack[] sticks = {stick("oak_planks", 4, "", "oak_log", 1), stick("stick", 4, "", "oak_planks", 2), stick("chest", 1, "", "oak_planks", 8), stick("iron_pickaxe", 1, "", "iron_ingot", 3, "stick", 2),
                 stick("hopper", 1, "", "iron_ingot", 5, "chest", 1), stick("torch", 4, "", "coal", 1, "stick", 1), stick("bread", 1, "", "wheat", 3)};
-        for (int i = 0; i < sticks.length; i++) f.setItem(i, sticks[i]);
+        for (int i = 0; i < sticks.length; i++) ((MemoryReader) entity(reader)).sticks().setItem(i, sticks[i]);
+        machine("fabricator", fab);
+        machine("fabricator", second);
+        ((Fabricator) entity(second)).upgrades().setItem(0, stack("speed_module", 1));
         chest(in);
         chest(stock);
-        run("setblock %d %d 0 furnace[facing=south]".formatted(furnace.getX(), Y));
-        run("setblock %d %d 0 barrel[facing=south]".formatted(store.getX(), Y));
-        data(CableType.CAT6A, 9, side(sw, Direction.EAST), side(fab, Direction.WEST));
+        stand(Blocks.FURNACE, furnace);
+        stand(Blocks.BARREL, store);
+        // One cable from machine to machine would do for the data as well, but a switch port each keeps the drawing clear.
+        for (BlockPos to : List.of(reader, fab, second)) data(CableType.CAT6A, 9, side(sw, Direction.NORTH), side(to, Direction.NORTH));
         data(CableType.CAT6A, 13, side(sw, Direction.UP), side(in, Direction.UP));
         data(CableType.CAT6A, 14, side(sw, Direction.UP), side(furnace, Direction.UP));
         data(CableType.CAT6A, 10, side(sw, Direction.UP), side(stock, Direction.UP));
@@ -191,18 +329,19 @@ public final class Stations extends Builder {
         CardItem.setSticks(smelt, List.of(stick("iron_ingot", 1, "Furnace", "raw_iron", 1), stick("glass", 1, "Furnace", "sand", 1)));
         plate(furnace).fit(smelt);
         // The game takes fuel at the side of a furnace, not at its top.
-        plate(furnace).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("coal"))).withAmount(16).withSide(Optional.of(Direction.EAST))));
+        plate(furnace).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("coal"))).withAmount(16).withSide(Optional.of(on(Direction.EAST)))));
         plate(stock).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("torch"), key("bread"))).withAmount(64)));
         plate(store).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STORE)));
         put(store, 0, "minecraft:emerald", 48);
         put(store, 1, "minecraft:name_tag", 5);
         sign(8, "port_switch_2", 4);
-        sign(10, "fabricator", 4);
-        sign(12, "import_chest", 4);
-        sign(14, "furnace", 4);
-        sign(16, "stock_chest", 4);
-        sign(18, "store_barrel", 4);
-        book(20, "automation_book", 4);
+        sign(10, "memory_reader", 4);
+        high(11, "fabricator", 4);
+        sign(14, "import_chest", 4);
+        sign(16, "furnace", 4);
+        sign(18, "stock_chest", 4);
+        sign(20, "store_barrel", 4);
+        book(21, "automation_book", 5);
     }
 
     // ------------------------------------------------------------------ the same in a rack
@@ -210,12 +349,13 @@ public final class Stations extends Builder {
         BlockPos at = at(28), screen = at(31);
         for (int i = 0; i < 3; i++) fuel(at(23 + i));
         machine("server_rack", at);
-        RackEntity rack = (RackEntity) level.getBlockEntity(at);
+        RackEntity rack = (RackEntity) entity(at);
         String[] units = {"rack_server", "0", "fan_unit", "2", "nas_8", "3", "router", "5", "switch_48", "6", "patch_panel", "8", "battery_backup", "9", "power_strip", "11"};
         for (int i = 0; i < units.length; i += 2) fine(rack.fit(p, stack(units[i], 1), Integer.parseInt(units[i + 1])));
         Computer c = (Computer) rack.covering(0).device();
         String[] parts = {"motherboard_server", "cpu_server", "cooler_liquid", "psu_server", "ram_64"};
         for (int i = 0; i < parts.length; i++) c.setItem(i, stack(parts[i], 1));
+        c.setItem(Computer.OS, stack("hdd", 1));
         c.setItem(Computer.PCIE, stack("nic_10g", 1));
         c.setItem(Computer.PCIE + 1, stack("gpu_server", 1));
         Nas nas = (Nas) rack.covering(3).device();
@@ -224,9 +364,9 @@ public final class Stations extends Builder {
         power(side(at(23), Direction.NORTH), side(at(24), Direction.NORTH), side(at(25), Direction.NORTH), entry(at, Direction.WEST, CableType.POWER));
         for (int unit : new int[] {0, 3, 5, RackEntity.SOCKET}) lead(at, unit, 6);
         data(CableType.CAT6A, 4, side(screen, Direction.NORTH), entry(at, Direction.EAST, CableType.CAT6A));
-        sign(24, 2, "generators_2", 3);
-        sign(28, 3, "server_rack", 4);
-        sign(31, 2, "crafting_terminal_2", 3);
+        sign(24, "generators_2", 3);
+        sign(28, "server_rack", 4);
+        sign(31, "crafting_terminal_2", 3);
         book(21, "racks_book", 3);
     }
 
@@ -260,6 +400,7 @@ public final class Stations extends Builder {
         data(CableType.HEAVY, -1, side(mains, Direction.EAST), side(port, Direction.WEST));
         power(side(second, Direction.SOUTH), side(copy, Direction.NORTH));
         parts(tower, "motherboard_server", "cpu_server", "cooler_liquid", "psu_gold", "ram_64", "ssd");
+        put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.PCIE, "nic_10g", 1);
         machine("crafting_terminal", screen);
         data(CableType.CAT6A, 10, side(tower, Direction.EAST), side(wire, Direction.WEST));
@@ -309,6 +450,7 @@ public final class Stations extends Builder {
         fuel(tower.east());
         machine("tower_case", tower);
         parts(tower, "motherboard_workstation", "cpu_octo", "cooler", "psu", "ram_16", "ssd");
+        put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.PCIE, "nic_10g", 1);
         machine("switch_8", sw);
         machine("crafting_terminal", screen);
@@ -348,11 +490,61 @@ public final class Stations extends Builder {
         post(107, "ore_pad", 4);
         book(95, "worlds_book", 6);
     }
+    // ------------------------------------------------------------------ what else pads and qubits do
+    private static final BlockPos FIELD = new BlockPos(115, Y, -6), LEAP = new BlockPos(122, Y, -6), GROW = FIELD.offset(-1, 0, 1), JUMP = LEAP.offset(-1, 0, 1), SENSOR = new BlockPos(128, Y, -4);
+    private static final int FIELD_QUBITS = 64, SENSOR_RANGE = 3;
+    /** A field that grows fast, a way back to the gate and a map of the ground, all on the quantum computer of the stored worlds. */
+    private void pads() {
+        BlockPos join = new BlockPos(100, Y, -10), bank = new BlockPos(118, Y, -8);
+        for (BlockPos pad : List.of(FIELD, LEAP)) fill(block("quantum_plate"), pad.below(), pad.offset(PAD - 1, -1, PAD - 1));
+        fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), FIELD, FIELD.offset(PAD - 1, 0, PAD - 1));
+        fill(Blocks.WATER, FIELD.offset(1, 0, 1), FIELD.offset(1, 0, 1));
+        for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Blocks.WHEAT, FIELD.offset(x, 1, z), FIELD.offset(x, 1, z));
+        machine("battery_bank", bank);
+        charge(bank);
+        for (BlockPos loader : List.of(GROW, JUMP)) {
+            machine("world_loader", loader);
+            charge(loader);
+        }
+        machine("quantum_sensor", SENSOR);
+        charge(SENSOR);
+        generators(116, 4, bank);
+        generators(123, 5, SENSOR);
+        data(CableType.HEAVY, -1, side(bank, Direction.WEST), past(bank.offset(-4, 0, 0)), side(GROW, Direction.NORTH));
+        data(CableType.HEAVY, -1, side(bank, Direction.EAST), past(bank.offset(2, 0, 0)), side(JUMP, Direction.WEST));
+        // Along the wall behind the generators, and down beside each machine.
+        BlockPos behind = join.north(2);
+        data(CableType.CAT6A, 13, side(join, Direction.NORTH), past(behind), past(along(behind, 112)), past(GROW.west(2)), side(GROW, Direction.WEST));
+        data(CableType.CAT6A, 2, side(join, Direction.NORTH), past(behind), past(along(behind, JUMP.getX())), side(JUMP, Direction.NORTH));
+        data(CableType.CAT6A, 9, side(join, Direction.NORTH), past(behind), past(along(behind, SENSOR.getX() + 2)), past(SENSOR.east(2)), side(SENSOR, Direction.EAST));
+        // Something for the sensor to find.
+        String[] ores = {"iron", "iron", "copper", "gold", "coal", "redstone", "diamond"};
+        int[] where = {98, -14, 133, 17, 121, -20, 141, -9, 109, 21, 88, 4, 126, 9};
+        for (int i = 0; i < ores.length; i++) fill(block("minecraft:deepslate_" + ores[i] + "_ore"), new BlockPos(where[2 * i], Y - 3, where[2 * i + 1]), new BlockPos(where[2 * i] + 1 + i % 3, Y - 2, where[2 * i + 1] + 2));
+        chest(at(113), "wheat_seeds", 64);
+        post(116, "growth_pad", 4);
+        post(123, "jump_pad", 4);
+        post(128, "sensor", 4);
+        book(119, "pads_book", 5);
+    }
+    private static BlockPos along(BlockPos at, int x) { return new BlockPos(x, at.getY(), at.getZ()); }
+    /** Puts the disks into the pads and lets the sensor look. */
+    private void work() {
+        ItemStack grow = stack("growth_disk", 1), jump = stack("jump_disk", 1);
+        grow.set(Pockets.PAD_QUBITS.get(), FIELD_QUBITS);
+        jump.set(Pockets.JUMP.get(), GlobalPos.of(level.dimension(), ARRIVALS));
+        ((WorldLoader) entity(GROW)).setItem(0, grow);
+        ((WorldLoader) entity(JUMP)).setItem(0, jump);
+        QuantumSensor sensor = (QuantumSensor) entity(SENSOR);
+        sensor.range(SENSOR_RANGE);
+        sensor.scan();
+    }
+
     /** Two furnaces with ore on top and fuel at the back. The ports for their ingots share the space between them. */
     private void furnaces() {
         for (int x = 0; x < PAD; x += 2) {
             BlockPos furnace = FACTORY.offset(x, 0, 1);
-            run("setblock %d %d %d furnace[facing=south]".formatted(furnace.getX(), furnace.getY(), furnace.getZ()));
+            stand(Blocks.FURNACE, furnace);
             port(furnace.above(), Direction.DOWN, PortMode.INPUT, "ore", "raw_iron");
             port(furnace.north(), Direction.SOUTH, PortMode.INPUT, "fuel", "coal");
             port(FACTORY.offset(1, 0, 1), x == 0 ? Direction.WEST : Direction.EAST, PortMode.OUTPUT, "iron").face(Direction.DOWN);
@@ -360,12 +552,14 @@ public final class Stations extends Builder {
     }
     /** Puts the furnaces on a disk and lets the computer run them, and then builds them once more on the pad to look at. */
     private void load() {
-        WorldLoader loader = (WorldLoader) level.getBlockEntity(FACTORY.offset(-1, 0, 1));
+        into("worlds");
+        WorldLoader loader = (WorldLoader) entity(FACTORY.offset(-1, 0, 1));
         loader.setItem(0, stack("world_disk", 1));
         loader.height(PAD);
         if (!loader.store(level, p.getUUID()) || !loader.send(p)) throw new IllegalStateException("the furnace world was refused: " + loader.said());
         furnaces();
-        ((WorldLoader) level.getBlockEntity(MINE.offset(-1, 0, 1))).setItem(0, stack("ore_disk", 1));
+        ((WorldLoader) entity(MINE.offset(-1, 0, 1))).setItem(0, stack("ore_disk", 1));
+        work();
     }
 
     // ------------------------------------------------------------------ two bases joined by radio
@@ -374,6 +568,7 @@ public final class Stations extends Builder {
         fuel(tower.west());
         machine("tower_case", tower);
         parts(tower, "motherboard_workstation", "cpu_octo", "cooler", "psu", "ram_16", drive);
+        put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.PCIE, "radio_card_basic", 1);
         put(tower, Computer.PCIE + 1, "nic", 1);
         BlockPos dish = tower.east(3), screen = tower.east(6);
@@ -383,61 +578,100 @@ public final class Stations extends Builder {
         data(CableType.CAT5E, 4, side(tower, Direction.NORTH), side(screen, Direction.NORTH));
     }
     private void relay() {
+        empty(on(AWAY.offset(-4, 0, -8)), on(AWAY.offset(12, 11, 8)));
+        fill(FLOOR, AWAY.offset(-4, -1, -8), AWAY.offset(12, -1, 8));
         relayEnd(NEAR, "hdd");
         relayEnd(AWAY, "ssd");
         sign(54, "relay_computer", 4);
-        sign(57, 3, "dish", 4);
+        sign(57, "dish", 4);
         sign(60, "terminal_2", 3);
         book(51, "far_bases_book", 2);
     }
 
     // ------------------------------------------------------------------ what needs the networks to have settled
     private void fill() {
-        Nas nas = ((NasEntity) level.getBlockEntity(at(B + 8))).nas();
+        into("base");
+        Nas nas = ((NasEntity) entity(at(B + 8))).nas();
         fine(nas.makeArray(RaidLevel.RAID6, 0, 1, 2, 3, 4, 5));
         fine(nas.spare(6, true));
         nas.target(device(at(B + 10)).id());
         nas.schedule(Nas.Schedule.DAILY);
-        fine(((Nas) ((RackEntity) level.getBlockEntity(at(28))).covering(3).device()).makeArray(RaidLevel.RAID6, 0, 1, 2, 3, 4, 5, 6, 7));
-        for (BlockPos room : List.of(CLEAN, LAB)) {
-            Cryostat core = (Cryostat) level.getBlockEntity(core(room));
-            for (int i = 0; i < 4; i++) core.pour(stack("minecraft:water_bucket", 1));
-            ((CleanController) level.getBlockEntity(room.offset(3, 6, 3))).cleanliness(100);
-            core.temperature(0.1);
-        }
+        into("rack");
+        fine(((Nas) ((RackEntity) entity(at(28))).covering(3).device()).makeArray(RaidLevel.RAID6, 0, 1, 2, 3, 4, 5, 6, 7));
+        into("quantum");
+        cool(CLEAN);
+        into("worlds");
+        cool(LAB);
+        into("relay");
         fine(Dishes.pair(p, dish(NEAR.east(3)), dish(AWAY.east(3)).id()));
     }
-    private DishEntity.Dish dish(BlockPos at) { return ((DishEntity) level.getBlockEntity(at)).dish(); }
+    private void cool(BlockPos room) {
+        Cryostat core = (Cryostat) entity(core(room));
+        for (int i = 0; i < 4; i++) core.pour(stack("minecraft:water_bucket", 1));
+        ((CleanController) entity(room.offset(3, 6, 3))).cleanliness(100);
+        core.temperature(0.1);
+    }
+    private DishEntity.Dish dish(BlockPos at) { return ((DishEntity) entity(at)).dish(); }
 
     private void stock() {
+        into("base");
+        // The array has only now told its network how much room there is.
+        if (((MemoryReader) entity(at(10))).install() == 0) throw new IllegalStateException("no recipe went on the drives");
+        into("starter");
         into(device(at(-22)).network(), "oak_log", 64, "cobblestone", 400, "iron_ingot", 80, "bread", 20, "torch", 32);
+        into("base");
         into(device(at(B + 4)).network(), "oak_log", 900, "cobblestone", 6_000, "raw_iron", 700, "coal", 1_200, "wheat", 600, "sand", 500, "iron_ingot", 120, "gold_ingot", 90, "diamond", 40, "redstone", 800,
                 "copper_ingot", 400, "quartz", 300, "torch", 200, "bread", 200, "glass", 200, "white_wool", 128, "ender_pearl", 32, "obsidian", 64, "leather", 100, "string", 200, "gunpowder", 60, "bone", 90);
-        fine(((NasEntity) level.getBlockEntity(at(B + 8))).nas().snapshot());
+        fine(((NasEntity) entity(at(B + 8))).nas().snapshot());
+        into("relay");
         into(device(NEAR).network(), "oak_log", 100, "diamond", 12, "gold_ingot", 200, "netherrack", 1_500);
-        into(((RackEntity) level.getBlockEntity(at(28))).covering(0).device().network(), "deepslate", 5_000, "lapis_lazuli", 600, "amethyst_shard", 300, "blaze_rod", 120, "slime_ball", 64);
+        into("rack");
+        into(((RackEntity) entity(at(28))).covering(0).device().network(), "deepslate", 5_000, "lapis_lazuli", 600, "amethyst_shard", 300, "blaze_rod", 120, "slime_ball", 64);
+        into("worlds");
         Network lab = device(new BlockPos(83, Y, -8)).network();
         into(lab, "raw_iron", 2_000, "coal", 600);
         lab.insert(null, 0, Keys.in(level.registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY), 16_000, true);
+        into("quantum");
         into(device(new BlockPos(ROOM - 2, Y, -8)).network(), "netherite_ingot", 9, "stone", 20_000, "emerald", 300);
     }
     private void wall() {
+        into("base");
         String[] parts = {"wifi_ap", "item_display", "item_display", "wall_terminal", "crafting_wall_terminal"};
         for (int i = 0; i < parts.length; i++) use(stack(parts[i], 1), WALL.east(i + 1), Direction.SOUTH);
     }
     private void show() {
+        into("base");
         String[] items = {"siliconics:range_module", "minecraft:iron_ingot", "minecraft:diamond"};
         for (int i = 0; i < items.length; i++) {
             BlockPos at = WALL.east(i + 1);
-            if (!(level.getBlockEntity(at) instanceof CableEntity c) || !(c.part(Direction.SOUTH) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
-            part.use(p, stack(items[i], 1), new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
+            if (!(entity(at) instanceof CableEntity c) || !(c.part(on(Direction.SOUTH)) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
+            part.use(p, stack(items[i], 1), new BlockHitResult(Vec3.atCenterOf(on(at)), on(Direction.SOUTH), on(at), false));
         }
     }
-    private void into(Network n, Object... items) {
+    void into(Network n, Object... items) {
         for (int i = 0; i < items.length; i += 2) {
             long want = (int) items[i + 1], got = n.insert(null, 0, key((String) items[i]), want, true);
             if (got != want) throw new IllegalStateException("only " + got + " of " + want + " " + items[i] + " went in");
         }
+    }
+
+    /** How much of an item or a fluid the small network of a bay on the right holds, for tests. */
+    public long stored(String bay, ResKey what) {
+        into(bay);
+        Network n = device(at(1)).network();
+        return n == null ? 0 : n.count(what);
+    }
+
+    /** What the pads and the sensor of the last bay on the left are doing, for tests. */
+    public List<String> atWork() {
+        into("worlds");
+        return List.of(((WorldLoader) entity(GROW)).status().name(), ((WorldLoader) entity(JUMP)).status().name(), ((QuantumSensor) entity(SENSOR)).status().name());
+    }
+
+    /** The chest at a place of a bay, for tests. */
+    public net.minecraft.world.Container chest(String bay, int x) {
+        into(bay);
+        return container(at(x));
     }
 
     /** Says how each device is doing, for the log. */

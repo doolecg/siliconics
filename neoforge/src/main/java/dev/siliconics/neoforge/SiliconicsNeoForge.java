@@ -15,6 +15,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -89,6 +91,12 @@ public final class SiliconicsNeoForge {
         });
         game.addListener(NeoForgePlatform::joining);
         game.addListener((EntityTravelToDimensionEvent e) -> { if (!Pockets.mayTravel(e.getEntity(), e.getDimension())) e.setCanceled(true); });
+        game.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            InteractionResult done = Hooks.entityUsed(e.getEntity(), e.getTarget(), e.getHand());
+            if (done == InteractionResult.PASS) return;
+            e.setCancellationResult(done);
+            e.setCanceled(true);
+        });
         game.addListener((RegisterCommandsEvent e) -> Hooks.run(Hooks.COMMANDS, e.getDispatcher()));
         game.addListener((OnDatapackSyncEvent e) -> Hooks.SYNCED_RECIPES.forEach(type -> e.sendRecipes(type.get())));
     }

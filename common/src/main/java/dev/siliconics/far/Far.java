@@ -19,8 +19,8 @@ public final class Far {
     static final Config.Option<Double> RAIN = Config.number("radio.rainFactor", RadioSettings.DEFAULT.rainFactor(), 0, 1, "Share of its speed that a radio link keeps while it rains at either dish.");
     static final Config.Option<Double> THUNDER = Config.number("radio.thunderFactor", RadioSettings.DEFAULT.thunderFactor(), 0, 1, "Share of its speed that a radio link keeps in a thunderstorm.");
     static final Config.Option<Integer> RELAYS = Config.number("radio.relaysPerPlayer", RadioSettings.DEFAULT.relaysPerPlayer(), 0, 1_000, "Relay computers that may keep chunks loaded for each player.");
-    static final Config.Option<Integer> MAX_DISTANCE = Config.number("link.maxDistance", 0, 0, 60_000_000, "Largest distance in blocks between an entangled link and its target. 0 sets no limit.");
-    static final Config.Option<Boolean> OTHER_DIMENSIONS = Config.flag("link.otherDimensions", true, "Whether entangled links may reach into other dimensions.");
+    static final Config.Option<Integer> MAX_DISTANCE = Config.number("link.maxDistance", 0, 0, 60_000_000, "Largest distance in blocks between an entangled link or a jump pad and its target. 0 sets no limit.");
+    static final Config.Option<Boolean> OTHER_DIMENSIONS = Config.flag("link.otherDimensions", true, "Whether entangled links and jump pads may reach into other dimensions.");
     static final Config.Option<Double> GB_PER_QUBIT = Config.number("link.gbPerQubit", 1.0, 0.001, 1_000, "Speed in Gb that each qubit gives to two networks joined by entangled links.");
 
     public static final Reg.Entry<Item> RADIO_BASIC = Reg.item("radio_card_basic", HardwareItem::new);

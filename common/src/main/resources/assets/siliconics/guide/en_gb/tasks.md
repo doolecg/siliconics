@@ -4,7 +4,7 @@ icon: terminal
 category: computers
 order: 5
 ---
-A computer can run jobs by itself. Open it and click **Jobs**. It holds eight.
+A computer with an [OS drive](page:os_drive) can run jobs by itself. Open it and click **Jobs** on the desktop. It holds eight.
 
 ## Nodes
 
@@ -12,7 +12,7 @@ Click **New job**. The first node says [when the job runs](page:cron). Click a p
 
 ## Script
 
-Every job is also a script. Click **Script** to see it:
+Every job is also a script. Click **Script** at the top to see it:
 
 ```
 # Stock the workshop
@@ -28,6 +28,6 @@ end
 
 ## Hosts
 
-A job reaches the world through [port plates](page:port_plates). Click a plate and give it a name, such as `chest1`. That is its host name. The plate needs no card.
+A job reaches the world through [port plates](page:port_plates). Click a plate and give it a name, such as `chest1`. That is its host name. The plate needs no card. Click **Hosts** to list the names.
 
 Plates with the same name share the work. `store` always means the drives of your network. Add a side to use another face of the block, as in `furnace1:top`.

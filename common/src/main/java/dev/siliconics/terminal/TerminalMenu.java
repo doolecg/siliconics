@@ -16,6 +16,7 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.core.storage.StorageIndex;
 import dev.siliconics.core.terminal.Listing;
 import dev.siliconics.core.terminal.Mirror;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
@@ -70,7 +71,10 @@ public final class TerminalMenu extends SyncedMenu {
     private static final int GHOST_END = GHOST_OUTPUT + OUTPUTS;
     public static final int WRITTEN = GHOST_END;
 
-    public static final int WIDTH = 214, GRID_TOP = 36, COLUMNS = 10, INVENTORY_LEFT = 26;
+    public static final int COLUMNS = 10, LEFT = Layout.MARGIN, BAR = LEFT + COLUMNS * Layout.SLOT + Layout.GAP, BAR_WIDE = 12, WIDTH = BAR + BAR_WIDE + Layout.MARGIN,
+            GRID_TOP = Layout.TOP + Layout.BUTTON + Layout.GAP;
+    /** Beside the nine slots of a recipe, from the left: two buttons, what it makes, and the sticks. The view cards stand at the right edge. */
+    public static final int CLEAR_X = LEFT + 3 * Layout.SLOT + Layout.GAP, MADE_X = CLEAR_X + Layout.ICON + Layout.GAP, STICKS_X = MADE_X + Layout.SLOT + Layout.GAP, CARDS_X = WIDTH - Layout.MARGIN - Layout.SLOT;
     private static final int PACKET_BYTES = 30_000, SEND_EVERY = 4, CRAFTABLE_EVERY = 20;
 
     /** The menu slot of a cell of the crafting grid, 0 to 8. */
@@ -146,39 +150,39 @@ public final class TerminalMenu extends SyncedMenu {
         seenStick = grid.getItem(TerminalAccess.WRITTEN).copy();
         rows = visibleRows.applyAsInt(kind);
         for (Slot s : layout()) addSlot(s);
-        playerSlots(inventory, INVENTORY_LEFT, inventoryTop());
+        playerSlots(inventory, Layout.playerX(WIDTH), inventoryTop());
     }
 
     // ------------------------------------------------------------------ layout
     /** Top of the part below the item grid. */
-    public int bottom() { return GRID_TOP + rows * 18 + 4; }
-    public int inventoryTop() { return bottom() + kind.height; }
-    public int height() { return inventoryTop() + 82; }
+    public int bottom() { return GRID_TOP + rows * Layout.SLOT + Layout.GAP; }
+    public int inventoryTop() { return Layout.playerY(bottom() + kind.height); }
+    public int height() { return Layout.height(inventoryTop()); }
     public int rows() { return rows; }
 
     private List<Slot> layout() {
         List<Slot> out = new ArrayList<>();
         int b = bottom();
         for (int i = 0; i < CARDS; i++) {
-            out.add(new Stored(cards, i, kind == TerminalKind.PLAIN ? 8 + i * 18 : 190, kind == TerminalKind.PLAIN ? b + 2 : b + 4 + i * 18) {
+            out.add(new Stored(cards, i, kind == TerminalKind.PLAIN ? LEFT + 1 + i * 18 : CARDS_X + 1, kind == TerminalKind.PLAIN ? b + 1 : b + 1 + i * 18) {
                 @Override public boolean mayPlace(ItemStack stack) { return stack.is(Terminals.VIEW_CARD.get()) && super.mayPlace(stack); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
         if (kind == TerminalKind.PLAIN) return out;
         for (int i = 0; i < GRID; i++) {
-            out.add(new Stored(grid, i, 8 + i % 3 * 18, b + 4 + i / 3 * 18) {
+            out.add(new Stored(grid, i, LEFT + 1 + i % 3 * 18, b + 1 + i / 3 * 18) {
                 @Override public boolean isActive() { return crafting(); }
             });
         }
-        out.add(new Shown(result, 0, 100, b + 22, () -> crafting() || !draft.processing()));
-        out.add(new Stored(grid, TerminalAccess.STICK, 131, b + 4) {
+        out.add(new Shown(result, 0, MADE_X + 1, b + 19, () -> crafting() || !draft.processing()));
+        out.add(new Stored(grid, TerminalAccess.STICK, STICKS_X + 1, b + 1) {
             @Override public boolean mayPlace(ItemStack stack) { return blank(stack) && super.mayPlace(stack); }
             @Override public boolean isActive() { return pattern(); }
         });
-        for (int i = 0; i < GRID; i++) out.add(new Shown(ghosts, i, 8 + i % 3 * 18, b + 4 + i / 3 * 18, this::pattern));
-        for (int i = 0; i < OUTPUTS; i++) out.add(new Shown(ghosts, GRID + i, 100, b + 4 + i * 18, () -> pattern() && draft.processing()));
-        out.add(new Stored(grid, TerminalAccess.WRITTEN, 167, b + 4) {
+        for (int i = 0; i < GRID; i++) out.add(new Shown(ghosts, i, LEFT + 1 + i % 3 * 18, b + 1 + i / 3 * 18, this::pattern));
+        for (int i = 0; i < OUTPUTS; i++) out.add(new Shown(ghosts, GRID + i, MADE_X + 1, b + 1 + i * 18, () -> pattern() && draft.processing()));
+        out.add(new Stored(grid, TerminalAccess.WRITTEN, CARDS_X - Layout.GAP - Layout.SLOT + 1, b + 1) {
             @Override public boolean mayPlace(ItemStack stack) { return RecipeStick.read(stack) != null && super.mayPlace(stack); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
@@ -195,10 +199,10 @@ public final class TerminalMenu extends SyncedMenu {
     public void relayout(int rows) {
         this.rows = rows;
         List<Slot> fresh = layout();
-        int top = inventoryTop();
+        int top = inventoryTop(), left = Layout.playerX(WIDTH);
         for (int i = 0; i < 36; i++) {
-            fresh.add(i < 27 ? new Slot(inventory, 9 + i, INVENTORY_LEFT + i % 9 * 18, top + i / 9 * 18, Slot.Section.INVENTORY)
-                    : new Slot(inventory, i - 27, INVENTORY_LEFT + (i - 27) * 18, top + 58, Slot.Section.HOTBAR));
+            fresh.add(i < 27 ? new Slot(inventory, 9 + i, left + i % 9 * 18, top + i / 9 * 18, Slot.Section.INVENTORY)
+                    : new Slot(inventory, i - 27, left + (i - 27) * 18, top + 58, Slot.Section.HOTBAR));
         }
         for (int i = 0; i < fresh.size(); i++) {
             fresh.get(i).index = i;

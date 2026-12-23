@@ -1,10 +1,12 @@
 package dev.siliconics.gear;
 
 import dev.siliconics.Packets;
+import dev.siliconics.computer.OsDrives;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Remote;
@@ -24,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 /** The front of a switch or router: its ports, what is at the other end of each, and the settings of the managed ones. */
 public final class SwitchMenu extends SyncedMenu {
     public static final int VLAN = 0, LABEL = 1, JOIN = 2, MAP = 3, ACCESS = 4;
-    public static final int WIDTH = 186, GRID_TOP = 22;
+    public static final int WIDTH = 190, GRID_TOP = Layout.TOP + Layout.PAD;
     private static final int MOST_LISTED = 64;
 
     /** A port as the screen shows it. {@code load} is a percentage. */
@@ -55,22 +57,31 @@ public final class SwitchMenu extends SyncedMenu {
         this.parts = unit == null ? new SimpleContainer(model.slots()) : unit;
         for (int i = 0; i < model.slots(); i++) {
             // A router keeps its firewall modules apart from its transceivers.
-            int x = i < model.fibre ? 8 + i * 18 : WIDTH - 8 - 18 * (model.slots() - i);
+            int x = i < model.fibre ? Layout.MARGIN + i * Layout.SLOT : WIDTH - Layout.MARGIN - Layout.SLOT * (model.slots() - i);
             addSlot(new PartSlot(i, x + 1, slotsTop(model) + 1));
         }
         for (int i = 0; i < model.ports(); i++) ports.add(Port.EMPTY);
-        playerSlots(inventory, 13, inventoryTop(model));
+        playerSlots(inventory, Layout.playerX(WIDTH), inventoryTop(model));
     }
 
     // ------------------------------------------------------------------ layout, shared with the screen
-    public static int columns(Switch.Model m) { return m == Switch.Model.SWITCH_8 ? 4 : m == Switch.Model.ROUTER ? 10 : 12; }
-    public static int pitch(Switch.Model m) { return m == Switch.Model.SWITCH_8 ? 24 : m == Switch.Model.ROUTER ? 17 : 14; }
+    /** A model with one row of ports has room for a number under each light. */
+    public static boolean numbered(Switch.Model m) { return m.ports() <= 10; }
+    public static int columns(Switch.Model m) { return numbered(m) ? m.ports() : 12; }
+    public static int portWidth(Switch.Model m) { return m == Switch.Model.SWITCH_8 ? 19 : m == Switch.Model.ROUTER ? 14 : 12; }
+    public static int portHeight(Switch.Model m) { return numbered(m) ? 24 : 12; }
     private static int rows(Switch.Model m) { return (m.ports() + columns(m) - 1) / columns(m); }
-    public static int slotsTop(Switch.Model m) { return GRID_TOP + rows(m) * pitch(m) + 4; }
-    public static int editorTop(Switch.Model m) { return slotsTop(m) + (m.slots() > 0 ? 22 : 0); }
-    public static int joinsTop(Switch.Model m) { return editorTop(m) + (m.managed() ? 20 : 0); }
-    public static int inventoryTop(Switch.Model m) { return joinsTop(m) + (m == Switch.Model.ROUTER ? 58 : 8); }
-    public static int height(Switch.Model m) { return inventoryTop(m) + 82; }
+    /** The height of the sunken box with the ports. */
+    public static int gridHeight(Switch.Model m) { return rows(m) * (portHeight(m) + Layout.SPLIT) - Layout.SPLIT + 2 * Layout.PAD; }
+    public static int slotsTop(Switch.Model m) { return Layout.TOP + gridHeight(m) + Layout.GAP; }
+    public static int editorTop(Switch.Model m) { return slotsTop(m) + (m.slots() > 0 ? Layout.SLOT + Layout.GAP : 0); }
+    public static int joinsTop(Switch.Model m) { return editorTop(m) + (m.managed() ? Layout.BUTTON + Layout.GAP : 0); }
+    /** The sunken box with the VLANs a router joins, and under it a mark for each device. */
+    public static int vlansTop(Switch.Model m) { return joinsTop(m) + Layout.LINE; }
+    public static final int VLANS_HIGH = 2 * Layout.DENSE + Layout.SPLIT + 2 * Layout.PAD;
+    public static int devicesTop(Switch.Model m) { return vlansTop(m) + VLANS_HIGH + Layout.GAP; }
+    public static int inventoryTop(Switch.Model m) { return m == Switch.Model.ROUTER ? Layout.playerY(devicesTop(m) + 11) : joinsTop(m) + 1; }
+    public static int height(Switch.Model m) { return Layout.height(inventoryTop(m)); }
 
     private final class PartSlot extends Slot {
         PartSlot(int index, int x, int y) { super(parts, index, x, y, Section.CONTAINER); }
@@ -104,7 +115,7 @@ public final class SwitchMenu extends SyncedMenu {
                 if (here.device() != unit.id() || here.port() >= view.length) continue;
                 long other = here.equals(r.a()) ? r.b().device() : r.a().device();
                 Networks.Entry e = networks.entry(other);
-                view[here.port()] = new Port(true, e == null ? "" : e.name(), e == null ? "" : e.kind(), Router.address(other),
+                view[here.port()] = new Port(true, e == null ? "" : e.name(), e == null ? "" : e.kind(), OsDrives.address(networks, other),
                         graph.linkGb(r), (int) Math.round(networks.meter().load(r.id(), networks.now()) * 20) * 5, 0, "");
             }
         }
@@ -135,7 +146,7 @@ public final class SwitchMenu extends SyncedMenu {
         for (Networks.Entry e : listed) {
             buf.writeUtf(e.name());
             buf.writeUtf(e.kind());
-            buf.writeUtf(Router.address(e.id()));
+            buf.writeUtf(OsDrives.address(networks, e.id()));
         }
     }
 

@@ -2,7 +2,7 @@
 from lib import text
 
 for key, value in {
-    "button": "Siliconics tutorial", "world": "Siliconics Tutorial", "chapters": "Chapters", "start": "Start", "restart": "Start again",
+    "button": "Siliconics tutorial", "world": "Siliconics Tutorial", "chapters": "Chapters", "stations": "Example stations", "start": "Start", "restart": "Start again",
     "start.tip": "Builds the room anew and empties your inventory", "items": "Get the items again", "items.tip": "For this step, if you have lost any", "skip": "Skip this step",
     "building": "Building the room", "done": "Done", "hint": "%s for chapters and help",
     "finished": "Chapter finished. Press %s and start the next one: %s", "finished_all": "That was the last chapter. Try it all in a world of your own",
@@ -24,6 +24,7 @@ CHAPTERS = {
         "take": "Now take something out again. Click it in the terminal",
         "pull": "See what a missing part does. Open the case and take out the memory while the computer runs",
         "restart": "It shut down. Put the memory back and press Power",
+        "os": "Put the second hard drive in the bay marked OS. It holds no items, but gives the computer a desktop. Click the monitor at the side of the window to see it",
     }),
     "cards": ("Moving items", {
         "plate": "Run a network cable from the switch to the chest. Where it meets the chest you get a port plate",
@@ -78,11 +79,12 @@ CHAPTERS = {
         "qpu": "Click the shell and put the quantum processor in. To run, it still needs water, a heavy cable and a network cable. The chapter A world on a disk starts one up",
     }),
     "tasks": ("Jobs that run by themselves", {
+        "os": "Jobs are kept on an OS drive. Open the computer and drag the hard drive to the bay marked OS",
         "name": "Click the plate on the chest and name it chest1. That is its host name, so that jobs can find it",
-        "every": "Open the computer and click Jobs, then New job. Click the clock node and make it every 5 seconds. Click the plus, then Move, and move 8 cobblestone from store to chest1",
+        "every": "Click the monitor at the side of the computer, then Jobs on the desktop, then New job. Click the clock node and make it every 5 seconds. Click the plus, then Move, and move 8 cobblestone from store to chest1",
         "cron": "Make a second job for the clock of the world. Set its unit to hours, so that it runs every hour, and move 1 bread from store to chest1. An hour lasts 50 seconds",
         "keep": "Now a script. Click an empty job, then Script, then the Keep button. That writes a whole job, which keeps 64 torches in chest1. Read it line by line. Take torches out of the chest, and the job puts them back",
-        "warn": "Click another empty job, then Script. Click the If button, then Say. Change echo Done to warn Low on iron. The store has only 16 ingots, so the warning comes up within 10 seconds. Look at the warning monitor. The Help tab explains each line",
+        "warn": "Click another empty job, then Script. Click the If button, then Say. Change echo Done to warn Low on iron. The store has only 16 ingots, so the warning comes up within 10 seconds. Look at the warning monitor. The Help button explains each line",
     }),
     "quantum": ("A world on a disk", {
         "suit": "The room on the right is clean. Put on the suit before you go in, or the dust on you stops the machine",
@@ -100,7 +102,7 @@ CHAPTERS = {
         "load": "To change a world, put it back on the plates. Open the loader, click 1 to take the disk back, and press Load",
     }),
     "tour": ("Example stations", {
-        "look": "Walk along the stations and open anything you like. Every one of them runs, and the books tell you why it is built that way",
+        "look": "Walk down the street and open anything you like. Everything runs, and the books say how and why. The list on H takes you straight to one",
     }),
 }
 for chapter, (title, steps) in CHAPTERS.items():

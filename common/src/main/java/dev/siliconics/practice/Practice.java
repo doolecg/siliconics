@@ -31,8 +31,8 @@ import org.jspecify.annotations.Nullable;
 /** Runs the practice world: which chapter and step it has reached, whether the step is done, and what its player is told. Does nothing in any other world. */
 public final class Practice extends Saves.Data {
     public static final String CHANNEL = "practice";
-    /** What a player may ask for: a chapter from its start, the items of this step again, or the next step. */
-    public static final int START = 0, ITEMS = 1, SKIP = 2;
+    /** What a player may ask for: a chapter from its start, the items of this step again, the next step, or the way to an example station. */
+    public static final int START = 0, ITEMS = 1, SKIP = 2, VISIT = 3;
     public enum Phase { BUILDING, DOING, DONE, FINISHED }
 
     /** Set by the client just before it makes a practice world, and taken back by the server that opens it. */
@@ -114,6 +114,7 @@ public final class Practice extends Saves.Data {
         switch (what) {
             case START -> { if (which >= 0 && which < Course.CHAPTERS.size()) start(player, which); }
             case ITEMS -> { if (phase == Phase.DOING) give(player, now().items()); }
+            case VISIT -> { if (tour() && which >= 0 && which < Stations.STOPS.size()) stand(player, Stations.before(which), Stations.facing(which), 5); }
             case SKIP -> { if (phase == Phase.DOING && !tour()) become(Phase.DONE); }
             default -> {}
         }
@@ -134,13 +135,19 @@ public final class Practice extends Saves.Data {
         room = new Room(player, origin(which));
         player.getInventory().clearContent();
         ServerLevel level = player.level().getServer().overworld();
-        BlockPos stand = tour() ? new BlockPos(-20, Builder.Y, 8) : room.spot(Room.WIDE / 2, Room.DEEP - 2);
-        player.teleportTo(level, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, Set.of(), 180, 10, true);
-        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), stand, 180, 0), true), false);
+        BlockPos stand = tour() ? Stations.START : room.spot(Room.WIDE / 2, Room.DEEP - 2);
+        // The example stations stand along a street, and the chapters in a room with its back to the north.
+        float yaw = tour() ? -90 : 180;
+        stand(player, stand, yaw, tour() ? 0 : 10);
+        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), stand, yaw, 0), true), false);
         // They stay as they are when the player comes back, until the player asks for them anew.
         stages = tour() && (again || stations != Stations.VERSION) ? new ArrayList<>(Stations.STAGES) : List.of();
         if (!stages.isEmpty()) stations = 0;
         become(Phase.BUILDING);
+    }
+
+    private static void stand(ServerPlayer player, BlockPos at, float yaw, float pitch) {
+        player.teleportTo(player.level().getServer().overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, pitch, true);
     }
 
     private void become(Phase next) {
@@ -214,7 +221,7 @@ public final class Practice extends Saves.Data {
         }
         String stage = stages.getFirst();
         // These work on networks, which have to have come up. The last of them needs the quantum computer to have started.
-        if (age < Map.of("fill", 180, "stock", 280, "load", 400).getOrDefault(stage, 0)) return;
+        if (age < Map.of("fill", 260, "stock", 360, "load", 480).getOrDefault(stage, 0)) return;
         stages.removeFirst();
         try {
             new Stations(room.p).stage(stage);

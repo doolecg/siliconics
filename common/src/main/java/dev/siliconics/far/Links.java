@@ -198,7 +198,8 @@ public final class Links {
         return BuiltInRegistries.BLOCK.getOptional(block).map(x -> x.defaultBlockState().is(BANNED)).orElse(true);
     }
 
-    private static @Nullable String outOfReach(GlobalPos from, GlobalPos to) {
+    /** Why one place may not lead to the other as a translation key, or null if it may. */
+    public static @Nullable String outOfReach(GlobalPos from, GlobalPos to) {
         if (!from.dimension().equals(to.dimension())) return Far.OTHER_DIMENSIONS.get() ? null : "siliconics.link.dimension";
         int max = Far.MAX_DISTANCE.get();
         return max > 0 && from.pos().distSqr(to.pos()) > (double) max * max ? "siliconics.link.too_far" : null;

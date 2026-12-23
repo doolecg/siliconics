@@ -4,7 +4,7 @@ icon: minecraft:writable_book
 category: computers
 order: 6
 ---
-This job keeps torches in a chest. You need a computer that runs, with torches in its storage, and a chest on the same network.
+This job keeps torches in a chest. You need a computer that runs, with an [OS drive](page:os_drive) and torches in its storage, and a chest on the same network.
 
 ## Name the chest
 
@@ -14,7 +14,7 @@ Put a [port plate](page:port_plates) on the chest and join it to the network. Cl
 
 ## Write it
 
-Open the computer and click **Jobs**. Click an empty job, then **Script**, and type:
+Open the computer and click **Jobs** on the desktop. Click an empty job, then **Script**, and type:
 
 ```
 every 10 seconds do

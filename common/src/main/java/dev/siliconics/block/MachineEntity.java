@@ -25,6 +25,8 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -47,6 +49,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     protected @Nullable NetDevice device() { return null; }
     @Override public void devices(Consumer<NetDevice> seen) { NetDevice d = device(); if (d != null) seen.accept(d); }
     @Override public @Nullable NetDevice deviceAt(Direction side, double y) { return device(); }
+
+    /** Its module slots, or null for a machine without any. */
+    public @Nullable Upgrades upgrades() { return null; }
+
+    /** What it does with items at its sides, or null for a machine that does nothing there by itself. */
+    public @Nullable Sides sides() { return null; }
 
     /** Runs each server tick, but only for blocks registered as ticking. Network devices should use {@link NetDevice#work} instead. */
     public void serverTick(ServerLevel level) {}
@@ -102,6 +110,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (!(level instanceof ServerLevel server)) return;
         breaking(server);
         devices(Networks.of(server.getServer())::remove);
+        if (upgrades() != null) Containers.dropContents(level, pos, upgrades());
         broken(server, pos);
     }
 
@@ -113,6 +122,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         devices(d -> d.save(d.slot == 0 ? out.child("device") : out.child("device" + d.slot)));
         saveLook(out);
         save(out);
+        if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules"), upgrades().getItems());
+        if (sides() != null) sides().save(out);
     }
     @Override protected final void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
@@ -122,6 +133,11 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
             if (level != null && level.isClientSide()) return;
             owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
             load(in);
+            if (sides() != null) sides().load(in);
+            if (upgrades() != null) {
+                upgrades().getItems().clear();
+                in.child("modules").ifPresent(i -> ContainerHelper.loadAllItems(i, upgrades().getItems()));
+            }
             devices(d -> in.child(d.slot == 0 ? "device" : "device" + d.slot).ifPresent(d::load));
         });
     }

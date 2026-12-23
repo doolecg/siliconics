@@ -29,6 +29,7 @@ def quantum_port(on=False):
     t = "quantum_port_on" if on else "quantum_port"
     return block(t, t, t)
 def world_loader(on=False): return block("world_loader_front_on" if on else "world_loader_front")
+def quantum_sensor(on=False): return block("quantum_sensor_front_on", top="quantum_sensor_top_on") if on else block("quantum_sensor_front", top="quantum_sensor_top")
 def world_edge(): return cube("world_edge", "world_edge", "world_edge")
 
 def conduit(): return cube("conduit_block", "conduit_block", "conduit_block")

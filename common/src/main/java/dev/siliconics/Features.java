@@ -52,6 +52,7 @@ final class Features {
         Milestones.register();
         Quantum.register();
         dev.siliconics.pocket.Pockets.register();
+        dev.siliconics.sensor.Sensing.register();
         Router.ACCESS = AccessMenu::open;
         Terminals.register();
         Automation.register();

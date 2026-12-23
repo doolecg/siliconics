@@ -8,6 +8,10 @@ Server settings live in config/siliconics-synced.toml and are sent to players wh
 
 Drive failure can be OFF, RECOVERABLE or PERMANENT. Hacking starts off. Changes to items per Gb, the simulation figures and drive rules take effect when NeoForge reloads the config.
 
+The settings link.maxDistance and link.otherDimensions hold for [jump pads](page:jump_pads) as well as for entangled links, and jump.on switches jump pads off. The setting pad.mostMobs limits how many mobs of one loader are alive at a time. 0 turns [mob pads](page:pads) off. The entity tag siliconics:not_on_pad names the mobs that nobody can make, and the block tag siliconics:grows_on_pad what a growth pad speeds up.
+
+A [Quantum Sensor](item:quantum_sensor) also shows rooms that players dug. Turn sensor.openSpace off where bases are meant to stay hidden. Blocks in the tag siliconics:not_sensed never show, and sensor.mostChunks 0 turns the sensor off.
+
 | Setting | Default | What it changes |
 |---|---|---|
 | computer.operationsPerJob | 40.0 | Operations per craft job |
