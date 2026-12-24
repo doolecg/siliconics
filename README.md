@@ -1,0 +1,178 @@
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="Siliconics. Enter the silicon age in your world. A base with a quantum computer in its clean room, server towers, terminals and fabricators, all joined by cables" width="100%">
+</p>
+
+<p align="center">
+  <strong>A Minecraft mod where you build computers from parts and wire them into the network that runs your base.</strong><br>
+  Store everything, find it on one screen, and have the rest made for you.
+</p>
+
+<p align="center">
+  <a href="#versions"><img alt="Minecraft 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="NeoForge" src="https://img.shields.io/badge/loader-NeoForge-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#licence"><img alt="Modpacks allowed" src="https://img.shields.io/badge/modpacks-allowed-8a68b8?style=flat-square&labelColor=171619"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> |
+  <a href="#features">Features</a> |
+  <a href="#first-recipes">First recipes</a> |
+  <a href="#versions">Versions</a> |
+  <a href="#modpacks-and-servers">Modpacks</a> |
+  <a href="#build-from-source">Build from source</a> |
+  <a href="https://github.com/doolecg/siliconics/issues">Report a problem</a>
+</p>
+
+---
+
+Your storage runs on machines you put together yourself. The processor moves and crafts items, memory keeps track of them, drives hold them and cables carry them. Fit better parts and the whole base gets faster. **It starts with one tower case and a drive for 4,000 items, and ends in a clean room with a quantum computer.**
+
+## Quick start
+
+1. Install NeoForge for [your Minecraft version](#versions).
+2. Download the matching jar from [Releases](https://github.com/doolecg/siliconics/releases) and put it in the `mods` folder, on the server and on every client. No other mod is needed.
+3. Press **Siliconics guide** on the title screen. It opens a world with working examples and step-by-step chapters.
+
+In your own world, craft the guidebook, or hold <kbd>G</kbd> over any item of the mod to see it at work.
+
+## Features
+
+### Build a computer
+
+Fit a motherboard, processor, cooler, memory, drive and power supply into a case. If it will not start, the screen names the missing part.
+
+<p align="center"><img src="docs/images/build.gif" alt="An empty tower case is fitted with its parts and starts" width="100%"></p>
+
+### Wire it up
+
+Click two ports and the cable lays itself. Dye it, bundle it or run it through a wall.
+
+<p align="center"><img src="docs/images/wire.gif" alt="A cable is drawn from a switch to each of three screens, and each screen lights up" width="100%"></p>
+
+### Find anything
+
+Every drive on the network shows up in one window. Search it by name, mod or tag.
+
+<p align="center"><img src="docs/images/terminal.gif" alt="A terminal full of items is searched for copper" width="100%"></p>
+
+### Order anything
+
+Pick an item and an amount. The plan shows what is missing before you start, then your fabricators make it.
+
+<p align="center"><img src="docs/images/order.gif" alt="Thirty pistons are ordered, three fabricators make them, and they appear in stock" width="100%"></p>
+
+### Store it safely
+
+Drives hold from 4,000 items to 16 billion. Put them in a RAID array and your items outlive a broken drive.
+
+<p align="center"><img src="docs/images/raid.gif" alt="A drive in a RAID 6 array fails and is swapped, and the array rebuilds with nothing lost" width="100%"></p>
+
+### Send messages
+
+Computers with an OS drive write to each other, from base to base and into other dimensions.
+
+<p align="center"><img src="docs/images/comms.gif" alt="A message is written on one computer and read on another" width="100%"></p>
+
+### Go quantum
+
+Seal a clean room, cool a quantum computer, and it finds the cheapest way to craft every order.
+
+<p align="center"><img src="docs/images/quantum.gif" alt="The casing of a quantum computer closes inside a clean room, and its seams light up" width="100%"></p>
+
+### Keep a factory on a disk
+
+Build on a pad and store it all on a world disk. Your quantum computer keeps it running.
+
+<p align="center"><img src="docs/images/world.gif" alt="A small factory goes from its pad onto a disk and comes back" width="100%"></p>
+
+### More to build
+
+| | |
+|---|---|
+| <img src="docs/images/plates.jpg" alt="Port plates on furnaces and barrels, joined by coloured cables"><br>**Port plates** join chests, furnaces and machines to the network. | <img src="docs/images/wall.gif" alt="A cable cover closes the hole round a bundle of cables"><br>**Cable covers** close the hole round a cable and take the look of the wall. |
+| <img src="docs/images/bank.jpg" alt="Two large battery banks with green charge windows"><br>**Battery banks** that touch become one, up to 512 blocks. | <img src="docs/images/pads.jpg" alt="One pad filled with ore and one with grown wheat"><br>**Pads** fill with ore or speed up plants, depending on the disk. |
+
+## First recipes
+
+<p align="center"><img src="docs/images/card_computer.png" alt="Recipes for the tower case, copper wire, motherboard, dual-core CPU, CPU cooler, 4 GB RAM, 4 GB hard drive, 350 W power supply and flux generator" width="85%"></p>
+
+<details>
+<summary><strong>Silicon and chips</strong></summary>
+<br>
+<p align="center"><img src="docs/images/card_chips.png" alt="Recipes for raw silicon, silicon, silicon wafer, basic mask, lithography machine and basic chip" width="85%"></p>
+</details>
+
+<details>
+<summary><strong>Cables and the first terminal</strong></summary>
+<br>
+<p align="center"><img src="docs/images/card_network.png" alt="Recipes for insulation, Cat5e cable, power cable, terminal, crimper and guidebook" width="85%"></p>
+</details>
+
+## Versions
+
+| Minecraft | NeoForge | Branch |
+|---|---|---|
+| 26.4.1 | 26.4.1.3-beta or newer | [`port/26.4.1`](https://github.com/doolecg/siliconics/tree/port/26.4.1) |
+| 26.3 | 26.3.0.119 or newer | [`port/26.3`](https://github.com/doolecg/siliconics/tree/port/26.3) |
+| 26.2 | 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
+| 26.1.2 | 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
+| 1.21.1 | 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+
+Any mod's FE will power it.
+
+| Works with | On | What you get |
+|---|---|---|
+| Applied Energistics 2 | All versions | Each network can use the other as storage |
+| Refined Storage 2 | 1.21.1, 26.1.2 | Each network can use the other as storage |
+| Mekanism | 1.21.1 | Chemicals in our tanks, cards and orders |
+
+## Modpacks and servers
+
+You may put the unmodified mod in any modpack.
+
+- **Settings** are in `config/siliconics-synced.toml`. The server's values go to every player who joins.
+- **Parts, matter costs and pad ores** are data files, so a datapack can change them or add new ones.
+- **Failed drives** keep their items until they are repaired. A server can switch failure off, or make the loss permanent.
+- **An expert preset** for harder packs is in [`docs/presets/expert`](docs/presets/expert).
+
+[Siliconics for pack makers](docs/PACKS.md) lists every setting, file format and tag.
+
+## Build from source
+
+Gradle needs Java 17 or newer to start. It then downloads the JDK the mod is built with: 25, or 21 on `port/1.21.1`.
+
+```bash
+./gradlew :neoforge:jar                  # the jar, in neoforge/build/libs
+./gradlew :neoforge:runClient            # the game with the mod
+./gradlew :core:test                     # rules, tested without Minecraft
+./gradlew :neoforge:runGameTestServer    # tests inside the game
+```
+
+| Folder | What is in it |
+|---|---|
+| `core` | The rules: storage, RAID, networks, planning. No Minecraft code |
+| `common` | Blocks, items and screens, with no loader code |
+| `neoforge` | The NeoForge side and the links to other mods |
+| `tools` | Scripts that draw textures and write recipes, models and language files |
+| `docs` | Notes for pack makers and for porting |
+
+Recipes, models and language files under `common/src/generated` are written by `python tools/data/build.py`. Change the sources in `tools/data`, not the generated files.
+
+Each Minecraft version has its own branch, and the branches are never merged into each other. [Porting notes](docs/PORTS.md) explain the differences.
+
+## Report a problem
+
+Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
+
+- the versions of Minecraft, NeoForge and Siliconics
+- what you did, what you expected and what happened
+- `logs/latest.log`, and the crash report if there is one
+- whether it was on a server, and the modpack if you use one
+
+## Licence
+
+Copyright © 2026. All rights reserved. You can read the code here, but it is not open source: apart from [use in modpacks](#modpacks-and-servers), nothing may be copied, changed or shared again without written permission. The full text is in [LICENSE](LICENSE).
+
+The sounds are cut from Creative Commons 0 recordings, listed in [Sound credits](docs/SOUND_CREDITS.md).
+
+Siliconics is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
