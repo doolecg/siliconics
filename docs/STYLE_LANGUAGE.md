@@ -7,7 +7,7 @@
 
 ## 1. Core Pixel-Art Rules (Strict)
 
-1. **Exact 16×16 Grid:** Every standard block face is strictly `16×16` pixels (`16×(16*N)` vertical strip + `.png.mcmeta` for animations). Nearest-neighbor only — **zero** AI smoothing, anti-aliasing, blur, or soft gradients.
+1. **Exact 16×16 Grid:** Every standard block face is strictly `16×16` pixels (`16×(16*N)` vertical strip + `.png.mcmeta` for animations). Nearest-neighbor only — **zero** smoothing, anti-aliasing, blur, or soft gradients.
 2. **No Baked Directional Shading:** Textures are **unshaded and flat-lit**. Do **not** bake top-bright / bottom-dark bevel lighting or cast drop-shadows onto block faces; let Minecraft's lighting engine and 3D model geometry handle shading.
 3. **Symmetry First:** Structural faces (`top`, `bottom`, `side`, and left-right `front`) must use **clean symmetrical patterns** (4-way symmetrical on `top`/`bottom`/`side` wherever possible) so blocks tile and rotate cleanly.
 4. **Very Slight Deliberate Variation:** Never use random per-pixel noise or salt-and-pepper speckle. Break flat sterility only with **very, very slight** (±3 to ±4 RGB) hand-placed tonal nudges that preserve the exact same symmetrical pattern.
