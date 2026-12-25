@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
-from texture_specs import SHEETS
 
 ROOT = Path(__file__).resolve().parent.parent / "textures"
 PALETTE = """16181c 212429 2d3138 3b4048 4d535c 646b75 828a93 a3aab1 c4cacf e4e8ea
@@ -55,6 +54,7 @@ def pixelize(im):
     return Image.fromarray(out, "RGBA")
 
 if __name__ == "__main__":
+    from texture_specs import SHEETS
     for sheet in (sys.argv[1:] or SHEETS):
         kind, sprites = SHEETS[sheet]; src = ROOT / "raw" / f"{sheet}.png"
         if kind != "item" or not src.exists(): continue       # block faces are drawn in blocks.py
