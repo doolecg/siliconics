@@ -11,7 +11,7 @@
     "r": "siliconics:recipe_stick",
     "a": "siliconics:chip_advanced",
     "t": "siliconics:terminal",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:pattern_terminal"

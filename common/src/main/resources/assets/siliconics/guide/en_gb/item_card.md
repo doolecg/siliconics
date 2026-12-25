@@ -16,14 +16,40 @@ The item card moves items between a block and your network.
 | Stock | Keeps a set amount in the block |
 | Store | Adds the block to your storage |
 | Sense | Gives redstone past an amount |
-| Access | Lets the pipes of other mods take from and put into your storage |
+| Access | Opens your storage to pipes of other mods |
 
-Store works with any block that lets other mods reach its items, from a chest to another mod's drawers or crates. What is inside shows in your terminals and can be used for crafting, and the filter limits what goes in. A [fluid card](page:fluid_card) does the same for tanks.
+## Speed
 
-Set a filter of up to nine samples, and choose to allow or deny them. Under More, **Order** says which sample or block comes first: the first one, each in turn, or one at random.
+A busy card runs every 5 ticks. Speed and stack [modules](page:modules) both raise what it moves, by the same steps as in AE2.
 
-Access turns the face of the plate into a chest that holds your storage. Put a pipe of another mod in the block in front of the plate. The filter limits what the pipe sees and may put in, and without a filter it sees up to 512 kinds. In one tick the pipe gets no more than one run of the card moves, so fit stack modules, and the owner of the plate needs the right to take, or to put, on that network. While a machine card on the same plate takes results in, pipes put into that instead.
+| Modules | Items a run | Items a second |
+|---|---|---|
+| none | 1 | 4 |
+| 1 | 8 | 32 |
+| 2 | 32 | 128 |
+| 3 | 64 | 256 |
+| 4 | 96 | 384 |
 
-A card moves one item a run, or up to 64 with [stack modules](page:modules). A plate on a fast link moves more: 64 more for every 10 Gb, so 640 a run on 100 Gb [fibre](page:fibre). A [power card](page:power_card) has no such limit.
+A slow drive or cable can hold it back.
+
+## Filter
+
+Put up to nine samples in the slots, and allow or deny them. A [filter item](page:filters) adds more, with tags and mods. **Order**, under More, says which comes first: the first one, each in turn, or one at random.
+
+## Store
+
+Store works with chests, drawers and crates of any mod. Their items show in your terminals and can be crafted with. The filter limits what goes in.
+
+An Interface of AE2 or Refined Storage with nothing set in it adds its whole network.
+
+## Access
+
+Put a pipe in front of the plate, and it meets your storage as a chest.
+
+- The filter limits what the pipe sees and puts in. Without one it sees 512 kinds.
+- A Storage Bus of AE2 or an External Storage of Refined Storage sees every kind.
+- In one tick it gets what one run of the card moves.
+- The owner of the plate needs the right to take or put.
+- With a machine card on the same plate, pipes put into the machine card.
 
 {recipe:item_card}

@@ -1,6 +1,5 @@
 package dev.siliconics.cable;
 
-import com.mojang.serialization.Codec;
 import dev.siliconics.Reg;
 import dev.siliconics.core.CableType;
 import dev.siliconics.network.Networks;
@@ -10,7 +9,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;

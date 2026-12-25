@@ -1,0 +1,147 @@
+# The fabricator and the memory reader, working and idle, with their windows, the module slots and the side map.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -61 -8 18 -61 14 smooth_stone
+cmd fill -8 -60 -3 18 -55 -3 gray_concrete
+cmd kill @e[type=slime]
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 13 ssd
+put 0 -60 0 14 ssd_16
+put 0 -60 0 17 hdd
+put 0 -60 0 8 nic_10g
+feed 0 -60 0
+place 2 -60 0 south switch_24
+place 1 -60 0 south generator
+put 1 -60 0 0 minecraft:coal_block 16
+lay power -1 1 -60 0 north 2 -60 0 north
+place 4 -60 0 south memory_reader
+place 6 -60 0 south fabricator
+place 8 -60 0 south fabricator
+place 10 -60 0 south minecraft:chest
+place 13 -60 0 south lithography
+place 15 -60 0 south replicator
+place 17 -60 0 south scanner
+feed 17 -60 0
+lay cat6a 11 0 -60 0 north 2 -60 0 north
+lay cat6a 14 2 -60 0 north 4 -60 0 north
+lay cat6a 5 2 -60 0 north 6 -60 0 north
+lay cat6a 4 2 -60 0 north 8 -60 0 north
+lay cat6a 3 2 -60 0 north 10 -60 0 north
+wait 20
+cmd item replace block 10 -60 0 container.0 with minecraft:iron_ingot 32
+cmd item replace block 10 -60 0 container.1 with minecraft:stick 22
+look 10.5 -58.2 -2.2 0 60
+wait 5
+hold item_card
+wait 5
+use 10 -60 -1 north
+wait 10
+look 5.6 -57.6 4.6 180 32
+hud off
+wait 260
+shot fab_idle
+stick 4 -60 0 0 - minecraft:stick 4 minecraft:oak_planks 2
+stick 4 -60 0 1 - minecraft:piston 1 minecraft:oak_planks 3 minecraft:cobblestone 4 minecraft:iron_ingot 1 minecraft:redstone 1
+stick 4 -60 0 3 - minecraft:chest 1 minecraft:oak_planks 8
+stick 4 -60 0 4 Furnace minecraft:charcoal 1 minecraft:oak_log 1
+wait 10
+look 4.5 -58.9 2.4 180 35
+wait 5
+shot reader_new
+hud on
+hold minecraft:air
+use 4 -60 0 south
+wait 25
+shot scr_reader
+click 40 100
+hover 60 220
+wait 10
+shot scr_reader_done
+close
+wait 20
+hud off
+wait 10
+shot reader_done
+# Its own stick, with too little in store and then with enough.
+stick 6 -60 0 0 - minecraft:dispenser 1 minecraft:cobblestone 7 minecraft:bow 1 minecraft:redstone 1
+look 6.5 -58.9 2.4 180 35
+hud on
+use 6 -60 0 south
+wait 25
+shot scr_fab_idle
+click 122 137
+hover 60 220
+wait 15
+shot scr_fab_missing
+close
+wait 5
+stick 6 -60 0 0 - minecraft:iron_pickaxe 1 minecraft:iron_ingot 3 minecraft:stick 2
+use 6 -60 0 south
+wait 20
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+click 90 137
+wait 10
+hover 60 200
+wait 2
+click 122 137
+hover 60 220
+wait 14
+shot scr_fab_working
+close
+hud off
+look 3.6 -58.7 3.9 -154 14
+fov 48
+wait 4
+shot fab_both
+fov off
+look 6.5 -58.9 2.4 180 35
+wait 4
+shot fab_working_a
+wait 7
+shot fab_working_b
+look 7.6 -58.8 1.8 145 32
+wait 5
+shot fab_working_c
+wait 60
+# Modules and the side map.
+module 13 -60 0 0 speed_module
+module 13 -60 0 1 speed_module
+module 13 -60 0 2 efficiency_module
+put 13 -60 0 0 wafer 16
+feed 13 -60 0
+feed 15 -60 0
+hud on
+look 13.5 -58.9 2.4 180 35
+use 13 -60 0 south
+wait 25
+hover 60 160
+shot scr_litho
+click -20 32
+wait 5
+shot scr_litho_sides
+close
+wait 5
+use 15 -60 0 south
+wait 25
+shot scr_replicator
+close
+wait 5
+look 17.5 -58.9 2.4 180 35
+use 17 -60 0 south
+wait 25
+shot scr_scanner

@@ -30,12 +30,15 @@ dependencies {
     compileOnly(libs.jade)
     compileOnly(libs.curios)
     compileOnly(libs.cc.tweaked.api)
+    compileOnly(libs.ae2)
     if (optionalMods) {
         runtimeOnly(libs.cc.tweaked.runtime)
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jei.config)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
+        runtimeOnly(libs.ae2)
+        runtimeOnly(libs.guideme)
     }
 }
 

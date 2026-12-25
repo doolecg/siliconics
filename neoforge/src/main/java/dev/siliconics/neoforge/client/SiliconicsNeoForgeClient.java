@@ -2,19 +2,26 @@ package dev.siliconics.neoforge.client;
 
 import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
+import dev.siliconics.block.BoxSource;
+import dev.siliconics.cable.Cables;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.SiliconicsClient;
 import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.nas.RecoveryRecipe;
+import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +37,8 @@ import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
@@ -44,6 +53,7 @@ public final class SiliconicsNeoForgeClient {
         bus.addListener((RegisterBlockStateModels e) -> {
             e.registerModel(Siliconics.id("boxes"), BoxStateModel.Unbaked.CODEC);
             e.registerModel(Siliconics.id("connected"), ConnectedModel.Unbaked.CODEC);
+            e.registerModel(Siliconics.id("power_bank"), BankModel.Unbaked.CODEC);
         });
         bus.addListener((RegisterMenuScreensEvent e) -> ClientReg.screens().forEach(view -> screen(e, view)));
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> ClientReg.renderers().forEach(r -> renderer(e, r)));
@@ -72,9 +82,21 @@ public final class SiliconicsNeoForgeClient {
             if (e.getEntity() != null) ClientReg.TOOLTIPS.forEach(t -> t.accept(e.getItemStack(), e.getToolTip()));
         });
         bus.addListener((RegisterPictureInPictureRenderersEvent e) -> ClientReg.pictures().forEach(p -> picture(e, p)));
+        bus.addListener((RegisterClientExtensionsEvent e) -> e.registerBlock(COVER_COLOURS, Cables.BLOCK.get()));
         ClientReg.submitPicture = (graphics, make) -> graphics.submitPictureInPictureRenderState(make.apply(graphics.peekScissorStack()));
         ClientReg.modelParts = (model, level, pos, state, random, out) -> model.collectParts(level, pos, state, random, out);
     }
+
+    /** A covered cable takes the colours of the block it looks like, such as the green of leaves. */
+    private static final IClientBlockExtensions COVER_COLOURS = new IClientBlockExtensions() {
+        @Override public void collectDynamicTintValues(BlockState state, BlockAndTintGetter level, BlockPos pos, IntList tints) {
+            if (!(level.getBlockEntity(pos) instanceof BoxSource s) || !(s.cover() instanceof BlockState cover)) return;
+            BlockAndTintGetter view = CoverView.at(level, pos, cover);
+            var sources = Minecraft.getInstance().getBlockColors().getTintSources(cover);
+            if (sources.isEmpty()) IClientBlockExtensions.of(cover).collectDynamicTintValues(cover, view, pos, tints);
+            else for (BlockTintSource t : sources) tints.add(t.colorInWorld(cover, view, pos));
+        }
+    };
 
     private static <T extends PictureInPictureRenderState> void picture(RegisterPictureInPictureRenderersEvent event, ClientReg.Picture<T> picture) {
         event.register(picture.state(), picture.renderer());

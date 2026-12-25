@@ -10,7 +10,7 @@
     "i": "minecraft:iron_ingot",
     "c": "minecraft:copper_ingot",
     "r": "minecraft:redstone",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:psu"

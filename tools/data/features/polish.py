@@ -11,7 +11,7 @@ SUBTITLES = {
     "boot": "Computer beeps and boots", "alert": "Alarm sounds", "plug": "Cable plugs in", "unplug": "Cable comes loose",
     "crimp": "Crimper squeezes", "type": "Key clicks", "door": "Clean door seals", "dish": "Dish motor turns",
     "quantum_link": "Entangled link connects", "detail_drive": "Hard drive clicks softly",
-    "detail_relay": "Relay ticks", "detail_pump": "Valve ticks", "detail_coil": "Coil hums",
+    "detail_relay": "Relay ticks", "detail_coil": "Coil hums",
 }
 for name, words in SUBTITLES.items():
     text(f"{MOD}.subtitle.{name}", words)
@@ -54,11 +54,14 @@ SECTIONS = {
     "tasks": ("Jobs", "The jobs of computers."),
     "cleanroom": ("Clean room", "Air cleaning, room checks and power use."),
     "computer": ("Computers", "Heat, speed and the work a computer does."),
+    "crafting": ("Crafting", "How fast fabricators work."),
     "cryostat": ("Cryostat", "Power use and the time it takes to cool."),
     "display": ("Item displays", "Power use and how far away they are drawn."),
+    "comms": ("Messages", "Mail and signals between computers: who may send them, how many, and the log."),
     "quantum": ("Quantum computer", "What it takes to start one and what it gives."),
     "pocket": ("Stored worlds", "The size of worlds on disks and what they cost."),
-    "pad": ("Pads", "How ore and fluid disks fill a pad."),
+    "pad": ("Pads", "What the disks of a world loader do on a pad, and what it costs."),
+    "jump": ("Jump pads", "Pads that send players to another pad."),
     "energy": ("Energy stores", "What battery banks and capacitors hold and how fast they fill."),
     "tank": ("Fluid tanks", "What fluid tanks hold and how fast the network fills them."),
     "generator": ("Generator", "Power made and stored."),
@@ -75,6 +78,7 @@ SECTIONS = {
     "rack": ("Server racks", "Rack batteries and fan units."),
     "radio": ("Radio links", "Weather and loaded chunks."),
     "security": ("Security", "Rights, block protection and break-ins."),
+    "sensor": ("Quantum sensor", "How far it reaches, what it costs and what it shows."),
     "sound": ("Sound", "Volumes of the machines, beside the game's own block volume."),
     "storage": ("Drives", "Drive wear and failure."),
     "terminal": ("Terminals", "Power use, crafting limits and how the grid looks."),
@@ -94,17 +98,16 @@ def option(path, title, about):
     text(f"{MOD}.config.{path}.tooltip", about)
 
 
-option("cards.itemsPerMove", "Items per move", "Items a card moves in one run without stack modules.")
+option("cards.itemsPerRun", "Items per run", "Items a card with four modules moves in one run. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that.")
+option("cards.fluidPerRun", "Fluid per run", "Thousandths of a bucket a fluid card with four modules moves in one run. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that.")
 option("tasks.itemsPerTick", "Items per tick", "Items a job moves in one tick at most.")
-option("cards.itemsPerMoveMost", "Most items per move", "Items a card moves in one run at most.")
-option("cards.stackModuleFactor", "Stack module factor", "Each stack module multiplies what a card moves in one run by this.")
-option("cards.fluidPerMove", "Fluid per move", "Thousandths of a bucket a fluid card moves in one run without stack modules.")
-option("cards.fePerMove", "Power per move", "FE a power card moves in one run without stack modules.")
-option("cards.gbPerStep", "Gb per step", "Each this many Gb of a plate's fastest link lets its cards move the most per move again in one run.")
-option("cards.ticksPerSpeedModule", "Ticks per speed module", "Ticks each speed module takes off the wait between two runs of a busy card.")
+option("cards.fluidPerMove", "Fluid per move", "Thousandths of a bucket that jobs, world ports and machine cards move where they would move one item.")
+option("cards.powerPerTick", "Power card limit", "FE a power card with four modules moves each tick. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that.")
+option("cards.advancedPowerPerTick", "Advanced power card limit", "FE an advanced power card with four modules moves each tick. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that.")
+option("cards.ticksPerSpeedModule", "Ticks per speed module", "Ticks each speed module takes off the wait between two runs of a busy world card or machine card.")
 option("cards.busyTicks", "Busy card wait", "Ticks between two runs of a card that has work.")
 option("cards.idleTicks", "Idle card wait", "Ticks between two runs of a card that has found no work for a while.")
-option("plate.feedFePerTick", "Plate power feed", "FE per tick a port plate gives its block from a power cable, or a world port with a power card gives its block.")
+option("plate.feedFePerTick", "Plate power feed", "FE per tick a port plate gives its block from a power cable.")
 
 option("cleanroom.required", "Cleanliness needed", "Cleanliness that quantum work needs, out of 100.")
 option("cleanroom.risePerSecond", "Cleaning speed", "Cleanliness gained each second while the filters run and nothing is wrong.")
@@ -123,6 +126,7 @@ option("computer.mbPerPlanStep", "RAM per recipe", "RAM in MB for each different
 option("computer.operationsPerCardMove", "Operations per card move", "CPU operations for each item a card moves.")
 option("computer.operationsPerCraftStep", "Operations per craft step", "CPU operations for each recipe run.")
 option("computer.boostMost", "Most speed from spare CPU", "How many times its normal speed a craft job may go on CPU time that nothing else needs.")
+option("crafting.fabricatorTicks", "Ticks per craft", "Ticks a fabricator without speed modules takes for one craft. 0 crafts at once, as fast as the computers allow.")
 option("quantum.craftOperationsPerQubit", "Crafting per free qubit", "Operations per tick that each free qubit of a running quantum computer adds to craft jobs.")
 option("computer.caseCoolingWatts", "Case cooling", "Heat a case gives off without a cooler, in watts.")
 option("computer.roomCelsius", "Room temperature", "Temperature of a computer that is off.")
@@ -145,9 +149,17 @@ option("power.wattsPerFe", "Watts per FE", "Watts given by 1 FE per tick.")
 option("radio.rainFactor", "Speed in rain", "Share of its speed that a radio link keeps while it rains at either dish.")
 option("radio.thunderFactor", "Speed in a storm", "Share of its speed that a radio link keeps in a thunderstorm.")
 option("radio.relaysPerPlayer", "Relays per player", "Relay computers that may keep chunks loaded for each player.")
-option("link.maxDistance", "Longest link", "Largest distance in blocks between an entangled link and its target. 0 sets no limit.")
-option("link.otherDimensions", "Links across dimensions", "Whether entangled links may reach into other dimensions.")
+option("link.maxDistance", "Longest link", "Largest distance in blocks between an entangled link or a jump pad and its target. 0 sets no limit.")
+option("link.otherDimensions", "Links across dimensions", "Whether entangled links and jump pads may reach into other dimensions.")
 option("link.gbPerQubit", "Speed per qubit", "Speed in Gb that each qubit gives to two networks joined by entangled links.")
+
+option("comms.mode", "Who may send messages", "Who may send messages between computers. OPERATORS lets only them and their computers send, and everyone can still read. OFF hides the Comms program and stops all messages, and keeps mail and contacts.")
+option("comms.signalsBetweenOwners", "Signals between owners", "Whether a computer may start jobs on a computer of another player. That player still has to allow it.")
+option("comms.mailLength", "Longest mail", "Most characters in one mail.")
+option("comms.inboxSize", "Inbox size", "Mails each computer keeps.")
+option("comms.sendsPerMinute", "Messages per computer", "Messages one computer may send in a minute.")
+option("comms.sendsPerMinuteOwner", "Messages per owner", "Messages all computers of one owner may send in a minute.")
+option("comms.log", "Log of messages", "Whether the server writes every message to logs/siliconics-comms.log. The Comms program tells players when it does.")
 
 option("network.mapBusyShare", "Slow link mark", "Share of its speed from which the network map marks a link as slow.")
 option("network.itemsPerGb", "Items per Gb", "Items per tick that 1 Gb of link speed carries.")
@@ -209,7 +221,11 @@ option("sound.drives", "Drive volume", "Volume of hard drives and tapes.")
 option("sound.machines", "Machine volume", "Volume of generators, factory machines and dishes.")
 option("sound.alerts", "Alert volume", "Volume of alarms about failed drives and lost cooling.")
 option("sound.interface", "Interface volume", "Volume of buttons and keys in screens.")
-option("sound.loops", "Hums heard at once", "Most humming blocks that are heard at once. The nearest are chosen.")
+option("sound.loops", "Hums heard at once", "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.")
+option("sound.silent", "Silence", "Play none of the sounds of this mod.")
+text("key.siliconics.silence", "Silence the machines")
+for key, words in {"sound": "Sound", "sound.on": "Machine sounds are on", "sound.off": "Machine sounds are off", "sound.tip": "Click to switch. Other players hear no change"}.items():
+    text(f"{MOD}.{key}", words)
 
 option("terminal.watts", "Terminal power", "Watts that a terminal or a job monitor draws.")
 option("terminal.maxCraftAmount", "Largest craft request", "Most of one item that a player can ask to have crafted at once.")
@@ -240,8 +256,26 @@ option("pocket.loaderFePerTick", "Loader charging rate", "FE a world loader take
 option("pad.oreFe", "Energy per ore", "FE a world loader spends on each block of ore.")
 option("pad.fluidFe", "Energy per bucket", "FE a world loader spends on each bucket of fluid.")
 option("pad.seconds", "Seconds between fillings", "Least seconds between two fillings of a pad.")
+option("pad.mostQubits", "Most qubits of a disk", "Most qubits one disk for a pad can be set to.")
+option("pad.qubitsPerGrowth", "Qubits per growing speed", "Qubits that add the usual growing speed once more.")
+option("pad.growthFe", "Energy per growth turn", "FE a world loader spends on each extra growth turn of a plant.")
+option("pad.qubitsPerMob", "Qubits per mob", "Qubits for each mob a mob pad makes in one round.")
+option("pad.mobFePerHealth", "Energy per mob health", "FE a world loader spends on a mob for each point of its health.")
+option("pad.mostMobs", "Most mobs alive", "Living mobs of one world loader, which makes no more until there are fewer. 0 turns mob pads off.")
+option("jump.on", "Jump pads", "Whether jump pads work.")
+option("jump.qubits", "Jump pad qubits", "Qubits a jump pad holds while it is ready.")
+option("jump.fe", "Energy per jump", "FE for each jump from a pad.")
+option("jump.waitTicks", "Time on a jump pad", "Ticks a player has to stand on a jump pad.")
+option("pad.qubitsPerWeight", "Qubits per ore weight", "Qubits that add the own weight of a favoured ore once more.")
+option("sensor.mostChunks", "Greatest range", "Chunks a quantum sensor reaches in every direction at most. 0 turns it off.")
+option("sensor.qubitsPerChunk", "Qubits per chunk of range", "Qubits a quantum sensor holds for each chunk of its range while it scans.")
+option("sensor.fePerChunk", "Energy per chunk", "FE a quantum sensor spends on each chunk it reads.")
+option("sensor.slicesPerTick", "Scanning speed", "Parts of a chunk, 16 blocks high each, that a quantum sensor reads in one tick.")
+option("sensor.openSpace", "Show open space", "Whether a quantum sensor shows open space, among it rooms that players have dug.")
 option("energy.bankFe", "Battery bank capacity", "FE one battery bank holds.")
-option("energy.bankFePerTick", "Battery bank rate", "FE a battery bank takes from a power cable each tick, and the most it gives back.")
+option("energy.bankBlockFePerTick", "Battery bank rate", "FE one battery bank takes in and gives out each tick at most. Banks that join add theirs up.")
+option("energy.advancedBankFe", "Advanced battery bank capacity", "FE one advanced battery bank holds.")
+option("energy.advancedBankBlockFePerTick", "Advanced battery bank rate", "FE one advanced battery bank takes in and gives out each tick at most. Banks that join add theirs up.")
 option("energy.capacitorFe", "Capacitor capacity", "FE one capacitor holds.")
 option("tank.capacity", "Tank capacity", "Thousandths of a bucket one tank holds.")
 option("tank.bucketsPerTick", "Tank speed", "Buckets the network moves into or out of a set of joined tanks each tick.")
@@ -261,5 +295,7 @@ option("terminal.needsComputer", "Terminals need a computer", "Whether a termina
 option("portable.capacity", "Portable terminal capacity", "FE that a portable terminal holds.")
 option("portable.energyPerTick", "Portable terminal use", "FE that a portable terminal uses each tick while its screen is open.")
 option("portable.chargePerTick", "Charging over Wi-Fi", "FE that a powered access point gives a portable terminal in its range each tick.")
+option("portable.remoteQubits", "Qubits out of range", "Qubits an open portable terminal out of Wi-Fi range holds.")
+option("portable.remoteKeepLoaded", "Keep the quantum computer loaded", "A quantum computer that portable terminals reach from anywhere keeps its own chunk and the eight around it loaded.")
 option("guide.giveOnJoin", "Guidebook for new players", "Give every new player a guidebook the first time they join.")
-option("practice.titleButton", "Practice button", "Show the Practice button on the title screen.")
+option("practice.titleButton", "Guide button", "Show the button for the guide world on the title screen.")

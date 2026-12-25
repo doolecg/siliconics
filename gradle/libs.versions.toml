@@ -7,6 +7,8 @@ junit = "5.13.4"
 jei = "31.25.0.136"
 jade = "dVB8U7Td"
 curios = "bSnCUKKF"
+ae2 = "26.3.3-alpha"
+guideme = "26.3.7-alpha"
 
 cc-tweaked = "1.122.0"
 
@@ -23,6 +25,8 @@ jei-neoforge-api = { module = "mezz.jei:jei-26.3-neoforge-api", version.ref = "j
 jei-neoforge = { module = "mezz.jei:jei-26.3-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
+ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

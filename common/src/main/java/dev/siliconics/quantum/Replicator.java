@@ -23,7 +23,7 @@ public final class Replicator extends MatterMachine {
     private Item making = Items.AIR;
 
     public Replicator(BlockPos pos, BlockState state) {
-        super(Quantum.REPLICATOR.entity().get(), pos, state, "block.siliconics.replicator", 3, 2_000_000, Quantum.REPLICATOR_RATE::get);
+        super(Quantum.REPLICATOR.entity().get(), pos, state, "block.siliconics.replicator", 3, 3_000_000, Quantum.REPLICATOR_RATE::get);
     }
 
     public long heldPellets() { return pellets; }
@@ -65,9 +65,9 @@ public final class Replicator extends MatterMachine {
         ItemStack made = new ItemStack(target);
         if (!fits(made)) return Status.FULL;
         if (!CleanRooms.cleanAt(level, getBlockPos())) return Status.NOT_CLEAN;
-        long draw = Math.max(0, Math.min(Math.min(Quantum.REPLICATOR_RATE.get(), cost.fe() - paid), energy.stored()));
+        long draw = Math.max(0, Math.min(Math.min(Quantum.REPLICATOR_RATE.get() * modules.steps(level.getGameTime()), cost.fe() - paid), modules.affords(energy)));
         if (draw == 0 && paid < cost.fe()) return Status.NO_POWER;
-        energy.extract(draw, true);
+        modules.pay(energy, draw);
         paid += draw;
         if (paid >= cost.fe()) {
             pellets -= cost.pellets();

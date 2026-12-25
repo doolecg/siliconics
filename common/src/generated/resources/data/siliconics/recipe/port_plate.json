@@ -7,7 +7,7 @@
   ],
   "key": {
     "i": "minecraft:iron_ingot",
-    "w": "siliconics:copper_wire",
+    "w": "#c:wires/copper",
     "r": "siliconics:rj45_plug"
   },
   "result": {

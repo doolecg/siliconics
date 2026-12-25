@@ -5,11 +5,11 @@ category: crafting
 order: 1
 items: terminal, crafting_terminal, wall_terminal, crafting_wall_terminal, view_filter_card, unknown_item
 ---
-A terminal shows everything your network holds. Take items out or put them in from one screen. It needs a running computer on the network.
+A terminal shows everything your network holds. It needs a running computer.
 
 {scene:terminal_back}
 
-The [Terminal](item:terminal) is a full block that takes its cable at the back, so leave a free block behind it. The [Wall Terminal](item:wall_terminal) is a flat screen on the side of a cable block.
+The [Terminal](item:terminal) takes its cable at the back. The [Wall Terminal](item:wall_terminal) is a flat screen on a cable block.
 
 {recipe:terminal}
 
@@ -19,12 +19,17 @@ The [Terminal](item:terminal) is a full block that takes its cable at the back, 
 | Right | Takes half a stack |
 | Shift | Moves it to your inventory |
 
-Search by name, by mod with @, by tag with #, or by tooltip with $. Sort by name, count or mod. The four lights show the drives, the network, memory and RAID.
+| Search | Finds |
+|---|---|
+| iron | Names |
+| @create | Mods |
+| #ingots | Tags |
+| $fire | Tooltips |
 
-Point at an item to see where it is stored. Blocks with a Store card count too, so items can show up while no drive is fitted.
+Point at an item to see where it is stored. The four lights show drives, network, memory and RAID.
 
-When a mod is removed, the items it left on your drives stay there as unknown items, and come back with the mod. You can take one out to free its space. It keeps what it was, so putting it back into storage loses nothing.
+The [Crafting Terminal](item:crafting_terminal) has a grid that refills itself. A [View Filter Card](item:view_filter_card) limits what one terminal shows. A [Pattern Terminal](page:recipe_sticks) teaches recipes.
 
-The [Crafting Terminal](item:crafting_terminal) adds a grid that refills itself from the network. A [View Filter Card](item:view_filter_card) limits what one terminal shows. To teach the network a recipe, use a [Pattern Terminal](page:recipe_sticks).
+Items of a removed mod stay on your drives as unknown items, and come back with the mod.
 
 {recipe:crafting_terminal}

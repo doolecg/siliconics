@@ -11,7 +11,8 @@
     "glow_purple": "siliconics:block/part/glow_purple",
     "glow_blue": "siliconics:block/part/glow_blue",
     "particle": "siliconics:block/fabricator_front",
-    "fab_grid": "siliconics:block/hollow_fab_grid"
+    "fab_grid": "siliconics:block/hollow_fab_grid",
+    "fab_edge": "siliconics:block/hollow_fab_edge"
   },
   "elements": [
     {
@@ -459,38 +460,38 @@
         "north": {
           "uv": [
             2.8,
-            7.5,
+            0.0,
             13.2,
-            8.5
+            1
           ],
-          "texture": "#fab_grid"
+          "texture": "#fab_edge"
         },
         "south": {
           "uv": [
             2.8,
-            7.5,
+            0.0,
             13.2,
-            8.5
+            1
           ],
-          "texture": "#fab_grid"
+          "texture": "#fab_edge"
         },
         "east": {
           "uv": [
             2.8,
-            7.5,
+            0.0,
             13.2,
-            8.5
+            1
           ],
-          "texture": "#fab_grid"
+          "texture": "#fab_edge"
         },
         "west": {
           "uv": [
             2.8,
-            7.5,
+            0.0,
             13.2,
-            8.5
+            1
           ],
-          "texture": "#fab_grid"
+          "texture": "#fab_edge"
         },
         "up": {
           "uv": [
@@ -503,15 +504,15 @@
         },
         "down": {
           "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
+            2.8,
+            2.8,
+            13.2,
+            13.2
           ],
-          "texture": "#fab_grid"
+          "texture": "#fab_edge"
         }
       },
-      "light_emission": 12,
+      "light_emission": 3,
       "shade": false
     }
   ]

@@ -5,7 +5,7 @@ item("access_key", "Access Key", hint="Use on a device or cable to set who may u
 item("intrusion_kit", "Intrusion Kit", hint="Use on a cable of another player's network to break in")
 
 # The key is workshop work: iron, copper and quartz. The kit is datacentre work and needs netherite.
-shaped("access_key", [" iq", " i ", "w  "], {"i": "minecraft:iron_ingot", "q": "minecraft:quartz", "w": "copper_wire"})
+shaped("access_key", [" iq", " i ", "w  "], {"i": "minecraft:iron_ingot", "q": "minecraft:quartz", "w": "#c:wires/copper"})
 shaped("intrusion_kit", [" e ", "rnr", "ici"], {"e": "chip_elite", "r": "rj45_plug", "n": "minecraft:netherite_ingot", "i": "minecraft:iron_ingot", "c": "network_chip"})
 
 for key, value in {

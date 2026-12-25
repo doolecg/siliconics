@@ -1,39 +1,58 @@
 package dev.siliconics.client.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.Siliconics;
 import dev.siliconics.Text;
+import dev.siliconics.block.Sides;
+import dev.siliconics.block.Upgrades;
+import dev.siliconics.client.sound.SoundClient;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Base of every screen: a steel window with a title bar, status lights at the right of it, tabs on its left edge and an optional
+ * Base of every screen: a dark window with a title bar, status lights and a speaker that silences the mod at the right of it, tabs on its left edge and an optional
  * drawer at its right edge. Subclasses draw in window coordinates, so 0, 0 is the top left corner of the window.
  */
 public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContainerScreen<M> {
     /** A status light. Hovering shows its name and figures and clicking it opens the drawer, if the screen has one. */
     protected record Light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) {}
     protected static final int TITLE = 20, DRAWER = 118;
-    private static final int LIGHT = 9;
+    private static final int LIGHT = 7;
+    /** The speaker at the right end of the title bar, with the gap before it. */
+    protected static final int SPEAKER = 15;
 
     private final List<Light> lights = new ArrayList<>();
     private final List<UiButton> buttons = new ArrayList<>();
     protected boolean drawerOpen;
+    /** The map of the sides: a cell for each, laid out as a cube unfolds, with the front in the middle row. */
+    private static final int CELL = 20, CELL_STEP = CELL + 2, MAP_W = 2 * Layout.MARGIN + 4 * CELL_STEP - 2, MAP_H = 2 * Layout.MARGIN + Layout.LINE + 3 * CELL_STEP - 2, IN = 0xFF58B7E0, OUT = Theme.WARN;
+    private boolean sidesOpen;
+    private String sidesFront = "";
+    private int sidesY;
     /** Returns from a screen to the one it was opened from. */
     public static Consumer<SyncedMenu> back = menu -> {};
     private int tabs;
@@ -62,6 +81,10 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     /** 0 for a screen without a drawer. */
     protected int drawerHeight() { return 0; }
     protected Component heading() { return title; }
+    /** False for a slot that {@link #draw} gives a look of its own. */
+    protected boolean plain(Slot slot) { return true; }
+    /** True for the screens of quantum machines, whose windows have a violet strip instead of an orange one. */
+    protected boolean quantum() { return false; }
 
     @Override protected final void init() {
         super.init();
@@ -73,6 +96,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         tabs = 0;
         build();
         tab(tabs, Text.of("rack.back"), () -> back.accept(menu)).shown(() -> menu.back);
+        button(imageWidth - Layout.WORDS - Theme.width("speaker") + 1, 7, Theme.width("speaker"), Theme.height("speaker"), Text.of("sound"), SoundClient::silence)
+                .flat(() -> Sounds.SILENT.get() ? "speaker_off" : "speaker").tip(() -> List.of(Text.of(Sounds.SILENT.get() ? "sound.off" : "sound.on"), Text.of("sound.tip").copy().withStyle(ChatFormatting.GRAY)));
     }
 
     protected final void light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) { lights.add(new Light(label, level, figures)); }
@@ -82,6 +107,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         buttons.add(b);
         return addRenderableWidget(b);
     }
+    /** Adds a text box at a place in the window. */
+    protected final TextField field(int x, int y, int w, Component label) { return addRenderableWidget(new TextField(leftPos + x, topPos + y, w, label)); }
     protected interface Step { long by(boolean big); }
 
     /** Four buttons, 86 wide in all, that lower and raise a number by a small or a large step. */
@@ -90,36 +117,65 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         for (int i = 0; i < 4; i++) {
             boolean big = i == 0 || i == 3;
             int direction = i < 2 ? -1 : 1;
-            button(x + i * 22, y, 20, 14, Component.literal(signs[i]), () -> set.accept(value.getAsLong() + direction * step.by(big))).shown(shown)
+            button(x + i * 22, y, 20, Layout.BUTTON, Component.literal(signs[i]), () -> set.accept(value.getAsLong() + direction * step.by(big))).shown(shown)
                     .tip(() -> List.of(Component.literal((direction < 0 ? "-" : "+") + step.by(big))));
         }
     }
     private boolean emptying;
-    /** The two numbers of a store: which is filled first and which is emptied first. The button, 94 wide, says which one the steps change. */
+    /** The two numbers of a store: which is filled first and which is emptied first. The button before the steps says which one they change. */
     protected final void priorities(int x, int steps, int y, LongSupplier fill, LongSupplier take, LongConsumer setFill, LongConsumer setTake, BooleanSupplier shown) {
-        button(x, y, Math.min(94, steps - x - 4), 14, Component.empty(), () -> emptying = !emptying)
+        button(x, y, steps - x - Layout.GAP, Layout.BUTTON, Component.empty(), () -> emptying = !emptying)
                 .label(() -> Text.of(emptying ? "storage.take" : "storage.fill", (emptying ? take : fill).getAsLong()))
                 .tip(() -> List.of(Text.of(emptying ? "storage.take.tip" : "storage.fill.tip"), Text.of("storage.other", Text.of(emptying ? "storage.fill" : "storage.take", (emptying ? fill : take).getAsLong()))))
                 .shown(shown);
         stepper(steps, y, () -> (emptying ? take : fill).getAsLong(), big -> big ? 10 : 1, to -> (emptying ? setTake : setFill).accept(to), shown);
     }
-    /** A tab that chooses the side a machine pushes its products out at. */
-    protected final void ejector(int row, Supplier<@Nullable Direction> side, Runnable next) {
-        tab(row, Text.of("machine.eject", Text.of("plate.side.down")), next).on(() -> side.get() != null)
-                .label(() -> Text.of("machine.eject", Text.of(side.get() == null ? "machine.eject.off" : "plate.side." + side.get().getName())))
-                .tip(() -> List.of(Text.of("machine.eject.tip")));
+    /** A tab that opens the map of the machine's sides, on which a player sets what it does at each of them. */
+    protected final void sides(int row, String front) {
+        sidesFront = front;
+        sidesY = TITLE + 4 + (row + 1) * 24;
+        tab(row, Text.of("sides"), () -> sidesOpen = !sidesOpen).on(() -> sidesOpen).tip(() -> sidesOpen ? List.of() : List.of(Text.of("sides.tip")));
     }
     /** Adds a tab on the left edge. {@code row} 0 is the highest. */
     protected final UiButton tab(int row, Component label, Runnable press) {
-        int w = Math.max(24, font.width(label) + 8);
+        int w = Math.max(24, font.width(label) + 12);
         tabs = Math.max(tabs, row + 1);
-        return button(-w + 2, TITLE + 4 + row * 24, w, 22, label, press).tab();
+        return button(-w + 2, TITLE + 4 + row * 24, w, Layout.TAB, label, press).tab();
     }
+    /** Keeps the highest rows of the left edge free of the tab that leads back. */
+    protected final void leaveRows(int rows) { tabs = Math.max(tabs, rows); }
     /** True while the pointer is in this part of the window. */
     protected final boolean over(int x, int y, int w, int h) { return isHovering(x, y, w, h); }
     private boolean isHovering(int x, int y, int w, int h) {
         double mx = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) - leftPos, my = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) - topPos;
         return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+    /**
+     * A sunken box, {@link Layout#STATUS} high, that says what a machine is doing: a light, words, and a figure at its right end.
+     * The words come first: without room for both, the figure is left out. Words that are cut are shown under the pointer.
+     */
+    protected final void status(GuiGraphicsExtractor g, int x, int y, int w, Theme.Level light, Component words, int colour, @Nullable Component figure) {
+        Theme.draw(g, "inset", x, y, w, Layout.STATUS);
+        Theme.led(g, light, x + 4, y + 6);
+        int left = x + 4 + 6 + Layout.GAP, room = x + w - Layout.PAD - left;
+        Theme.text(g, font, Theme.fit(font, words, room), left, y + 5, colour);
+        if (font.width(words) > room && over(x, y, w, Layout.STATUS)) tip(g, List.of(words));
+        if (figure != null && font.width(words) + Layout.GAP + font.width(figure) <= room) Theme.textRight(g, font, figure, left + room, y + 5, Theme.TEXT);
+    }
+    /** A sunken box with words that may need more than one line. What does not fit in {@code lines} of them is shown under the pointer. */
+    protected final void note(GuiGraphicsExtractor g, int x, int y, int w, int lines, Component words, int colour) {
+        Theme.draw(g, "inset", x, y, w, Layout.note(lines));
+        words(g, x + Layout.PAD, y + Layout.PAD, w - 2 * Layout.PAD, lines, words, colour);
+    }
+    /** The same words without a box. */
+    protected final void words(GuiGraphicsExtractor g, int x, int y, int w, int lines, Component words, int colour) {
+        var split = font.split(words, w);
+        boolean cut = split.size() > lines;
+        for (int i = 0; i < (cut ? lines - 1 : split.size()); i++) g.text(font, split.get(i), x, y + i * Layout.LINE, colour, true);
+        if (!cut) return;
+        String rest = font.getSplitter().splitLines(words, w, Style.EMPTY).stream().skip(lines - 1).map(FormattedText::getString).collect(Collectors.joining(" "));
+        Theme.text(g, font, Theme.fit(font, Component.literal(rest), w), x, y + (lines - 1) * Layout.LINE, colour);
+        if (over(x, y, w, lines * Layout.LINE)) tip(g, List.of(words));
     }
     protected final void tip(GuiGraphicsExtractor g, List<Component> lines) { if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY); }
 
@@ -128,9 +184,68 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         List<Rect2i> out = new ArrayList<>();
         for (UiButton b : buttons) if (b.visible && (b.getX() < leftPos || b.getRight() > leftPos + imageWidth)) out.add(new Rect2i(b.getX(), b.getY(), b.getWidth(), b.getHeight()));
         if (drawerOpen) out.add(new Rect2i(leftPos + imageWidth - 2, topPos + TITLE + 2, DRAWER, drawerHeight()));
+        if (sidesOpen) out.add(new Rect2i(leftPos + 2 - MAP_W, topPos + sidesY, MAP_W, MAP_H));
+        if (menu.upgrades() != null) out.add(new Rect2i(leftPos + imageWidth, topPos + Layout.UPGRADES_Y, Layout.UPGRADES_WIDE, Layout.UPGRADES_HIGH));
         return out;
     }
     public Rect2i window() { return new Rect2i(leftPos, topPos, imageWidth, imageHeight); }
+
+    private static int cellX(Sides.Face face) { return 2 - MAP_W + Layout.MARGIN + CELL_STEP * switch (face) { case LEFT -> 0; case RIGHT -> 2; case BACK -> 3; default -> 1; }; }
+    private int cellY(Sides.Face face) { return sidesY + Layout.MARGIN + Layout.LINE + CELL_STEP * switch (face) { case TOP -> 0; case BOTTOM -> 2; default -> 1; }; }
+    private boolean inSides(double x, double y) { return sidesOpen && x >= leftPos + 2 - MAP_W && x < leftPos && y >= topPos + sidesY && y < topPos + sidesY + MAP_H; }
+    private Sides.@Nullable Face sideAt(double x, double y) {
+        if (!inSides(x, y)) return null;
+        for (Sides.Face f : Sides.Face.values()) if (x - leftPos >= cellX(f) && x - leftPos < cellX(f) + CELL && y - topPos >= cellY(f) && y - topPos < cellY(f) + CELL) return f;
+        return null;
+    }
+
+    private void drawSides(GuiGraphicsExtractor g) {
+        Theme.draw(g, "panel_plain", 2 - MAP_W, sidesY, MAP_W + 2, MAP_H);
+        Theme.text(g, font, Text.of("sides"), 2 - MAP_W + Layout.MARGIN + 1, sidesY + Layout.MARGIN, Theme.TEXT);
+        Sides.Face under = sideAt(mouseX, mouseY);
+        for (Sides.Face f : Sides.Face.values()) {
+            int x = cellX(f), y = cellY(f);
+            Sides.Mode mode = menu.side(f);
+            // The frame takes the colour of the way things go. For both it is half and half.
+            int first = mode.in() ? IN : mode.out() ? OUT : f == under ? Theme.DIM : Theme.SLOT, second = mode.out() ? OUT : first;
+            g.fill(x, y, x + CELL, y + CELL / 2, first);
+            g.fill(x, y + CELL / 2, x + CELL, y + CELL, second);
+            Identifier face = Siliconics.id("textures/block/" + (f == Sides.Face.FRONT ? sidesFront : f == Sides.Face.TOP || f == Sides.Face.BOTTOM ? "machine_top" : "machine_side") + ".png");
+            g.blit(RenderPipelines.GUI_TEXTURED, face, x + 2, y + 2, 0, 0, 16, 16, 16, 16, 16, 16);
+            if (mode != Sides.Mode.NONE) g.fill(x + 2, y + 2, x + 18, y + 18, 0x90171619);
+            if (mode.in()) arrow(g, x + (mode.out() ? 3 : 7), y + 5, true, IN);
+            if (mode.out()) arrow(g, x + (mode.in() ? 11 : 7), y + 5, false, OUT);
+            if (f == under) g.outline(x, y, CELL, CELL, 0xFFFFFFFF);
+        }
+        if (under != null) {
+            Sides.Mode mode = menu.side(under);
+            tip(g, List.of(Text.of("sides.side", Text.of("sides." + under.name().toLowerCase(Locale.ROOT)), Text.of("sides.mode." + mode.name().toLowerCase(Locale.ROOT))),
+                    Text.of("sides.mode." + mode.name().toLowerCase(Locale.ROOT) + ".tip").copy().withStyle(ChatFormatting.GRAY), Text.of("sides.click").copy().withStyle(ChatFormatting.DARK_GRAY),
+                    Text.of("sides.reset").copy().withStyle(ChatFormatting.DARK_GRAY)));
+        }
+    }
+    /** An arrow 6 wide and 10 high, down into the machine or up out of it. */
+    private static void arrow(GuiGraphicsExtractor g, int x, int y, boolean down, int colour) {
+        g.fill(x + 2, y + (down ? 0 : 4), x + 4, y + (down ? 6 : 10), colour);
+        for (int i = 0; i < 3; i++) g.fill(x + i, y + (down ? 6 + i : 3 - i), x + 6 - i, y + (down ? 7 + i : 4 - i), colour);
+    }
+
+    private boolean inUpgrades(double x, double y) {
+        return menu.upgrades() != null && x >= leftPos + imageWidth && x < leftPos + imageWidth + Layout.UPGRADES_WIDE
+                && y >= topPos + Layout.UPGRADES_Y && y < topPos + Layout.UPGRADES_Y + Layout.UPGRADES_HIGH;
+    }
+    /** Without this a click beside a module slot would throw what is held into the world. */
+    @Override protected boolean hasClickedOutside(double x, double y, int left, int top) { return super.hasClickedOutside(x, y, left, top) && !inUpgrades(x, y) && !inSides(x, y); }
+
+    /** What an empty module slot takes and what the modules in the strip do. */
+    private void upgradeTip(GuiGraphicsExtractor g) {
+        Upgrades modules = menu.upgrades();
+        if (modules == null || !inUpgrades(mouseX, mouseY) || hoveredSlot != null && hoveredSlot.hasItem()) return;
+        List<Component> lines = new ArrayList<>(List.of(Text.of("upgrades"), Text.of(modules.powered ? "upgrades.takes" : "upgrades.takes_speed").copy().withStyle(ChatFormatting.GRAY)));
+        if (modules.speed() > 1) lines.add(Text.of("upgrades.speed", Text.number(modules.speed())).copy().withStyle(ChatFormatting.GRAY));
+        if (modules.cost() < 1) lines.add(Text.of("upgrades.energy", Text.percent(modules.cost())).copy().withStyle(ChatFormatting.GRAY));
+        tip(g, lines);
+    }
 
     @Override public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(g, mouseX, mouseY, partialTick);
@@ -146,20 +261,24 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
             drawDrawer(g);
             g.pose().popMatrix();
         }
-        Theme.draw(g, "panel", 0, 0, imageWidth, imageHeight);
+        if (sidesOpen) drawSides(g);
+        // Tucked under the edge of the window, which hides its left border.
+        if (menu.upgrades() != null) Theme.draw(g, "panel_plain", imageWidth - 4, Layout.UPGRADES_Y, Layout.UPGRADES_WIDE + 4, Layout.UPGRADES_HIGH);
+        Theme.window(g, 0, 0, imageWidth, imageHeight, quantum());
+        if (!lights.isEmpty()) Theme.draw(g, "led_bezel", lightsLeft() - 2, 7, lights.size() * LIGHT + 3, 10);
         draw(g, mouseX - leftPos, mouseY - topPos);
-        for (Slot s : menu.slots) if (s.isActive()) Theme.slot(g, s.x - 1, s.y - 1);
+        for (Slot s : menu.slots) if (s.isActive() && plain(s)) Theme.slot(g, s.x - 1, s.y - 1);
         g.pose().popMatrix();
     }
 
-    private int lightsLeft() { return imageWidth - 6 - lights.size() * LIGHT; }
+    private int lightsLeft() { return imageWidth - Layout.WORDS - SPEAKER - lights.size() * LIGHT; }
 
     @Override protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int x = lightsLeft();
-        Theme.text(g, font, Theme.fit(font, heading(), x - 12), 8, 6, Theme.DARK);
+        Theme.title(g, font, heading(), 0, 0, x - Layout.WORDS - 2 - Layout.GAP);
         for (Light l : lights) {
-            Theme.led(g, l.level.get(), x, 7);
-            if (over(x, 3, LIGHT, 14)) {
+            Theme.led(g, l.level.get(), x, 9);
+            if (over(x, 5, LIGHT, 14)) {
                 List<Component> lines = new ArrayList<>(l.figures.get());
                 lines.addFirst(l.label);
                 tip(g, lines);
@@ -167,10 +286,18 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
             x += LIGHT;
         }
         drawOver(g, mouseX - leftPos, mouseY - topPos);
+        upgradeTip(g);
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        if (drawerHeight() > 0 && !lights.isEmpty() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && over(lightsLeft(), 3, lights.size() * LIGHT, 14)) {
+        Sides.Face side = sideAt(event.x(), event.y());
+        if (side != null) {
+            SoundClient.type();
+            if (minecraft.hasShiftDown()) menu.resetSides();
+            else menu.turnSide(side, event.button() != InputConstants.MOUSE_BUTTON_LEFT);
+            return true;
+        }
+        if (drawerHeight() > 0 && !lights.isEmpty() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && over(lightsLeft(), 5, lights.size() * LIGHT, 14)) {
             drawerOpen = !drawerOpen;
             rebuildWidgets();
             return true;

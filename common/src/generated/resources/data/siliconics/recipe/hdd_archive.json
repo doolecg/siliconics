@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "hhh",
+    "iii"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "n": "minecraft:netherite_scrap",
+    "h": "siliconics:hdd_64",
+    "i": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "siliconics:hdd_archive"
+  }
+}

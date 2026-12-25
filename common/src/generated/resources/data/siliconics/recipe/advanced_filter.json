@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " n ",
+    "cfc",
+    " n "
+  ],
+  "key": {
+    "n": "siliconics:network_chip",
+    "c": "siliconics:chip_advanced",
+    "f": "siliconics:list_filter"
+  },
+  "result": {
+    "id": "siliconics:advanced_filter"
+  }
+}

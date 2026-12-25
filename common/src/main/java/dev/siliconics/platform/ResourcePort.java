@@ -5,6 +5,7 @@ import dev.siliconics.core.ResKey;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 
 /** Items or fluids held by a block, through one of its sides. Amounts are items, or thousandths of a bucket. */
 public interface ResourcePort {
@@ -28,6 +29,11 @@ public interface ResourcePort {
      * Puts in all of these or none of them. Each goes into the first of the ports for its kind that has room, and what is left into the next.
      */
     boolean fillAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all);
+
+    /** Whether this is the whole storage of another mod's network and not only what one block holds. */
+    default boolean foreign() { return false; }
+    /** What a {@link #foreign} port reads, equal for two ports into one network, which would otherwise count it twice. Null if it cannot tell. */
+    default @Nullable Object source() { return null; }
 
     default long count(ResKey key) {
         long[] n = {0};

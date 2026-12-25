@@ -5,14 +5,13 @@ category: storage
 order: 8
 items: fluid_tank
 ---
-A [Fluid Tank](item:fluid_tank) holds 64 buckets of one fluid. Tanks that touch, in any shape, join into one large tank of up to 512 blocks. The lowest layer fills first.
+A [Fluid Tank](item:fluid_tank) holds 64 buckets of one fluid. Tanks that touch become one, in any shape, up to 512 blocks. Tanks with different fluids stay apart.
 
-Plug a data cable into any one of them, and all of the fluid becomes part of network storage. Terminals show it, cards move it and recipes can take it.
+- Plug in a data cable, and the fluid becomes part of your storage.
+- Click with a bucket to fill or empty it.
+- Pipes of other mods work on every side.
+- A tank you pick up keeps its share.
 
-Click a tank with a bucket to fill or empty it by hand. Pipes of other mods work on every side.
-
-A tank you pick up keeps its share of the fluid. Tanks with different fluids in them stay apart.
-
-To fill them without end, point a [world card](page:world_card) on Break at a water source that has two more sources beside it. Such a spring is never used up.
+For endless water, use a [world card](page:world_card).
 
 {recipe:fluid_tank}

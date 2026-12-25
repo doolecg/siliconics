@@ -26,6 +26,8 @@ class TaskTest {
                 craft 8 create:shaft
               end
               keep 16 torch in chest1
+              mail 10.0.1.42 Out of coal, at the north smelter
+              send ironfarm restock_2
               echo done
             end""";
 
@@ -52,6 +54,8 @@ class TaskTest {
         assertEquals(7 * 24_000, ((Task.Every) when("every week do")).period());
         assertInstanceOf(Task.Boot.class, when("when computer starts do"));
         assertEquals(new Task.Lit("lever1"), when("when signal Lever1 do"));
+        assertEquals(new Task.Heard("restock"), when("when message Restock do"));
+        assertEquals("when message restock do", Task.line(when("when message restock")));
     }
 
     @Test void knowsTheClock() {
@@ -82,6 +86,14 @@ class TaskTest {
         fails("second", 2, "every second do\nevery second do\nend");
         fails("same", 2, "every second do\nmove stick from a to a");
         fails("exact", 2, "every second do\ncraft 1 #planks");
+        fails("ends.contact", 2, "every second do\nmail");
+        fails("text", 2, "every second do\nmail alex");
+        fails("address", 2, "every second do\nmail 10.0.0.300 hello");
+        fails("contact", 2, "every second do\nmail store hello");
+        fails("ends.message", 2, "every second do\nsend alex");
+        fails("message", 2, "every second do\nsend alex go!");
+        fails("message", 1, "when message " + "a".repeat(33) + " do");
+        fails("extra", 2, "every second do\nsend alex go now");
         fails("deep", 8, "every second do" + "\nif worked then".repeat(8));
     }
 

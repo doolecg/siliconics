@@ -33,6 +33,8 @@ class TypingTest {
         words(first("every week on day 3 "), "at", "do");
         words(first("when computer "), "starts");
         assertEquals(Slot.HOST, first("when signal ").slot());
+        words(first("when message "));
+        words(first("when message restock "), "do");
     }
 
     @Test void knowsWhatAStepNeeds() {
@@ -50,6 +52,9 @@ class TypingTest {
         assertEquals(Slot.PLACE, line("keep 8 torch in ").slot());
         assertEquals(Slot.HOST, line("signal ").slot());
         words(line("signal lamp1 "), "on", "off");
+        assertEquals(Slot.CONTACT, line("send ").slot());
+        assertEquals("iro", line("mail iro").typed());
+        words(line("send ironfarm "));
         words(line("echo move "));
         words(line("# move "));
     }

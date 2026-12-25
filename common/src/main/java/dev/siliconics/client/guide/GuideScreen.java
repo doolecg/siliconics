@@ -1,5 +1,6 @@
 package dev.siliconics.client.guide;
 
+import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.core.guide.Flow;
@@ -10,6 +11,7 @@ import dev.siliconics.core.guide.Span;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideRecipes;
 import dev.siliconics.guide.GuideScene;
+import dev.siliconics.menu.Layout;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -19,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -29,8 +31,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The guidebook: its contents and a search box on the left, one page on the right. */
 final class GuideScreen extends Screen {
-    private static final int LINE = 10, ICON_LINE = 17, SLOT = 18, BAR = 4, GAP = 6;
-    private static final Flow.Measure NONE = (text, bold) -> 0;
+    private static final int LINE = 10, ICON_LINE = 17, SLOT = 18, BAR = 4, GAP = 6, BACK = 42;
 
     /** Where the reader was when the book was last closed. */
     private static String last = "getting_started";
@@ -68,18 +69,17 @@ final class GuideScreen extends Screen {
     }
 
     @Override protected void init() {
-        wide = Math.min(width - 20, 400);
-        tall = Math.min(height - 20, 240);
+        wide = Math.max(Layout.share(width), Math.min(width - 20, 380));
+        tall = Math.max(Layout.share(height), Math.min(height - 20, 216));
         left = (width - wide) / 2;
         top = (height - tall) / 2;
-        listWide = Math.min(130, wide / 3);
-        EditBox search = new EditBox(font, left + 12, top + 27, listWide - 14, 10, Component.translatable("siliconics.guide.search"));
-        search.setBordered(false);
+        listWide = Math.min(160, wide / 3);
+        TextField search = new TextField(left + Layout.MARGIN, top + Layout.TOP, listWide - Layout.MARGIN, Component.translatable("siliconics.guide.search"));
         search.setHint(Component.translatable("siliconics.guide.search"));
         search.setValue(query);
         search.setResponder(this::search);
         addRenderableWidget(search);
-        back = addRenderableWidget(new UiButton(left + wide - 58, top + 3, 42, 14, Component.translatable("siliconics.guide.back"), this::back));
+        back = addRenderableWidget(new UiButton(left + wide - Layout.MARGIN - BACK, top + 5, BACK, Layout.BUTTON, Component.translatable("siliconics.guide.back"), this::back));
         list();
     }
 
@@ -146,10 +146,9 @@ final class GuideScreen extends Screen {
         partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         hits.clear();
         back.active = !history.isEmpty();
-        Theme.draw(g, "panel", left, top, wide, tall);
-        Theme.text(g, font, title, left + 8, top + 7, Theme.DARK);
-        Theme.text(g, font, Theme.fit(font, Component.literal(book.pages().get(page).title()), wide - listWide - 78), left + listWide + 14, top + 7, Theme.DARK);
-        Theme.draw(g, "search_box", left + 8, top + 24, listWide - 8, 14);
+        Theme.window(g, left, top, wide, tall, false);
+        Theme.title(g, font, title, left, top, listWide - Layout.WORDS);
+        Theme.title(g, font, Component.literal(book.pages().get(page).title()), pageLeft() - Layout.WORDS + 1, top, wide - listWide - 2 * Layout.GAP - Layout.MARGIN - BACK);
         drawList(g);
         drawPage(g);
         for (Hit hit : hits) {
@@ -160,38 +159,39 @@ final class GuideScreen extends Screen {
         }
     }
 
-    private int listTop() { return top + 42; }
-    private int listBottom() { return top + tall - 8; }
-    private int pageLeft() { return left + listWide + 6; }
-    private int pageTop() { return top + 24; }
-    private int pageRight() { return left + wide - 8; }
-    private int pageBottom() { return top + tall - 8; }
+    private int listTop() { return top + Layout.TOP + Layout.BUTTON + Layout.GAP; }
+    private int listBottom() { return top + tall - Layout.MARGIN; }
+    private int pageLeft() { return left + listWide + Layout.GAP; }
+    private int pageTop() { return top + Layout.TOP; }
+    private int pageRight() { return left + wide - Layout.MARGIN; }
+    private int pageBottom() { return top + tall - Layout.MARGIN; }
 
     private void drawList(GuiGraphicsExtractor g) {
-        int x = left + 8, w = listWide - 8, rows = (listBottom() - listTop()) / 11;
+        int x = left + Layout.MARGIN + 1, w = listWide - Layout.MARGIN - 2, rows = (listBottom() - listTop() - 4) / Layout.LINE;
+        Theme.draw(g, "inset", x - 1, listTop(), w + 2, listBottom() - listTop());
         listScroll = Math.clamp(listScroll, 0, Math.max(0, entries.size() - rows));
         for (int i = 0; i < rows && i + listScroll < entries.size(); i++) {
             Entry entry = entries.get(i + listScroll);
-            int y = listTop() + i * 11;
+            int y = listTop() + 2 + i * Layout.LINE;
             if (entry.page() == null) {
-                Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR), x, y + 1, Theme.WARN);
+                Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR - Layout.PAD), x + Layout.PAD - 1, y + 2, Theme.WARN);
                 continue;
             }
-            boolean chosen = entry.page().equals(page), over = Hit.over(x, y, w - BAR, 11);
-            if (chosen || over) g.fill(x, y, x + w - BAR, y + 11, chosen ? Theme.EDGE : Theme.SLOT);
-            Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR - 4), x + 4, y + 2, chosen ? Theme.TEXT : Theme.DIM);
+            boolean chosen = entry.page().equals(page), over = Hit.over(x, y, w - BAR, Layout.LINE);
+            if (chosen || over) g.fill(x, y, x + w - BAR, y + Layout.LINE, chosen ? Theme.PLATE : Theme.HEADER);
+            Theme.text(g, font, Theme.fit(font, entry.label(), w - BAR - 2 * Layout.PAD), x + 2 * Layout.PAD - 1, y + 2, chosen ? Theme.TEXT : Theme.DIM);
             String id = entry.page();
-            hits.add(new Hit(x, y, w - BAR, 11, () -> go(id), null));
+            hits.add(new Hit(x, y, w - BAR, Layout.LINE, () -> go(id), null));
         }
-        scrollbar(g, x + w - BAR, listTop(), rows * 11, listScroll, rows, entries.size());
+        scrollbar(g, x + w - BAR, listTop() + 2, rows * Layout.LINE, listScroll, rows, entries.size());
     }
 
     private static void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int at, int seen, int all) {
         if (all <= seen) return;
-        g.fill(x + 1, y, x + BAR - 1, y + h, Theme.SLOT);
+        g.fill(x + 1, y, x + BAR - 1, y + h, Theme.HEADER);
         int thumb = Math.max(8, h * seen / all);
         int down = (h - thumb) * at / (all - seen);
-        g.fill(x + 1, y + down, x + BAR - 1, y + down + thumb, Theme.DIM);
+        g.fill(x + 1, y + down, x + BAR - 1, y + down + thumb, Theme.IRON);
     }
 
     private ItemStack stack(String id) { return stackCache.computeIfAbsent(id, Draw::stack); }
@@ -199,7 +199,7 @@ final class GuideScreen extends Screen {
     private void drawPage(GuiGraphicsExtractor g) {
         int x0 = pageLeft(), y0 = pageTop(), x1 = pageRight(), y1 = pageBottom();
         Theme.draw(g, "inset", x0, y0, x1 - x0, y1 - y0);
-        int width = x1 - x0 - 12 - BAR, seen = y1 - y0 - 4;
+        int width = x1 - x0 - 2 * Layout.PAD - 2 - BAR, seen = y1 - y0 - 4;
         if (!page.equals(laidPage) || width != laidWidth) {
             laidPage = page;
             laidWidth = width;
@@ -211,7 +211,7 @@ final class GuideScreen extends Screen {
         int before = hits.size();
         int start = y0 + 6 - scroll, y = start;
         GuidePage shown = book.pages().get(page);
-        for (GuideBlock block : shown.blocks()) y = draw(g, block, x0 + 6, y, width) + GAP;
+        for (GuideBlock block : shown.blocks()) y = draw(g, block, x0 + Layout.PAD, y, width) + GAP;
         g.disableScissor();
         contentHeight = y - start + 4;
         // What has scrolled out of the window cannot be clicked.
@@ -259,13 +259,13 @@ final class GuideScreen extends Screen {
                 Span span = piece.span();
                 int px = x + piece.x();
                 switch (span.kind()) {
-                    case TEXT -> g.text(font, styled(piece.text(), span.bold()), px, at, colour, false);
+                    case TEXT -> g.text(font, styled(piece.text(), span.bold()), px, at, colour, true);
                     case ICON -> item(g, span.target(), px, y);
                     case PAGE, ITEM -> {
                         String to = span.kind() == Span.Kind.PAGE ? span.target() : book.page(span.target());
                         ItemStack tip = span.kind() == Span.Kind.ITEM ? stack(span.target()) : null;
                         boolean over = Hit.over(px, at - 1, piece.width(), LINE);
-                        g.text(font, styled(piece.text(), span.bold()), px, at, Theme.LINK, false);
+                        g.text(font, styled(piece.text(), span.bold()), px, at, Theme.LINK, true);
                         if (over) g.fill(px, at + 8, px + piece.width(), at + 9, Theme.LINK);
                         hits.add(new Hit(px, at - 1, piece.width(), LINE, to == null ? null : () -> go(to), tip));
                     }
@@ -303,7 +303,7 @@ final class GuideScreen extends Screen {
         TableLayout layout = tableCache.computeIfAbsent(table, t -> layoutTable(t, width));
         for (int r = 0; r < layout.cells().size(); r++) {
             int cx = x, bottom = y + layout.rowHeights()[r];
-            if (r % 2 == 0 && r > 0) g.fill(x - 2, y - 1, x + width, bottom, Theme.SLOT);
+            if (r % 2 == 0 && r > 0) g.fill(x - 2, y - 1, x + width, bottom, Theme.HEADER);
             List<List<List<Flow.Piece>>> row = layout.cells().get(r);
             for (int c = 0; c < row.size(); c++) {
                 drawLines(g, row.get(c), cx, y, r == 0 ? Theme.DIM : Theme.TEXT);
@@ -352,7 +352,7 @@ final class GuideScreen extends Screen {
 
     private int code(GuiGraphicsExtractor g, GuideBlock.Code code, int x, int y, int width) {
         int bottom = y + code.lines().size() * 10 + 6;
-        g.fill(x, y, x + width, bottom, Theme.SLOT);
+        g.fill(x, y, x + width, bottom, Theme.HEADER);
         int at = y + 4;
         for (String line : code.lines()) {
             Theme.text(g, font, Component.literal(line), x + 5, at, line.stripLeading().startsWith("#") ? Theme.DIM : Theme.TEXT);
@@ -380,7 +380,7 @@ final class GuideScreen extends Screen {
 
     private int note(GuiGraphicsExtractor g, Component words, int x, int y, int width) {
         for (var line : font.split(words, width)) {
-            g.text(font, line, x, y, Theme.DIM, false);
+            g.text(font, line, x, y, Theme.DIM, true);
             y += LINE;
         }
         return y;

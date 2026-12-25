@@ -10,6 +10,9 @@ Pure Python stdlib only (zero Pillow/numpy dependency).
 import argparse, math, struct, zlib
 from pathlib import Path
 
+import bank_art
+import far_art
+
 def hex_rgb(h):
     h = h.lstrip("#")
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
@@ -331,59 +334,6 @@ def generator_bottom():
     t.wear([(5, 5, +3), (10, 5, -3), (5, 10, -3), (10, 10, +3)])
     return t
 
-def battery_bank_side(lit=False):
-    """Matching Fuel Generator stepped 4-prong hopper-iron green power socket on Battery Bank sides & back."""
-    t = sym_chassis()
-    t.rect(3, 3, 10, 10, N2).frame(3, 3, 10, 10, N1)
-    t.rect(4, 7, 8, 2, N3)
-    t.wear([(4, 4, +3), (11, 4, -3), (4, 11, -3), (11, 11, +3)])
-    t.orange_bar(4, 2, 8).orange_bar(4, 13, 8)
-    # 4-prong stepped hopper-iron socket + faceted emerald optical iris (identical language to Fuel Generator!)
-    t.rect(5, 5, 6, 6, H3).dots(H2, (5, 5), (10, 5), (5, 10), (10, 10))
-    t.rect(6, 6, 4, 4, N0).dots(H4, (6, 6), (9, 6), (6, 9), (9, 9))
-    if lit:
-        t.dots(G1, (7, 6), (8, 6), (7, 9), (8, 9), (6, 7), (6, 8), (9, 7), (9, 8))
-        t.dot(7, 7, G4).dot(8, 7, G2).dot(7, 8, G2).dot(8, 8, G3)
-    else:
-        t.rect(7, 7, 2, 2, G0).dot(7, 7, H2)
-    return t
-
-def battery_bank_top(lit=False):
-    """Symmetrical Battery Bank top chassis with centered 4-prong hopper-iron green power socket."""
-    t = sym_chassis()
-    t.rect(3, 3, 10, 10, N2).frame(3, 3, 10, 10, N1)
-    t.rect(7, 3, 2, 10, N3).rect(3, 7, 10, 2, N3)
-    t.dots(N5, (4, 4), (11, 4), (4, 11), (11, 11))
-    t.wear([(4, 6, +3), (11, 9, -3), (6, 4, -3), (9, 11, +3)])
-    # Matching 4-prong stepped hopper-iron green power socket (5..11)
-    t.rect(5, 5, 6, 6, H3).dots(H2, (5, 5), (10, 5), (5, 10), (10, 10))
-    t.rect(6, 6, 4, 4, N0).dots(H4, (6, 6), (9, 6), (6, 9), (9, 9))
-    if lit:
-        t.dots(G1, (7, 6), (8, 6), (7, 9), (8, 9), (6, 7), (6, 8), (9, 7), (9, 8))
-        t.dot(7, 7, G4).dot(8, 7, G2).dot(7, 8, G2).dot(8, 8, G3)
-    else:
-        t.rect(7, 7, 2, 2, G0).dot(7, 7, H2)
-    return t
-
-def battery_bank(lit):
-    """Segmented dark-glass energy tubes with individual glowing charge ribs & specular edge!"""
-    t = sym_strip(sym_bay(sym_chassis(), 2, 3, 12, 8, N0), G3 if lit else N3)
-    t.orange_bar(4, 1, 8)
-    for i, x in enumerate(COLS):
-        t.rect(x, 3, 2, 1, H3).rect(x, 4, 2, 1, O2)
-        if i < lit:
-            t.rect(x, 5, 2, 5, G0)
-            t.dot(x, 5, G3).dot(x + 1, 5, G2)
-            t.dot(x, 6, G1).dot(x + 1, 6, G0)
-            t.dot(x, 7, G4).dot(x + 1, 7, G3)
-            t.dot(x, 8, G1).dot(x + 1, 8, G0)
-            t.dot(x, 9, G3).dot(x + 1, 9, G2)
-        else:
-            t.rect(x, 5, 2, 5, N1)
-            t.dot(x, 5, N3).dot(x, 7, N3).dot(x, 9, N3)
-        t.rect(x, 10, 2, 1, H2)
-    return t
-
 def capacitor_shell():
     t = Tex(N4)
     for x in range(16):
@@ -486,13 +436,23 @@ def hollow_wafer():
     t.dots(B4, (7, 7), (8, 8))
     return t
 
-def hollow_fab_grid():
-    """Detailed 3x3 glowing amber micro-CNC assembly bed for Fabricator hollow bay."""
-    t = Tex(N1).frame(0, 0, 16, 16, N3)
-    for gy in (2, 6, 10):
-        for gx in (2, 6, 10):
-            t.rect(gx, gy, 4, 4, N2).rect(gx + 1, gy + 1, 2, 2, O2).dot(gx + 1, gy + 1, O3)
-    t.dots(O4, (7, 7), (8, 8))
+def hollow_fab_grid(lit=False):
+    """The hot plate of a fabricator: three by three panels between orange bars. At work the panels glow, and more towards the middle."""
+    t = Tex(O2 if lit else O1)
+    warm, hot = tuple(bytes.fromhex("ffc45e")), tuple(bytes.fromhex("ffe3a0"))
+    for gy in range(3):
+        for gx in range(3):
+            x, y = 1 + 5 * gx, 1 + 5 * gy
+            t.rect(x, y, 4, 4, O3 if lit else O2)
+            t.rect(x + 1, y + 1, 2, 2, warm if lit else O3)
+            if lit and gx == gy == 1:
+                t.rect(x, y, 4, 4, warm).rect(x + 1, y + 1, 2, 2, hot)
+    return t
+
+def hollow_fab_edge():
+    """The edge of that plate, one pixel high: lighter where a panel ends and darker at the bars."""
+    t = Tex(O1)
+    t.rect(1, 0, 3, 16, O2).rect(6, 0, 3, 16, O2).rect(11, 0, 3, 16, O2)
     return t
 
 def hollow_pcb():
@@ -522,6 +482,10 @@ def hollow_beam_amber():
     t = Tex(O0).rect(1, 0, 14, 16, O1).rect(3, 0, 10, 16, O2).rect(5, 0, 6, 16, O3).rect(7, 0, 2, 16, O4)
     for y in range(1, 16, 4): t.rect(2, y, 12, 1, O2).rect(6, y, 4, 1, O4)
     return t
+
+def hollow_white():
+    """For parts that HollowMachineRenderer colours itself."""
+    return Tex(tuple(bytes.fromhex("ffffff")))
 
 def hollow_beam_teal():
     """Layered teal-cyan diagnostic/scanner laser curtain."""
@@ -716,23 +680,10 @@ def wifi_ap():
     t.dot(7, 7, G4).dot(8, 7, G2).dot(7, 8, G2).dot(8, 8, G3)
     return t
 
-def dish_antenna():
-    t = Tex(N2).ring(8, 8, 7.6, H3).ring(8, 8, 6.6, H4).ring(8, 8, 4.4, H3)
-    t.dot(7, 7, O4).dot(8, 7, O2).dot(7, 8, O2).dot(8, 8, O3)
-    t.dots(H2, (4, 4), (11, 4), (4, 11), (11, 11))
-    return t
-
-def entangled_link():
-    """Faceted crystalline violet orbital core with metallic brackets."""
-    t = sym_machine(P3, orange_top=False)
-    for y in range(3, 11):
-        for x in range(3, 13):
-            d = abs(x - 7.5) + abs(y - 6.5)
-            if d <= 1.2: t.dot(x, y, P4)
-            elif d <= 2.4: t.dot(x, y, P3)
-            elif d <= 3.6: t.dot(x, y, P2)
-            elif d <= 4.5: t.dot(x, y, P1)
-    t.dots(H3, (4, 4), (11, 4), (4, 9), (11, 9))
+def drawn(rows):
+    """A texture from rows of colours."""
+    t = Tex(N2)
+    t.p = rows
     return t
 
 # ---------------------------------------------------------------------------
@@ -743,6 +694,88 @@ def fabricator_front():
     for y in (4, 6, 8):
         for x in GRID:
             t.dot(x, y, O3).dot(x + 1, y, O2)
+    return t
+
+# The memory reader is drawn pixel by pixel after its concept picture: nine ports over a bar that is lit while it reads.
+MEMORY_READER_FRONT = """
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+N2 N5 N4 N4 O1 O2 O3 O3 O3 O3 O2 O1 N4 N4 N5 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N0 N0 N0 N0 N0 N0 N0 N0 N0 N0 N1 N4 N2
+N2 N4 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N4 N2
+N2 N4 N1 N1 T0 T1 T1 T1 T1 T1 T1 T0 N1 N1 N4 N2
+N2 N4 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N4 N2
+N2 N5 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N5 N2
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+"""
+MEMORY_READER_SIDE = """
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+N2 N5 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N5 N2
+N2 N4 N5 N3 O1 O2 O3 O3 O3 O3 O2 O1 N3 N5 N4 N2
+N2 N4 N3 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N3 N4 N2
+N2 N4 N3 N1 N0 N0 N0 N0 N0 N0 N0 N0 N1 N3 N4 N2
+N2 N4 N3 N1 N3 N3 N3 N3 N3 N3 N3 N3 N1 N3 N4 N2
+N2 N4 N3 N1 H2 H4 H3 H3 H3 H3 H4 H2 N1 N3 N4 N2
+N2 N4 N3 N1 H2 N0 T0 T1 T1 T0 N0 H2 N1 N3 N4 N2
+N2 N4 N3 N1 H2 N0 T0 T1 T1 T0 N0 H2 N1 N3 N4 N2
+N2 N4 N3 N1 H2 H4 H3 H3 H3 H3 H4 H2 N1 N3 N4 N2
+N2 N4 N3 N1 N3 N3 N3 N3 N3 N3 N3 N3 N1 N3 N4 N2
+N2 N4 N3 N1 N0 N0 N0 N0 N0 N0 N0 N0 N1 N3 N4 N2
+N2 N4 N3 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N3 N4 N2
+N2 N4 N5 N3 O1 O2 O3 O3 O3 O3 O2 O1 N3 N5 N4 N2
+N2 N5 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N5 N2
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+"""
+MEMORY_READER_TOP = """
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+N2 N5 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N5 N2
+N2 N4 N5 N3 N3 N3 N3 N3 N3 N3 N3 N3 N3 N5 N4 N2
+N2 N4 N3 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N3 N4 N2
+N2 N4 N3 N1 N5 N4 N4 N0 N0 N4 N4 N5 N1 N3 N4 N2
+N2 N4 N3 N1 N4 H4 H2 H2 H2 H2 H4 N4 N1 N3 N4 N2
+N2 N4 N3 N1 N4 H2 H3 H3 H3 H3 H2 N4 N1 N3 N4 N2
+N2 N4 N3 N1 N0 H2 H3 T1 T1 H3 H2 N0 N1 N3 N4 N2
+N2 N4 N3 N1 N0 H2 H3 T1 T1 H3 H2 N0 N1 N3 N4 N2
+N2 N4 N3 N1 N4 H2 H3 H3 H3 H3 H2 N4 N1 N3 N4 N2
+N2 N4 N3 N1 N4 H4 H2 H2 H2 H2 H4 N4 N1 N3 N4 N2
+N2 N4 N3 N1 N5 N4 N4 N0 N0 N4 N4 N5 N1 N3 N4 N2
+N2 N4 N3 N1 N1 N1 N1 N1 N1 N1 N1 N1 N1 N3 N4 N2
+N2 N4 N5 N3 N3 N3 N3 N3 N3 N3 N3 N3 N3 N5 N4 N2
+N2 N5 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N4 N5 N2
+N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2 N2
+"""
+
+def pixels(rows):
+    """A texture from the names of its colours."""
+    t = Tex(N2)
+    for y, row in enumerate(rows.split("\n")[1:-1]):
+        for x, name in enumerate(row.split()):
+            t.dot(x, y, globals()[name])
+    return t
+
+def memory_reader_front(lit=False):
+    t = pixels(MEMORY_READER_FRONT)
+    if lit:
+        for x, tone in zip(range(4, 12), (T1, T2, T3, T4, T4, T3, T2, T1)):
+            t.dot(x, 12, tone)
+    return t
+
+def memory_reader_parts(lit=False):
+    """The colours of what is built into its bay: steel, the panel under it, the reading bar from above and from the front, and the dark."""
+    t = Tex(N0)
+    t.rect(0, 0, 11, 4, N4).rect(0, 4, 11, 4, N1)
+    above, ahead = ("4fc4be 7fe0da b9f5f1 e2fffd", "2f9c98 3fb8b3 52d0ca 5edcd6") if lit else ("3c9a98 5bbdb8 8ddcd6 b5ebe8", "287474 2f8886 379594 379594")
+    for y, tones in ((8, above), (9, ahead)):
+        tones = tones.split()
+        for x, tone in enumerate(tones + tones[::-1]):
+            t.dot(x, y, tuple(bytes.fromhex(tone)))
     return t
 
 def lithography_front(lit=False):
@@ -845,6 +878,46 @@ def world_loader_front(lit=False):
 
 def world_loader_front_on():
     return world_loader_front(True)
+
+QUANTUM_SENSOR_BEAM = ((4, 7), (5, 6), (6, 6), (7, 5), (8, 5), (9, 4), (10, 4))
+
+def quantum_sensor_front(lit=False):
+    """A lens over layers of ground, with a beam that spreads through them while it works."""
+    t = sym_machine(P3 if lit else N4)
+    # Seams of ground, broken in the same places on both sides
+    for y in (5, 7, 9):
+        t.rect(3, y, 10, 1, N1).rect(3, y, 3, 1, H1).rect(10, y, 3, 1, H1)
+        t.dot(4, y, H2).dot(11, y, H2)
+    for y, x in QUANTUM_SENSOR_BEAM:
+        wide = 16 - 2 * x
+        t.rect(x, y, wide, 1, P1 if lit else N1)
+        if lit and wide > 2:
+            t.rect(x + 1, y, wide - 2, 1, P2)
+        if lit:
+            t.rect(7, y, 2, 1, P3 if y > 5 else P4)
+    if lit:
+        t.dots(P4, (5, 9), (10, 9))
+    # Lens barrel
+    t.rect(6, 3, 4, 1, H3).rect(7, 3, 2, 1, H4)
+    return t
+
+def quantum_sensor_front_on():
+    return quantum_sensor_front(True)
+
+def quantum_sensor_top(lit=False):
+    """A round lens in a stepped iron bezel, let into the lid."""
+    t = sym_chassis()
+    t.rect(3, 3, 10, 10, N2)
+    t.dots(N5, (3, 3), (12, 3), (3, 12), (12, 12))
+    t.ring(8, 8, 5.1, H2).ring(8, 8, 4.3, H3).ring(8, 8, 3.7, N1)
+    t.ring(8, 8, 3.2, P1 if lit else N0).ring(8, 8, 2.3, P2 if lit else N1).ring(8, 8, 1.5, P3 if lit else H1)
+    # The same glint in every quarter, because the lid may face any way
+    t.dots(P4 if lit else H2, (7, 7), (8, 7), (7, 8), (8, 8))
+    t.dots(H4, (7, 3), (8, 3), (7, 12), (8, 12), (3, 7), (3, 8), (12, 7), (12, 8))
+    return t
+
+def quantum_sensor_top_on():
+    return quantum_sensor_top(True)
 
 def world_socket(c_hi, c_mid, c_lo, active=False):
     t = sym_chassis()
@@ -1128,14 +1201,118 @@ def part_rubber():
     """Minimal matte dark netherite bundle strap (unshaded symmetrical)."""
     return Tex(hex_rgb("#2E2C33")).frame(0, 0, 16, 16, hex_rgb("#222126"))
 
-def part_port_plate_alloy():
-    """Clean flat unshaded Light Alloy port plate (Option A; visible face is 2..13, live LED mounts at top-center)."""
-    outer = hex_rgb("#AAB0B8")
-    rim = hex_rgb("#D6DBE2")
-    body = hex_rgb("#C4C9D1")
-    t = Tex(outer)
-    t.rect(2, 2, 12, 12, rim).rect(3, 3, 10, 10, body)
+def bar_colours(hi, mid, lo):
+    """A bar of eight pixels, brightest in the middle, as on the fronts of the machines."""
+    return (lo, mid, hi, hi, hi, hi, mid, lo)
+
+def part_rack_frame():
+    """The steel of a rack. The game takes the pixels that lie over each piece, so the outer rows are the edges of the lid and
+    the floor, and the outer columns are the posts."""
+    t = sym_chassis(outer=N4, rim=N2, inner=N3, bolt=N5)
+    t.dots(N5, (0, 0), (15, 0), (0, 15), (15, 15)).dots(N1, (0, 4), (0, 11), (15, 4), (15, 11))
+    for y in (0, 15):
+        for i, c in enumerate(bar_colours(O3, O2, O1)): t.dot(4 + i, y, c)
     return t
+
+def part_rack_foot():
+    """The panel under the lowest unit: rows 12 to 14, with a grille. The plain rows above cover the bodies of the units."""
+    t = Tex(N3).rect(0, 12, 16, 1, N4).rect(0, 14, 16, 2, N2).rect(2, 13, 12, 1, N1)
+    for x in range(3, 13, 2): t.dot(x, 13, H3)
+    return t
+
+def part_rack_entry():
+    """Where cables go into the side of a rack: a plain metal frame round a grille."""
+    t = Tex(N2).rect(2, 2, 12, 12, N4).rect(3, 3, 10, 10, N1).rect(4, 4, 8, 8, N2)
+    t.dots(N5, (2, 2), (13, 2), (2, 13), (13, 13))
+    for y in (5, 7, 8, 10):
+        for x in (5, 7, 8, 10): t.dot(x, y, N0)
+    return t
+
+def part_bar(hi, mid, lo):
+    t = Tex(lo)
+    for i, c in enumerate(bar_colours(hi, mid, lo)): t.rect(4 + i, 0, 1, 16, c)
+    return t
+
+def part_drive_tray():
+    """One drive in a rack unit. It is stretched over trays of many shapes, so it has only broad parts."""
+    t = Tex(H3).rect(0, 0, 16, 2, H4).rect(0, 13, 16, 3, H2).rect(3, 5, 10, 3, N1)
+    return t
+
+RACK_WIDE = 26
+RACK_ROWS = {1: 4, 2: 8, 3: 13}
+
+def part_unit(kind, height):
+    """The front of a rack unit. The rack shows the upper left corner, 26 pixels wide and 4, 8 or 13 tall. RackLook puts the lamps
+    and the drives on it. The unit as an item shows the 16 pixels wide picture from row 16 on, which has them painted in."""
+    t = Tex(N3, 32, 32)
+    rows = RACK_ROWS[height]
+    unit_plate(t, 0, 0, RACK_WIDE, rows)
+    inner = rows - 2
+    ports = range(6, 24, 3)
+    if kind in ("switch", "router"):
+        t.rect(5, 1, 19, 2, N1)
+        for x in ports: t.rect(x, 1, 2, 1, N0).dot(x, 2, Y3).dot(x + 1, 2, Y2)
+        if kind == "router": t.rect(21, 1, 2, 1, O2).rect(21, 2, 2, 1, O1)
+    elif kind == "patch":
+        t.rect(5, 1, 19, 2, N1)
+        for x in ports: t.rect(x, 0, 2, 1, A2).rect(x, 1, 2, 1, N0).dot(x, 2, Y3).dot(x + 1, 2, Y2)
+    elif kind == "power_strip":
+        for i, c in enumerate(bar_colours(O3, O2, O1)): t.dot(8 + i, 0, c)
+        for x in (6, 10, 14): t.rect(x, 1, 3, 2, H4).rect(x + 1, 1, 1, 2, N0).dots(H3, (x, 2), (x + 2, 2))
+        t.rect(20, 1, 3, 2, N0).rect(21, 1, 2, 1, R3).rect(21, 2, 2, 1, R1)
+    elif kind == "fan":
+        for x in (6, 12, 18): t.rect(x, 1, 5, 2, N0).dots(H3, (x + 1, 1), (x + 3, 1), (x + 1, 2), (x + 3, 2)).rect(x + 2, 1, 1, 2, H4)
+    else:
+        unit_bar(t, 9, 0)
+        if kind == "server":
+            t.rect(4, 3, 7, 4, N1)
+            for y in (3, 5): t.rect(4, y, 7, 1, H2)
+            t.rect(11, 1, 1, inner, N2).rect(12, 1, 12, inner, N0)
+        elif kind == "nas": t.rect(4, 1, 20, inner, N0)
+        elif kind == "battery":
+            t.rect(4, 2, 9, 4, N1)
+            for x in (14, 19): t.rect(x, 1, 5, 6, N1).rect(x, 1, 4, 1, H4).rect(x, 2, 4, 4, H3).rect(x + 1, 3, 2, 2, Y2).dot(x + 1, 3, Y3).rect(x, 6, 4, 1, H1)
+    if height < 3: unit_item(t, kind, 16, 4 * height)
+    return t
+
+def unit_plate(t, x, y, w, h):
+    """The plate that a unit is screwed to the posts with. Its lower edge is dark, to tell it from the unit below."""
+    t.rect(x, y, w, h, N3).rect(x, y, w, 1, N4).rect(x, y, 2, h, N4).rect(x + w - 2, y, 2, h, N4)
+    t.rect(x + 2, y + 1, 1, h - 2, N2).rect(x + w - 3, y + 1, 1, h - 2, N2).rect(x, y + h - 1, w, 1, N1)
+    for v in (y + 1,) if h < 8 else (y + 1, y + h - 2): t.dots(N6, (x, v), (x + w - 1, v))
+
+def unit_bar(t, x, y):
+    for i, c in enumerate(bar_colours(O3, O2, O1)): t.dot(x + i, y, c)
+
+def unit_item(t, kind, y, h):
+    t.rect(0, y, 16, h, N3).rect(0, y, 16, 1, N4).rect(0, y, 1, h, N4).rect(15, y, 1, h, N4).rect(0, y + h - 1, 16, 1, N1)
+    t.dots(N6, (0, y + 1), (15, y + 1))
+    if kind in ("switch", "router", "patch"):
+        t.rect(3, y + 1, 12, 2, N1)
+        for i, x in enumerate(range(4, 14, 2)):
+            t.dot(x, y + 1, N0).dot(x, y + 2, Y3)
+            if kind == "patch": t.dot(x, y, A2)
+        if kind == "router": t.dot(14, y + 1, O3).dot(14, y + 2, O1)
+        if kind != "patch": t.dot(1, y + 1, G3)
+    elif kind == "power_strip":
+        unit_bar(t, 4, y)
+        for x in (3, 6, 9): t.rect(x, y + 1, 2, 2, N0).dot(x, y + 2, H3)
+        t.rect(12, y + 1, 2, 1, R3).rect(12, y + 2, 2, 1, R1).dot(1, y + 1, G3)
+    elif kind == "fan":
+        for x in (3, 7, 11): t.rect(x, y + 1, 3, 2, N0).rect(x + 1, y + 1, 1, 2, H4)
+        t.dot(1, y + 1, G3)
+    else:
+        unit_bar(t, 4, y)
+        if kind == "nas":
+            t.rect(3, y + 1, 11, h - 2, N0)
+            for x in (3, 6, 9, 12): sym_tray(t, x, y + 1, h - 2)
+        elif kind == "server":
+            t.rect(3, y + 3, 4, 1, N1).rect(3, y + 5, 4, 1, N1).rect(8, y + 1, 7, h - 2, N0)
+            for x in (8, 10, 12): t.rect(x, y + 1, 1, h - 3, H3).dot(x, y + 1, H4).dot(x, y + h - 3, G3)
+        elif kind == "battery":
+            t.rect(2, y + 2, 5, 3, N1).dots(G3, (2, y + 3), (4, y + 3), (6, y + 3))
+            for x in (8, 12): t.rect(x, y + 1, 3, h - 2, H3).rect(x, y + 1, 3, 1, H4).dot(x + 1, y + 3, Y3).dot(x + 1, y + 4, Y2)
+        if kind != "battery": t.rect(1, y + 1, 1, 2, G3)
 
 CABLE_DYES = {
     "white":      (222, 229, 229),
@@ -1171,10 +1348,6 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
         ("generator_side_on", generator_side(True)),
         ("generator_top", generator_top()),
         ("generator_bottom", generator_bottom()),
-        ("battery_bank_side", battery_bank_side(False)),
-        ("battery_bank_side_on", battery_bank_side(True)),
-        ("battery_bank_top", battery_bank_top(False)),
-        ("battery_bank_top_on", battery_bank_top(True)),
         ("machine_side", machine_side()),
         ("machine_top", machine_top()),
         ("hollow_plate_orange", hollow_plate_orange()),
@@ -1184,10 +1357,13 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
         ("cryo_gold", cryo_gold()),
         ("hollow_wafer", hollow_wafer()),
         ("hollow_fab_grid", hollow_fab_grid()),
+        ("hollow_fab_grid_on", hollow_fab_grid(True)),
+        ("hollow_fab_edge", hollow_fab_edge()),
         ("hollow_pcb", hollow_pcb()),
         ("hollow_holo", hollow_holo()),
         ("hollow_beam_blue", hollow_beam_blue()),
         ("hollow_beam_amber", hollow_beam_amber()),
+        ("hollow_white", hollow_white()),
         ("hollow_beam_teal", hollow_beam_teal()),
         ("power_injector", power_injector()),
         ("capacitor_shell", capacitor_shell()),
@@ -1221,9 +1397,14 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
         ("conduit_block", conduit_block()),
         ("cable_cover_block", cable_cover_block()),
         ("wifi_ap", wifi_ap()),
-        ("dish_antenna", dish_antenna()),
-        ("entangled_link", entangled_link()),
+        *((name, drawn(rows)) for name, rows in {**far_art.textures(), **bank_art.textures()}.items()),
         ("fabricator_front", fabricator_front()),
+        ("memory_reader_front", memory_reader_front()),
+        ("memory_reader_front_on", memory_reader_front(True)),
+        ("memory_reader_parts", memory_reader_parts()),
+        ("memory_reader_parts_on", memory_reader_parts(True)),
+        ("memory_reader_side", pixels(MEMORY_READER_SIDE)),
+        ("memory_reader_top", pixels(MEMORY_READER_TOP)),
         ("lithography_front", lithography_front(False)),
         ("lithography_front_on", lithography_front_on()),
         ("item_display", item_display()),
@@ -1236,6 +1417,10 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
         ("quantum_port_on", quantum_port_on()),
         ("world_loader_front", world_loader_front(False)),
         ("world_loader_front_on", world_loader_front_on()),
+        ("quantum_sensor_front", quantum_sensor_front()),
+        ("quantum_sensor_front_on", quantum_sensor_front_on()),
+        ("quantum_sensor_top", quantum_sensor_top()),
+        ("quantum_sensor_top_on", quantum_sensor_top_on()),
         ("world_socket", world_socket_off()),
         ("world_socket_on", world_socket_on()),
         ("world_port_in", world_port_in()),
@@ -1259,9 +1444,8 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
     )
     generated.append(("generator_front_on", frames[0]))
 
-    # Multi-level Battery Bank & Capacitor Gauge (0..4)
+    # Multi-level Capacitor Gauge (0..4)
     for lvl in range(5):
-        emit(f"battery_bank_{lvl}", battery_bank(lvl))
         emit(f"capacitor_gauge_{lvl}", capacitor_gauge(lvl))
 
     # Connected Textures: Sturdy Fluid Tank + Redesigned Armored Quantum Casing, Glass & Plate
@@ -1313,8 +1497,16 @@ def generate_all(block_dir: Path, part_dir: Path = None, sheet_path: Path = None
             part_count += 1
         part_boot().save(part_dir, "boot")
         part_rubber().save(part_dir, "rubber")
-        part_port_plate_alloy().save(part_dir, "port_plate")
-        part_count += 3
+        import port_plate
+        port_plate.make_all(part_dir)
+        part_count += 9
+        for name, tex in (("rack_frame", part_rack_frame()), ("rack_foot", part_rack_foot()), ("rack_entry", part_rack_entry()),
+                          ("bar_orange", part_bar(O3, O2, O1)), ("bar_teal", part_bar(T2, T1, T0)), ("drive_tray", part_drive_tray())):
+            tex.save(part_dir, name)
+        for kind, height in (("switch", 1), ("router", 1), ("patch", 1), ("power_strip", 1), ("fan", 1), ("server", 2), ("nas", 2), ("battery", 2)):
+            part_unit(kind, height).save(part_dir, f"unit_{kind}")
+        part_unit("nas", 3).save(part_dir, "unit_nas_12")
+        part_count += 15
 
     print(f"Generated {len(generated)} block textures (+ .mcmeta) in {block_dir} and {part_count} part textures in {part_dir}")
 

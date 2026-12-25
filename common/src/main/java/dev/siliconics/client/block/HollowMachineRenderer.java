@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.siliconics.Siliconics;
 import dev.siliconics.automation.Automation;
+import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.client.ClientReg;
@@ -16,41 +18,49 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Animates the moving mechanical parts and layered glowing beams inside the hollow working bays
- * of Lithography, Fabricator, Recovery Bench, Matter Condenser, Scanner, and Replicator.
+ * of Lithography, Fabricator, Recovery Bench, Matter Condenser, Scanner, and Replicator, and the sticks in a Memory Reader.
  */
 public final class HollowMachineRenderer<E extends MachineEntity> implements BlockEntityRenderer<E, HollowMachineRenderer.State> {
-    public enum Kind { LITHOGRAPHY, FABRICATOR, RECOVERY_BENCH, MATTER_CONDENSER, SCANNER, REPLICATOR, CRYOSTAT }
+    public enum Kind { LITHOGRAPHY, FABRICATOR, RECOVERY_BENCH, MATTER_CONDENSER, SCANNER, REPLICATOR, CRYOSTAT, MEMORY_READER }
 
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final Identifier TEX_IRON = tex("block/hollow_iron");
     private static final Identifier TEX_COPPER = tex("block/hollow_copper");
     private static final Identifier TEX_DARK = tex("block/part/dark");
     private static final Identifier TEX_BEAM_BLUE = tex("block/hollow_beam_blue");
-    private static final Identifier TEX_BEAM_AMBER = tex("block/hollow_beam_amber");
     private static final Identifier TEX_BEAM_TEAL = tex("block/hollow_beam_teal");
+    /** White, for parts whose colour is their tint. */
+    private static final Identifier TEX_WHITE = tex("block/hollow_white");
     private static final Identifier TEX_HOLO = tex("block/hollow_holo");
     private static final Identifier TEX_PURPLE = tex("block/part/glow_purple");
 
     private final Kind kind;
+    private final ItemModelResolver items;
 
     private HollowMachineRenderer(Kind kind, BlockEntityRendererProvider.Context context) {
         this.kind = kind;
+        this.items = context.itemModelResolver();
     }
 
     public static void init() {
         reg(Making.LITHOGRAPHY.entity(), Kind.LITHOGRAPHY);
         reg(Automation.FABRICATOR.entity(), Kind.FABRICATOR);
+        reg(Automation.MEMORY_READER.entity(), Kind.MEMORY_READER);
         reg(NasFeature.BENCH.entity(), Kind.RECOVERY_BENCH);
         reg(Quantum.CONDENSER.entity(), Kind.MATTER_CONDENSER);
         reg(Quantum.SCANNER.entity(), Kind.SCANNER);
@@ -71,6 +81,12 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         Direction facing = Direction.NORTH;
         boolean lit;
         float time;
+        /** Of a fabricator: what grows on the bed, how far it has grown, and how far the arm is out. */
+        final ItemStackRenderState made = new ItemStackRenderState();
+        ItemStack madeOf = ItemStack.EMPTY;
+        float grown, reach;
+        /** Of a memory reader: what the light beside each port shows. */
+        final MemoryReader.Slot[] sticks = new MemoryReader.Slot[MemoryReader.STICKS];
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -82,6 +98,18 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         state.lit = bs.hasProperty(MachineBlock.LIT) && bs.getValue(MachineBlock.LIT);
         long ticks = entity.getLevel() != null ? entity.getLevel().getGameTime() : 0L;
         state.time = (ticks % 24000L) + partialTicks;
+        if (entity instanceof Fabricator f) {
+            state.grown = f.grown(partialTicks);
+            state.reach = f.reach(state.time, state.lit);
+            if (!ItemStack.isSameItemSameComponents(f.making(), state.madeOf)) {
+                state.madeOf = f.making();
+                items.updateForTopItem(state.made, f.making(), ItemDisplayContext.FIXED, entity.getLevel(), null, 0);
+            }
+        }
+        if (!(entity instanceof MemoryReader r)) return;
+        for (int i = 0; i < MemoryReader.STICKS; i++) state.sticks[i] = r.shown(i);
+        // The block is solid, so it is dark where it stands. Its ports open to the front.
+        if (r.getLevel() != null) state.lightCoords = net.minecraft.util.LightCoordsUtil.getLightCoords(r.getLevel(), r.getBlockPos().relative(state.facing));
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
@@ -102,7 +130,8 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
 
         switch (kind) {
             case LITHOGRAPHY -> renderLithography(pose, out, light, t, active);
-            case FABRICATOR -> renderFabricator(pose, out, light, t, active);
+            case FABRICATOR -> renderFabricator(pose, out, light, state);
+            case MEMORY_READER -> renderSticks(pose, out, light, state);
             case RECOVERY_BENCH -> renderRecoveryBench(pose, out, light, t, active);
             case MATTER_CONDENSER -> renderCondenser(pose, out, light, t, active);
             case SCANNER -> renderScanner(pose, out, light, t, active);
@@ -128,21 +157,104 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         }
     }
 
-    private static void renderFabricator(PoseStack pose, SubmitNodeCollector out, int light, float t, boolean active) {
-        // Gentle idle CNC patrol; faster laser welding when lit
-        float spd = active ? 0.16f : 0.045f;
-        float gx = 8.0f + 2.8f * (float) Math.sin(t * spd);
-        float gz = 7.6f + 2.2f * (float) Math.sin(t * spd * 1.47f + 1.1f);
-        submitBox(pose, out, TEX_IRON, 2.1f, 11.4f, gz - 0.65f, 14.5f, 12.5f, gz + 0.65f, 0xFFFFFFFF, light);
-        submitBox(pose, out, TEX_DARK, gx - 1.4f, 9.2f, gz - 1.4f, gx + 1.4f, 12.6f, gz + 1.4f, 0xFFFFFFFF, light);
-        submitBox(pose, out, TEX_COPPER, gx - 0.8f, 8.2f, gz - 0.8f, gx + 0.8f, 9.2f, gz + 0.8f, 0xFFFFFFFF, light);
-        // Subtle pulsing amber weld beam onto the 3x3 build bed
-        boolean weld = active || Math.sin(t * 0.12f) > 0.35f;
-        if (weld) {
-            float r = active ? 0.65f : 0.45f;
-            submitBox(pose, out, TEX_BEAM_AMBER, gx - r, 4.0f, gz - r, gx + r, 8.2f, gz + r, 0xE4FFFFFF, FULL_BRIGHT);
-            submitBox(pose, out, TEX_BEAM_AMBER, gx - 1.3f, 4.0f, gz - 1.3f, gx + 1.3f, 4.45f, gz + 1.3f, 0xD0FFFFFF, FULL_BRIGHT);
+    /** The bed of a fabricator, and the arm's place over it while nothing is made. */
+    private static final float BED = 4.0f, HOME_X = 8.0f, HOME_Z = 10.4f;
+
+    private static void renderFabricator(PoseStack pose, SubmitNodeCollector out, int light, State s) {
+        float t = s.time, reach = s.reach * s.reach * (3 - 2 * s.reach);
+        float gx = HOME_X + reach * 2.8f * (float) Math.sin(t * 0.16f);
+        float gz = HOME_Z + reach * (7.6f - HOME_Z + 2.2f * (float) Math.sin(t * 0.2352f + 1.1f));
+        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(TEX_WHITE), (at, buf) -> {
+            // A steel rail between two brackets, the carriage with its copper cheeks, and the nozzle
+            tinted(at, buf, 2.0f, 11.5f, gz - 0.45f, 14.6f, 12.4f, gz + 0.45f, 0xFF77777D, light);
+            for (float x : new float[] {1.9f, 13.9f}) {
+                tinted(at, buf, x, 10.8f, gz - 1.0f, x + 0.8f, 13.1f, gz + 1.0f, 0xFF33333B, light);
+                tinted(at, buf, x - 0.02f, 11.5f, gz - 0.4f, x + 0.82f, 12.4f, gz + 0.4f, 0xFF8C8C92, light);
+            }
+            tinted(at, buf, gx - 1.3f, 9.7f, gz - 1.3f, gx + 1.3f, 13.2f, gz + 1.3f, 0xFF2C2C34, light);
+            tinted(at, buf, gx - 1.34f, 10.4f, gz - 0.9f, gx + 1.34f, 12.0f, gz + 0.9f, 0xFFB25F3A, light);
+            tinted(at, buf, gx - 0.45f, 10.3f, gz - 1.36f, gx + 0.45f, 12.2f, gz + 1.36f, 0xFFB25F3A, light);
+            tinted(at, buf, gx - 0.8f, 8.9f, gz - 0.8f, gx + 0.8f, 9.7f, gz + 0.8f, 0xFFD0764A, light);
+            tinted(at, buf, gx - 0.62f, 8.2f, gz - 0.62f, gx + 0.62f, 8.9f, gz + 0.62f, 0xFF9A4E2E, light);
+        });
+        float high = 0.05f;
+        if (!s.made.isEmpty()) {
+            // It lies flat on the bed and takes shape from the middle outwards.
+            float size = 0.2f + 0.36f * Math.min(1, s.grown * 1.2f);
+            pose.pushPose();
+            pose.translate(0.5f, BED / 16 + 0.02f, 0.475f);
+            pose.rotateDegrees(Axis.XP, 90);
+            pose.scale(size, size, 0.56f);
+            s.made.submit(pose, out, light, OverlayTexture.NO_OVERLAY, 0);
+            pose.popPose();
+            // The beam ends on top of what lies under it. A block stands half out of the plate, and anything else is flat.
+            boolean block = s.made.usesBlockLight();
+            float half = size * (block ? 4 : 7);
+            if (Math.abs(gx - 8) < half && Math.abs(gz - 7.6f) < half) high = block ? 2.6f : 0.75f;
         }
+        if (!s.lit || s.reach < 0.7f) return;
+        float foot = BED + high, flicker = 0.05f * (float) Math.sin(t * 2.3f);
+        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(TEX_WHITE), (at, buf) -> {
+            // Where it hits: a white spot in a pool of light
+            glow(at, buf, gx - 1.5f, foot, gz - 1.5f, gx + 1.5f, foot + 0.06f, gz + 1.5f, 0x66FF9A3C);
+            glow(at, buf, gx - 0.85f, foot, gz - 0.85f, gx + 0.85f, foot + 0.12f, gz + 0.85f, 0xFFFFE9B8);
+            // The shells are inside out, so that from every side the white core stands before its orange rim
+            float halo = 0.95f + 2 * flicker, rim = 0.52f + flicker, core = 0.24f + flicker / 2;
+            glow(at, buf, gx + halo, foot, gz - halo, gx - halo, 8.2f, gz + halo, 0x38FF7A30);
+            glow(at, buf, gx + rim, foot, gz - rim, gx - rim, 8.2f, gz + rim, 0xFFFF6A2C);
+            glow(at, buf, gx - core, foot, gz - core, gx + core, 8.2f, gz + core, 0xFFFFFAF0);
+            sparks(at, buf, t, gx, foot, gz);
+        });
+    }
+
+    /** Sparks fly off the weld in arcs. Each lives eight ticks, and its number gives its way. */
+    private static void sparks(PoseStack.Pose at, VertexConsumer buf, float t, float x, float y, float z) {
+        for (int i = 0; i < 6; i++) {
+            float now = t + i * 1.33f, age = now % 8;
+            int way = (int) (now / 8) * 37 + i * 61;
+            float angle = way % 360 * (float) Math.PI / 180, far = age * (0.28f + (way % 5) * 0.06f), up = 0.75f * age - 0.105f * age * age;
+            if (up < -0.3f) continue;
+            float px = x + far * (float) Math.cos(angle), pz = z + far * (float) Math.sin(angle), r = age < 4 ? 0.2f : 0.14f;
+            if (px < 2.6f || px > 13.4f || pz < 1 || pz > 12.2f) continue;
+            glow(at, buf, px - r, y + up - r, pz - r, px + r, y + up + r, pz + r, age < 3 ? 0xFFFFF0C0 : age < 6 ? 0xFFFFD676 : 0xFFFF9A3C);
+        }
+    }
+
+    /** The middles of the ports of a memory reader, as in its model. Someone in front of it looks along +z, so the first column is at the high end of x. */
+    private static final float[] PORT_X = {12.05f, 8.38f, 4.71f}, PORT_Y = {12.3f, 9.55f, 6.8f};
+
+    /** The sticks in the ports of a memory reader, plug first and label up, with a light beside each port. */
+    private static void renderSticks(PoseStack pose, SubmitNodeCollector out, int light, State s) {
+        MemoryReader.Slot[] sticks = s.sticks.clone();
+        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(TEX_WHITE), (at, buf) -> {
+            for (int i = 0; i < sticks.length; i++) {
+                float x = PORT_X[i % 3], y = PORT_Y[i / 3];
+                MemoryReader.Slot slot = sticks[i] == null ? MemoryReader.Slot.EMPTY : sticks[i];
+                boolean in = slot != MemoryReader.Slot.EMPTY;
+                int led = switch (slot) { case INSTALLED -> 0xFF6FE85A; case NEW -> 0xFFFF9A2E; case NO_ROOM -> 0xFFFF4A3A; case EMPTY -> 0xFF1D3A36; };
+                if (in) glow(at, buf, x - 2.12f, y - 0.32f, 2.9f, x - 1.48f, y + 0.32f, 3.0f, led);
+                else tinted(at, buf, x - 2.12f, y - 0.32f, 2.9f, x - 1.48f, y + 0.32f, 3.0f, led, light);
+                if (!in) continue;
+                tinted(at, buf, x - 1.0f, y - 0.55f, 2.3f, x + 1.0f, y + 0.55f, 2.55f, 0xFFD2703A, light);
+                tinted(at, buf, x - 0.95f, y - 0.5f, 0.4f, x + 0.95f, y + 0.5f, 2.3f, 0xFF42424E, light);
+                tinted(at, buf, x - 0.96f, y - 0.44f, 0.55f, x + 0.96f, y + 0.44f, 0.72f, 0xFF1A1A24, light);
+                tinted(at, buf, x - 0.45f, y - 0.12f, 0.38f, x + 0.5f, y + 0.42f, 0.4f, 0xFF585460, light);
+                // The label: a dark green field with a chip and its contact, and a small light at the end
+                float top = y + 0.5f;
+                tinted(at, buf, x - 0.75f, top, 0.95f, x + 0.65f, top + 0.02f, 2.05f, 0xFF23635C, light);
+                tinted(at, buf, x + 0.02f, top, 1.2f, x + 0.48f, top + 0.04f, 1.65f, 0xFF52C4A6, light);
+                tinted(at, buf, x - 0.5f, top, 1.1f, x - 0.22f, top + 0.04f, 1.75f, 0xFFF0CE4E, light);
+                tinted(at, buf, x - 0.62f, top, 0.5f, x - 0.3f, top + 0.02f, 0.68f, 0xFF2E9A84, light);
+            }
+        });
+    }
+    /** A box in one colour, in sixteenths of a block. */
+    private static void tinted(PoseStack.Pose at, VertexConsumer buf, float x0, float y0, float z0, float x1, float y1, float z1, int colour, int light) {
+        drawTexturedBox(at, buf, x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16, colour, light, false, false);
+    }
+    /** The same, but it shines: neither the dark nor the way a side faces dims its colour. */
+    private static void glow(PoseStack.Pose at, VertexConsumer buf, float x0, float y0, float z0, float x1, float y1, float z1, int colour) {
+        drawTexturedBox(at, buf, x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16, colour, FULL_BRIGHT, false, true);
     }
 
     private static void renderRecoveryBench(PoseStack pose, SubmitNodeCollector out, int light, float t, boolean active) {
@@ -239,11 +351,11 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
         float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
         out.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(texture),
-                (at, buf) -> drawTexturedBox(at, buf, fx0, fy0, fz0, fx1, fy1, fz1, color, light, fullCubeUv));
+                (at, buf) -> drawTexturedBox(at, buf, fx0, fy0, fz0, fx1, fy1, fz1, color, light, fullCubeUv, false));
     }
 
     private static void drawTexturedBox(PoseStack.Pose p, VertexConsumer b,
-                                        float x0, float y0, float z0, float x1, float y1, float z1, int color, int light, boolean fullCubeUv) {
+                                        float x0, float y0, float z0, float x1, float y1, float z1, int color, int light, boolean fullCubeUv, boolean shines) {
         // 1:1 texel-accurate centered UVs (zero stretching on thin rails, rams, and beams) with CCW outward winding!
         float dx = fullCubeUv ? 1.0f : Math.min(1.0f, Math.max(0.03f, x1 - x0));
         float dy = fullCubeUv ? 1.0f : Math.min(1.0f, Math.max(0.03f, y1 - y0));
@@ -252,24 +364,25 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         float uy0 = 0.5f - dy * 0.5f, uy1 = 0.5f + dy * 0.5f;
         float uz0 = 0.5f - dz * 0.5f, uz1 = 0.5f + dz * 0.5f;
         // NORTH (-Z)
-        quad(p, b, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, ux0, uy0, ux1, uy1, 0, 0, -1, color, light);
+        quad(p, b, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, ux0, uy0, ux1, uy1, shines ? Direction.UP : Direction.NORTH, color, light);
         // SOUTH (+Z)
-        quad(p, b, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, ux0, uy0, ux1, uy1, 0, 0, 1, color, light);
+        quad(p, b, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, ux0, uy0, ux1, uy1, shines ? Direction.UP : Direction.SOUTH, color, light);
         // WEST (-X)
-        quad(p, b, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, uz0, uy0, uz1, uy1, -1, 0, 0, color, light);
+        quad(p, b, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, uz0, uy0, uz1, uy1, shines ? Direction.UP : Direction.WEST, color, light);
         // EAST (+X)
-        quad(p, b, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, uz0, uy0, uz1, uy1, 1, 0, 0, color, light);
+        quad(p, b, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, uz0, uy0, uz1, uy1, shines ? Direction.UP : Direction.EAST, color, light);
         // UP (+Y)
-        quad(p, b, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, ux0, uz0, ux1, uz1, 0, 1, 0, color, light);
+        quad(p, b, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, ux0, uz0, ux1, uz1, shines ? Direction.UP : Direction.UP, color, light);
         // DOWN (-Y)
-        quad(p, b, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, ux0, uz0, ux1, uz1, 0, -1, 0, color, light);
+        quad(p, b, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, ux0, uz0, ux1, uz1, shines ? Direction.UP : Direction.DOWN, color, light);
     }
 
     private static void quad(PoseStack.Pose p, VertexConsumer b,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              float u0, float v0, float u1, float v1,
-                             float nx, float ny, float nz, int color, int light) {
+                             Direction faces, int color, int light) {
+        float nx = faces.getStepX(), ny = faces.getStepY(), nz = faces.getStepZ();
         b.addVertex(p, x0, y0, z0).setColor(color).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
         b.addVertex(p, x1, y1, z1).setColor(color).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
         b.addVertex(p, x2, y2, z2).setColor(color).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);

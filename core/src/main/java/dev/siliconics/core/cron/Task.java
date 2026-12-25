@@ -1,5 +1,6 @@
 package dev.siliconics.core.cron;
 
+import dev.siliconics.core.comms.Address;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +36,8 @@ public record Task(When when, List<Step> steps) {
     public record Boot() implements When {}
     /** Whenever a host begins to get a redstone signal. */
     public record Lit(String host) implements When {}
+    /** Whenever a computer sends this word. */
+    public record Heard(String word) implements When {}
 
     public sealed interface Step {}
     public record Do(Command command) implements Step {}
@@ -49,6 +52,10 @@ public record Task(When when, List<Step> steps) {
     public record Keep(long amount, What what, Place in) implements Command {}
     public record Signal(String host, boolean on) implements Command {}
     public record Say(String text, boolean warning) implements Command {}
+    /** Writes to the people at another computer. {@code to} is a contact or an address, as in {@link Send}. */
+    public record Mail(String to, String text) implements Command {}
+    /** Starts the jobs of another computer that wait for a word. */
+    public record Send(String to, String word) implements Command {}
 
     public sealed interface Test {}
     public record Count(What what, Place in, Compare compare, long amount) implements Test {}
@@ -95,6 +102,9 @@ public record Task(When when, List<Step> steps) {
     public static final String STORE = "store";
     private static final Set<String> SIDES = Set.of("top", "bottom", "north", "south", "east", "west");
 
+    /** The most letters in a word that one computer sends to another. */
+    public static final int WORD = 32;
+
     /** The name by which programs know a device the player has named. */
     public static String host(String name) { return name.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s:#]+", "-"); }
 
@@ -123,6 +133,7 @@ public record Task(When when, List<Step> steps) {
         return switch (when) {
             case Boot b -> "when computer starts do";
             case Lit l -> "when signal " + l.host + " do";
+            case Heard h -> "when message " + h.word + " do";
             case Every e -> "every " + (e.count == 1 ? e.unit.word() : e.count + " " + e.unit.word() + "s") + (e.unit == Unit.WEEK ? " on day " + e.day : "")
                     + (e.unit.timed() ? String.format(Locale.ROOT, " at %d:%02d", e.hour, e.minute) : "") + " do";
         };
@@ -142,6 +153,8 @@ public record Task(When when, List<Step> steps) {
                 case Keep k -> "keep " + k.amount + " " + k.what.word() + " in " + k.in.word();
                 case Signal s -> "signal " + s.host + (s.on ? " on" : " off");
                 case Say s -> (s.warning ? "warn " : "echo ") + s.text;
+                case Mail m -> "mail " + m.to + " " + m.text;
+                case Send s -> "send " + s.to + " " + s.word;
             };
         };
     }
@@ -216,6 +229,7 @@ public record Task(When when, List<Step> steps) {
             r.expect("starts");
             return new Boot();
         }
+        if (what.equals("message")) return new Heard(message(r));
         if (!what.equals("signal")) throw new Problem("when", what);
         return new Lit(named(r));
     }
@@ -286,6 +300,12 @@ public record Task(When when, List<Step> steps) {
                 if (said.isEmpty()) throw new Problem("text", word);
                 yield new Do(new Say(said, word.equals("warn")));
             }
+            case "mail" -> {
+                String to = contact(r), text = r.rest();
+                if (text.isEmpty()) throw new Problem("text", to);
+                yield new Do(new Mail(to, text));
+            }
+            case "send" -> new Do(new Send(contact(r), message(r)));
             case "every", "when" -> throw new Problem("second", word);
             default -> throw new Problem("command", word);
         };
@@ -359,6 +379,21 @@ public record Task(When when, List<Step> steps) {
         if (word.contains(":")) throw new Problem("host", word);
         return valid(word);
     }
+    /** A contact or an address. A contact cannot look like an address, or nobody could tell who is meant. */
+    private static String contact(Reader r) throws Problem {
+        String word = r.word("contact").toLowerCase(Locale.ROOT);
+        if (Address.like(word) ? Address.number(word) < 0 : !contact(word)) throw new Problem(Address.like(word) ? "address" : "contact", word);
+        return word;
+    }
+    /** Whether a contact can have this name. */
+    public static boolean contact(String name) { return !name.isEmpty() && name.equals(host(name)) && !name.equals(STORE) && !Address.like(name); }
+    private static String message(Reader r) throws Problem {
+        String word = r.word("message").toLowerCase(Locale.ROOT);
+        if (!message(word)) throw new Problem("message", word);
+        return word;
+    }
+    /** Whether one computer can send this word to another. */
+    public static boolean message(String word) { return word.length() <= WORD && word.matches("[a-z0-9_-]+"); }
     private static String valid(String host) throws Problem {
         if (host.isEmpty() || host.equals(STORE)) throw new Problem("host", host);
         return host;

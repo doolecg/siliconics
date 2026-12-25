@@ -75,7 +75,7 @@ public final class StrandLook {
             for (double[] p : points) for (int q = 0; q < 3; q++) { low[q] = Math.min(low[q], p[q]); high[q] = Math.max(high[q], p[q]); }
             double wide = extra.get(way), hole = HOLE + wide;
             double wall = side.sign() > 0 ? 16 - way.stop() : way.stop();
-            Map<Side, Face> rim = ModelBox.all(new Face("block/part/alu"));
+            Map<Side, Face> rim = ModelBox.all(new Face(RIM_TEXTURE));
             rim.remove(side);
             out.add(layer(low, high, side, RIM + wide, wall, wall - side.sign() * THICK, rim));
             double front = wall - side.sign() * (THICK + .02);
@@ -106,6 +106,8 @@ public final class StrandLook {
     }
     private static final double SLEEVE = .7;
 
+    /** Dark iron, as the sockets drawn on the blocks have. */
+    public static final String RIM_TEXTURE = "block/part/steel";
     private static final double RIM = 2.5, HOLE = 2, THICK = .4;
 
     /** A box against a side, from one depth to another and {@code more} wider all round than the space between the two corners. */

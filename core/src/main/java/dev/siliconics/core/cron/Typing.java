@@ -11,7 +11,7 @@ public final class Typing {
     private static final List<String> SIGNS = Arrays.stream(Task.Compare.values()).map(c -> c.sign).toList();
 
     /** What kind of thing can come next, besides the words. */
-    public enum Slot { NONE, ITEM, FLUID, PLACE, HOST }
+    public enum Slot { NONE, ITEM, FLUID, PLACE, HOST, CONTACT }
     /** @param typed the part of the word that is there already, in small letters */
     public record Next(Slot slot, List<String> words, String typed) {}
     /** A script and the place of the cursor in it. */
@@ -29,7 +29,7 @@ public final class Typing {
         List<String> words = new ArrayList<>(Arrays.asList(words(line)));
         boolean open = !words.isEmpty() && !Character.isWhitespace(line.charAt(line.length() - 1));
         String typed = open ? words.removeLast() : "";
-        Next next = words.isEmpty() ? first ? some("every", "when") : some("move", "craft", "keep", "if", "else", "end", "signal", "echo", "warn")
+        Next next = words.isEmpty() ? first ? some("every", "when") : some("move", "craft", "keep", "if", "else", "end", "signal", "echo", "warn", "mail", "send")
                 : first ? trigger(words.getFirst(), words.subList(1, words.size())) : step(words.getFirst(), words.subList(1, words.size()));
         return new Next(next.slot, next.words, typed);
     }
@@ -40,9 +40,9 @@ public final class Typing {
     private static Next trigger(String first, List<String> w) {
         int n = w.size();
         if (first.equals("when")) {
-            if (n == 0) return some("computer", "signal");
+            if (n == 0) return some("computer", "signal", "message");
             if (w.getFirst().equals("computer")) return n == 1 ? some("starts") : n == 2 ? some("do") : some();
-            return n == 1 ? slot(Slot.HOST) : n == 2 ? some("do") : some();
+            return n == 1 ? w.getFirst().equals("message") ? some() : slot(Slot.HOST) : n == 2 ? some("do") : some();
         }
         if (!first.equals("every") || w.contains("do")) return some();
         if (n == 0) return some("hour", "day", "week");
@@ -59,6 +59,7 @@ public final class Typing {
 
     private static Next step(String first, List<String> w) {
         if (first.equals("signal")) return w.isEmpty() ? slot(Slot.HOST) : w.size() == 1 ? some("on", "off") : some();
+        if (first.equals("mail") || first.equals("send")) return w.isEmpty() ? slot(Slot.CONTACT) : some();
         if (!List.of("move", "craft", "keep", "if").contains(first)) return some();
         boolean test = first.equals("if");
         if (test && !w.isEmpty()) {

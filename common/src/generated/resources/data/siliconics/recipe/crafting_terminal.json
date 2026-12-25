@@ -11,7 +11,7 @@
     "b": "minecraft:crafting_table",
     "a": "siliconics:chip_advanced",
     "t": "siliconics:terminal",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:crafting_terminal"

@@ -5,10 +5,10 @@ import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -18,18 +18,16 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 
-/** Plays the loops of the nearest humming blocks and their small sounds. It looks around a few times a second and lets the rest fade. */
+/** Plays each hum that is within hearing once, at the nearest block that makes it, with its small sounds. It looks around a few times a second. */
 final class HumManager {
     private static final int LOOK_EVERY = 5;
-    /** More of one loop than this only adds up to noise, as beside a row of servers. */
-    private static final int SAME_LOOP = 2;
 
     private record Key(BlockPos pos, Sounds.Cue cue) {}
     private record Voice(float volume, float pitch) {}
 
-    private static final Map<Key, HumLoop> PLAYING = new HashMap<>();
-    /** The age at which each heard block makes its next small sound. */
-    private static final Map<Key, Integer> DUE = new HashMap<>();
+    private static final Map<Sounds.Cue, HumLoop> PLAYING = new HashMap<>();
+    /** The age at which each hum is next joined by a small sound. */
+    private static final Map<Sounds.Cue, Integer> DUE = new HashMap<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static ClientLevel heardIn;
     private static int age;
@@ -49,34 +47,34 @@ final class HumManager {
 
         Map<Key, Voice> voices = new HashMap<>();
         List<Hums.Wish<Key>> wishes = around(mc.level, mc.player.getEyePosition(), voices);
-        List<Key> nearest = Hums.nearest(wishes, Sounds.LOOPS.get(), Key::cue, SAME_LOOP);
-        Set<Key> wanted = new HashSet<>(nearest);
+        List<Key> nearest = Hums.nearest(wishes, Sounds.LOOPS.get(), Key::cue);
+        Set<Sounds.Cue> wanted = nearest.stream().map(Key::cue).collect(Collectors.toSet());
 
-        PLAYING.forEach((key, loop) -> { if (!wanted.contains(key)) loop.fadeOut(); });
+        PLAYING.forEach((cue, loop) -> { if (!wanted.contains(cue)) loop.fadeOut(); });
         for (Key key : nearest) {
             Voice voice = voices.get(key);
-            HumLoop loop = PLAYING.get(key);
-            if (loop != null) loop.aim(voice.volume, voice.pitch);
+            HumLoop loop = PLAYING.get(key.cue);
+            if (loop != null) loop.aim(key.pos, voice.volume, voice.pitch);
             // Loops that still fade out count, so there are never more than the setting allows.
-            else if (PLAYING.size() < Sounds.LOOPS.get() && PLAYING.keySet().stream().filter(k -> k.cue == key.cue).count() < SAME_LOOP) {
+            else if (PLAYING.size() < Sounds.LOOPS.get()) {
                 loop = new HumLoop(key.cue, key.pos, voice.volume, voice.pitch);
                 mc.getSoundManager().play(loop);
-                PLAYING.put(key, loop);
+                PLAYING.put(key.cue, loop);
             }
         }
         details(nearest, wanted);
     }
 
-    /** A block that comes into hearing waits a random time first, so that no two are ever in step. */
-    private static void details(List<Key> heard, Set<Key> wanted) {
+    /** A hum that comes into hearing waits a random time first, so that no two are ever in step. */
+    private static void details(List<Key> heard, Set<Sounds.Cue> wanted) {
         DUE.keySet().retainAll(wanted);
         for (Key key : heard) {
             Sounds.Cue detail = Sounds.detail(key.cue);
             if (detail == null) continue;
-            Integer due = DUE.get(key);
+            Integer due = DUE.get(key.cue);
             if (due != null && age < due) continue;
             if (due != null) SoundClient.play(detail, key.pos, 0.9f + 0.2f * RANDOM.nextFloat());
-            DUE.put(key, age + Hums.gap(RANDOM.nextDouble()));
+            DUE.put(key.cue, age + Hums.gap(RANDOM.nextDouble()));
         }
     }
 
@@ -97,7 +95,8 @@ final class HumManager {
                         float volume = (float) (Hums.volume(load) * Sounds.volume(cue.volume()));
                         if (volume <= 0) return;
                         Key key = new Key(pos, cue);
-                        long seed = pos.asLong();
+                        // The drift belongs to the hum, so that it does not jump when another block comes nearer.
+                        long seed = cue.name().hashCode();
                         voices.put(key, new Voice(volume * Hums.swell(seed, age), Hums.pitch(load) * Hums.wobble(seed, age)));
                         wishes.add(new Hums.Wish<>(key, distance, cue.range()));
                     });

@@ -4,7 +4,7 @@ icon: minecraft:book
 category: computers
 order: 9
 ---
-Change the host names and the amounts to your own. Every name here belongs to a [port plate](page:port_plates) on that block.
+Change names and amounts to your own. Each name is a [port plate](page:port_plates) on that block.
 
 ## Empty a farm
 
@@ -14,7 +14,7 @@ every 10 seconds do
 end
 ```
 
-`*` is anything. Give every farm chest the name `farm1`, and one job empties them all.
+Name every farm chest `farm1`, and one job empties them all.
 
 ## Run a furnace
 
@@ -26,7 +26,7 @@ every 5 seconds do
 end
 ```
 
-A furnace takes ore at its top and fuel at its sides, and gives ingots at its bottom. The word after the colon picks the side. One plate is enough for all three.
+One plate does all three sides.
 
 ## Keep things in stock
 
@@ -39,7 +39,7 @@ end
 
 {scene:recipe_files}
 
-In `store`, `keep` crafts what is missing. The network needs a [recipe](page:recipe_sticks) for it.
+The network needs a [recipe](page:recipe_sticks) for them.
 
 ## Use what is left over
 
@@ -64,9 +64,9 @@ when signal button1 do
 end
 ```
 
-`if failed` asks about the step just above it.
-
 ## Lights at night
+
+A job has one time, so this takes two.
 
 ```
 every day at 18:00 do
@@ -80,8 +80,6 @@ every day at 6:00 do
 end
 ```
 
-A job has one time, so this takes two jobs.
-
 ## Fill a tank
 
 ```
@@ -92,4 +90,4 @@ every 10 seconds do
 end
 ```
 
-Fluids count in mB, and a bucket is 1,000.
+A bucket is 1,000 mB.

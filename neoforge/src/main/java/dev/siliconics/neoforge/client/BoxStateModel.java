@@ -39,7 +39,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
-/** Draws a block from the boxes its block entity lists. Each different list is baked once and then shared. */
+/** Draws a block from the boxes its block entity lists, and the block it is made to look like. Each different list is baked once and then shared. */
 public final class BoxStateModel implements DynamicBlockStateModel {
     public record Unbaked() implements CustomUnbakedBlockStateModel {
         public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
@@ -68,8 +68,7 @@ public final class BoxStateModel implements DynamicBlockStateModel {
     @Override public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
         BlockState cover = cover(level, pos);
         if (cover != null) {
-            model(cover).collectParts(level, pos, cover, random, parts);
-            return;
+            model(cover).collectParts(CoverView.at(level, pos, cover), pos, cover, random, parts);
         }
         List<ModelBox> boxes = level.getBlockEntity(pos) instanceof BoxSource s ? s.boxes() : List.of();
         if (boxes.isEmpty()) return;
@@ -125,15 +124,19 @@ public final class BoxStateModel implements DynamicBlockStateModel {
         p[across] = o[across] + u * Math.sin(angle) + v * Math.cos(angle);
     }
 
+    private record Covered(BlockState cover, List<ModelBox> boxes) {}
     @Override public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+        List<ModelBox> boxes = level.getBlockEntity(pos) instanceof BoxSource s ? s.boxes() : List.of();
         BlockState cover = cover(level, pos);
-        if (cover != null) return cover;
-        return level.getBlockEntity(pos) instanceof BoxSource s ? s.boxes() : List.of();
+        if (cover == null) return boxes;
+        BlockAndTintGetter view = CoverView.at(level, pos, cover);
+        if (view instanceof CoverView) return null;
+        return new Covered(cover, boxes);
     }
     /** A covered block may need the see-through or animated layers of the block it looks like. */
     @Override public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         BlockState cover = cover(level, pos);
-        return cover == null ? 0 : model(cover).materialFlags(level, pos, cover);
+        return cover == null ? 0 : model(cover).materialFlags(CoverView.at(level, pos, cover), pos, cover);
     }
     @Override public Material.Baked particleMaterial() { return particle; }
     @Override public int materialFlags() { return 0; }

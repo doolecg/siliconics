@@ -2,14 +2,14 @@ package dev.siliconics.core.sound;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
-/** The rules for looping sounds: which may play, how loud and high each is, how it drifts and fades, and its small sounds. */
+/** The rules for the sounds of blocks: which may play, and how loud and high a loop is, how it drifts, fades and moves, and its small sounds. */
 public final class Hums {
-    /** A block that wants to hum. {@code distance} and {@code range} are in blocks. */
+    /** A block that wants to be heard. {@code distance} and {@code range} are in blocks. */
     public record Wish<K>(K key, double distance, double range) {}
 
     private static final int STEPS = 4;
@@ -19,22 +19,31 @@ public final class Hums {
     private static final int[] VOLUME_WAVES = {347, 557, 911}, PITCH_WAVES = {443, 719, 1201};
     /** Ticks between two small sounds of one block: 6 to 40 seconds. */
     private static final int SHORTEST_GAP = 120, LONGEST_GAP = 800;
+    /** Share of the way to the next block that a loop goes in a tick, and the blocks beyond which it jumps. */
+    private static final double GLIDE = 0.2, LEAP = 40;
 
     private Hums() {}
 
-    /** The loops that may play: those within hearing, nearest first, at most {@code max} of them and {@code each} of one kind. */
-    public static <K> List<K> nearest(List<Wish<K>> wishes, int max, Function<K, ?> kind, int each) {
+    /**
+     * The sounds that may play: those within hearing, nearest first, at most {@code max} of them. Of each kind only the nearest is
+     * heard, because the same sound from many blocks at once is noise. Of two as near as each other it is the first in the list.
+     */
+    public static <K> List<K> nearest(List<Wish<K>> wishes, int max, Function<K, ?> kind) {
         List<Wish<K>> heard = new ArrayList<>(wishes);
         heard.removeIf(w -> w.distance() > w.range());
         heard.sort(Comparator.comparingDouble(Wish::distance));
-        Map<Object, Integer> taken = new HashMap<>();
-        return heard.stream().map(Wish::key).filter(k -> taken.merge(kind.apply(k), 1, Integer::sum) <= each)
-                .limit(Math.max(0, max)).toList();
+        Set<Object> taken = new HashSet<>();
+        return heard.stream().map(Wish::key).filter(k -> taken.add(kind.apply(k))).limit(Math.max(0, max)).toList();
     }
 
     /** One tick of a fade from {@code now} towards {@code target}, moving at most {@code step}. */
     public static float fade(float now, float target, float step) {
         return now < target ? Math.min(target, now + step) : Math.max(target, now - step);
+    }
+    /** One tick of a loop's way to another block, along one axis. What is too far off to be on the same walk is reached at once. */
+    public static double glide(double now, double target) {
+        double way = target - now;
+        return Math.abs(way) > LEAP || Math.abs(way) < 0.01 ? target : now + way * GLIDE;
     }
 
     private static double within(double load) { return Math.max(0, Math.min(1, load)); }

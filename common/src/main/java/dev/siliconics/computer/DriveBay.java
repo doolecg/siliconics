@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Keeps the drives a machine holds as items in step with the drives it has mounted in the world's storage. */
 public final class DriveBay {
@@ -32,7 +33,8 @@ public final class DriveBay {
         Set<UUID> now = new HashSet<>();
         for (ItemStack stack : drives) {
             PartSpec spec = Part.of(device.level().registryAccess(), stack);
-            if (spec == null || spec.type() != PartType.DRIVE) continue;
+            // The slots refuse an OS drive, but something else may set one without asking.
+            if (spec == null || spec.type() != PartType.DRIVE || OsLabel.on(stack)) continue;
             UUID id = DriveItem.id(stack);
             if (id == null) id = UUID.randomUUID();
             Drive d = vault.create(id, Part.drive(spec));
@@ -67,6 +69,11 @@ public final class DriveBay {
         device.networks().storage().setDirty();
     }
 
+    /** The drive an item stands for, or null if it is not one that this machine has mounted. */
+    public @Nullable Drive drive(ItemStack stack) {
+        UUID id = DriveItem.id(stack);
+        return id != null && fitted.contains(id) ? vault().drive(id) : null;
+    }
     public List<Drive> drives() {
         List<Drive> out = new ArrayList<>();
         for (UUID id : fitted) { Drive d = vault().drive(id); if (d != null) out.add(d); }

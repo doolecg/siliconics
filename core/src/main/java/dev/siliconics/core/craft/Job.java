@@ -4,9 +4,11 @@ import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.sim.SimSettings;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,11 +40,11 @@ public final class Job {
         /** Takes up to {@code max} of the items that machines have handed back and returns how many. */
         long collect(ResKey key, long max);
 
-        /** Whether fabricated recipes can be made at all. */
-        boolean hasFabricator();
+        /** The machines that make fabricated recipes. A batch in one that is no longer among them goes back to its job. */
+        Collection<? extends Worker> workers();
     }
 
-    public enum Reason { CRAFTING, BATCHING, WAITING_FOR_MACHINE, STORAGE_FULL, SLOW_CPU, SLOW_RAM, NO_FABRICATOR }
+    public enum Reason { CRAFTING, BATCHING, WAITING_FOR_MACHINE, STORAGE_FULL, SLOW_CPU, SLOW_RAM, NO_FABRICATOR, FABRICATORS_BUSY }
 
     /** Which part the network is short of, if any. */
     public enum Shortage { NONE, CPU, RAM }
@@ -50,9 +52,36 @@ public final class Job {
     /** {@code machine} names the machine group waited for, and is empty for every other reason. */
     public record Status(Reason reason, String machine) { }
 
-    /** Everything needed to carry on after a reload. {@code left} holds each step with the runs it still has. */
+    /**
+     * Everything needed to carry on after a reload. {@code left} holds each step with the runs it still has. A batch in work
+     * is saved as if it had not begun, so that no item hangs on a worker that may not be there after the reload.
+     */
     public record Saved(ResAmount want, List<Step> left, long totalRuns, Map<ResKey, Long> held,
-            Map<ResKey, Long> due, double operations, boolean cancelled) { }
+            Map<ResKey, Long> due, double operations, boolean cancelled, long home) { }
+
+    /** Equal crafts that one worker makes together. */
+    public static final class Batch {
+        private final Work work;
+        private final Worker worker;
+        private final long runs;
+        private double done;
+
+        private Batch(Work work, Worker worker, long runs) {
+            this.work = work;
+            this.worker = worker;
+            this.runs = runs;
+        }
+
+        public Recipe recipe() { return work.recipe; }
+
+        public Worker worker() { return worker; }
+
+        /** How often the recipe is made in this batch. */
+        public long runs() { return runs; }
+
+        /** From 0 to 1. */
+        public double progress() { return Math.min(1, done); }
+    }
 
     private static final class Work {
         final Recipe recipe;
@@ -77,6 +106,12 @@ public final class Job {
     private final Map<ResKey, Long> due = new LinkedHashMap<>();
     /** Result per run of each machine recipe, to turn items still due back into runs still out. */
     private final Map<ResKey, Long> machineYield = new HashMap<>();
+    /** What workers are making. The ingredients are out of {@link #held} and the runs out of their step. */
+    private final List<Batch> batches = new ArrayList<>();
+    /** The worker that gets this job's batches first, or 0. */
+    private long home;
+    /** For the board: when this job last got a worker. */
+    long served;
     private double operations;
     private boolean cancelled;
 
@@ -104,6 +139,7 @@ public final class Job {
         this.totalRuns = saved.totalRuns();
         this.operations = saved.operations();
         this.cancelled = saved.cancelled();
+        this.home = saved.home();
         saved.held().forEach((key, n) -> add(held, key, n));
         saved.due().forEach((key, n) -> add(due, key, n));
         saved.left().forEach(this::addStep);
@@ -112,8 +148,10 @@ public final class Job {
     public static Job load(Saved saved) { return new Job(saved); }
 
     public Saved save() {
-        List<Step> left = work.stream().map(w -> new Step(w.recipe, w.left)).toList();
-        return new Saved(want, left, totalRuns, Map.copyOf(held), Map.copyOf(due), operations, cancelled);
+        Map<ResKey, Long> all = new HashMap<>(held);
+        for (Batch b : batches) b.work.in.forEach((key, n) -> add(all, key, n * b.runs));
+        List<Step> left = work.stream().map(w -> new Step(w.recipe, w.left + inWork(w))).toList();
+        return new Saved(want, left, totalRuns, Map.copyOf(all), Map.copyOf(due), operations, cancelled, home);
     }
 
     private void addStep(Step step) {
@@ -132,6 +170,23 @@ public final class Job {
 
     public boolean isCancelled() { return cancelled; }
 
+    /** The id of the worker that gets this job's batches first when it is free, or 0. */
+    public long home() { return home; }
+
+    public void home(long worker) { home = worker; }
+
+    /** What workers are making for this job now. */
+    public List<Batch> batches() { return Collections.unmodifiableList(batches); }
+
+    /** Craft steps in the whole plan. */
+    public long totalRuns() { return totalRuns; }
+
+    private long inWork(Work w) {
+        long runs = 0;
+        for (Batch b : batches) if (b.work == w) runs += b.runs;
+        return runs;
+    }
+
     /** Items the job is keeping. */
     public Map<ResKey, Long> held() { return Collections.unmodifiableMap(held); }
 
@@ -140,12 +195,12 @@ public final class Job {
 
     /** True once nothing is left to run, to wait for or to hand back. */
     public boolean isDone() {
-        return held.isEmpty() && due.isEmpty() && work.stream().allMatch(w -> w.left == 0);
+        return held.isEmpty() && due.isEmpty() && batches.isEmpty() && work.stream().allMatch(w -> w.left == 0);
     }
 
     /** RAM the job still needs: a fixed part, plus some for each different recipe left to run. */
     public double ramMb(SimSettings settings) {
-        long recipes = work.stream().filter(w -> w.left > 0).map(w -> w.recipe.id()).distinct().count();
+        long recipes = work.stream().filter(w -> w.left > 0 || inWork(w) > 0).map(w -> w.recipe.id()).distinct().count();
         return settings.mbPerPlan() + recipes * settings.mbPerPlanStep();
     }
 
@@ -154,6 +209,7 @@ public final class Job {
         if (totalRuns == 0) return 1;
         double open = 0;
         for (Work w : work) open += w.left;
+        for (Batch b : batches) open += b.runs * (1 - b.progress());
         for (Map.Entry<ResKey, Long> e : due.entrySet()) {
             Long perRun = machineYield.get(e.getKey());
             if (perRun != null) open += (double) e.getValue() / perRun;
@@ -177,19 +233,54 @@ public final class Job {
     public void cancel(Host host) {
         if (cancelled) due.clear();
         cancelled = true;
+        batches.forEach(this::takeBack);
+        batches.clear();
         work.forEach(w -> w.left = 0);
         collect(host);
         flush(host);
+    }
+
+    /** One tick of the work on batches. Done before any job of the network takes new workers. */
+    void work(Crew crew) {
+        for (Iterator<Batch> it = batches.iterator(); it.hasNext();) {
+            Batch b = it.next();
+            if (!crew.has(b.worker)) {
+                takeBack(b);
+                it.remove();
+                continue;
+            }
+            int ticks = b.worker.ticks();
+            b.done += ticks <= 0 ? 1 : 1.0 / ticks;
+            // Tenths do not add up to a whole one exactly.
+            if (b.done > 1 - 1e-6) {
+                b.work.out.forEach((key, n) -> add(held, key, n * b.runs));
+                it.remove();
+            } else {
+                crew.busy(b.worker);
+            }
+        }
+    }
+
+    private void takeBack(Batch b) {
+        b.work.in.forEach((key, n) -> add(held, key, n * b.runs));
+        b.work.left += b.runs;
+    }
+
+    /** What is still to come from machines and from batches in work. */
+    private Map<ResKey, Long> coming() {
+        Map<ResKey, Long> out = new HashMap<>(due);
+        for (Batch b : batches) b.work.out.forEach((key, n) -> out.merge(key, n * b.runs, Long::sum));
+        return out;
     }
 
     /**
      * Carries the job on with this much processor time. Up to {@code gpuWidth} equal steps cost the same as one.
      * Returns the operations it could not use; up to one step's worth is kept for next time.
      */
-    public double advance(double operations, int gpuWidth, Host host) {
+    double advance(double operations, int gpuWidth, Host host, Crew crew) {
         this.operations += operations;
         collect(host);
-        Tick tick = new Tick(host, Math.max(1, gpuWidth), host.hasFabricator());
+        Tick tick = new Tick(host, Math.max(1, gpuWidth), crew);
         boolean saving = false;
         for (int ready; (ready = countReady(tick)) > 0;) {
             if (this.operations < STEP_OPERATIONS) {
@@ -199,18 +290,21 @@ public final class Job {
             long quota = Math.max(1, (long) (this.operations / STEP_OPERATIONS) / ready);
             // Each pass starts after the last step served, so a slow processor still gets round to all of them.
             int from = cursor;
-            runSteps(tick, from, work.size(), quota);
-            runSteps(tick, 0, from, quota);
+            int workers = Math.max(1, crew.left() / ready);
+            runSteps(tick, from, work.size(), quota, workers);
+            runSteps(tick, 0, from, quota, workers);
         }
         boolean storageFull = flush(host);
-        if (tick.crafted) {
-            reason = tick.batched ? Reason.BATCHING : Reason.CRAFTING;
+        if (tick.crafted || !batches.isEmpty()) {
+            reason = tick.batched || batches.stream().anyMatch(b -> b.runs > 1) ? Reason.BATCHING : Reason.CRAFTING;
         } else if (saving) {
             if (reason != Reason.BATCHING) reason = Reason.CRAFTING;
         } else if (tick.refused != null) {
             waitFor(tick.refused);
         } else if (tick.noFabricator) {
             reason = Reason.NO_FABRICATOR;
+        } else if (tick.fabricatorsBusy) {
+            reason = Reason.FABRICATORS_BUSY;
         } else if (storageFull) {
             reason = Reason.STORAGE_FULL;
         } else if (!due.isEmpty()) {
@@ -226,31 +320,31 @@ public final class Job {
     private static final class Tick {
         final Host host;
         final long width;
-        final boolean fabricator;
+        final Crew crew;
         final Set<Work> blocked = new HashSet<>();
         boolean crafted;
         boolean batched;
         boolean noFabricator;
+        boolean fabricatorsBusy;
         String refused;
 
-        Tick(Host host, long width, boolean fabricator) {
+        Tick(Host host, long width, Crew crew) {
             this.host = host;
             this.width = width;
-            this.fabricator = fabricator;
+            this.crew = crew;
         }
 
         boolean canRun(Work w) {
             if (blocked.contains(w)) return false;
-            if (w.recipe.fabricated() && !fabricator) {
-                noFabricator = true;
-                return false;
-            }
-            return true;
+            if (!w.recipe.fabricated() || crew.left() > 0) return true;
+            if (crew.isEmpty()) noFabricator = true;
+            else fabricatorsBusy = true;
+            return false;
         }
     }
 
     private interface Visitor {
-        /** May start up to {@code runs} of the step, and returns how many it sent to machines. */
+        /** May start up to {@code runs} of the step, and returns how many of them have their results still to come. */
         long visit(int index, Work w, long runs);
     }
 
@@ -259,7 +353,7 @@ public final class Job {
      * needed by an earlier step. The figures follow what the visitor does, so no item is offered twice.
      */
     private void walk(Visitor visitor) {
-        Map<ResKey, Long> balance = new HashMap<>(due);
+        Map<ResKey, Long> balance = coming();
         Map<ResKey, Long> need = new HashMap<>();
         for (int i = 0; i < work.size(); i++) {
             Work w = work.get(i);
@@ -270,8 +364,8 @@ public final class Job {
                 runs = Math.min(runs, Math.max(0, free) / in.getValue());
             }
             if (runs > 0) {
-                long sent = visitor.visit(i, w, runs);
-                if (sent > 0) w.out.forEach((key, made) -> balance.merge(key, made * sent, Long::sum));
+                long out = visitor.visit(i, w, runs);
+                if (out > 0) w.out.forEach((key, made) -> balance.merge(key, made * out, Long::sum));
             }
             reserve(w, balance, need);
         }
@@ -286,24 +380,29 @@ public final class Job {
         return count[0];
     }
 
-    /** Gives each ready step from {@code from} up to {@code to} at most {@code quota} batches. */
-    private void runSteps(Tick tick, int from, int to, long quota) {
+    /** Gives each ready step from {@code from} up to {@code to} at most {@code quota} batches, and at most {@code workers} workers. */
+    private void runSteps(Tick tick, int from, int to, long quota, int workers) {
         walk((i, w, ready) -> {
             if (i < from || i >= to || operations < STEP_OPERATIONS || !tick.canRun(w)) return 0;
             long batches = Math.min(quota, (long) (operations / STEP_OPERATIONS));
             long runs = batches > ready / tick.width ? ready : batches * tick.width;
-            boolean fabricated = w.recipe.fabricated();
-            long done = fabricated ? craft(w, runs) : send(w, runs, tick.host);
-            if (done < runs) {
-                tick.blocked.add(w);
-                tick.refused = w.recipe.maker();
+            long before = w.left, out;
+            if (w.recipe.fabricated()) {
+                out = craft(w, runs, workers, tick);
+            } else {
+                out = send(w, runs, tick.host);
+                if (out < runs) {
+                    tick.blocked.add(w);
+                    tick.refused = w.recipe.maker();
+                }
             }
-            if (done == 0) return 0;
-            operations -= (double) STEP_OPERATIONS * ((done - 1) / tick.width + 1);
+            long started = before - w.left;
+            if (started == 0) return 0;
+            operations -= (double) STEP_OPERATIONS * ((started - 1) / tick.width + 1);
             cursor = i + 1;
             tick.crafted = true;
-            tick.batched |= tick.width > 1 && done > 1;
-            return fabricated ? 0 : done;
+            tick.batched |= tick.width > 1 && started > 1;
+            return out;
         });
     }
 
@@ -333,11 +432,24 @@ public final class Job {
         w.out.forEach((key, made) -> balance.merge(key, made * w.left, Long::sum));
     }
 
-    private long craft(Work w, long runs) {
-        w.in.forEach((key, n) -> add(held, key, -n * runs));
-        w.out.forEach((key, n) -> add(held, key, n * runs));
-        w.left -= runs;
-        return runs;
+    /** Hands batches to free workers, and returns the runs whose results are still to come. */
+    private long craft(Work w, long runs, int workers, Tick tick) {
+        long out = 0;
+        for (int i = 0; i < workers && runs > 0 && tick.crew.left() > 0; i++) {
+            Worker worker = tick.crew.take(home);
+            boolean atOnce = worker.ticks() <= 0;
+            long now = atOnce ? runs : Math.min(runs, tick.width);
+            w.in.forEach((key, n) -> add(held, key, -n * now));
+            w.left -= now;
+            runs -= now;
+            if (atOnce) {
+                w.out.forEach((key, n) -> add(held, key, n * now));
+            } else {
+                batches.add(new Batch(w, worker, now));
+                out += now;
+            }
+        }
+        return out;
     }
 
     private long send(Work w, long runs, Host host) {
@@ -360,7 +472,7 @@ public final class Job {
     /** Stores everything no remaining step depends on. True if storage would not take it all. */
     private boolean flush(Host host) {
         if (held.isEmpty()) return false;
-        Map<ResKey, Long> balance = new HashMap<>(due);
+        Map<ResKey, Long> balance = coming();
         Map<ResKey, Long> need = new HashMap<>();
         for (Work w : work) {
             if (w.left > 0) reserve(w, balance, need);
