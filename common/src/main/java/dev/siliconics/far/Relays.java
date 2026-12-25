@@ -1,5 +1,7 @@
 package dev.siliconics.far;
 
+import dev.siliconics.comms.CommsData;
+import dev.siliconics.comms.CommsMap;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.Part;
 import dev.siliconics.core.net.Run;
@@ -89,6 +91,7 @@ public final class Relays {
             if (!seen.contains(d.id())) wire(n, data, d.id(), seen, serving, relays);
         }
         pairs(n, data, serving);
+        messageLinks(n, serving);
         keepLoaded(server, data, relays);
         Links.tick(n);
     }
@@ -128,15 +131,24 @@ public final class Relays {
         boolean fitted = computers.stream().anyMatch(c -> !radios(c).isEmpty());
         int used = 0;
         Dish first = null;
+        long hub = 0;
         for (Dish dish : dishes) {
             dish.status = computers.isEmpty() ? Dish.Status.NOT_WIRED : !fitted ? Dish.Status.NO_CARD : cards.isEmpty() ? Dish.Status.NO_POWER : Dish.Status.UNPAIRED;
             dish.mbps = 0;
             dish.limited = false;
             FarData.Pair pair = data.dishes.get(dish.id());
+            boolean messages = MessageLinks.partner(n.server(), dish.id()) != 0, served = (pair != null || messages) && used < cards.size();
+            if (served) {
+                Card card = cards.get(used++);
+                serving.put(dish.id(), card);
+                CommsMap.served(n, dish.id(), new CommsData.Served(card.spec().stat("range"), card.computer().id(), hub));
+                if (hub == 0) hub = dish.id();
+            } else {
+                CommsMap.unserved(n, dish.id(), pair == null && !messages || takenAway(n, dish.id(), computers));
+                if ((pair != null || messages) && !cards.isEmpty()) dish.status = Dish.Status.NO_SPARE_CARD;
+            }
+            // A link for messages alone joins no networks.
             if (pair == null) continue;
-            boolean served = used < cards.size();
-            if (served) serving.put(dish.id(), cards.get(used++));
-            else if (!cards.isEmpty()) dish.status = Dish.Status.NO_SPARE_CARD;
             // The dishes of one base are joined straight to each other, because traffic does not pass through a computer.
             if (served && first != null) Bridges.join(n, pair.hub(), dish, first, HUB_GB);
             else Bridges.cut(n, pair.hub());
@@ -153,6 +165,24 @@ public final class Relays {
             for (Dish d : dishes) {
                 Card card = serving.get(d.id());
                 if (card != null && card.computer() == c) relay.chunks().add(ChunkPos.containing(d.pos()).pack());
+            }
+        }
+    }
+
+    /** Whether a dish lost its card because a player switched off, emptied or unplugged the computer that had it. */
+    private static boolean takenAway(Networks n, long dish, List<Computer> cabled) {
+        CommsData.Served by = CommsData.of(n.server()).served(dish);
+        if (by == null || n.entry(by.computer()) == null) return true;
+        return n.device(by.computer()) instanceof Computer c && (!c.switched() || radios(c).isEmpty() || !cabled.contains(c));
+    }
+
+    /** The lamp and the screen of dishes whose link is for messages only. They do not turn, because that would show where the other one stands. */
+    private static void messageLinks(Networks n, Map<Long, Card> serving) {
+        for (CommsData.MessageLink l : CommsData.of(n.server()).links()) {
+            for (long id : new long[] {l.a(), l.b()}) {
+                if (!l.radio() || !(n.device(id) instanceof Dish d)) continue;
+                if (serving.containsKey(id)) d.status = CommsMap.joined(n, id, l.other(id)) ? Dish.Status.LINKED : Dish.Status.PARTNER_NOT_READY;
+                d.show(d.turn());
             }
         }
     }

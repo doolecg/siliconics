@@ -1,6 +1,6 @@
 # Siliconics — Default Visual Style Language
 
-**Reference Anchor Block:** Coal / Fuel Generator (`generator`, v4)
+**Reference Anchor Block:** Flux Generator (`generator`, v4)
 **Inspirations:** Minecraft vanilla Netherite & Hopper metals, **EnderIO** (3D recessed voxel geometry & green accents), **Nodeworks** (warm industrial orange accents), **Create** (riveted/framed industrial hardware), **AE2** (clean tech readability), and Siliconics' existing colorful cable & server-rack language.
 
 ---

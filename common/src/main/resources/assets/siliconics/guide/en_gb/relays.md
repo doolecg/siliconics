@@ -5,9 +5,7 @@ category: network
 order: 7
 items: radio_card_basic, radio_card_advanced, dish
 ---
-Two relays join far bases with no cable between them.
-
-A relay is a computer with a radio card, wired to a [Dish](item:dish). Pick the other dish on the dish screen.
+Two relays join far bases without cable. A relay is a computer with a radio card, wired to a [Dish](item:dish). Pick the other dish on the dish screen.
 
 | Card | Range | Speed |
 |---|---|---|
@@ -16,6 +14,10 @@ A relay is a computer with a radio card, wired to a [Dish](item:dish). Pick the 
 
 {scene:relay}
 
-Rain at either dish halves the speed, and a thunderstorm cuts it to a tenth. Dry biomes never rain. A powered relay keeps its own chunk loaded, up to four relays for each player. Radio does not cross dimensions.
+- Rain at either dish halves the speed, and a thunderstorm cuts it to a tenth.
+- A powered relay keeps its own chunk loaded, up to four for each player.
+- Radio does not cross dimensions.
+
+A pair shares storage and rights. For [messages](page:messages) alone, type the other address under **For messages only**.
 
 {recipe:dish}

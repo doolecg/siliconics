@@ -4,7 +4,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** A store of energy in a block of this mod. */
-public final class Buffer implements EnergyPort {
+public class Buffer implements EnergyPort {
     private final long capacity;
     private final Runnable changed;
     private long stored;

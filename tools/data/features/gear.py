@@ -43,7 +43,7 @@ for key, value in {
     "device.power_injector": "Power Injector", "device.repeater": "Repeater", "device.wall_socket": "Wall Socket",
     "lay.no_tap": "That block takes cables into its ports and cannot be passed on the way",
     "switch.map": "Map", "switch.access": "Access", "switch.on": "The switch is running", "switch.off": "Connect a power cable to run it",
-    "switch.port": "Port %s", "switch.fibre": "Fibre port %s", "switch.any": "Any VLAN", "switch.vlan": "VLAN %s",
+    "switch.port": "Port %s", "switch.fibre": "Fibre port %s", "switch.any": "Any VLAN", "switch.any.short": "Any", "switch.pick": "Click a port to set its VLAN", "switch.vlan": "VLAN %s",
     "switch.label": "Label", "switch.empty": "Nothing is plugged in here", "switch.speed": "%s Gb, %s used",
     "switch.joins_all": "VLANs: all", "switch.joins": "VLANs",
     "map.title": "Network", "map.count": "%s devices", "map.slow": "%s slow links", "map.faults": "%s failed parts", "map.unknown": "Unknown device",

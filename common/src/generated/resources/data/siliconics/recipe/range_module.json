@@ -8,7 +8,7 @@
   ],
   "key": {
     "a": "minecraft:amethyst_shard",
-    "c": "siliconics:copper_wire",
+    "c": "#c:wires/copper",
     "e": "siliconics:chip_elite",
     "x": "minecraft:netherite_scrap"
   },

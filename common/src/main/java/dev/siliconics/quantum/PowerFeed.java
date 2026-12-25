@@ -14,7 +14,6 @@ public class PowerFeed extends NetDevice {
     private final String kind;
     private final Buffer buffer;
     private final LongSupplier rate;
-    private double carry;
 
     /** @param rate FE per tick to draw while there is room */
     public PowerFeed(MachineEntity host, String kind, Buffer buffer, LongSupplier rate) {
@@ -35,10 +34,7 @@ public class PowerFeed extends NetDevice {
     }
 
     @Override public void powered(double watts) {
-        double fe = watts / PowerGrid.WATTS_PER_FE.get() + carry;
-        long whole = (long) fe;
-        carry = fe - whole;
-        buffer.insert(whole, true);
+        buffer.insert(wholeFe(watts), true);
     }
 
     /** Takes {@code fe} from the store, or what is there of it, and says whether that was all of it. */

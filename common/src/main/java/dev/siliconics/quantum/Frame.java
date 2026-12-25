@@ -2,8 +2,8 @@ package dev.siliconics.quantum;
 
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.energy.CapacitorEntity;
 import dev.siliconics.energy.Energy;
-import dev.siliconics.energy.EnergyStore;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -23,7 +23,7 @@ public final class Frame {
     static final int LOW = -1, HIGH = 3;
 
     public sealed interface Result {}
-    record Whole(List<QuantumPort> ports, EnergyStore capacitor) implements Result {}
+    record Whole(List<QuantumPort> ports, CapacitorEntity capacitor) implements Result {}
     /** @param why the end of a translation key */
     public record Fault(String why, BlockPos at) implements Result {
         public Component text() { return Text.of("frame." + why, at.getX(), at.getY(), at.getZ()); }
@@ -44,7 +44,7 @@ public final class Frame {
             }
         }
         BlockPos top = cryostat.above(2);
-        if (!level.getBlockState(top).is(Energy.CAPACITOR.get()) || !(level.getBlockEntity(top) instanceof EnergyStore capacitor)
+        if (!level.getBlockState(top).is(Energy.CAPACITOR.get()) || !(level.getBlockEntity(top) instanceof CapacitorEntity capacitor)
                 || capacitor.isRemoved()) return new Fault("no_capacitor", top);
         return ports.isEmpty() ? new Fault("no_port", cryostat.below()) : new Whole(List.copyOf(ports), capacitor);
     }

@@ -5,6 +5,7 @@ import dev.siliconics.Config;
 import dev.siliconics.Packets;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.guide.GuideClient;
+import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Practice;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gizmos.GizmoStyle;
@@ -39,11 +41,13 @@ import org.jspecify.annotations.Nullable;
 
 /** The practice world as its player sees it: the button on the title screen, the task in the corner and the outlines round the blocks it is about. */
 public final class PracticeClient {
-    private static final Config.Option<Boolean> BUTTON = Config.clientFlag("practice.titleButton", true, "Show the button for the tutorial world on the title screen.");
+    private static final Config.Option<Boolean> BUTTON = Config.clientFlag("practice.titleButton", true, "Show the button for the guide world on the title screen.");
     private static final KeyMapping OPEN = new KeyMapping("key.siliconics.practice", InputConstants.KEY_H, GuideClient.CATEGORY);
     /** The name of its folder among the saves. */
     private static final String FOLDER = "siliconics_practice";
-    private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0212429, WIDEST_SCREEN = 256;
+    private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0232226, WIDEST_SCREEN = 256;
+    /** The button on the title screen, and the gap and the half width of the menu it stands beside. */
+    private static final int BUTTON_WIDTH = 104, BUTTON_HEIGHT = 20, GAP = 4, MENU = 100;
 
     record State(int chapter, int step, Practice.Phase phase, int finished, List<BlockPos> marks) {
         Course.Chapter course() { return Course.CHAPTERS.get(chapter); }
@@ -55,6 +59,8 @@ public final class PracticeClient {
         }
     }
     private static @Nullable State state;
+    /** Whether the list is to open as soon as no other screen is in the way. */
+    private static boolean show;
 
     private PracticeClient() {}
 
@@ -75,6 +81,7 @@ public final class PracticeClient {
         List<BlockPos> marks = new ArrayList<>();
         for (int n = buf.readVarInt(); n > 0; n--) marks.add(buf.readBlockPos());
         state = new State(chapter, step, phase, finished, marks);
+        show |= buf.readBoolean();
     }
 
     static void ask(int what, int which) {
@@ -89,7 +96,12 @@ public final class PracticeClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             state = null;
+            show = false;
             return;
+        }
+        if (show && mc.screen == null) {
+            show = false;
+            mc.setScreen(new PracticeScreen());
         }
         while (OPEN.consumeClick()) if (state != null && mc.screen == null) mc.setScreen(new PracticeScreen());
         if (state == null || mc.options.hideGui) return;
@@ -101,16 +113,22 @@ public final class PracticeClient {
         Minecraft mc = Minecraft.getInstance();
         State s = state;
         if (s == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
-        // A screen this wide needs the room more than the task does.
-        if (mc.screen instanceof AbstractContainerScreen<?> && (g.guiWidth() - WIDEST_SCREEN) / 2 < WIDTH + MARGIN) return;
         Font font = mc.font;
         Course.Chapter course = s.course();
         Component key = OPEN.getTranslatedKeyMessage();
         Component words = switch (s.phase) {
-            case BUILDING -> text("building");
-            case FINISHED -> s.chapter + 1 < Course.CHAPTERS.size() ? text("finished", key, title(s.chapter + 1)) : text("finished_all");
+            case BUILDING -> text(s.chapter == Course.STREET ? "building_street" : "building");
+            case FINISHED -> Course.after(s.chapter) >= 0 ? text("finished", key, title(Course.after(s.chapter))) : text("finished_all");
             default -> text(course.id() + "." + course.steps().get(s.step).id());
         };
+        if (mc.screen instanceof AbstractContainerScreen<?> open) {
+            Rect2i window = open instanceof SyncedScreen<?> ours ? ours.window() : new Rect2i((g.guiWidth() - WIDEST_SCREEN) / 2, 0, WIDEST_SCREEN, g.guiHeight());
+            // A screen this wide needs the room more than the task does.
+            if (window.getX() < WIDTH + MARGIN) {
+                if (s.chapter != Course.STREET) under(g, font, words, s.good(), window);
+                return;
+            }
+        }
         List<FormattedCharSequence> lines = font.split(words, WIDTH - 2 * PAD), heading = font.split(title(s.chapter).copy().withStyle(ChatFormatting.BOLD), WIDTH - 2 * PAD);
         int steps = course.steps().size(), bar = steps > 1 ? BAR + 5 : 0;
         int x = MARGIN + PAD, y = MARGIN, w = WIDTH - 2 * PAD, h = 26 + bar + (heading.size() + lines.size()) * LINE;
@@ -118,7 +136,7 @@ public final class PracticeClient {
         g.outline(MARGIN, y, WIDTH, h, Theme.EDGE);
         y += PAD;
         for (FormattedCharSequence line : heading) {
-            g.text(font, line, x, y, Theme.TEXT, false);
+            g.text(font, line, x, y, Theme.TEXT, true);
             y += LINE;
         }
         y += 3;
@@ -127,19 +145,36 @@ public final class PracticeClient {
             y += bar;
         }
         for (FormattedCharSequence line : lines) {
-            g.text(font, line, x, y, s.good() ? Theme.OK : Theme.TEXT, false);
+            g.text(font, line, x, y, s.good() ? Theme.OK : Theme.TEXT, true);
             y += LINE;
         }
         Theme.text(g, font, s.phase == Practice.Phase.DONE ? text("done") : text("hint", key), x, y + 3, s.phase == Practice.Phase.DONE ? Theme.OK : Theme.DIM);
     }
 
+    /** The task alone, below a window that leaves no room beside it. */
+    private static void under(GuiGraphicsExtractor g, Font font, Component words, boolean good, Rect2i window) {
+        // The longest of them take three lines, for which the window alone is not wide enough.
+        int x = Math.max(MARGIN, window.getX() - 20), w = g.guiWidth() - 2 * x;
+        List<FormattedCharSequence> lines = font.split(words, w - 2 * PAD);
+        int foot = window.getY() + window.getHeight(), room = g.guiHeight() - foot, h = lines.size() * LINE + PAD - 1;
+        if (h > room) return;
+        int y = foot + (room - h) / 2;
+        g.fill(x, y, x + w, y + h, BACK);
+        g.outline(x, y, w, h, Theme.EDGE);
+        for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + PAD, y + PAD / 2 + 1 + i * LINE, good ? Theme.OK : Theme.TEXT, true);
+    }
+
     // ------------------------------------------------------------------ the title screen
     private static void opened(Screen screen, Consumer<AbstractWidget> add) {
-        if (screen instanceof TitleScreen && BUTTON.get()) add.accept(Button.builder(text("button"), b -> enter(screen)).bounds(MARGIN, MARGIN, 120, 20).build());
+        if (!(screen instanceof TitleScreen) || !BUTTON.get()) return;
+        // Beside the first row of the menu, where a new player looks. In a narrow window there is only room above it.
+        int x = screen.width / 2 - MENU - GAP - BUTTON_WIDTH, y = screen.height / 4 + 32;
+        boolean beside = x >= GAP;
+        add.accept(Button.builder(text("button"), b -> enter(screen)).bounds(beside ? x : MARGIN, beside ? y : MARGIN, BUTTON_WIDTH, BUTTON_HEIGHT).build());
     }
 
     /** Opens the practice world, and makes it the first time. */
-    public static void enter(Screen back) {
+    private static void enter(Screen back) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getLevelSource().levelExists(FOLDER)) {
             mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.setScreen(back));

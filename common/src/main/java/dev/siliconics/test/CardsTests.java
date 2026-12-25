@@ -6,7 +6,6 @@ import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.ConfigStick;
-import dev.siliconics.automation.Fabricator;
 import dev.siliconics.automation.MachineSetup;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.automation.PlateMenu;
@@ -19,12 +18,14 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Ingredient;
 import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.network.Networks;
@@ -35,32 +36,28 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Port plates, cards, the fabricator, the config stick and the cover. */
+/** Port plates, cards, the fabricator and the config stick. */
 final class CardsTests {
     private CardsTests() {}
 
     static void register() {
         SharedGameTests.add("exportGoesRoundItsSamples", 300, CardsTests::exportGoesRoundItsSamples);
-        SharedGameTests.add("importGoesRoundItsBlocks", 300, CardsTests::importGoesRoundItsBlocks);
+        SharedGameTests.add("importGoesRoundItsBlocks", 400, CardsTests::importGoesRoundItsBlocks);
         SharedGameTests.add("storeIsEmptiedByItsOwnNumber", 60, CardsTests::storeIsEmptiedByItsOwnNumber);
         SharedGameTests.add("machinesOfAGroupTakeTurns", 200, CardsTests::machinesOfAGroupTakeTurns);
         SharedGameTests.add("spareCpuSpeedsUpJobs", 100, CardsTests::spareCpuSpeedsUpJobs);
@@ -101,8 +98,10 @@ final class CardsTests {
         SharedGameTests.add("fullMachineWaits", 200, CardsTests::fullMachineWaits);
         SharedGameTests.add("jobSurvivesRestart", 100, CardsTests::jobSurvivesRestart);
         SharedGameTests.add("cancelReturnsItems", 100, CardsTests::cancelReturnsItems);
-        SharedGameTests.add("coverHidesBundle", 40, CardsTests::coverHidesBundle);
-        SharedGameTests.add("coverOfAMissingModIsNotLost", 40, CardsTests::coverOfAMissingModIsNotLost);
+        SharedGameTests.add("powerCardsKeepTheirLimit", 60, CardsTests::powerCardsKeepTheirLimit);
+        SharedGameTests.add("itemCardsMoveAsFastAsAe2", 100, CardsTests::itemCardsMoveAsFastAsAe2);
+        SharedGameTests.add("slowDriveTakesALargeRunInParts", 100, CardsTests::slowDriveTakesALargeRunInParts);
+        SharedGameTests.add("bestPowerCardMovesTwoMillion", 60, CardsTests::bestPowerCardMovesTwoMillion);
         SharedGameTests.add("importStoresUnknownItems", 200, CardsTests::importStoresUnknownItems);
         SharedGameTests.add("configStickNeedsCards", 60, CardsTests::configStickNeedsCards);
         SharedGameTests.add("configStickRefusesStacks", 20, CardsTests::configStickRefusesStacks);
@@ -120,24 +119,23 @@ final class CardsTests {
     private static final BlockPos A = new BlockPos(5, 1, 10), B = new BlockPos(5, 1, 17);
 
     // ------------------------------------------------------------------ helpers
-    private static <T extends BlockEntity> T be(GameTestHelper h, BlockPos pos, Class<T> type) { return h.getBlockEntity(pos, type); }
-    private static Container chest(GameTestHelper h, BlockPos pos) { return (Container) h.getLevel().getBlockEntity(h.absolutePos(pos)); }
+    static Container chest(GameTestHelper h, BlockPos pos) { return (Container) h.getLevel().getBlockEntity(h.absolutePos(pos)); }
     private static void put(GameTestHelper h, BlockPos pos, Block block) { h.setBlock(pos, block.defaultBlockState()); }
 
-    private static int held(Container c, net.minecraft.world.item.Item item) {
+    static int held(Container c, net.minecraft.world.item.Item item) {
         int n = 0;
         for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n += c.getItem(i).getCount();
         return n;
     }
 
     /** The plate a cable made where it met this side of a block. */
-    private static PortPlate plate(Bench b, BlockPos block, Direction side) {
+    static PortPlate plate(Bench b, BlockPos block, Direction side) {
         CableEntity c = b.bundle(block.relative(side));
         b.check(c != null && c.part(side.getOpposite()) instanceof PortPlate, "no plate on " + block);
         return (PortPlate) c.part(side.getOpposite());
     }
 
-    private static ItemStack card(String name, CardSettings settings, String... modules) {
+    static ItemStack card(String name, CardSettings settings, String... modules) {
         ItemStack out = Bench.stack(name, 1);
         CardItem.set(out, settings);
         List<ItemStack> in = new ArrayList<>();
@@ -145,13 +143,13 @@ final class CardsTests {
         if (!in.isEmpty()) CardItem.setModules(out, in);
         return out;
     }
-    private static CardSettings mode(Mode mode) { return CardSettings.DEFAULT.withMode(mode); }
+    static CardSettings mode(Mode mode) { return CardSettings.DEFAULT.withMode(mode); }
 
-    private static void fit(Bench b, PortPlate plate, ItemStack card) { b.check(plate.fit(card), "the card did not go in"); }
+    static void fit(Bench b, PortPlate plate, ItemStack card) { b.check(plate.fit(card), "the card did not go in"); }
 
     /** A computer at A, a chest at B, a cable between them and the plate on the chest. */
-    private record Line(Computer computer, PortPlate plate, Container chest) {}
-    private static Line line(Bench b) {
+    record Line(Computer computer, PortPlate plate, Container chest) {}
+    static Line line(Bench b) {
         Computer c = b.computer(A, "ssd");
         put(b.h, B, Blocks.CHEST);
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
@@ -159,8 +157,8 @@ final class CardsTests {
     }
 
     /** Two chests, a cable between them, and the plate on each. */
-    private record Pair(Container from, PortPlate out, Container to, PortPlate in) {}
-    private static Pair pair(Bench b) {
+    record Pair(Container from, PortPlate out, Container to, PortPlate in) {}
+    static Pair pair(Bench b) {
         put(b.h, A, Blocks.CHEST);
         put(b.h, B, Blocks.CHEST);
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
@@ -681,12 +679,12 @@ final class CardsTests {
         Bench b = new Bench(h);
         Computer c = b.computer(A, "ssd");
         b.machine("fabricator", B, Direction.NORTH);
-        Fabricator fab = be(h, B, Fabricator.class);
-        fab.setItem(0, stick(b, "minecraft:cake", 1, true, "", List.of(), "minecraft:milk_bucket", 3, "minecraft:sugar", 2, "minecraft:egg", 1, "minecraft:wheat", 3));
-        fab.setItem(1, stick(b, "minecraft:sugar", 3, true, "", List.of(new ResAmount(b.key("minecraft:glass_bottle"), 1)), "minecraft:honey_bottle", 1));
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         h.runAfterDelay(5, () -> {
             Network n = b.network(c);
+            var registries = h.getLevel().registryAccess();
+            RecipeFiles.install(n, registries, stick(b, "minecraft:cake", 1, true, "", List.of(), "minecraft:milk_bucket", 3, "minecraft:sugar", 2, "minecraft:egg", 1, "minecraft:wheat", 3));
+            RecipeFiles.install(n, registries, stick(b, "minecraft:sugar", 3, true, "", List.of(new ResAmount(b.key("minecraft:glass_bottle"), 1)), "minecraft:honey_bottle", 1));
             for (String[] s : new String[][] {{"milk_bucket", "3"}, {"egg", "1"}, {"wheat", "3"}, {"honey_bottle", "1"}}) {
                 n.insert(null, 0, b.key("minecraft:" + s[0]), Integer.parseInt(s[1]), true);
             }
@@ -940,73 +938,7 @@ final class CardsTests {
         });
     }
 
-    // ------------------------------------------------------------------ cover and tools
-    private static UseOnContext click(Bench b, BlockPos relative, Direction face) {
-        BlockPos at = b.h.absolutePos(relative);
-        return new UseOnContext(b.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), face, at, false));
-    }
-
-    /** Puts the player just above a block of the cable, looking down at its middle. */
-    private static void lookDown(Bench b, BlockPos relative) {
-        Vec3 at = Vec3.atCenterOf(b.h.absolutePos(relative));
-        b.player.setPos(at.x, at.y + 1, at.z);
-        b.player.setXRot(90);
-        b.player.setYHeadRot(0);
-        b.player.setYRot(0);
-    }
-
-    private static void coverHidesBundle(GameTestHelper h) {
-        Bench b = new Bench(h);
-        line(b);
-        BlockPos at = new BlockPos(5, 1, 13);
-        CableEntity c = b.bundle(at);
-        b.check(c.boxes().size() > 0 && !c.shape().equals(net.minecraft.world.phys.shapes.Shapes.block()), "no bundle to hide");
-        b.player.setGameMode(GameType.SURVIVAL);
-        lookDown(b, at);
-        ItemStack cover = Bench.stack("cable_cover", 2);
-        b.player.setItemInHand(InteractionHand.MAIN_HAND, cover);
-        b.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE, 2));
-        ((dev.siliconics.block.HandTool) cover.getItem()).onItemUseFirst(cover, click(b, at, Direction.UP));
-        b.check(c.cover() != null && c.cover().is(Blocks.STONE), "not covered");
-        b.check(c.shape().equals(net.minecraft.world.phys.shapes.Shapes.block()), "the outline is not a full block");
-        b.check(c.boxes().isEmpty(), "the bundle is still drawn");
-        b.check(c.target(b.player) != null && c.target(b.player).strand() == null, "a cable can be pointed at through the cover");
-        b.same(b.player.getOffhandItem().getCount(), 1, "stone left");
-        b.same(b.player.getMainHandItem().getCount(), 1, "covers left");
-        CableBlock.breakPiece(h.getLevel(), c, c.target(b.player), b.player, true);
-        b.check(c.cover() == null && c.strands().size() == 1, "the crimper did not take the cover off first");
-        var dropped = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(c.getBlockPos()).inflate(2));
-        b.same(dropped.stream().filter(e -> e.getItem().is(Items.STONE)).count(), 1, "stone back");
-        b.same(dropped.stream().filter(e -> e.getItem().is(cover.getItem())).count(), 1, "cover back");
-        h.succeed();
-    }
-
-    private static void coverOfAMissingModIsNotLost(GameTestHelper h) {
-        Bench b = new Bench(h);
-        line(b);
-        CableEntity c = b.bundle(new BlockPos(5, 1, 13));
-        var registries = h.getLevel().registryAccess();
-        c.cover(Blocks.STONE.defaultBlockState());
-        net.minecraft.nbt.CompoundTag lost;
-        try {
-            lost = net.minecraft.nbt.TagParser.parseCompoundFully(c.saveWithFullMetadata(registries).toString().replace("minecraft:stone", "removedmod:stone"));
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(e); }
-        Runnable load = () -> c.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, lost));
-        java.util.function.IntSupplier back = () -> h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(c.getBlockPos()).inflate(2)).stream()
-                .map(ItemEntity::getItem).filter(s -> s.is(CableEntity.coverItem.get().getItem())).mapToInt(ItemStack::getCount).sum();
-        load.run();
-        b.check(c.cover() == null, "a cover of a block that does not exist");
-        b.check(c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "saving forgot the cover");
-        b.check(!c.getUpdateTag(registries).toString().contains("removedmod:stone"), "players are sent a cover they cannot read");
-        c.cover(Blocks.DIRT.defaultBlockState());
-        b.same(back.getAsInt(), 1, "cover items back after a new cover");
-        b.check(!c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "the old cover is still saved");
-        load.run();
-        h.getLevel().removeBlock(c.getBlockPos(), false);
-        b.same(back.getAsInt(), 2, "cover items back after breaking the cable");
-        h.succeed();
-    }
-
+    // ------------------------------------------------------------------ tools
     private static int inInventory(Player p, net.minecraft.world.item.Item item) { return held(p.getInventory(), item); }
 
     private static void configStickRefusesStacks(GameTestHelper h) {
@@ -1222,6 +1154,98 @@ final class CardsTests {
         h.succeed();
     }
 
+    // ------------------------------------------------------------------ power
+    /** AE2's buses move 1, 8, 32, 64 or 96 things in a run, by how many acceleration cards they have, and run every 5 ticks at best. */
+    private static void itemCardsMoveAsFastAsAe2(GameTestHelper h) {
+        Bench b = new Bench(h);
+        long[] steps = {1, 8, 32, 64, 96};
+        for (String module : List.of("speed_module", "stack_module")) for (int i = 0; i < steps.length; i++) {
+            String[] in = java.util.Collections.nCopies(i, module).toArray(String[]::new);
+            b.same(CardItem.perRun(card("item_card", CardSettings.DEFAULT, in)), steps[i], "items a run with " + i + " of " + module);
+            b.same(CardItem.perRun(card("fluid_card", CardSettings.DEFAULT, in)), 125 * steps[i], "mB a run with " + i + " of " + module);
+        }
+        b.same(CardItem.perRun(card("world_card", CardSettings.DEFAULT, "speed_module", "stack_module")), 8, "buckets a run of a world card, which speed modules make run more often");
+        // Ten runs of 96. The drive takes 64 in one tick, so each run needs two.
+        fiftyTicks(b, "ssd", 960);
+    }
+    /** A 4 GB hard drive takes 8 items a tick, so it gets those in every tick and not only in the one in which a run begins. */
+    private static void slowDriveTakesALargeRunInParts(GameTestHelper h) { fiftyTicks(new Bench(h), "hdd", 400); }
+
+    /** A chest full of stone and an import card with four speed modules, which has to move this much in fifty ticks. */
+    private static void fiftyTicks(Bench b, String drive, int most) {
+        GameTestHelper h = b.h;
+        b.computer(A, drive);
+        put(h, B, Blocks.CHEST);
+        b.fine(b.cable(CableType.CAT6A, -1, A, Direction.SOUTH, B, Direction.NORTH));
+        for (int i = 0; i < 27; i++) chest(h, B).setItem(i, new ItemStack(Items.STONE, 64));
+        fit(b, plate(b, B, Direction.NORTH), card("item_card", mode(Mode.IMPORT), "speed_module", "speed_module", "speed_module", "speed_module"));
+        h.onEachTick(() -> b.energy(A));
+        int[] at = {0};
+        h.runAfterDelay(20, () -> at[0] = held(chest(h, B), Items.STONE));
+        h.runAfterDelay(70, () -> {
+            // On a busy server the network may wait for its turn, so a few ticks may bring nothing.
+            int gone = at[0] - held(chest(h, B), Items.STONE);
+            b.check(gone <= most && gone >= most * 3 / 4, gone + " items left the chest in 50 ticks");
+            h.succeed();
+        });
+    }
+
+    private static void powerCardsKeepTheirLimit(GameTestHelper h) {
+        Bench b = new Bench(h);
+        String[] fast = {"speed_module", "stack_module", "speed_module", "stack_module"};
+        long[] plain = {1_600, 12_800, 51_200, 102_400, 153_600}, best = {20_833, 166_666, 666_666, 1_333_333, 2_000_000};
+        for (int i = 0; i <= fast.length; i++) {
+            String[] in = java.util.Arrays.copyOf(fast, i);
+            b.same(CardItem.fePerTick(card("power_card", CardSettings.DEFAULT, in)), plain[i], "FE of a power card with " + i + " modules");
+            b.same(CardItem.fePerTick(card("advanced_power_card", CardSettings.DEFAULT, in)), best[i], "FE of an advanced one with " + i + " modules");
+        }
+        EnergyStore[] stores = feed(b, CableType.CAT5E, "power_card", new String[0], fast);
+        long[] at = {0};
+        h.runAfterDelay(10, () -> at[0] = stores[1].energy().stored());
+        h.runAfterDelay(30, () -> {
+            // The slower card of the two sets the pace, although its partner could take a hundred times as much.
+            // A network waits for its turn on a busy server, so a few ticks may bring nothing.
+            long came = stores[1].energy().stored() - at[0];
+            b.check(came <= 20 * 1_600 && came >= 10 * 1_600, came + " FE arrived in 20 ticks");
+            b.same(stores[0].energy().stored() + stores[1].energy().stored(), 4_000_000, "energy altogether");
+            h.succeed();
+        });
+    }
+
+    /** Two capacitors, the first of them full, and a card at each that moves the energy to the second. */
+    private static EnergyStore[] feed(Bench b, CableType cable, String card, String[] from, String[] to) {
+        EnergyStore one = (EnergyStore) b.machine("capacitor", A, Direction.NORTH), two = (EnergyStore) b.machine("capacitor", B, Direction.NORTH);
+        one.energy().insert(4_000_000, true);
+        // The sockets of a capacitor take heavy cable, and a cable for data only finds a plate that is there already.
+        for (var side : java.util.Map.of(A.south(), Direction.NORTH, B.north(), Direction.SOUTH).entrySet())
+            b.fine(Laying.place(b.player, b.h.absolutePos(side.getKey()), side.getValue(), PartKind.byId("port_plate"), Bench.stack("port_plate", 1), 0));
+        b.fine(b.cable(cable, -1, A, Direction.SOUTH, B, Direction.NORTH));
+        // Without a computer all cards work at a tenth of their speed.
+        BlockPos computer = new BlockPos(12, 1, 10);
+        b.computer(computer);
+        b.fine(b.cable(computer, Direction.SOUTH, A, Direction.SOUTH));
+        fit(b, plate(b, A, Direction.SOUTH), card(card, mode(Mode.IMPORT), from));
+        fit(b, plate(b, B, Direction.NORTH), card(card, mode(Mode.EXPORT), to));
+        return new EnergyStore[] {one, two};
+    }
+
+    private static void bestPowerCardMovesTwoMillion(GameTestHelper h) {
+        Bench b = new Bench(h);
+        String[] four = {"stack_module", "stack_module", "stack_module", "stack_module"};
+        EnergyStore[] stores = feed(b, CableType.CAT6A, "advanced_power_card", four, four);
+        long[] last = {-1};
+        h.onEachTick(() -> {
+            long now = stores[1].energy().stored();
+            if (last[0] >= 0) b.check(now - last[0] <= 2_000_000, "it moved " + (now - last[0]) + " FE in one tick");
+            last[0] = now;
+        });
+        h.runAfterDelay(20, () -> {
+            b.same(stores[1].energy().stored(), 4_000_000, "FE that arrived");
+            b.same(stores[0].energy().stored(), 0, "FE left");
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ taking turns
     private static void exportGoesRoundItsSamples(GameTestHelper h) {
         Bench b = new Bench(h);
@@ -1250,19 +1274,21 @@ final class CardsTests {
         chest(h, from).setItem(0, new ItemStack(Items.STONE, 64));
         PortPlate plate = plate(b, from, Direction.NORTH);
         fit(b, plate, card("item_card", mode(Mode.IMPORT).withOrder(CardSettings.Order.ROUND), "stack_module"));
-        h.runAfterDelay(100, () -> {
+        // Without a computer a card runs about every 50 ticks, and on a busy server a turn may be left out.
+        h.runAfterDelay(200, () -> {
             int one = held(chest(h, left), Items.STONE), two = held(chest(h, right), Items.STONE);
-            b.check(one > 0 && two > 0 && Math.abs(one - two) <= 4, "the blocks got " + one + " and " + two);
+            // One of them may be a run ahead, and a run with one module is 8.
+            b.check(one > 0 && two > 0 && Math.abs(one - two) <= 8, "the blocks got " + one + " and " + two);
             // A higher priority still comes before taking turns.
             CardItem.set(plate(b, right, Direction.SOUTH).card(0), mode(Mode.EXPORT).withPriority(1));
             plate(b, right, Direction.SOUTH).cards().setChanged();
         });
         int[] before = new int[2];
-        h.runAfterDelay(102, () -> {
+        h.runAfterDelay(202, () -> {
             before[0] = held(chest(h, left), Items.STONE);
             before[1] = held(chest(h, right), Items.STONE);
         });
-        h.runAfterDelay(180, () -> {
+        h.runAfterDelay(340, () -> {
             b.same(held(chest(h, left), Items.STONE), before[0], "stone in the block of lower priority");
             b.check(held(chest(h, right), Items.STONE) > before[1], "nothing reached the block of higher priority");
             h.succeed();

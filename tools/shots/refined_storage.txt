@@ -1,0 +1,68 @@
+# Refined Storage and our network, each using the other's storage.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -60 -8 12 -50 12 air
+cmd fill -8 -61 -8 12 -61 12 smooth_stone
+cmd kill @e[type=slime]
+place 0 -57 0 south tower_case
+put 0 -57 0 0 motherboard_server
+put 0 -57 0 1 cpu_octo
+put 0 -57 0 2 cooler_liquid
+put 0 -57 0 3 psu_gold
+put 0 -57 0 4 ram_16
+put 0 -57 0 13 ssd
+place 0 -60 0 north switch_8
+place 0 -60 -3 north terminal
+place -4 -60 0 south minecraft:chest
+cmd item replace block -4 -60 0 container.0 with minecraft:iron_ingot 16
+cmd item replace block -4 -60 0 container.1 with minecraft:oak_log 12
+cmd item replace block -4 -60 0 container.2 with minecraft:redstone 14
+cmd item replace block -4 -60 0 container.3 with minecraft:diamond 6
+cmd item replace block -4 -60 0 container.4 with minecraft:bread 9
+cmd item replace block -4 -60 0 container.5 with minecraft:gold_ingot 7
+# Theirs: interface, disk drive, controller and the run of cable round to the External Storage.
+cmd setblock 0 -60 6 refinedstorage:interface
+cmd setblock 1 -60 6 refinedstorage:disk_drive
+cmd setblock 2 -60 6 refinedstorage:creative_controller
+cmd fill 3 -60 6 6 -60 6 refinedstorage:cable
+cmd fill 6 -60 1 6 -60 5 refinedstorage:cable
+cmd setblock 6 -60 0 refinedstorage:external_storage[direction=west]
+cmd setblock 4 -60 5 refinedstorage:grid[direction=north]
+hold refinedstorage:64k_storage_disk
+wait 10
+rsdisk 1 -60 6
+hold minecraft:air
+feed 0 -57 0
+feed 0 -60 0
+lay power -1 0 -57 0 down 0 -60 0 up
+lay cat6a 9 0 -57 0 down 0 -60 0 up
+lay cat6a 3 0 -60 0 south 0 -60 6 north
+lay cat6a 5 0 -60 0 east 6 -60 0 west
+lay cat6a 14 0 -60 0 north 0 -60 -3 south
+lay cat6a 4 0 -60 0 west -4 -60 0 east
+wait 40
+card 0 -60 6 north item STORE
+card 6 -60 0 west item ACCESS
+card -4 -60 0 east item IMPORT
+wait 500
+hud off
+cmd kill @e[type=slime]
+wait 30
+look 8.5 -55.5 9.5 138 33
+wait 30
+shot rs_both_networks
+hud on
+look 0.5 -58.4 -5.0 0 20
+wait 10
+use 0 -60 -3 north
+wait 30
+shot rs_our_terminal
+close
+look 4.5 -58.4 3.0 0 20
+wait 10
+use 4 -60 5 north
+wait 30
+shot rs_their_grid
+close

@@ -3,7 +3,7 @@
   "textures": {
     "particle": "siliconics:block/part/unit_switch",
     "t0": "siliconics:block/part/unit_switch",
-    "t1": "siliconics:block/part/steel",
+    "t1": "siliconics:block/part/rack_foot",
     "t2": "siliconics:block/machine_top"
   },
   "elements": [
@@ -22,9 +22,9 @@
         "north": {
           "uv": [
             0,
-            0,
-            16,
-            4
+            8,
+            8,
+            10
           ],
           "texture": "#t0",
           "cullface": "north"

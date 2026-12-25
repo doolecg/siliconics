@@ -5,10 +5,10 @@ category: world
 order: 2
 items: ruined_rack, ruined_casing, cracked_screen
 ---
-Old offices, server rooms, radio huts and buried data centres lie about the world. Their chests hold broken parts, materials and now and then a working part.
+Old offices, server rooms, radio huts and buried data centres lie about the world. Their chests hold broken parts, materials and now and then a working part. Dungeons, mineshafts and strongholds have broken parts too.
 
-The [Ruined Rack](item:ruined_rack), [Ruined Casing](item:ruined_casing) and [Cracked Screen](item:cracked_screen) drop a little scrap when broken.
+Mend them at the [Recovery Bench](item:recovery_bench).
 
-Dungeon, mineshaft and stronghold chests hold broken parts too. Mend them at the [Recovery Bench](item:recovery_bench).
+The [Ruined Rack](item:ruined_rack), [Ruined Casing](item:ruined_casing) and [Cracked Screen](item:cracked_screen) drop a little scrap.
 
 {picture:block/ruined_rack 48x48}

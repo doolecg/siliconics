@@ -1,0 +1,56 @@
+# The two windows of a computer: a full one that runs, a small board, no board, and the drawer.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -12 -60 -12 12 -52 12 air
+cmd fill -12 -61 -12 12 -61 12 smooth_stone
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 6 ram_16
+put 0 -60 0 8 nic_10g
+put 0 -60 0 11 nvme
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+feed 0 -60 0
+place 3 -60 0 south tower_case
+put 3 -60 0 0 motherboard
+put 3 -60 0 1 cpu_dual
+put 3 -60 0 2 cooler
+put 3 -60 0 3 psu
+place 6 -60 0 south tower_case
+look 0.5 -58.5 2.6 180 40
+wait 30
+use 0 -60 0 south
+wait 20
+shot pc_full
+close
+put 0 -60 0 17 hdd
+put 0 -60 0 7 ram_16
+wait 10
+use 0 -60 0 south
+wait 20
+shot pc_desktop
+click -10 104
+wait 20
+shot pc_os
+click 190 12
+wait 10
+shot pc_drawer
+close
+look 3.5 -58.5 2.6 180 40
+wait 5
+use 3 -60 0 south
+wait 20
+shot pc_small
+close
+look 6.5 -58.5 2.6 180 40
+wait 5
+use 6 -60 0 south
+wait 20
+shot pc_none
+close

@@ -1,0 +1,40 @@
+# The street of examples as a player gets it: built by the practice world, with the list of its bays.
+practice
+wait 200
+chapter 9
+wait 1500
+shot street_start
+key 72 35
+wait 20
+shot street_list
+hover 640 400
+wait 10
+shot street_list_tip
+close
+wait 5
+look 8.5 -58 0.5 0 0
+wait 60
+shot street_water
+look 11.5 -58.4 5.5 0 25
+wait 10
+use 11 -60 9 north
+wait 40
+shot street_water_terminal
+close
+look 4.5 -58 6 0 0
+wait 10
+use 4 -59 9 north
+wait 40
+shot street_tank
+close
+look 93.5 -58 0.5 180 0
+wait 60
+shot street_pads
+fov 30
+look 98.5 -58 -8 205 15
+wait 20
+shot street_sensor
+look 86 -57 -6 160 15
+wait 20
+shot street_field
+fov off

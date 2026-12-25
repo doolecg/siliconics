@@ -1,5 +1,6 @@
 {
   "values": [
+    "siliconics:advanced_battery_bank",
     "siliconics:battery_bank",
     "siliconics:capacitor",
     "siliconics:clean_controller",
@@ -18,6 +19,7 @@
     "siliconics:job_monitor",
     "siliconics:lithography",
     "siliconics:matter_condenser",
+    "siliconics:memory_reader",
     "siliconics:nas_12",
     "siliconics:nas_4",
     "siliconics:nas_8",
@@ -27,6 +29,7 @@
     "siliconics:quantum_glass",
     "siliconics:quantum_plate",
     "siliconics:quantum_port",
+    "siliconics:quantum_sensor",
     "siliconics:recovery_bench",
     "siliconics:repeater",
     "siliconics:replicator",

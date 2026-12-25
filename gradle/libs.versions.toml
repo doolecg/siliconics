@@ -12,6 +12,17 @@ kubejs = "26.1.2-8.0.9"
 ftb-quests = "26.1.2.10"
 ftb-library = "26.1.2.12"
 ftb-teams = "26.1.2.5"
+ae2 = "26.1.16-beta"
+guideme = "26.1.17-beta"
+# Refined Storage 3.3.2 for NeoForge. By its number the Maven gives the one for Fabric.
+refined-storage = "11KN9jq1"
+framedblocks = "11.4.1"
+enderio = "v9.0.8-alpha"
+
+# Mods the tests try our plates and blocks against: Nodeworks with what it needs, and Pipe Connector.
+nodeworks = "lF8FKeTo"
+kotlin-for-forge = "XGrr806v"
+pipe-connector = "jFZX7416"
 
 [libraries]
 cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.1.2-forge-api", version.ref = "cc-tweaked" }
@@ -27,9 +38,17 @@ jei-neoforge = { module = "mezz.jei:jei-26.1.2-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
 kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
+nodeworks = { module = "maven.modrinth:nodeworks", version.ref = "nodeworks" }
+ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
+refined-storage = { module = "maven.modrinth:refined-storage", version.ref = "refined-storage" }
+kotlin-for-forge = { module = "maven.modrinth:kotlin-for-forge", version.ref = "kotlin-for-forge" }
+pipe-connector = { module = "maven.modrinth:pipe-connector", version.ref = "pipe-connector" }
 ftb-quests = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftb-quests" }
 ftb-library = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftb-library" }
 ftb-teams = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref = "ftb-teams" }
+framedblocks = { module = "maven.modrinth:framedblocks", version.ref = "framedblocks" }
+enderio = { module = "maven.modrinth:enderio", version.ref = "enderio" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

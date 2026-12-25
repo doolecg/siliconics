@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.rack.RackEntity;
 import dev.siliconics.rack.RackMenu;
 import dev.siliconics.rack.UnitType;
@@ -13,14 +14,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The front view: twelve places from the top down, each unit as tall as it is in the rack, with its lights. */
 final class RackScreen extends SyncedScreen<RackMenu> {
-    private static final int LEFT = 22, TOP = 24, ROW = 15, WIDE = 146;
+    private static final int LEFT = Layout.MARGIN + Layout.PAD, TOP = Layout.TOP + Layout.PAD, ROW = Layout.BUTTON + Layout.SPLIT, WIDE = Layout.NINE - 2 * Layout.PAD, BAY = RackEntity.UNITS * ROW - Layout.SPLIT + 2 * Layout.PAD,
+            LIGHT_X = LEFT + 23, NAME_X = LIGHT_X + 10, VENTS = 23;
 
-    RackScreen(RackMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 176, TOP + RackEntity.UNITS * ROW + 8); }
+    RackScreen(RackMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 176, Layout.TOP + BAY + Layout.MARGIN); }
 
     private RackMenu.@Nullable View at(int place) {
         for (RackMenu.View v : menu.units) if (place >= v.at() && place < v.at() + v.type().height) return v;
@@ -40,26 +41,25 @@ final class RackScreen extends SyncedScreen<RackMenu> {
     private static boolean hasScreen(UnitType t) { return t != UnitType.POWER_STRIP && t != UnitType.BATTERY && t != UnitType.FAN; }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        for (int i = 0; i < RackEntity.UNITS; i++) {
-            String number = Integer.toString(i + 1);
-            Theme.text(g, font, Component.literal(number), LEFT - 4 - font.width(number), TOP + i * ROW + 4, Theme.DIM);
-            g.fill(LEFT, TOP + i * ROW, LEFT + WIDE, TOP + i * ROW + ROW - 1, Theme.SLOT);
-        }
+        Theme.draw(g, "inset", Layout.MARGIN, Layout.TOP, Layout.NINE, BAY);
         int hovered = placeAt(mouseX, mouseY);
+        for (int i = 0; i < RackEntity.UNITS; i++) if (at(i) == null) {
+            Theme.emptyRow(g, LEFT, TOP + i * ROW, WIDE, Layout.BUTTON, i == hovered);
+            number(g, i, TOP + i * ROW + 3, Theme.MUTED);
+        }
         for (RackMenu.View v : menu.units) {
-            int y = TOP + v.at() * ROW, h = v.type().height * ROW - 1;
-            boolean under = hovered >= 0 && at(hovered) == v && hasScreen(v.type());
-            g.fill(LEFT, y, LEFT + WIDE, y + h, Theme.EDGE);
-            g.outline(LEFT, y, WIDE, h, under ? Theme.TEXT : Theme.DARK);
-            g.item(new ItemStack(v.type().item()), LEFT + 2, y + (h - 16) / 2);
-            int lights = v.bars() >= 0 ? 3 : 1;
-            Theme.text(g, font, Theme.fit(font, name(v), WIDE - 26 - lights * 7), LEFT + 21, y + (h - 8) / 2, Theme.TEXT);
-            for (int i = 0; i < lights; i++) {
-                Theme.Level lit = v.bars() < 0 ? level(v.light()) : i < v.bars() ? level(v.light()) : v.bars() == 0 && i == 0 ? Theme.Level.BAD : Theme.Level.OFF;
-                Theme.led(g, lit, LEFT + WIDE - lights * 7 - 1 + i * 7, y + (h - 5) / 2);
-            }
+            int y = TOP + v.at() * ROW, h = v.type().height * ROW - Layout.SPLIT, middle = y + (h - 8) / 2;
+            Theme.row(g, LEFT, y, WIDE, h, hovered >= 0 && at(hovered) == v && hasScreen(v.type()));
+            number(g, v.at(), middle, Theme.DIM);
+            Theme.led(g, v.bars() == 0 ? Theme.Level.BAD : level(v.light()), LIGHT_X, middle + 1);
+            Theme.text(g, font, Theme.fit(font, name(v), LEFT + WIDE - Layout.PAD - VENTS - Layout.GAP - NAME_X), NAME_X, middle, Theme.TEXT);
+            // A battery shows its charge where the others have their vents.
+            int right = LEFT + WIDE - Layout.PAD - VENTS;
+            if (v.bars() >= 0) for (int i = 0; i < 3; i++) Theme.led(g, i < v.bars() ? Theme.Level.OK : Theme.Level.OFF, right + 3 + i * 7, middle + 1);
+            else for (int i = 0; i < 6; i++) g.fill(right + 1 + i * 4, y + 3, right + 3 + i * 4, y + h - 3, Theme.SLOT);
         }
     }
+    private void number(GuiGraphicsExtractor g, int place, int y, int colour) { Theme.textRight(g, font, Component.literal(Integer.toString(place + 1)), LIGHT_X - Layout.GAP, y, colour); }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int place = placeAt(mouseX, mouseY);

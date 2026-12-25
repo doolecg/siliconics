@@ -10,6 +10,6 @@ import org.jspecify.annotations.Nullable;
  */
 public interface BoxSource {
     List<ModelBox> boxes();
-    /** A block whose model is drawn in place of the boxes, or null. */
+    /** A block whose model is drawn as well as the boxes, or null. */
     default @Nullable BlockState cover() { return null; }
 }

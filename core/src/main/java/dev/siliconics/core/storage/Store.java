@@ -26,4 +26,10 @@ public interface Store {
     void each(BiConsumer<ResKey, Long> seen);
 
     boolean online();
+
+    /**
+     * Whether this is what another mod's storage network keeps. It is never offered on to such a network, because two that read
+     * each other would count everything twice and pass things round for ever.
+     */
+    default boolean foreign() { return false; }
 }

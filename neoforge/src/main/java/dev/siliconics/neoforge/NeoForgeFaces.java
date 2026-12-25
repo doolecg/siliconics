@@ -66,12 +66,11 @@ final class NeoForgeFaces {
         return port == null ? null : new PortEnergy(port);
     }
 
-    /** Our energy store as a loader handler. Changes wait in {@code pending} until the outermost transaction commits. */
-    private static final class PortEnergy extends SnapshotJournal<Long> implements EnergyHandler {
-        private final EnergyPort port;
+    /** Changes to one store that wait until the outermost transaction commits. */
+    private static final class Promise extends SnapshotJournal<Long> {
+        /** The side that moved last, through which all of it then goes. */
+        private EnergyPort port;
         private long pending;
-
-        PortEnergy(EnergyPort port) { this.port = port; }
 
         @Override protected Long createSnapshot() { return pending; }
         @Override protected void revertToSnapshot(Long snapshot) { pending = snapshot; }
@@ -81,25 +80,45 @@ final class NeoForgeFaces {
             if (change > 0) port.insert(change, true);
             else if (change < 0) port.extract(-change, true);
         }
+        void move(EnergyPort through, long change, TransactionContext tx) {
+            updateSnapshots(tx);
+            port = through;
+            pending += change;
+        }
+    }
 
-        @Override public long getAmountAsLong() { return port.stored() + pending; }
+    /** Our energy store as a loader handler. */
+    private static final class PortEnergy implements EnergyHandler {
+        private final EnergyPort port;
+        private final Promise own = new Promise();
+
+        PortEnergy(EnergyPort port) { this.port = port; }
+
+        private Promise promise() {
+            EnergyPort.Held held = port.held();
+            if (held == null) return own;
+            if (!(held.journal instanceof Promise)) held.journal = new Promise();
+            return (Promise) held.journal;
+        }
+
+        @Override public long getAmountAsLong() { return port.stored() + promise().pending; }
         @Override public long getCapacityAsLong() { return port.capacity(); }
 
         @Override public int insert(int amount, TransactionContext tx) {
-            long n = Math.max(0, port.insert(pending + amount, false) - pending);
-            if (pending + amount <= 0) n = amount;
+            Promise p = promise();
+            long n = Math.max(0, port.insert(p.pending + amount, false) - p.pending);
+            if (p.pending + amount <= 0) n = amount;
             if (n <= 0) return 0;
-            updateSnapshots(tx);
-            pending += n;
+            p.move(port, n, tx);
             return (int) n;
         }
 
         @Override public int extract(int amount, TransactionContext tx) {
-            long n = Math.max(0, port.extract(amount - pending, false) + pending);
-            if (amount <= pending) n = amount;
+            Promise p = promise();
+            long n = Math.max(0, port.extract(amount - p.pending, false) + p.pending);
+            if (amount <= p.pending) n = amount;
             if (n <= 0) return 0;
-            updateSnapshots(tx);
-            pending -= n;
+            p.move(port, -n, tx);
             return (int) n;
         }
     }

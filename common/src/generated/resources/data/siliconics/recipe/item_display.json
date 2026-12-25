@@ -9,7 +9,7 @@
   "key": {
     "g": "minecraft:glass_pane",
     "q": "minecraft:quartz",
-    "w": "siliconics:copper_wire",
+    "w": "#c:wires/copper",
     "i": "minecraft:iron_ingot"
   },
   "result": {

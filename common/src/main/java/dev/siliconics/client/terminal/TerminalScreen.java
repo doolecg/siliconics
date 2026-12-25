@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.RecipeStick;
 import dev.siliconics.client.ui.SyncedScreen;
+import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Browse;
 import dev.siliconics.core.terminal.Mirror;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.terminal.Draft;
 import dev.siliconics.terminal.FileRow;
 import dev.siliconics.terminal.Ghost;
@@ -23,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -31,15 +32,15 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 /** The terminal: a tall grid of everything stored, the crafting grid below it, and pages for craft requests and jobs. */
 final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     private enum Page { GRID, AMOUNT, PLAN, JOBS, FILES }
 
-    private static final int COLUMNS = TerminalMenu.COLUMNS, LEFT = 8, TOP = TerminalMenu.GRID_TOP, CELL = 18;
-    private static final int BAR = LEFT + COLUMNS * CELL + 4;
-    private static final int FILE_ROW = 22;
+    private static final int COLUMNS = TerminalMenu.COLUMNS, LEFT = TerminalMenu.LEFT, TOP = TerminalMenu.GRID_TOP, CELL = Layout.SLOT, WIDE = TerminalMenu.WIDTH - 2 * LEFT;
+    private static final int BAR = TerminalMenu.BAR, BAR_WIDE = TerminalMenu.BAR_WIDE, THUMB = 16;
+    /** The rows of the pages: a plan has one line in each, the files have two. */
+    private static final int PLAN_ROW = Layout.SLOT, FILE_ROW = 24, SIDE_BUTTON = 60;
     private static final int[] STEPS = {1, 10, 100, 1_000};
     /** Kept while the game runs, so a search survives closing the screen. */
     private static String query = "";
@@ -50,7 +51,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     private List<Entries.Entry> shown = List.of();
     private long seenVersion = -1;
     private String seenSettings = "", seenViewer = "";
-    private EditBox search, maker, file;
+    private TextField search, maker, file;
     private int scroll, hovered = -1;
 
     private Page page = Page.GRID;
@@ -68,7 +69,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     /** Rows that the player's choice gives in a window of the present height. */
     static int rows(TerminalKind kind) {
-        int room = (Minecraft.getInstance().getWindow().getGuiScaledHeight() - TOP - 4 - kind.height - 82 - 8) / CELL;
+        int room = (Minecraft.getInstance().getWindow().getGuiScaledHeight() - Layout.height(Layout.playerY(TOP + Layout.GAP + kind.height)) - 8) / CELL;
         int most = Math.max(2, room), height = TerminalPrefs.HEIGHT.get().intValue();
         return height == 0 ? Math.min(3, most) : height == 1 ? Math.min(6, most) : most;
     }
@@ -77,8 +78,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     // ------------------------------------------------------------------ parts
     @Override protected void build() {
-        search = new EditBox(font, leftPos + LEFT + 3, topPos + 24, COLUMNS * CELL - 6, 10, Text.of("terminal.search"));
-        search.setBordered(false);
+        search = field(LEFT, Layout.TOP, WIDE, Text.of("terminal.search"));
         search.setMaxLength(100);
         search.setHint(Text.of("terminal.search"));
         search.setValue(query);
@@ -90,7 +90,6 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 RecipeViewer.Slot.current.search(text);
             }
         });
-        addRenderableWidget(search);
 
         side(0, () -> "icon_sort_" + order().name().toLowerCase(Locale.ROOT), "terminal.sort." + order().name().toLowerCase(Locale.ROOT),
                 () -> cycle(TerminalPrefs.SORT, 3));
@@ -102,7 +101,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         side(4, () -> "icon_jobs", "terminal.jobs", this::openJobs);
         side(5, () -> "icon_files", "terminal.files", this::openFiles);
         if (RecipeViewer.Slot.current != null) {
-            button(-22, TITLE + 4 + 6 * 24, 24, 22, Text.of("terminal.jei"), () -> TerminalPrefs.JEI_SYNC.set(!TerminalPrefs.JEI_SYNC.get()))
+            button(-22, Layout.TOP + 6 * 24, 24, Layout.TAB, Text.of("terminal.jei"), () -> TerminalPrefs.JEI_SYNC.set(!TerminalPrefs.JEI_SYNC.get()))
                     .tab().on(TerminalPrefs.JEI_SYNC::get).tip(() -> List.of(Text.of(TerminalPrefs.JEI_SYNC.get() ? "terminal.jei.on" : "terminal.jei.off")));
         }
 
@@ -116,41 +115,43 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     private void buildGrid(int b) {
-        button(66, b + 4, 16, 16, Text.of("terminal.clear_network"), () -> menu.send(TerminalMenu.CLEAR_NETWORK))
+        button(TerminalMenu.CLEAR_X, b, Layout.ICON, Layout.ICON, Text.of("terminal.clear_network"), () -> menu.send(TerminalMenu.CLEAR_NETWORK))
                 .icon(() -> "icon_clear_network").tip(() -> List.of(Text.of("terminal.clear_network")));
-        button(66, b + 22, 16, 16, Text.of("terminal.clear_inventory"), () -> menu.send(TerminalMenu.CLEAR_INVENTORY))
+        button(TerminalMenu.CLEAR_X, b + Layout.ICON + Layout.SPLIT, Layout.ICON, Layout.ICON, Text.of("terminal.clear_inventory"), () -> menu.send(TerminalMenu.CLEAR_INVENTORY))
                 .icon(() -> "icon_clear_inventory").tip(() -> List.of(Text.of("terminal.clear_inventory")));
     }
 
     /** The lower part of a pattern terminal: the samples, the sticks and the name of the file. */
     private void buildDraft(int b) {
-        button(66, b + 4, 16, 16, Text.of("terminal.clear_draft"), () -> menu.send(TerminalMenu.CLEAR_DRAFT))
+        int x = TerminalMenu.STICKS_X, w = TerminalMenu.CARDS_X - Layout.GAP - x, y = b + Layout.SLOT + Layout.GAP, step = Layout.BUTTON + Layout.SPLIT, name = b + kindFoot();
+        button(TerminalMenu.CLEAR_X, b, Layout.ICON, Layout.ICON, Text.of("terminal.clear_draft"), () -> menu.send(TerminalMenu.CLEAR_DRAFT))
                 .icon(() -> "icon_clear_inventory").tip(() -> List.of(Text.of("terminal.clear_draft")));
-        button(130, b + 25, 56, 15, Text.of("terminal.write"), () -> menu.send(TerminalMenu.WRITE_STICK)).tip(() -> List.of(Text.of("terminal.write.tip")));
-        button(130, b + 42, 56, 15, Text.of("terminal.mode.craft"), () -> menu.send(TerminalMenu.MODE, buf -> buf.writeBoolean(!menu.draft().processing())))
+        button(x, y, w, Layout.BUTTON, Text.of("terminal.write"), () -> menu.send(TerminalMenu.WRITE_STICK)).tip(() -> List.of(Text.of("terminal.write.tip")));
+        button(x, y + step, w, Layout.BUTTON, Text.of("terminal.mode.craft"), () -> menu.send(TerminalMenu.MODE, buf -> buf.writeBoolean(!menu.draft().processing())))
                 .label(() -> Text.of(menu.draft().processing() ? "terminal.mode.process" : "terminal.mode.craft")).tip(() -> List.of(Text.of("terminal.mode.tip")));
-        button(130, b + 59, 56, 15, Text.of("terminal.to.stick"), () -> menu.send(TerminalMenu.TO, buf -> buf.writeVarInt((menu.draft().to().ordinal() + 1) % Draft.To.values().length)))
+        button(x, y + 2 * step, w, Layout.BUTTON, Text.of("terminal.to.stick"), () -> menu.send(TerminalMenu.TO, buf -> buf.writeVarInt((menu.draft().to().ordinal() + 1) % Draft.To.values().length)))
                 .label(() -> Text.of("terminal.to." + menu.draft().to().name().toLowerCase(Locale.ROOT))).tip(() -> List.of(Text.of("terminal.to.tip")));
-        file = new EditBox(font, leftPos + 8, topPos + b + 80, 90, 14, Text.of("terminal.file"));
+        file = field(LEFT, name, endingX() - 1 - LEFT, Text.of("terminal.file"));
         file.setMaxLength(32);
         file.setValue(menu.draft().file());
         file.setResponder(text -> {
             if (!text.equals(menu.draft().file())) menu.send(TerminalMenu.FILE, buf -> buf.writeUtf(text, 64));
         });
-        addRenderableWidget(file);
-        maker = new EditBox(font, leftPos + 130, topPos + b + 80, 76, 14, Text.of("terminal.maker"));
+        maker = field(x, name, LEFT + WIDE - x, Text.of("terminal.maker"));
         maker.setMaxLength(32);
         maker.setHint(Text.of("terminal.maker"));
         maker.setValue(menu.draft().maker());
-        maker.setVisible(menu.draft().processing());
+        maker.visible = menu.draft().processing();
         maker.setResponder(text -> {
             if (!text.equals(menu.draft().maker())) menu.send(TerminalMenu.MAKER, buf -> buf.writeUtf(text, 32));
         });
-        addRenderableWidget(maker);
     }
+    /** Where the row with the name of the file starts under the samples. */
+    private int kindFoot() { return menu.kind.height - Layout.BUTTON; }
+    private int endingX() { return TerminalMenu.STICKS_X - Layout.GAP - font.width(RecipeStick.ENDING); }
 
     private dev.siliconics.client.ui.UiButton side(int row, java.util.function.Supplier<String> icon, String key, Runnable press) {
-        return button(-22, TITLE + 4 + row * 24, 24, 22, Text.of(key), press).tab().icon(icon).tip(() -> List.of(Text.of(key)));
+        return button(-22, Layout.TOP + row * 24, 24, Layout.TAB, Text.of(key), press).tab().icon(icon).tip(() -> List.of(Text.of(key)));
     }
 
     private static void cycle(dev.siliconics.Config.Option<Double> option, int choices) { option.set((double) ((option.get().intValue() + 1) % choices)); }
@@ -185,7 +186,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             return;
         }
         if (maker != null) {
-            maker.setVisible(menu.draft().processing());
+            maker.visible = menu.draft().processing();
             if (!maker.isFocused() && !maker.getValue().equals(menu.draft().maker())) maker.setValue(menu.draft().maker());
             if (!file.isFocused() && !file.getValue().equals(menu.draft().file())) file.setValue(menu.draft().file());
             file.setHint(Component.literal(menu.suggestedFile()));
@@ -232,31 +233,35 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         refresh();
         scroll = Math.min(scroll, maxScroll());
-        Theme.draw(g, "search_box", LEFT, 21, COLUMNS * CELL, 13);
         for (int i = 0; i < menu.rows() * COLUMNS; i++) Theme.slot(g, LEFT + i % COLUMNS * CELL, TOP + i / COLUMNS * CELL);
         if (!menu.down().isEmpty()) {
-            int w = COLUMNS * CELL - 8, lines = font.split(Text.of("terminal.down." + menu.down()), w).size();
-            Theme.draw(g, "search_box", LEFT, TOP, COLUMNS * CELL, lines * 9 + 8);
-            g.textWithWordWrap(font, Text.of("terminal.down." + menu.down()), LEFT + 4, TOP + 4, w, Theme.WARN, false);
+            Component why = Text.of("terminal.down." + menu.down());
+            note(g, LEFT, TOP, COLUMNS * CELL, font.split(why, COLUMNS * CELL - 2 * Layout.PAD).size(), why, Theme.WARN);
         }
         int height = menu.rows() * CELL;
-        Theme.draw(g, "scrollbar_track", BAR, TOP, 12, height);
+        Theme.draw(g, "scrollbar_track", BAR, TOP, BAR_WIDE, height);
         int most = maxScroll();
-        Theme.draw(g, most == 0 ? "scrollbar_thumb_disabled" : "scrollbar_thumb", BAR, TOP + (most == 0 ? 0 : (height - 15) * scroll / most), 12, 15);
+        Theme.draw(g, most == 0 ? "scrollbar_thumb_disabled" : "scrollbar_thumb", BAR + 2, TOP + 2 + (most == 0 ? 0 : (height - 4 - THUMB) * scroll / most), BAR_WIDE - 4, THUMB);
         if (menu.kind == TerminalKind.PATTERN && !menu.note().isEmpty()) {
-            Theme.text(g, font, Theme.fit(font, Text.of("terminal.note." + menu.note(), menu.saved()), 118), 8, menu.bottom() + 64, menu.note().equals("saved") ? Theme.OK : Theme.WARN);
+            Theme.text(g, font, Theme.fit(font, Text.of("terminal.note." + menu.note(), menu.saved()), TerminalMenu.STICKS_X - Layout.GAP - Layout.WORDS), Layout.WORDS, menu.bottom() + 3 * CELL + Layout.PAD, menu.note().equals("saved") ? Theme.OK : Theme.WARN);
         }
-        if (menu.kind == TerminalKind.PATTERN) Theme.text(g, font, Component.literal(RecipeStick.ENDING), 101, menu.bottom() + 83, Theme.TEXT);
+        if (menu.kind == TerminalKind.PATTERN) Theme.text(g, font, Component.literal(RecipeStick.ENDING), endingX(), menu.bottom() + kindFoot() + 3, Theme.TEXT);
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (page != Page.GRID) return;
+        int cells = menu.rows() * COLUMNS;
+        for (int i = 0; i < cells; i++) {
+            Entries.Entry e = at(i);
+            if (e != null) e.draw(g, font, LEFT + i % COLUMNS * CELL + 1, TOP + i / COLUMNS * CELL + 1);
+        }
+        // Once for all of them. On 1.21.1 each step lifts what follows, and many would lift it over the tooltip and out of view.
+        g.nextStratum();
         if (menu.kind == TerminalKind.PATTERN) marks(g);
-        for (int i = 0; i < menu.rows() * COLUMNS; i++) {
+        for (int i = 0; i < cells; i++) {
             Entries.Entry e = at(i);
             if (e == null) continue;
             int x = LEFT + i % COLUMNS * CELL + 1, y = TOP + i / COLUMNS * CELL + 1;
-            e.draw(g, font, x, y);
-            g.nextStratum();
             if (e.count() > 0) {
                 String count = e.key().kind() == ResKey.Kind.ITEM ? Text.brief(e.count()) : Text.brief(e.count() / 1_000) + "B";
                 Theme.slotCount(g, font, count, x, y, 0xFFFFFFFF);
@@ -273,7 +278,6 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             if (!menu.isSample(slot) || slot.getItem().isEmpty()) continue;
             Ghost ghost = Ghost.of(slot.getItem());
             int x = slot.x, y = slot.y;
-            g.nextStratum();
             if (ghost.isFluid()) {
                 long mb = ghost.mb();
                 Theme.slotCount(g, font, mb >= 1_000 && mb % 1_000 == 0 ? Text.brief(mb / 1_000) + "B" : Text.brief(mb) + "mB", x, y, 0xFFFFFFFF);
@@ -304,7 +308,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         g.nextStratum();
         g.pose().pushMatrix();
         g.pose().translate(leftPos, topPos);
-        Theme.draw(g, "panel", 0, 0, imageWidth, imageHeight);
+        Theme.window(g, 0, 0, imageWidth, imageHeight, false);
         switch (page) {
             case AMOUNT -> drawAmount(g, mouseX, mouseY);
             case PLAN -> drawPlan(g, mouseX, mouseY);
@@ -323,20 +327,25 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     private void drawAmount(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        Theme.text(g, font, Text.of("craft.amount"), 8, 6, Theme.DARK);
-        Entries.draw(g, font, wanted.key(), 8, 26);
-        Theme.text(g, font, Theme.fit(font, Entries.name(wanted.key()), imageWidth - 40), 30, 30, Theme.TEXT);
-        Theme.draw(g, "search_box", 8, 48, imageWidth - 16, 16);
-        Theme.textRight(g, font, Component.literal(Text.count(amount)), imageWidth - 14, 52, Theme.TEXT);
-        int w = (imageWidth - 16) / STEPS.length;
+        name(g, Text.of("craft.amount"));
+        Theme.slot(g, LEFT, Layout.TOP);
+        Entries.draw(g, font, wanted.key(), LEFT + 1, Layout.TOP + 1);
+        int left = LEFT + Layout.SLOT + Layout.GAP, y = Layout.TOP + Layout.SLOT + Layout.GAP, steps = y + Layout.BUTTON + Layout.GAP;
+        Theme.text(g, font, Theme.fit(font, Entries.name(wanted.key()), LEFT + WIDE - left), left, Layout.TOP + 5, Theme.TEXT);
+        Theme.draw(g, "search_box", LEFT, y, WIDE, Layout.BUTTON);
+        Theme.textRight(g, font, Component.literal(Text.count(amount)), LEFT + WIDE - Layout.PAD, y + 3, Theme.TEXT);
         for (int i = 0; i < STEPS.length; i++) {
             int step = STEPS[i];
-            pane.button(g, font, Component.literal("+" + Text.count(step)), 8 + i * w, 70, w - 2, mouseX, mouseY, true, () -> add(step));
-            pane.button(g, font, Component.literal("-" + Text.count(step)), 8 + i * w, 88, w - 2, mouseX, mouseY, true, () -> add(-step));
+            pane.button(g, font, Component.literal("+" + Text.count(step)), LEFT + Layout.part(i, STEPS.length, WIDE), steps, Layout.partWidth(i, STEPS.length, WIDE), mouseX, mouseY, true, () -> add(step));
+            pane.button(g, font, Component.literal("-" + Text.count(step)), LEFT + Layout.part(i, STEPS.length, WIDE), steps + Layout.BUTTON + Layout.SPLIT, Layout.partWidth(i, STEPS.length, WIDE), mouseX, mouseY, true, () -> add(-step));
         }
-        pane.button(g, font, Text.of("craft.cancel"), 8, 110, 60, mouseX, mouseY, true, () -> page = Page.GRID);
-        pane.button(g, font, Text.of("craft.next"), imageWidth - 68, 110, 60, mouseX, mouseY, true, this::askPlan);
+        pane.button(g, font, Text.of("craft.cancel"), LEFT, foot(), SIDE_BUTTON, mouseX, mouseY, true, () -> page = Page.GRID);
+        pane.button(g, font, Text.of("craft.next"), LEFT + WIDE - SIDE_BUTTON, foot(), SIDE_BUTTON, mouseX, mouseY, true, this::askPlan);
     }
+
+    /** The title of a page, and the top of the row of buttons that every page ends with. */
+    private void name(GuiGraphicsExtractor g, Component title) { Theme.title(g, font, title, 0, 0, imageWidth - 2 * Layout.WORDS); }
+    private int foot() { return imageHeight - Layout.MARGIN - Layout.BUTTON; }
 
     private void add(long delta) {
         // The first button press replaces the starting one, so +64 does not give 65.
@@ -361,35 +370,37 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     private void drawPlan(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         PlanView plan = menu.planView();
-        Component title = Text.of("craft.plan", Text.count(amount), Entries.name(wanted.key()));
-        Theme.text(g, font, Theme.fit(font, title, imageWidth - 30), 8, 6, Theme.DARK);
-        int bottom = imageHeight - 20;
+        name(g, Text.of("craft.plan", Text.count(amount), Entries.name(wanted.key())));
+        int bottom = foot(), box = bottom - Layout.GAP - Layout.STATUS;
         if (!menu.mayCraft()) {
-            Theme.text(g, font, Text.of("refused.craft"), 8, 26, Theme.WARN);
+            status(g, LEFT, box, WIDE, Theme.Level.WARN, Text.of("refused.craft"), Theme.WARN, null);
         } else if (plan == null && menu.planFailed()) {
-            Theme.text(g, font, Theme.fit(font, Text.of("craft.failed"), imageWidth - 16), 8, 26, Theme.BAD);
+            status(g, LEFT, box, WIDE, Theme.Level.BAD, Text.of("craft.failed"), Theme.BAD, null);
         } else if (plan == null) {
-            Theme.text(g, font, Text.of("craft.working"), 8, 26, Theme.TEXT);
+            status(g, LEFT, box, WIDE, Theme.Level.LINK, Text.of("craft.working"), Theme.TEXT, null);
         } else {
-            if (menu.stockChanged()) Theme.text(g, font, Theme.fit(font, Text.of("craft.stock_changed"), imageWidth - 16), 8, 22, Theme.WARN);
-            if (plan.gaveUp()) Theme.text(g, font, Text.of("craft.too_large"), 8, 36, Theme.BAD);
-            Theme.textRight(g, font, Text.of("craft.available"), imageWidth - 110, 34, Theme.DIM);
-            Theme.textRight(g, font, Text.of("craft.to_craft"), imageWidth - 58, 34, Theme.DIM);
-            Theme.textRight(g, font, Text.of("craft.missing"), imageWidth - 8, 34, Theme.DIM);
-            int fit = (bottom - 58) / 18;
+            // The last column ends as far from the edge of its row as the words of a box do.
+            int last = LEFT + WIDE - Layout.PAD, second = last - 48, first = second - 48, top = Layout.TOP + Layout.LINE, step = PLAN_ROW + Layout.SPLIT;
+            Theme.textRight(g, font, Text.of("craft.available"), first, Layout.TOP, Theme.DIM);
+            Theme.textRight(g, font, Text.of("craft.to_craft"), second, Layout.TOP, Theme.DIM);
+            Theme.textRight(g, font, Text.of("craft.missing"), last, Layout.TOP, Theme.DIM);
+            int fit = (box - Layout.GAP + Layout.SPLIT - top) / step;
             pageScroll = Math.max(0, Math.min(pageScroll, plan.rows().size() - fit));
             for (int i = 0; i < fit && i + pageScroll < plan.rows().size(); i++) {
                 PlanView.Row row = plan.rows().get(i + pageScroll);
-                int y = 46 + i * 18;
-                Entries.draw(g, font, row.key(), 8, y);
-                Theme.text(g, font, Theme.fit(font, Entries.name(row.key()), imageWidth - 190), 28, y + 4, row.missing() > 0 ? Theme.BAD : Theme.TEXT);
-                number(g, row.key(), row.available(), imageWidth - 110, y + 4, Theme.TEXT);
-                number(g, row.key(), row.toCraft(), imageWidth - 58, y + 4, Theme.TEXT);
-                number(g, row.key(), row.missing(), imageWidth - 8, y + 4, Theme.BAD);
+                int y = top + i * step, name = LEFT + Layout.PAD + 16 + Layout.GAP;
+                Theme.row(g, LEFT, y, WIDE, PLAN_ROW, row.missing() > 0 ? Theme.BAD : Theme.IRON, false);
+                Entries.draw(g, font, row.key(), LEFT + Layout.PAD, y + 1);
+                Theme.text(g, font, Theme.fit(font, Entries.name(row.key()), first - 36 - name), name, y + 5, row.missing() > 0 ? Theme.BAD : Theme.TEXT);
+                number(g, row.key(), row.available(), first, y + 5, Theme.TEXT);
+                number(g, row.key(), row.toCraft(), second, y + 5, Theme.TEXT);
+                number(g, row.key(), row.missing(), last, y + 5, Theme.BAD);
             }
             Component hardware = Text.of("craft.hardware", Text.size(plan.ramMb() * 1_000), Text.count((long) plan.seconds()));
-            Theme.text(g, font, Theme.fit(font, hardware, imageWidth - 16), 8, bottom - 12, Theme.DIM);
-            if (mouseY >= bottom - 13 && mouseY < bottom - 3) {
+            if (plan.gaveUp()) status(g, LEFT, box, WIDE, Theme.Level.BAD, Text.of("craft.too_large"), Theme.BAD, null);
+            else if (menu.stockChanged()) status(g, LEFT, box, WIDE, Theme.Level.WARN, Text.of("craft.stock_changed"), Theme.WARN, null);
+            else status(g, LEFT, box, WIDE, plan.canStart() ? Theme.Level.OK : Theme.Level.WARN, hardware, Theme.TEXT, null);
+            if (mouseX >= LEFT && mouseX < LEFT + WIDE && mouseY >= box && mouseY < box + Layout.STATUS) {
                 g.pose().popMatrix();
                 tip(g, List.of(Text.of("craft.ram", Text.size(plan.ramMb() * 1_000), Text.size(plan.freeRamMb() * 1_000)),
                         Text.of("craft.cpu", Text.count((long) plan.operations())), Text.of("craft.batch", Text.count(plan.batch()))));
@@ -397,11 +408,11 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 g.pose().translate(leftPos, topPos);
             }
         }
-        pane.button(g, font, Text.of("craft.cancel"), 8, bottom, 60, mouseX, mouseY, true, () -> {
+        pane.button(g, font, Text.of("craft.cancel"), LEFT, bottom, SIDE_BUTTON, mouseX, mouseY, true, () -> {
             menu.send(TerminalMenu.CANCEL_PLAN);
             page = Page.GRID;
         });
-        pane.button(g, font, Text.of("craft.start"), imageWidth - 68, bottom, 60, mouseX, mouseY, plan != null && plan.canStart() && menu.mayCraft(), () -> {
+        pane.button(g, font, Text.of("craft.start"), LEFT + WIDE - SIDE_BUTTON, bottom, SIDE_BUTTON, mouseX, mouseY, plan != null && plan.canStart() && menu.mayCraft(), () -> {
             menu.send(TerminalMenu.START);
             started = true;
         });
@@ -423,12 +434,12 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     private void drawJobs(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        Theme.text(g, font, Text.of("terminal.jobs"), 8, 6, Theme.DARK);
-        int height = imageHeight - 44;
-        pageScroll = Math.max(0, Math.min(pageScroll, menu.jobRows().size() - height / JobTable.ROW));
-        JobTable.draw(g, font, pane, menu.jobRows(), pageScroll, 8, 22, imageWidth - 16, height, mouseX, mouseY,
+        name(g, Text.of("terminal.jobs"));
+        int fit = JobTable.fit(foot() - Layout.GAP - Layout.TOP);
+        pageScroll = Math.max(0, Math.min(pageScroll, menu.jobRows().size() - fit));
+        JobTable.draw(g, font, pane, menu.jobRows(), pageScroll, fit, LEFT, Layout.TOP, WIDE, mouseX, mouseY,
                 id -> menu.send(TerminalMenu.CANCEL_JOB, buf -> buf.writeVarInt(id)));
-        pane.button(g, font, Text.of("jobs.close"), imageWidth - 68, imageHeight - 20, 60, mouseX, mouseY, true, this::closeJobs);
+        pane.button(g, font, Text.of("jobs.close"), LEFT + WIDE - SIDE_BUTTON, foot(), SIDE_BUTTON, mouseX, mouseY, true, this::closeJobs);
     }
 
     private void openFiles() {
@@ -446,43 +457,44 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     /** Every recipe file of the network: what it makes, its name and where it is. */
     private void drawFiles(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         List<FileRow> rows = menu.files();
-        Theme.text(g, font, Text.of("terminal.files"), 8, 6, Theme.DARK);
-        if (rows.isEmpty()) g.textWithWordWrap(font, Text.of("terminal.files.none"), 8, 26, imageWidth - 16, Theme.DIM, false);
-        int fit = (imageHeight - 48) / FILE_ROW;
+        name(g, Text.of("terminal.files"));
+        if (rows.isEmpty()) note(g, LEFT, Layout.TOP, WIDE, font.split(Text.of("terminal.files.none"), WIDE - 2 * Layout.PAD).size(), Text.of("terminal.files.none"), Theme.DIM);
+        int step = FILE_ROW + Layout.SPLIT, fit = (foot() - Layout.GAP + Layout.SPLIT - Layout.TOP) / step;
         pageScroll = Math.max(0, Math.min(pageScroll, rows.size() - fit));
         for (int i = 0; i < fit && i + pageScroll < rows.size(); i++) {
-            int index = i + pageScroll, y = 24 + i * FILE_ROW;
+            int index = i + pageScroll, y = Layout.TOP + i * step, name = LEFT + Layout.PAD + 16 + Layout.GAP;
             FileRow row = rows.get(index);
-            String name = row.name();
+            String file = row.name();
             ResKey made = RecipeStick.read(row.stack()).result().key();
             boolean open = menu.kind == TerminalKind.PATTERN && menu.mayCraft();
-            int right = imageWidth - 8;
-            Entries.draw(g, font, made, 8, y + 1);
+            int right = LEFT + WIDE - Layout.PAD;
+            Theme.row(g, LEFT, y, WIDE, FILE_ROW, mouseX >= LEFT && mouseX < LEFT + WIDE && mouseY >= y && mouseY < y + FILE_ROW);
+            Entries.draw(g, font, made, LEFT + Layout.PAD, y + 4);
             if (row.drives() && menu.mayCraft()) {
                 right -= 44;
-                boolean asked = sure.equals(name);
-                pane.button(g, font, Text.of(asked ? "terminal.files.sure" : "terminal.files.delete"), right, y + 2, 44, mouseX, mouseY, true, () -> {
-                    if (!asked) sure = name;
-                    else file(TerminalMenu.DELETE_FILE, index, name);
+                boolean asked = sure.equals(file);
+                pane.button(g, font, Text.of(asked ? "terminal.files.sure" : "terminal.files.delete"), right, y + 5, 44, mouseX, mouseY, true, () -> {
+                    if (!asked) sure = file;
+                    else file(TerminalMenu.DELETE_FILE, index, file);
                 });
             }
             if (open && row.stack().has(RecipeStick.LAYOUT.get())) {
                 right -= 38;
-                pane.button(g, font, Text.of("terminal.files.open"), right, y + 2, 36, mouseX, mouseY, true, () -> {
-                    file(TerminalMenu.OPEN_FILE, index, name);
+                pane.button(g, font, Text.of("terminal.files.open"), right, y + 5, 36, mouseX, mouseY, true, () -> {
+                    file(TerminalMenu.OPEN_FILE, index, file);
                     closeFiles();
                 });
             }
-            Theme.text(g, font, Theme.fit(font, Component.literal(name), right - 32), 28, y, Theme.TEXT);
-            Theme.text(g, font, Theme.fit(font, row.where(), right - 32), 28, y + 10, row.drives() ? Theme.LINK : Theme.DIM);
-            if (mouseX >= 8 && mouseX < right - 2 && mouseY >= y && mouseY < y + FILE_ROW - 2) {
+            Theme.text(g, font, Theme.fit(font, Component.literal(file), right - Layout.GAP - name), name, y + 3, Theme.TEXT);
+            Theme.text(g, font, Theme.fit(font, row.where(), right - Layout.GAP - name), name, y + 3 + Layout.LINE - 1, row.drives() ? Theme.LINK : Theme.DIM);
+            if (mouseX >= LEFT && mouseX < right - 2 && mouseY >= y && mouseY < y + FILE_ROW) {
                 g.pose().popMatrix();
                 tip(g, Screen.getTooltipFromItem(minecraft, row.stack()));
                 g.pose().pushMatrix();
                 g.pose().translate(leftPos, topPos);
             }
         }
-        pane.button(g, font, Text.of("jobs.close"), imageWidth - 68, imageHeight - 20, 60, mouseX, mouseY, true, this::closeFiles);
+        pane.button(g, font, Text.of("jobs.close"), LEFT + WIDE - SIDE_BUTTON, foot(), SIDE_BUTTON, mouseX, mouseY, true, this::closeFiles);
     }
 
     private void file(int action, int index, String name) {
@@ -490,21 +502,21 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         menu.send(action, buf -> { buf.writeVarInt(index); buf.writeUtf(name, 64); });
     }
 
-    @Override protected int drawerHeight() { return 85; }
+    @Override protected int drawerHeight() { return 2 * Layout.MARGIN + 6 * Layout.LINE - 3; }
 
     @Override protected void drawDrawer(GuiGraphicsExtractor g) {
         TerminalStatus s = status();
-        int y = row(g, 7, "drawer.disk", Text.size(s.usedKb()) + " / " + Text.size(s.capacityKb()), disk());
+        int y = row(g, Layout.MARGIN, "drawer.disk", Text.size(s.usedKb()) + " / " + Text.size(s.capacityKb()), disk());
         y = row(g, y, "drawer.ram", Text.size(s.ramNeedMb() * 1_000) + " / " + Text.size(s.ramMb() * 1_000), mem());
         y = row(g, y, "drawer.speed", Text.percent(s.speed()), net());
-        Theme.text(g, font, Text.of("terminal.devices", Text.count(s.devices())), 8, y, Theme.DIM);
-        g.textWithWordWrap(font, raidText(), 8, y + 14, DRAWER - 14, Theme.colour(raid()), false);
+        Theme.text(g, font, Text.of("terminal.devices", Text.count(s.devices())), Layout.WORDS, y, Theme.DIM);
+        words(g, Layout.WORDS, y + Layout.LINE, DRAWER - Layout.WORDS - Layout.MARGIN, 2, raidText(), Theme.colour(raid()));
     }
 
     private int row(GuiGraphicsExtractor g, int y, String key, String value, Theme.Level level) {
-        Theme.text(g, font, Text.of(key), 8, y, Theme.DIM);
-        Theme.textRight(g, font, Component.literal(value), DRAWER - 7, y, level == Theme.Level.OK ? Theme.TEXT : Theme.colour(level));
-        return y + 12;
+        Theme.text(g, font, Text.of(key), Layout.WORDS, y, Theme.DIM);
+        Theme.textRight(g, font, Component.literal(value), DRAWER - Layout.MARGIN, y, level == Theme.Level.OK ? Theme.TEXT : Theme.colour(level));
+        return y + Layout.LINE;
     }
 
     // ------------------------------------------------------------------ input
@@ -516,7 +528,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         }
         int cell = cell(x, y);
         if (cell < 0) {
-            if (x >= BAR && x < BAR + 12 && y >= TOP && y < TOP + menu.rows() * CELL) {
+            if (x >= BAR && x < BAR + BAR_WIDE && y >= TOP && y < TOP + menu.rows() * CELL) {
                 drag(y);
                 return true;
             }
@@ -539,11 +551,11 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         return true;
     }
 
-    private void drag(double y) { scroll = (int) Math.round(Math.max(0, Math.min(1, (y - TOP - 7) / (menu.rows() * CELL - 15))) * maxScroll()); }
+    private void drag(double y) { scroll = (int) Math.round(Math.max(0, Math.min(1, (y - TOP - 2 - THUMB / 2) / (menu.rows() * CELL - 4 - THUMB))) * maxScroll()); }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         double x = event.x() - leftPos;
-        if (page == Page.GRID && event.button() == InputConstants.MOUSE_BUTTON_LEFT && x >= BAR && x < BAR + 12) {
+        if (page == Page.GRID && event.button() == InputConstants.MOUSE_BUTTON_LEFT && x >= BAR && x < BAR + BAR_WIDE) {
             drag(event.y() - topPos);
             return true;
         }

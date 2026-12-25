@@ -1,5 +1,6 @@
 package dev.siliconics.gear;
 
+import dev.siliconics.computer.OsDrives;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.NetMap;
 import dev.siliconics.core.net.PortRef;
@@ -49,7 +50,7 @@ public record MapView(List<Node> nodes, List<Link> links) {
             NetDevice d = networks.device(id);
             String fault = d == null || d.fault() == null ? "" : d.fault();
             Status status = !fault.isEmpty() ? Status.FAULT : d == null || !n.up() ? Status.OFF : Status.OK;
-            nodes.add(new Node(id, entry == null ? "" : entry.kind(), entry == null ? "" : entry.name(), n.device().role(), status, fault, Router.address(id)));
+            nodes.add(new Node(id, entry == null ? "" : entry.kind(), entry == null ? "" : entry.name(), n.device().role(), status, fault, OsDrives.address(networks, id)));
         }
         List<Link> raw = new ArrayList<>();
         for (NetMap.Link l : map.links()) {

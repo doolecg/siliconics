@@ -3,7 +3,6 @@ package dev.siliconics.test;
 import dev.siliconics.core.CableType;
 import dev.siliconics.energy.Energy;
 import dev.siliconics.energy.EnergyStore;
-import dev.siliconics.energy.StoreBlock;
 import dev.siliconics.making.Generator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,8 +72,8 @@ final class EnergyTests {
         b.drain(pc);
         h.runAfterDelay(60, () -> {
             b.check(pc.power() > 0.99, "the upper bank does not reach the cable on the lower one: " + pc.power());
-            b.check(two.energy().stored() < 1_000_000, "the upper bank gave nothing");
-            b.same(one.energy().stored(), 0, "energy in the lower bank");
+            b.check(two.energy().stored() < 1_000_000, "the banks gave nothing");
+            b.same(one.energy().stored(), two.energy().stored(), "energy seen from the lower bank");
             h.succeed();
         });
     }
@@ -94,7 +93,6 @@ final class EnergyTests {
         Bench b = new Bench(h);
         EnergyStore bank = store(b, "battery_bank", A);
         bank.energy().insert(Energy.BANK_FE.get() / 2, true);
-        b.same(h.getBlockState(A).getValue(StoreBlock.CHARGE), 2, "bars on a half full bank");
         BlockPos at = h.absolutePos(A);
         ItemStack drop = Block.getDrops(h.getBlockState(A), h.getLevel(), at, bank, b.player, ItemStack.EMPTY).getFirst();
         b.same(drop.getOrDefault(Energy.CHARGE.get(), 0L), Energy.BANK_FE.get() / 2, "charge in the item");

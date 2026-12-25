@@ -27,7 +27,7 @@ import net.minecraft.util.Util;
 final class ScriptBox extends AbstractWidget {
     private static final int LINE = 9, GUTTER = 18, PAD = 3, BLINK = 300, WRONG = 0x50E0605A;
     private static final Pattern WORD = Pattern.compile("\\S+");
-    private static final Set<String> KEYWORDS = Set.of("every", "when", "do", "end", "move", "craft", "keep", "if", "then", "else", "signal", "echo", "warn", "from", "to", "in", "at"),
+    private static final Set<String> KEYWORDS = Set.of("every", "when", "do", "end", "move", "craft", "keep", "if", "then", "else", "signal", "echo", "warn", "from", "to", "in", "at", "message", "mail", "send"),
             CLOSES = Set.of("do", "then", "else", "end");
 
     /** Opens up what the game's field keeps for its own package. Its lines are never wrapped. */
@@ -178,7 +178,7 @@ final class ScriptBox extends AbstractWidget {
         while (word.find()) {
             String is = word.group().toLowerCase(Locale.ROOT);
             g.text(font, word.group(), left() + font.width(line.substring(0, word.start())), y, !speech && KEYWORDS.contains(is) ? Theme.GOLD : Theme.TEXT, false);
-            speech |= is.equals("echo") || is.equals("warn");
+            speech |= is.equals("echo") || is.equals("warn") || is.equals("mail") || is.equals("send");
         }
     }
 

@@ -22,6 +22,8 @@ It only cools inside the clean room and with water as its coolant. It uses two b
 
 When it is cold it takes 2,000,000 FE from the capacitor in one burst and starts, which doubles the qubits of its QPU. A break in the cooling stops it, and the next start costs the same again.
 
+[Pads](page:pads), [jump pads](page:jump_pads), [Quantum Sensors](page:quantum_sensor) and [Portable Terminals](page:wifi) out of range hold qubits while they work. Point at the qubit count in the screen to see who holds them. Worlds come first, and one qubit always stays free.
+
 {recipe:quantum_casing}
 {recipe:quantum_glass}
 {recipe:quantum_port}

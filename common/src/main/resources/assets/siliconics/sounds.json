@@ -349,26 +349,6 @@
       }
     ]
   },
-  "detail_pump": {
-    "subtitle": "siliconics.subtitle.detail_pump",
-    "sounds": [
-      {
-        "name": "siliconics:detail_pump_1",
-        "stream": false,
-        "attenuation_distance": 8
-      },
-      {
-        "name": "siliconics:detail_pump_2",
-        "stream": false,
-        "attenuation_distance": 8
-      },
-      {
-        "name": "siliconics:detail_pump_3",
-        "stream": false,
-        "attenuation_distance": 8
-      }
-    ]
-  },
   "detail_coil": {
     "subtitle": "siliconics.subtitle.detail_coil",
     "sounds": [

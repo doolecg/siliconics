@@ -61,9 +61,9 @@ public final class TowerCase extends MachineEntity implements MenuProvider, Face
 
     @Override protected void save(ValueOutput out) { energy.save(out); }
     @Override protected void load(ValueInput in) { energy.load(in); }
-    @Override protected void breaking(ServerLevel level) { computer.bay().release(computer.contents()); }
+    @Override protected void breaking(ServerLevel level) { computer.release(); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, computer); }
 
     @Override public Component getDisplayName() { return computer.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new ComputerMenu(id, inventory, computer); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return computer.menu(id, inventory); }
 }

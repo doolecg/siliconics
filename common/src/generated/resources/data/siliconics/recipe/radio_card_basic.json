@@ -8,7 +8,7 @@
   "key": {
     "r": "minecraft:redstone",
     "g": "minecraft:gold_ingot",
-    "c": "siliconics:copper_wire",
+    "c": "#c:wires/copper",
     "b": "siliconics:blank_card"
   },
   "result": {

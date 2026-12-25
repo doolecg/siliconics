@@ -168,7 +168,7 @@ These are the faults most likely to hurt a player. Each is pinned by a named tes
 - **Tests (game):** `chainMakesChip`, `wrongMaskDoesNothing`, `machineWorksWithHoppers`.
 
 ### 3.6 Generator
-- [x] One fuel generator, 40 FE per tick, burns furnace fuel.
+- [x] One Flux Generator, 40 FE per tick, burns furnace fuel.
 - **Tests (game):** `burnsCoalForExpectedEnergy`, `fullBufferSavesFuel`.
 
 ### 3.7 Diagnostics

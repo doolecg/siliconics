@@ -1,0 +1,61 @@
+# Power banks of several shapes, at several levels, both tiers, one that fills, and the window.
+cmd time set day
+cmd gamerule send_command_feedback false
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd gamemode creative
+cmd fill -20 -61 -16 20 -61 16 smooth_stone
+cmd fill -20 -60 -16 20 -50 16 air
+# What each holds is given to every block alike: 20,000,000 FE is full, and eight times that for the better tier.
+cmd setblock -12 -60 0 siliconics:battery_bank[facing=south]{energy:9000000L}
+cmd fill -9 -60 0 -9 -58 0 siliconics:battery_bank[facing=south]{energy:13000000L}
+cmd fill -6 -60 -2 -4 -58 0 siliconics:battery_bank[facing=south]{energy:12000000L}
+cmd fill -1 -60 0 3 -58 0 siliconics:battery_bank[facing=south]{energy:12000000L}
+cmd fill 6 -60 0 8 -60 0 siliconics:battery_bank[facing=south]{energy:14000000L}
+cmd fill 6 -59 0 6 -58 0 siliconics:battery_bank[facing=south]{energy:14000000L}
+cmd fill 11 -60 -2 13 -58 0 siliconics:advanced_battery_bank[facing=south]{energy:96000000L}
+cmd setblock 16 -60 0 siliconics:advanced_battery_bank[facing=south]{energy:160000000L}
+wait 40
+hold minecraft:air
+hud off
+look 1 -54.5 13 180 18
+wait 20
+shot bank_all
+look -9.5 -58 4.5 170 15
+wait 10
+shot bank_single_column
+look -2.2 -56.6 3.6 135 22
+wait 10
+shot bank_cube
+look 1.5 -58.6 5.5 180 5
+wait 10
+shot bank_wall
+look 8.3 -58 4.2 160 15
+wait 10
+shot bank_l
+look 15.2 -56.6 3.6 135 22
+wait 10
+shot bank_advanced
+look -11.2 -59.4 1.9 150 25
+wait 10
+shot bank_close
+look -4 -55.5 -6 20 30
+wait 10
+shot bank_back
+# One that fills from empty, seen at three moments.
+cmd fill -1 -60 6 1 -58 8 siliconics:battery_bank[facing=south]{energy:0L}
+look 3.4 -57.4 12 145 15
+wait 20
+shot bank_fill_0
+cmd data merge block 0 -59 7 {energy:180000000L}
+wait 15
+shot bank_fill_1
+cmd data merge block 0 -59 7 {energy:360000000L}
+wait 15
+shot bank_fill_2
+hud on
+look 0.5 -58.5 11 180 5
+use 0 -59 8 south
+wait 20
+shot bank_screen
+close

@@ -10,7 +10,6 @@ def replicator(): return block("replicator_front")
 def recovery_bench(): return block("recovery_bench")
 def tape_library(): return block("tape_library", side="tape_library_side")
 
-def battery_bank(lit): return block(f"battery_bank_{lit}")
 def capacitor(lit):
     """A standing can on a steel foot, with two copper terminals on its lid and a gauge up its front."""
     g = f"capacitor_gauge_{lit}"; c = "capacitor_shell"
@@ -29,6 +28,7 @@ def quantum_port(on=False):
     t = "quantum_port_on" if on else "quantum_port"
     return block(t, t, t)
 def world_loader(on=False): return block("world_loader_front_on" if on else "world_loader_front")
+def quantum_sensor(on=False): return block("quantum_sensor_front_on", top="quantum_sensor_top_on") if on else block("quantum_sensor_front", top="quantum_sensor_top")
 def world_edge(): return cube("world_edge", "world_edge", "world_edge")
 
 def conduit(): return cube("conduit_block", "conduit_block", "conduit_block")

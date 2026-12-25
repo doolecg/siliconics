@@ -11,6 +11,7 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.pocket.LoaderMenu;
 import dev.siliconics.pocket.Pocket;
 import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.PortMode;
@@ -30,8 +31,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -39,6 +40,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
@@ -69,14 +71,19 @@ final class PocketTests {
         SharedGameTests.add("portGivesEnergy", 200, PocketTests::portGivesEnergy);
         SharedGameTests.add("worldGivesEnergy", 400, PocketTests::worldGivesEnergy);
         SharedGameTests.add("oreDiskFillsPad", 700, PocketTests::oreDiskFillsPad);
+        SharedGameTests.add("oreDiskIsSetOnOre", 60, PocketTests::oreDiskIsSetOnOre);
+        SharedGameTests.add("tunedPadHoldsQubits", 300, PocketTests::tunedPadHoldsQubits);
+        SharedGameTests.add("tunedPadWaitsForQubits", 300, PocketTests::tunedPadWaitsForQubits);
+        SharedGameTests.add("unknownChoiceIsPlain", 300, PocketTests::unknownChoiceIsPlain);
+        SharedGameTests.add("strangerCannotTune", 200, PocketTests::strangerCannotTune);
         SharedGameTests.add("fluidDiskNeedsRim", 600, PocketTests::fluidDiskNeedsRim);
     }
 
     // ------------------------------------------------------------------ the quantum computer
-    private static final BlockPos CORE = new BlockPos(5, 3, 5), PORT = new BlockPos(4, 2, 5), HOST = new BlockPos(3, 2, 3), FAR = new BlockPos(6, 2, 4), WALL = new BlockPos(8, 2, 4);
+    static final BlockPos CORE = new BlockPos(5, 3, 5), PORT = new BlockPos(4, 2, 5), HOST = new BlockPos(3, 2, 3), FAR = new BlockPos(6, 2, 4), WALL = new BlockPos(8, 2, 4);
 
     /** A whole quantum computer in a clean room, cold, with its capacitor full and four buckets of coolant. */
-    private static Cryostat computer(Bench b) { return computer(b, 4); }
+    static Cryostat computer(Bench b) { return computer(b, 4); }
     private static Cryostat computer(Bench b, int buckets) {
         for (int x = 0; x < 7; x++) for (int y = 0; y < 7; y++) for (int z = 0; z < 7; z++) {
             boolean shell = x == 0 || y == 0 || z == 0 || x == 6 || y == 6 || z == 6, ceiling = y == 6 && x > 0 && x < 6 && z > 0 && z < 6;
@@ -100,7 +107,7 @@ final class PocketTests {
         b.energy(CORE);
         return c;
     }
-    private static EnergyStore capacitor(Bench b) { return b.entity(CORE.above(2), EnergyStore.class); }
+    static EnergyStore capacitor(Bench b) { return b.entity(CORE.above(2), EnergyStore.class); }
 
     private static void quantumComputerForms(GameTestHelper h) {
         Bench b = new Bench(h);
@@ -186,11 +193,11 @@ final class PocketTests {
 
     // ------------------------------------------------------------------ worlds
     /** The lowest corner over the pad of {@link #loader}. */
-    private static final BlockPos PAD = new BlockPos(18, 3, 4), LOADER = new BlockPos(17, 2, 4);
-    private static final int WIDE = 5, DEEP = 4;
+    static final BlockPos PAD = new BlockPos(18, 3, 4), LOADER = new BlockPos(17, 2, 4);
+    static final int WIDE = 5, DEEP = 4;
 
     /** A running quantum computer with a computer beside it, and a loader on their network. */
-    private static Cryostat served(Bench b, String... drives) {
+    static Cryostat served(Bench b, String... drives) {
         Cryostat c = computer(b);
         b.computer(HOST, drives);
         b.fine(b.cable(HOST, Direction.SOUTH, PORT, Direction.WEST));
@@ -200,12 +207,12 @@ final class PocketTests {
         b.fine(b.cable(WALL, Direction.EAST, LOADER, Direction.WEST));
         return c;
     }
-    private static final int START = 60;
+    static final int START = 60;
     /** Keeps the computer beside the quantum computer in energy, for tests longer than its store lasts. */
-    private static void supplied(Bench b) { b.h.onEachTick(() -> { if (b.h.getTick() % 50 == 0) b.energy(HOST); }); }
-    private static Computer host(Bench b) { return b.entity(HOST, TowerCase.class).computer(); }
+    static void supplied(Bench b) { b.h.onEachTick(() -> { if (b.h.getTick() % 50 == 0) b.energy(HOST); }); }
+    static Computer host(Bench b) { return b.entity(HOST, TowerCase.class).computer(); }
     /** Puts a port in a free space, on the block next to it on that side. */
-    private static WorldSocket port(Bench b, BlockPos at, Direction side) {
+    static WorldSocket port(Bench b, BlockPos at, Direction side) {
         b.fine(Laying.place(b.player, b.h.absolutePos(at), side, Pockets.SOCKET, Bench.stack("world_socket", 1), 0));
         return Builder.port(b.h.getLevel(), b.h.absolutePos(at));
     }
@@ -234,14 +241,14 @@ final class PocketTests {
     }
 
     /** Lays the pad, and takes the loader of {@link #served} if there is one. */
-    private static WorldLoader loader(Bench b, String disk) {
+    static WorldLoader loader(Bench b, String disk) {
         for (int x = 0; x < WIDE; x++) for (int z = 0; z < DEEP; z++) b.h.setBlock(PAD.offset(x, -1, z), Pockets.PLATE.get());
         WorldLoader l = b.h.getLevel().getBlockEntity(b.h.absolutePos(LOADER)) instanceof WorldLoader there ? there : (WorldLoader) b.machine("world_loader", LOADER, Direction.WEST);
         b.energy(LOADER);
         l.setItem(0, Bench.stack(disk, 1));
         return l;
     }
-    private static Pocket stored(Bench b, WorldLoader l) {
+    static Pocket stored(Bench b, WorldLoader l) {
         b.check(l.store(b.h.getLevel(), b.player.getUUID()), "the loader refused to store: " + l.said());
         Pocket p = Pockets.on(b.h.getLevel().getServer(), l.getItem(0));
         b.check(p != null, "the disk holds nothing");
@@ -625,7 +632,7 @@ final class PocketTests {
     }
 
     // ------------------------------------------------------------------ pads
-    private static int count(GameTestHelper h, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> is) {
+    static int count(GameTestHelper h, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> is) {
         int n = 0;
         for (int x = 0; x < WIDE; x++) for (int z = 0; z < DEEP; z++) if (is.test(h.getBlockState(PAD.offset(x, 0, z)))) n++;
         return n;
@@ -648,6 +655,108 @@ final class PocketTests {
                     h.succeed();
                 });
             });
+        });
+    }
+
+    /** Uses what the player holds on the top of a block, as a click does. */
+    static void useOn(Bench b, BlockPos on) {
+        BlockPos at = b.h.absolutePos(on);
+        b.player.gameMode.useItemOn(b.player, b.h.getLevel(), b.player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.UP, .5), Direction.UP, at, false));
+    }
+    static Identifier vanilla(String path) { return Identifier.withDefaultNamespace(path); }
+
+    private static void oreDiskIsSetOnOre(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ItemStack disk = Bench.stack("ore_disk", 1);
+        disk.set(Pockets.PAD_QUBITS.get(), 64);
+        b.player.setItemInHand(InteractionHand.MAIN_HAND, disk);
+        BlockPos at = new BlockPos(5, 2, 5);
+        for (Block ore : List.of(Blocks.REDSTONE_ORE, Blocks.IRON_ORE)) {
+            h.setBlock(at, ore);
+            useOn(b, at);
+            b.told("ore_disk.set");
+            b.check(BuiltInRegistries.BLOCK.getKey(ore).equals(disk.get(Pockets.ORE.get())), "the disk is set to " + disk.get(Pockets.ORE.get()));
+        }
+        b.same(disk.get(Pockets.PAD_QUBITS.get()), 64, "qubits after the change of ore");
+        h.setBlock(at, Blocks.STONE);
+        useOn(b, at);
+        b.told("ore_disk.refused");
+        b.check(vanilla("iron_ore").equals(disk.get(Pockets.ORE.get())), "stone changed the disk");
+        b.player.setXRot(-90);
+        disk.getItem().use(h.getLevel(), b.player, InteractionHand.MAIN_HAND);
+        b.check(disk.has(Pockets.ORE.get()), "it was cleared without sneaking");
+        b.player.setShiftKeyDown(true);
+        disk.getItem().use(h.getLevel(), b.player, InteractionHand.MAIN_HAND);
+        b.told("ore_disk.cleared");
+        b.check(!disk.has(Pockets.ORE.get()), "the disk is still set");
+        h.succeed();
+    }
+
+    private static ItemStack tuned(Identifier ore, int qubits) {
+        ItemStack disk = Bench.stack("ore_disk", 1);
+        disk.set(Pockets.ORE.get(), ore);
+        disk.set(Pockets.PAD_QUBITS.get(), qubits);
+        return disk;
+    }
+
+    private static void tunedPadHoldsQubits(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Cryostat c = served(b);
+        WorldLoader l = loader(b, "ore_disk");
+        l.setItem(0, tuned(vanilla("iron_ore"), 128));
+        h.runAfterDelay(START + 60, () -> {
+            b.same(c.qubits(), 128, "free qubits while the pad runs");
+            b.same(count(h, PocketTests::ore), WIDE * DEEP, "ores on the pad");
+            b.check(l.status().good, "the loader says " + l.status());
+            l.toggle();
+            h.runAfterDelay(65, () -> {
+                b.same(c.qubits(), 256, "free qubits once it is switched off");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void tunedPadWaitsForQubits(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Cryostat c = served(b);
+        WorldLoader l = loader(b, "ore_disk");
+        l.setItem(0, ItemStack.EMPTY);
+        long before = l.energy().stored();
+        h.onEachTick(() -> LendingTests.lend(c, "other", 200));
+        h.runAfterDelay(START, () -> l.setItem(0, tuned(vanilla("iron_ore"), 128)));
+        h.runAfterDelay(START + 60, () -> {
+            b.check(l.status() == WorldLoader.Status.NO_QUBITS, "the loader says " + l.status());
+            b.same(count(h, PocketTests::ore), 0, "ores on the pad");
+            b.same(l.energy().stored(), before, "energy of the loader");
+            h.succeed();
+        });
+    }
+
+    private static void unknownChoiceIsPlain(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Cryostat c = served(b);
+        WorldLoader l = loader(b, "ore_disk");
+        l.setItem(0, tuned(Identifier.fromNamespaceAndPath("gone", "ore"), 128));
+        h.runAfterDelay(START + 60, () -> {
+            b.same(count(h, PocketTests::ore), WIDE * DEEP, "ores on the pad");
+            b.same(c.qubits(), 256, "free qubits");
+            h.succeed();
+        });
+    }
+
+    private static void strangerCannotTune(GameTestHelper h) {
+        Bench b = new Bench(h), stranger = new Bench(h);
+        WorldLoader l = loader(b, "ore_disk");
+        l.setItem(0, tuned(vanilla("iron_ore"), 32));
+        h.runAfterDelay(20, () -> {
+            for (Bench who : List.of(stranger, b)) {
+                who.player.setPos(Vec3.atCenterOf(h.absolutePos(LOADER.above())));
+                who.player.containerMenu = l.createMenu(1, who.player.getInventory(), who.player);
+                Bench.press(who.player, LoaderMenu.QUBITS, buf -> buf.writeVarInt(1_000));
+                who.player.containerMenu = who.player.inventoryMenu;
+                b.same(l.getItem(0).get(Pockets.PAD_QUBITS.get()), who == b ? 128 : 32, "qubits the disk is set to");
+            }
+            h.succeed();
         });
     }
 

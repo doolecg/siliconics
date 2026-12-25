@@ -1,15 +1,16 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "siliconics:block/part/steel",
-    "t0": "siliconics:block/part/steel",
+    "particle": "siliconics:block/part/rack_frame",
+    "t0": "siliconics:block/part/rack_frame",
     "t1": "siliconics:block/part/dark",
     "t2": "siliconics:block/rack_side",
     "t3": "siliconics:block/machine_top",
     "t4": "siliconics:block/part/unit_server",
-    "t5": "siliconics:block/part/unit_nas",
-    "t6": "siliconics:block/part/unit_switch",
-    "t7": "siliconics:block/part/unit_patch"
+    "t5": "siliconics:block/part/rack_foot",
+    "t6": "siliconics:block/part/unit_nas",
+    "t7": "siliconics:block/part/unit_switch",
+    "t8": "siliconics:block/part/unit_patch"
   },
   "elements": [
     {
@@ -270,25 +271,25 @@
           "uv": [
             0,
             0,
-            16,
+            13,
             4
           ],
           "texture": "#t4"
         },
         "south": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "west": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "east": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "up": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "down": {
-          "texture": "#t0"
+          "texture": "#t5"
         }
       }
     },
@@ -308,25 +309,25 @@
           "uv": [
             0,
             0,
-            16,
+            13,
             4
           ],
-          "texture": "#t5"
+          "texture": "#t6"
         },
         "south": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "west": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "east": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "up": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "down": {
-          "texture": "#t0"
+          "texture": "#t5"
         }
       }
     },
@@ -346,25 +347,25 @@
           "uv": [
             0,
             0,
-            16,
-            4
+            13,
+            2
           ],
-          "texture": "#t6"
+          "texture": "#t7"
         },
         "south": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "west": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "east": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "up": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "down": {
-          "texture": "#t0"
+          "texture": "#t5"
         }
       }
     },
@@ -384,25 +385,25 @@
           "uv": [
             0,
             0,
-            16,
-            4
+            13,
+            2
           ],
-          "texture": "#t7"
+          "texture": "#t8"
         },
         "south": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "west": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "east": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "up": {
-          "texture": "#t0"
+          "texture": "#t5"
         },
         "down": {
-          "texture": "#t0"
+          "texture": "#t5"
         }
       }
     }

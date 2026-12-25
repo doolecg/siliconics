@@ -40,7 +40,7 @@ public final class DishBlock extends MachineBlock {
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     /** Where the antenna points, in sixteenths of a turn clockwise from north. */
     public static final IntegerProperty TURN = IntegerProperty.create("turn", 0, 15);
-    private static final VoxelShape FOOT = Shapes.or(Block.box(3, 0, 3, 13, 1.5, 13), Block.box(5, 1.5, 5, 11, 16, 11));
+    private static final VoxelShape FOOT = Shapes.or(Block.box(3, 0, 3, 13, 2, 13), Block.box(6, 2, 6, 10, 14, 10), Block.box(5.4, 14, 5.4, 10.6, 16, 10.6));
     private static final VoxelShape HEAD = Block.box(1, 0, 1, 15, 15, 15);
 
     DishBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type) {

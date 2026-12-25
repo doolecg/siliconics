@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.Text;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.clean.Reason;
@@ -63,6 +64,7 @@ final class QuantumTests {
         SharedGameTests.add("matterLoopLosesValue", 500, QuantumTests::matterLoopLosesValue);
         SharedGameTests.add("replicatorNeedsCleanRoomAndPower", 500, QuantumTests::replicatorNeedsCleanRoomAndPower);
         SharedGameTests.add("packCostUsed", 1200, QuantumTests::packCostUsed);
+        SharedGameTests.add("petabytesAreCounted", 100, QuantumTests::petabytesAreCounted);
         SharedGameTests.add("lithographyMendsQpu", 200, QuantumTests::lithographyMendsQpu);
         SharedGameTests.add("strangerCannotEject", 100, QuantumTests::strangerCannotEject);
     }
@@ -308,6 +310,26 @@ final class QuantumTests {
                     });
                 });
             });
+        });
+    }
+
+    private static void petabytesAreCounted(GameTestHelper h) {
+        Bench b = new Bench(h);
+        b.check(Text.size(16e12).equals("16 PB") && Text.size(256e9).equals("256 TB"), "sizes are written " + Text.size(16e12) + " and " + Text.size(256e9));
+        room(b);
+        Computer pc = b.computer(TOWER);
+        computer(b, "quantum_drive_16p");
+        b.fine(b.cable(TOWER, Direction.NORTH, PORT, Direction.SOUTH));
+        h.onEachTick(() -> { b.energy(CONTROLLER); b.energy(CORE); });
+        h.runAfterDelay(20, () -> {
+            var stone = b.key("minecraft:cobblestone");
+            Network n = b.network(pc);
+            // Far beyond what an int holds. One item takes a megabyte, and the drive has room for 16,000 million of them.
+            b.same(n.insert(null, 0, stone, 15_000_000_000L, true), 15_000_000_000L, "cobblestone stored");
+            b.same(n.count(stone), 15_000_000_000L, "cobblestone counted");
+            b.same(n.insert(null, 0, stone, 15_000_000_000L, true), 1_000_000_000L, "cobblestone that filled it up");
+            b.same(n.extract(null, 0, stone, 20_000_000_000L, true), 16_000_000_000L, "cobblestone taken out again");
+            h.succeed();
         });
     }
 

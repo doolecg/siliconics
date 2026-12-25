@@ -10,8 +10,6 @@ import dev.siliconics.core.Side;
 import dev.siliconics.core.Turn;
 import dev.siliconics.core.cable.Aabb;
 import dev.siliconics.core.cable.Box;
-import dev.siliconics.core.cable.Curve;
-import dev.siliconics.core.cable.Look;
 import dev.siliconics.core.cable.Occupancy;
 import dev.siliconics.core.cable.Places;
 import dev.siliconics.network.DeviceHost;
@@ -66,15 +64,21 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     public record Target(@Nullable Strand strand, @Nullable CablePart part, double distance, VoxelShape shape) {}
 
     private static final double REACH = 8;
-    /** The item a cover is made with, given back when it comes off. */
+    /** The item of a frame, given back when it comes off. */
     public static Supplier<ItemStack> coverItem = () -> ItemStack.EMPTY;
+    /** Told when a frame looks like something else, since a room may be built of such walls. */
+    public static java.util.function.BiConsumer<Level, BlockPos> disguised = (level, pos) -> {};
 
     /** A client replaces these two as a whole when it loads, because other threads draw from them. */
     private volatile List<Strand> strands = new ArrayList<>();
     private volatile Map<Side, CablePart> parts = new EnumMap<>(Side.class);
     /** Only the server knows them. A client sees them in the strands. */
     private final List<Joint> joints = new ArrayList<>();
+    /** Whether it is a frame in a wall, which stays when the last cable leaves. */
+    private boolean frame;
     private @Nullable BlockState cover;
+    private @Nullable CompoundTag coverData;
+    private volatile Platform.@Nullable CoverModel coverModel;
     /** A saved cover whose block this game does not have. It is saved again as it was, so that it comes back with its mod. */
     private @Nullable Tag lostCover;
     private boolean conduit;
@@ -119,33 +123,67 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     public @Nullable CablePart part(Side side) { return parts.get(side); }
     public @Nullable CablePart part(Direction side) { return parts.get(Side.ALL[side.ordinal()]); }
     public java.util.Collection<CablePart> parts() { return parts.values(); }
-    /** The block this bundle is made to look like, or null. */
-    public @Nullable BlockState cover() { return cover; }
-    public void cover(@Nullable BlockState cover) {
-        this.cover = cover;
-        if (level instanceof ServerLevel server) dropLostCover(server, getBlockPos());
+    /** Whether a frame is round it, with or without a disguise. */
+    public boolean framed() { return frame; }
+    /** Puts a frame round whatever is here. */
+    public void frame() {
+        frame = true;
         lookChanged();
     }
-    /** Gives back the cover item alone, because the block it looked like is gone. */
-    private void dropLostCover(ServerLevel server, BlockPos pos) {
-        if (lostCover != null) Block.popResource(server, pos, coverItem.get());
+    /** The block its frame is made to look like, or null. */
+    public @Nullable BlockState cover() { return cover; }
+    /** Gives it a frame that looks like this block, or takes the look off the one it has. */
+    public void cover(@Nullable BlockState cover) {
+        cover(cover, null);
+    }
+
+    void cover(@Nullable BlockState cover, @Nullable CompoundTag data) {
+        this.cover = cover;
+        coverData = data;
+        frame |= cover != null;
         lostCover = null;
+        lookChanged();
+        if (level != null) disguised.accept(level, getBlockPos());
     }
-    private void dropCoverItems(ServerLevel server, BlockPos pos, BlockState look) {
-        Block.popResource(server, pos, new ItemStack(look.getBlock()));
-        Block.popResource(server, pos, coverItem.get());
+    public Platform.@Nullable CoverModel coverModel() { return coverModel; }
+
+    public ItemStack coverStack() {
+        if (cover == null) return ItemStack.EMPTY;
+        if (coverData != null && level != null) {
+            var input = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), coverData);
+            return input.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        }
+        return new ItemStack(cover.getBlock());
     }
-    /** Takes the cover off, giving back the block and the cover item. */
-    public void uncover(boolean drop) {
-        if (cover == null || !(level instanceof ServerLevel server)) return;
-        BlockState look = cover;
-        cover = null;
-        if (drop) dropCoverItems(server, getBlockPos(), look);
-        if (isEmpty()) dropCover(); else lookChanged();
+
+    private void rebuildCoverModel() {
+        if (level == null || !level.isClientSide()) return;
+        BlockEntity entity = cover == null || coverData == null ? null : CableWall.renderEntity(level, getBlockPos(), cover, coverData);
+        coverModel = entity == null ? null : Platform.GET.coverModel(entity);
+    }
+
+    private void dropFrame(ServerLevel server, BlockPos pos) {
+        Block.popResource(server, pos, coverStack());
+        if (frame) Block.popResource(server, pos, coverItem.get());
+    }
+    /** Takes the look off the frame and then the frame itself, one at a time or both at once. */
+    public void uncover(boolean both, boolean drop) {
+        if (!frame || !(level instanceof ServerLevel server)) return;
+        boolean first = cover != null && !both;
+        if (first) {
+            if (drop) Block.popResource(server, getBlockPos(), coverStack());
+        } else {
+            if (drop) dropFrame(server, getBlockPos());
+            frame = false;
+        }
+        cover(null);
+        if (bare()) vanish();
     }
     public boolean conduit() { return conduit; }
     public void conduit(boolean on) { conduit = on; lookChanged(); }
     public boolean isEmpty() { return strands.isEmpty() && parts.isEmpty(); }
+    /** Whether nothing is left that needs the block. */
+    private boolean bare() { return isEmpty() && !frame; }
     public Cell cell() { return RunInfo.cell(getBlockPos()); }
 
     // ------------------------------------------------------------------ devices
@@ -172,6 +210,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     @Override public @Nullable NetDevice deviceAt(Direction side, double y) { return null; }
     @Override public @Nullable UUID owner() { return owner; }
     @Override public void owner(UUID owner) { this.owner = owner; setChanged(); }
+    /** A plate takes energy every tick, and each time says so here. */
+    @Override public void setChanged() { dev.siliconics.block.MachineEntity.saved(this); }
 
     // ------------------------------------------------------------------ changes, server only
     /** Brings the strand of one run in line with the networks. Removes the block if nothing is left in it. */
@@ -186,8 +226,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
         dropTemporaryParts(networks);
         dropJoints(networks);
-        if (isEmpty() && !dropCover()) return;
-        lookChanged();
+        if (bare()) vanish(); else lookChanged();
     }
 
     private boolean dropTemporaryParts(Networks networks) {
@@ -201,10 +240,9 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         return changed;
     }
 
-    /** Removes an empty block. Returns false once it is gone. */
-    private boolean dropCover() {
+    /** Removes the empty block. */
+    private void vanish() {
         if (level != null && level.getBlockEntity(getBlockPos()) == this) level.setBlock(getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
-        return false;
     }
 
     /** Where a cable ends on a side. Below 0 it runs on past the block. Subtracting keeps a plain 0 from turning into -0, which would not equal it. */
@@ -231,7 +269,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     /** How far a place lies from the middle of the block towards a side, in blocks. */
     private static double offset(double[] point, Side side) { return (point[side.axis()] / 16 - 0.5) * side.sign(); }
 
-    public static double depth(CablePart p) { return p.boxes().getFirst().z1(); }
+    public static double depth(CablePart p) { return p.room().getFirst().z1(); }
 
     /** Fastens a part to its side, which must be free. The caller attaches its device and calls {@link #lookChanged}. */
     public void put(CablePart part) { parts.put(part.side, part); }
@@ -243,7 +281,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         parts.remove(part.side);
         Networks.of(server.getServer()).remove(part.device());
         for (ItemStack s : drops) Block.popResource(server, getBlockPos(), s);
-        if (isEmpty()) dropCover(); else lookChanged();
+        if (bare()) vanish(); else lookChanged();
     }
 
     /** Called when the block itself is removed: cuts everything in it. */
@@ -264,8 +302,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
             n.remove(p.device());
         }
         if (conduit) Block.popResource(server, pos, new ItemStack(Cables.CONDUIT.get()));
-        if (cover != null) dropCoverItems(server, pos, cover);
-        dropLostCover(server, pos);
+        dropFrame(server, pos);
+        if (frame) disguised.accept(level, pos);
     }
 
     /** Called once the block has joined its world: drops strands of runs that no longer exist. */
@@ -281,21 +319,33 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
         changed |= dropTemporaryParts(networks);
         dropJoints(networks);
-        if (isEmpty()) dropCover(); else if (changed) lookChanged();
+        if (bare()) vanish(); else if (changed || solid() != getBlockState().getValue(CableBlock.SOLID)) lookChanged();
     }
+
+    /** Whether it keeps light out, as a wall does. */
+    private boolean solid() { return frame && (cover == null || cover.canOcclude()); }
 
     public void lookChanged() {
         boxes.changed();
         shape = null;
         setChanged();
         if (level instanceof ServerLevel server) {
+            // Light goes by the state of a block and knows nothing of what is in it.
+            if (server.getBlockEntity(getBlockPos()) == this && solid() != getBlockState().getValue(CableBlock.SOLID)) server.setBlock(getBlockPos(), getBlockState().setValue(CableBlock.SOLID, solid()), 3);
             server.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 2);
             server.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
             Platform.GET.facesChanged(server, getBlockPos());
         }
     }
 
-    @Override public void setLevel(Level level) { super.setLevel(level); Networks.arrive(this); }
+    /** A part shows another light and has the shape it had, so only players hear of it: no block beside this one has to. */
+    public void lightChanged() {
+        boxes.changed();
+        setChanged();
+        if (level instanceof ServerLevel server) server.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 2);
+    }
+
+    @Override public void setLevel(Level level) { super.setLevel(level); rebuildCoverModel(); Networks.arrive(this); }
     @Override public void clearRemoved() { super.clearRemoved(); if (level != null) Networks.arrive(this); }
     @Override public void setRemoved() { Networks.leave(this); super.setRemoved(); }
 
@@ -315,7 +365,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
     static void occupy(Occupancy into, CablePart p) {
         Cell at = p.cable.cell();
-        for (ModelBox b : p.boxes()) { AABB a = toSide(b, p.side); into.addPart(at, p.side, new Aabb(a.minX * 16, a.minY * 16, a.minZ * 16, a.maxX * 16, a.maxY * 16, a.maxZ * 16)); }
+        for (ModelBox b : p.room()) { AABB a = toSide(b, p.side); into.addPart(at, p.side, new Aabb(a.minX * 16, a.minY * 16, a.minZ * 16, a.maxX * 16, a.maxY * 16, a.maxZ * 16)); }
     }
 
     /** Where a box drawn for the north side lies on another side, in blocks. */
@@ -333,16 +383,18 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         return out;
     }
     private static double clip(double v) { return Math.max(0, Math.min(1, v / 16)); }
+    /** A part may reach on to the block it lies on, but only what is in this block can be clicked. */
+    private static final AABB BLOCK = new AABB(0, 0, 0, 1, 1, 1);
     private static VoxelShape shapeOf(CablePart p) {
         VoxelShape out = Shapes.empty();
-        for (ModelBox b : p.boxes()) if (!b.flat()) out = Shapes.or(out, Shapes.create(toSide(b, p.side)));
+        for (ModelBox b : p.boxes()) if (!b.flat()) out = Shapes.or(out, Shapes.create(toSide(b, p.side).intersect(BLOCK)));
         return out;
     }
 
     /** Everything in the block. */
     public VoxelShape shape() {
         if (shape != null) return shape;
-        if (cover != null || conduit) return shape = Shapes.block();
+        if (frame || conduit) return shape = Shapes.block();
         VoxelShape out = Shapes.empty();
         for (Strand s : strands) out = Shapes.or(out, shapeOf(s));
         for (CablePart p : parts.values()) out = Shapes.or(out, shapeOf(p));
@@ -357,10 +409,10 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
 
     public @Nullable Target target(Vec3 from, Vec3 to) {
         Target best = null;
-        boolean hidden = cover != null || conduit;
+        boolean hidden = frame || conduit;
         for (CablePart p : parts.values()) best = nearer(best, shapeOf(p), from, to, null, p);
         if (!hidden) for (Strand s : strands) best = nearer(best, shapeOf(s), from, to, s, null);
-        if (hidden && (best == null || cover != null)) best = nearer(null, Shapes.block(), from, to, null, best == null ? null : best.part());
+        if (hidden && (best == null || frame)) best = nearer(null, Shapes.block(), from, to, null, best == null ? null : best.part());
         return best;
     }
 
@@ -374,8 +426,12 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     @Override public List<ModelBox> boxes() { return boxes.get(this::draw); }
     private List<ModelBox> draw() {
         List<ModelBox> out = new ArrayList<>();
-        // The covered block's own model is drawn instead.
-        if (cover != null) return List.of();
+        if (frame) {
+            // A disguise draws the model of its block. What is behind glass can be seen.
+            if (cover == null) out.add(ModelBox.of(0, 0, 0, 16, 16, 16, CableWall.TEXTURE));
+            for (Side side : Side.ALL) CableWall.collar(List.copyOf(strands), side, out);
+            if (solid()) return List.copyOf(out);
+        }
         if (conduit) out.add(ModelBox.of(0, 0, 0, 16, 16, 16, "block/conduit_block"));
         else {
             List<Strand> now = List.copyOf(strands);
@@ -392,6 +448,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     private void saveLook(ValueOutput out) {
         out.store("strands", Strand.CODEC.listOf(), List.copyOf(strands));
         out.storeNullable("cover", BlockState.CODEC, cover);
+        if (cover != null) out.storeNullable("cover_data", CompoundTag.CODEC, coverData);
+        if (frame && cover == null) out.putBoolean("frame", true);
         if (conduit) out.putBoolean("conduit", true);
         for (CablePart p : parts.values()) {
             ValueOutput o = out.child("part_" + p.side.name().toLowerCase(java.util.Locale.ROOT));
@@ -404,7 +462,10 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         super.saveAdditional(out);
         Saves.write(out);
         saveLook(out);
-        if (lostCover != null) out.store("cover", ExtraCodecs.NBT, lostCover);
+        if (lostCover != null) {
+            out.store("cover", ExtraCodecs.NBT, lostCover);
+            out.storeNullable("cover_data", CompoundTag.CODEC, coverData);
+        }
         out.putLong("at", getBlockPos().asLong());
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         for (CablePart p : parts.values()) {
@@ -430,7 +491,10 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         boolean client = level != null && level.isClientSide();
         strands = new ArrayList<>(in.read("strands", Saves.list(Strand.CODEC)).orElse(List.of()));
         cover = in.read("cover", BlockState.CODEC).orElse(null);
+        coverData = in.read("cover_data", CompoundTag.CODEC).orElse(null);
+        rebuildCoverModel();
         lostCover = cover == null ? in.read("cover", ExtraCodecs.NBT).orElse(null) : null;
+        frame = cover != null || lostCover != null || in.getBooleanOr("frame", false);
         conduit = in.getBooleanOr("conduit", false);
         Map<Side, CablePart> old = parts, loaded = new EnumMap<>(Side.class);
         for (Side side : Side.ALL) {

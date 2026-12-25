@@ -15,19 +15,37 @@ class HumsTest {
     @Test void nearestFirstAndNoMoreThanAllowed() {
         List<Wish<String>> wishes = new ArrayList<>();
         for (int i = 12; i > 0; i--) wishes.add(wish("at" + i, i));
-        assertEquals(List.of("at1", "at2", "at3", "at4", "at5", "at6", "at7", "at8"), Hums.nearest(wishes, 8, k -> k, 2));
+        assertEquals(List.of("at1", "at2", "at3", "at4", "at5", "at6", "at7", "at8"), Hums.nearest(wishes, 8, k -> k));
     }
 
     @Test void farBlocksStaySilent() {
-        assertEquals(List.of("near"), Hums.nearest(List.of(wish("far", 17), wish("near", 3), new Wish<>("small", 9, 8)), 8, k -> k, 2));
+        assertEquals(List.of("near"), Hums.nearest(List.of(wish("far", 17), wish("near", 3), new Wish<>("small", 9, 8)), 8, k -> k));
     }
 
-    @Test void noLoopsWhenNoneAreAllowed() { assertEquals(List.of(), Hums.nearest(List.of(wish("a", 1)), 0, k -> k, 2)); }
+    @Test void noLoopsWhenNoneAreAllowed() { assertEquals(List.of(), Hums.nearest(List.of(wish("a", 1)), 0, k -> k)); }
 
-    @Test void noMoreOfOneKindThanAllowed() {
-        List<Wish<String>> wishes = List.of(wish("fan3", 3), wish("fan1", 1), wish("drive1", 4), wish("fan2", 2), wish("drive2", 5));
-        assertEquals(List.of("fan1", "fan2", "drive1", "drive2"), Hums.nearest(wishes, 8, k -> k.substring(0, 1), 2));
-        assertEquals(List.of("fan1", "fan2", "drive1"), Hums.nearest(wishes, 3, k -> k.substring(0, 1), 2));
+    @Test void manyBlocksOfOneKindAreOneSound() {
+        List<Wish<String>> wishes = List.of(wish("fan3", 3), wish("fan1", 1), wish("drive1", 4), wish("fan2", 2), wish("drive2", 5), wish("pump1", 9));
+        assertEquals(List.of("fan1", "drive1", "pump1"), Hums.nearest(wishes, 8, k -> k.substring(0, 1)));
+        assertEquals(List.of("fan1", "drive1"), Hums.nearest(wishes, 2, k -> k.substring(0, 1)));
+    }
+
+    @Test void whatPlaysGoesOnBesideOneAsNear() {
+        assertEquals(List.of("a playing"), Hums.nearest(List.of(wish("a playing", 3), wish("a new", 3)), 8, k -> k.substring(0, 1)));
+        assertEquals(List.of("a new"), Hums.nearest(List.of(wish("a playing", 3), wish("a new", 2)), 8, k -> k.substring(0, 1)));
+    }
+
+    @Test void aLoopGlidesToTheNextBlock() {
+        double at = 0;
+        for (int tick = 0; tick < 10; tick++) {
+            double next = Hums.glide(at, 8);
+            assertTrue(next > at && next <= 8, "went from " + at + " to " + next);
+            at = next;
+        }
+        assertTrue(at > 7, "only at " + at + " after half a second");
+        for (int tick = 0; tick < 40; tick++) at = Hums.glide(at, 8);
+        assertEquals(8, at);
+        assertEquals(500, Hums.glide(0, 500));
     }
 
     @Test void driftStaysSmallAndDiffersBetweenBlocks() {

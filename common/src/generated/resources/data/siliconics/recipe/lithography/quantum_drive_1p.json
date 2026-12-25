@@ -1,0 +1,16 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:quantum_drive_256"
+  },
+  "second": {
+    "item": "minecraft:end_crystal"
+  },
+  "mask": "siliconics:mask_quantum",
+  "energy": 384000,
+  "ticks": 9600,
+  "clean": true,
+  "result": {
+    "id": "siliconics:quantum_drive_1p"
+  }
+}
