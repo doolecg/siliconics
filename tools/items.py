@@ -1,4 +1,4 @@
-"""Item icons traced by hand onto the 16x16 grid from the AI concept sheets. Runs after pixelize.py and replaces its muddier conversions."""
+"""Item icons traced by hand onto the 16x16 grid from the concept sheets. Runs after pixelize.py and replaces its muddier conversions."""
 from PIL import Image
 from blocks import INK, PAL, S, C, G, N, B, R, P, W, T, ring
 from pixelize import PAL as RAMPS, PAL_LAB, RAMP, ROOT, darker, lab

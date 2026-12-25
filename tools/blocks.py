@@ -1,4 +1,4 @@
-"""Draw block faces exactly on the 16x16 grid, following the AI concept sheets in textures/raw."""
+"""Draw block faces exactly on the 16x16 grid, following the concept sheets in textures/raw."""
 from pathlib import Path
 from PIL import Image
 from pixelize import PAL as RAMPS
