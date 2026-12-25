@@ -1,12 +1,12 @@
 # Siliconics as a staple: where it stands and what to change
 
-Reviewed on 20 December 2026 from the code, the guide pages, `docs/BUILD_PLAN.md` and `.superpowers/progress.md`. Nothing was built or run for this review. Where a claim was not checked in the code it says "likely" or "unsure".
+Reviewed on 20 December 2026 from the code, the guide pages, `docs/BUILD_PLAN.md` and `progress.md`. Nothing was built or run for this review. Where a claim was not checked in the code it says "likely" or "unsure".
 
 ## Verdict
 
 The rules are in better shape than most mods at release. Moves are tested for loss and doubling (`RandomMovesTest`, `totalsNeverChange`, `killedServerKeepsTotals`), overload slows work and never refuses it, an idle network costs almost nothing, and the benchmark figures are recorded. Depth is real: RAM per item type, link speed, RAID, VLANs and the quantum tier give choices at every stage, much as channels, crafting CPUs and P2P do in Applied Energistics 2.
 
-What it lacks is the part players never see until it fails. A staple earns its place by what happens on a bad day: a mod update, a removed mod, a broken save file, one faulty block on a busy server. Siliconics has no answer yet for any of those. Saved data has no version and no fallback, one exception in one device stops the server, the tick limit is per network with no limit for the mod as a whole, and there is nothing an addon or another mod can call. The rename on 20 December already threw away every older world (`.superpowers/progress.md:187`), and the World Port change did the same for placed ports (`progress.md:147`). That habit has to end before release.
+What it lacks is the part players never see until it fails. A staple earns its place by what happens on a bad day: a mod update, a removed mod, a broken save file, one faulty block on a busy server. Siliconics has no answer yet for any of those. Saved data has no version and no fallback, one exception in one device stops the server, the tick limit is per network with no limit for the mod as a whole, and there is nothing an addon or another mod can call. The rename on 20 December already threw away every older world (`progress.md:187`), and the World Port change did the same for placed ports (`progress.md:147`). That habit has to end before release.
 
 The gap is about five pieces of work, marked **[TOP 5]** below. None of them adds a feature.
 
