@@ -54,3 +54,10 @@ type = "optional"
 versionRange = "[${cc_version},)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "ae2"
+type = "optional"
+versionRange = "[26.2,)"
+ordering = "AFTER"
+side = "BOTH"

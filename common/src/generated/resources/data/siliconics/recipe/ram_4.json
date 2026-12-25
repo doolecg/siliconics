@@ -8,7 +8,7 @@
   "key": {
     "b": "siliconics:chip_basic",
     "d": "minecraft:diamond",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:ram_4"

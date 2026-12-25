@@ -1,8 +1,8 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The inside of a matter condenser, scanner or replicator: its slots, one bar and one line. */
 public final class MatterMenu extends SyncedMenu {
-    public static final int EJECT = 0, SIDE = 1;
-    public static final int SLOT_Y = 36, PLAYER_Y = 92, OUTPUT_X = 134;
+    public static final int EJECT = 0;
+    public static final int WIDTH = 176, SLOT_Y = Layout.TOP + 12, OUTPUT_X = 134, STATUS_Y = Layout.TOP + 40 + Layout.GAP, PLAYER_Y = Layout.playerY(STATUS_Y + Layout.STATUS);
 
     private final @Nullable MatterMachine machine;
     /** Whether the machine takes things into itself that a button can give back. */
@@ -25,7 +25,6 @@ public final class MatterMenu extends SyncedMenu {
 
     public MatterMachine.Status status = MatterMachine.Status.IDLE;
     public double progress;
-    public @Nullable Direction eject;
     /** What the machine has taken in: items in a scanner, pellets in a replicator, counted items in a condenser. */
     public long held, needed;
 
@@ -38,6 +37,8 @@ public final class MatterMenu extends SyncedMenu {
         addSlot(new Guarded(slots, slotsAt.length, OUTPUT_X) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
+        upgradeSlots(machine, WIDTH, true);
+        sides(machine);
         playerSlots(inventory, 8, PLAYER_Y);
     }
 
@@ -62,12 +63,6 @@ public final class MatterMenu extends SyncedMenu {
 
     /** Server side: what pressing a button does, after checking the right of the player. */
     public void act(ServerPlayer player, int action) {
-        if (action == SIDE && machine != null && machine.allows(player, Right.MANAGE)) {
-            machine.ejector.next();
-            machine.setChanged();
-            syncSoon();
-            return;
-        }
         if (action != EJECT || machine == null || !(player instanceof ServerPlayer p) || !machine.allows(p, Right.TAKE)) return;
         machine.eject(p);
         syncSoon();
@@ -91,7 +86,6 @@ public final class MatterMenu extends SyncedMenu {
         }
         buf.writeVarLong(have);
         buf.writeVarLong(need);
-        buf.writeByte(machine.ejector.side() == null ? -1 : machine.ejector.side().ordinal());
     }
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
@@ -99,7 +93,5 @@ public final class MatterMenu extends SyncedMenu {
         progress = buf.readDouble();
         held = buf.readVarLong();
         needed = buf.readVarLong();
-        int side = buf.readByte();
-        eject = side < 0 ? null : Direction.values()[side];
     }
 }

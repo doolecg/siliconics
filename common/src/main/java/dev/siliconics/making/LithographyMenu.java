@@ -1,9 +1,7 @@
 package dev.siliconics.making;
 
-import dev.siliconics.core.security.Right;
-import net.minecraft.core.Direction;
+import dev.siliconics.menu.Layout;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -12,14 +10,14 @@ import org.jspecify.annotations.Nullable;
 
 public final class LithographyMenu extends MachineMenu {
     /** Top left corners of the slots, in the order of the machine's slots. */
-    public static final int[][] AT = {{28, 24}, {28, 59}, {84, 23}, {150, 59}};
+    public static final int[][] AT = {{31, 26}, {31, 61}, {86, 25}, {152, 61}};
+    public static final int PLAYER_Y = Layout.playerY(Layout.TOP + Layout.GAUGE);
 
     private final @Nullable Lithography machine;
 
-    public static final int EJECT = 0;
+    public static final int WIDTH = 176;
 
     public double progress;
-    public @Nullable Direction eject;
     public Lithography.State state = Lithography.State.IDLE;
 
     public LithographyMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
@@ -36,7 +34,9 @@ public final class LithographyMenu extends MachineMenu {
             machineSlot(i, AT[i][0], AT[i][1],
                     stack -> Lithography.takes(inventory.player.level(), slot, stack));
         }
-        playerSlots(inventory, 8, 84);
+        upgradeSlots(machine, WIDTH, true);
+        sides(machine);
+        playerSlots(inventory, 8, PLAYER_Y);
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -44,20 +44,11 @@ public final class LithographyMenu extends MachineMenu {
         buf.writeEnum(machine.state());
         buf.writeVarLong(machine.energy.stored());
         buf.writeVarLong(machine.energy.capacity());
-        buf.writeByte(machine.ejector.side() == null ? -1 : machine.ejector.side().ordinal());
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {
         progress = buf.readDouble();
         state = buf.readEnum(Lithography.State.class);
         stored = buf.readVarLong();
         capacity = buf.readVarLong();
-        int side = buf.readByte();
-        eject = side < 0 ? null : Direction.values()[side];
-    }
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
-        if (action != EJECT || !may(Right.MANAGE)) return;
-        machine.ejector.next();
-        machine.setChanged();
-        syncSoon();
     }
 }

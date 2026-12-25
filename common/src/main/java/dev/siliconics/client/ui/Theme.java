@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.siliconics.Siliconics;
+import dev.siliconics.menu.Layout;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,10 +15,13 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/** Colours and pictures shared by all screens. Pictures are named regions of one sheet, listed in {@code textures/gui/widgets.json}. */
+/**
+ * Colours, sizes and pictures shared by all screens. Pictures are named regions of one sheet, listed in {@code textures/gui/widgets.json}.
+ * The colours are those of docs/STYLE_LANGUAGE.md.
+ */
 public final class Theme {
-    public static final int TEXT = 0xFFECEFF1, DIM = 0xFFA9B1B9, DARK = 0xFF16181C, PANEL = 0xFF3B4048, SLOT = 0xFF212429, EDGE = 0xFF4D535C,
-            OK = 0xFF5FC48A, WARN = 0xFFE2B04A, BAD = 0xFFE0605A, LINK = 0xFF5AA9E6, QUANTUM = 0xFFB99BE0, COPPER = 0xFFA85A2A, GOLD = 0xFFDCB754;
+    public static final int TEXT = 0xFFECEFF1, DIM = 0xFFA9B1B9, MUTED = 0xFF737982, SLOT = 0xFF171619, HEADER = 0xFF232226, PANEL = 0xFF2F2D33, PLATE = 0xFF3D3B42,
+            EDGE = 0xFF4D4A53, RIM = 0xFF5F5C66, IRON = 0xFF656C77, OK = 0xFF3CC44B, WARN = 0xFFDA7420, BAD = 0xFFE0605A, LINK = 0xFF5AA9E6, QUANTUM = 0xFFB99BE0, GOLD = 0xFFF29E38;
 
     private static final Identifier SHEET = Siliconics.id("textures/gui/widgets.png");
     private record Region(int x, int y, int w, int h, int left, int top, int right, int bottom) {}
@@ -75,29 +79,74 @@ public final class Theme {
         if (w > 0 && h > 0 && uw > 0 && vh > 0) g.blit(RenderPipelines.GUI_TEXTURED, SHEET, x, y, u, v, w, h, uw, vh, sheetW, sheetH);
     }
 
+    private static final Identifier WALLPAPER = Siliconics.id("textures/gui/wallpaper.png");
+    /** How large the picture is. */
+    private static final int PAPER_W = 400, PAPER_H = 225;
+    /** The picture behind the programs of a computer. It has nothing in it that suffers from being stretched. */
+    public static void wallpaper(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        g.blit(RenderPipelines.GUI_TEXTURED, WALLPAPER, x, y, 0, 0, w, h, PAPER_W, PAPER_H, PAPER_W, PAPER_H);
+    }
+
     private static final int[] DYES = {0xFFE9ECEC, 0xFFF07613, 0xFFBD44B3, 0xFF3AAFD9, 0xFFF8C627, 0xFF70B919, 0xFFED8DAC, 0xFF5A6166,
             0xFF9A9A92, 0xFF158991, 0xFF792AAC, 0xFF35399D, 0xFF724728, 0xFF546D1B, 0xFFA12722, 0xFF1B1B20};
     /** The colour of a dye, 0 to 15. */
     public static int dye(int id) { return DYES[id]; }
 
+    private static final int[] ORANGE = {0xFF6E320F, 0xFFA84E16, 0xFFDA7420, 0xFFF29E38}, VIOLET = {0xFF3F2B5C, 0xFF7A5CA3, 0xFFB99BE0, 0xFFD5C0F2};
+    /** The colours of the violet strip, from the darkest, 0, to the lightest, 3. */
+    public static int violet(int step) { return VIOLET[step]; }
+    /** A window with a title bar. A strip of colour is let into the middle of its upper and lower rail: orange, or violet for quantum machines. */
+    public static void window(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean quantum) {
+        draw(g, "panel", x, y, w, h);
+        trim(g, x, y + 1, w, quantum);
+        trim(g, x, y + h - 3, w, quantum);
+    }
+    /** The strip is drawn step by step, because a stretched picture would smear its steps. */
+    private static void trim(GuiGraphicsExtractor g, int x, int y, int w, boolean quantum) {
+        int[] tones = quantum ? VIOLET : ORANGE;
+        int wide = (w - 12) * 2 / 5, left = x + (w - wide) / 2, right = x + w - (w - wide) / 2, one = wide * 9 / 100, two = wide * 22 / 100;
+        g.fill(left - 1, y, right + 1, y + 2, SLOT);
+        int[] in = {0, 1, 1 + one, 1 + one + two};
+        for (int i = 0; i < 4; i++) {
+            g.fill(left + in[i], y, right - in[i], y + 1, tones[i]);
+            g.fill(left + in[i], y + 1, right - in[i], y + 2, tones[i == 0 ? 0 : i == 1 ? 1 : i - 1]);
+        }
+    }
+    /** The words in the title bar of a window whose corner is at {@code x}, {@code y}. */
+    public static void title(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int room) { text(g, font, fit(font, text, room), x + Layout.WORDS, y + 8, TEXT); }
+
     public static void slot(GuiGraphicsExtractor g, int x, int y) { draw(g, "slot", x, y); }
 
-    public enum Level { OK, WARN, BAD, LINK, OFF }
-    public static int colour(Level l) { return switch (l) { case OK -> OK; case WARN -> WARN; case BAD -> BAD; case LINK -> LINK; case OFF -> DIM; }; }
-    public static void led(GuiGraphicsExtractor g, Level l, int x, int y) { draw(g, switch (l) { case OK -> "led_green"; case WARN -> "led_amber"; case BAD -> "led_red"; case LINK -> "led_blue"; case OFF -> "led_off"; }, x, y); }
+    /** A raised strip for one line of a list. The mark at its left end is orange while the pointer is on it. */
+    public static void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean under) { row(g, x, y, w, h, under ? WARN : IRON, under); }
+    public static void row(GuiGraphicsExtractor g, int x, int y, int w, int h, int mark, boolean under) {
+        g.fill(x, y, x + w, y + h, HEADER);
+        g.fill(x, y, x + w - 1, y + h - 1, RIM);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, under ? EDGE : PLATE);
+        g.fill(x + 1, y + 2, x + 3, y + h - 2, mark);
+    }
+    /** The place of a row with nothing in it. */
+    public static void emptyRow(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean under) { g.fill(x, y, x + w, y + h, under ? HEADER : SLOT); }
+
+    public enum Level { OK, WARN, BAD, LINK, QUANTUM, OFF }
+    public static int colour(Level l) { return switch (l) { case OK -> OK; case WARN -> WARN; case BAD -> BAD; case LINK -> LINK; case QUANTUM -> QUANTUM; case OFF -> DIM; }; }
+    public static void led(GuiGraphicsExtractor g, Level l, int x, int y) {
+        draw(g, switch (l) { case OK -> "led_green"; case WARN -> "led_amber"; case BAD -> "led_red"; case LINK -> "led_blue"; case QUANTUM -> "led_quantum"; case OFF -> "led_off"; }, x, y);
+    }
 
     /** A bar filled from the left. {@code share} is 0 to 1. */
     public static void meter(GuiGraphicsExtractor g, double share, Level level, int x, int y, int w) {
         draw(g, "progress_empty", x, y, w, 8);
         int full = (int) Math.round(Math.max(0, Math.min(1, share)) * (w - 2));
         if (full <= 0) return;
-        g.enableScissor(x + 1, y, x + 1 + full, y + 8);
-        draw(g, switch (level) { case WARN -> "progress_warn"; case BAD -> "progress_bad"; case LINK -> "progress_link"; default -> "progress_full"; }, x, y, w, 8);
+        String cells = switch (level) { case WARN -> "progress_warn"; case BAD -> "progress_bad"; case LINK -> "progress_link"; case QUANTUM -> "progress_quantum"; default -> "progress_full"; };
+        g.enableScissor(x + 1, y + 1, x + 1 + full, y + 7);
+        for (int at = 0; at < full; at += width(cells)) draw(g, cells, x + 1 + at, y + 1);
         g.disableScissor();
     }
 
-    public static void text(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int colour) { g.text(font, text, x, y, colour, false); }
-    public static void textRight(GuiGraphicsExtractor g, Font font, Component text, int right, int y, int colour) { g.text(font, text, right - font.width(text), y, colour, false); }
+    public static void text(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int colour) { g.text(font, text, x, y, colour, true); }
+    public static void textRight(GuiGraphicsExtractor g, Font font, Component text, int right, int y, int colour) { g.text(font, text, right - font.width(text), y, colour, true); }
     /** Cuts text that is too long for its place and ends it with dots. */
     public static Component fit(Font font, Component text, int width) {
         if (font.width(text) <= width) return text;

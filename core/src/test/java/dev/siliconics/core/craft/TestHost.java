@@ -13,7 +13,9 @@ class TestHost implements Job.Host {
     final Map<ResKey, Long> ready = new HashMap<>();
     private final List<Recipe> working = new ArrayList<>();
     final List<String> sent = new ArrayList<>();
-    boolean full, fabricator = true;
+    /** Crafts at once unless a test puts in workers that take time. */
+    final List<Worker> workers = new ArrayList<>(List.of(new Bench(1, 0)));
+    boolean full;
     String busy;
     int slots = Integer.MAX_VALUE;
 
@@ -36,7 +38,17 @@ class TestHost implements Job.Host {
         return n;
     }
 
-    @Override public boolean hasFabricator() { return fabricator; }
+    @Override public List<Worker> workers() { return workers; }
+
+    /** A worker that takes this many ticks for a batch. */
+    record Bench(long id, int ticks) implements Worker { }
+
+    /** One tick of a job that has the network to itself. Returns the operations left over. */
+    double advance(Job job, double operations, int width) {
+        Crew crew = new Crew(workers);
+        job.work(crew);
+        return job.advance(operations, width, this, crew);
+    }
 
     void tickMachines() {
         for (Recipe r : working) {

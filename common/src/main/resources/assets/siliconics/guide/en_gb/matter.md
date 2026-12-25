@@ -9,7 +9,9 @@ Matter machines turn spare items into ones you want.
 
 {scene:matter}
 
-The [Condenser](item:matter_condenser) crushes 256 items into one [Matter Pellet](item:matter_pellet). The [Scanner](item:scanner) uses up 64 of an item to write a [Scan Chip](item:scan_chip). The [Replicator](item:replicator) makes that item again, inside a clean room.
+1. The [Condenser](item:matter_condenser) crushes 256 items into one [Matter Pellet](item:matter_pellet).
+2. The [Scanner](item:scanner) uses up 64 of an item to write a [Scan Chip](item:scan_chip).
+3. The [Replicator](item:replicator) makes that item, inside a clean room.
 
 | Rarity | Pellets | Power |
 |---|---|---|
@@ -18,8 +20,6 @@ The [Condenser](item:matter_condenser) crushes 256 items into one [Matter Pellet
 | Rare | 64 | 16,000,000 FE |
 | Epic | 256 | 64,000,000 FE |
 
-Items that hold other items, or custom data, cannot be made. A modpack may ban more or change the costs.
-
-Click the Eject tab to choose a side. The machine then pushes what it has made into the block there.
+Items with items or custom data in them cannot be made. The Sides tab joins a machine to chests beside it.
 
 {recipe:matter_condenser}

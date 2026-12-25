@@ -3,8 +3,11 @@ package dev.siliconics.computer;
 import dev.siliconics.Config;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
+import dev.siliconics.block.Slots;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Role;
+import dev.siliconics.core.os.OsDisk;
+import dev.siliconics.core.os.OsDisks;
 import dev.siliconics.core.sound.Hums;
 import dev.siliconics.core.storage.Wear;
 import dev.siliconics.sound.Sounds;
@@ -26,13 +29,17 @@ import dev.siliconics.network.Storage;
 import dev.siliconics.network.Warning;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,9 +49,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A computer built from parts. A tower case holds one, and a rack holds one for each server in it. */
-public class Computer extends NetDevice implements Container {
-    /** Slots: board, CPU, cooler, power supply, 4 RAM, 3 PCIe, 2 M.2 and 4 SATA. */
-    public static final int BOARD = 0, CPU = 1, COOLER = 2, PSU = 3, RAM = 4, PCIE = 8, M2 = 11, SATA = 13, SLOTS = 17;
+public class Computer extends NetDevice implements Slots {
+    /** Slots: board, CPU, cooler, power supply, 4 RAM, 3 PCIe, 2 M.2, 4 SATA and the OS drive. */
+    public static final int BOARD = 0, CPU = 1, COOLER = 2, PSU = 3, RAM = 4, PCIE = 8, M2 = 11, SATA = 13, OS = 17, SLOTS = 18;
     private static final int SECOND = 20;
 
     public static final Config.Option<Double> IDLE_DRAW = Config.number("power.computerIdleShare", 0.4, 0, 1, "Part of its full power that a computer draws when it has nothing to do.");
@@ -66,6 +73,8 @@ public class Computer extends NetDevice implements Container {
     private Item @Nullable [] seated;
     /** The kind of slot whose part was pulled out of the running computer, or empty. */
     private String pulled = "";
+    /** The OS drive that was last fitted, so that loading the world does not count as fitting it. */
+    private @Nullable UUID disk;
 
     /** @param look called on the server when the computer turns on or off, or should sound different */
     public Computer(BlockEntity host, int slot, Runnable look) { super(host, slot); this.look = look; }
@@ -83,10 +92,13 @@ public class Computer extends NetDevice implements Container {
             case PCIE -> Math.min(3, Math.max(board.slots(PartType.GPU), Math.max(board.slots(PartType.NIC), board.slots(PartType.RADIO))));
             case M2 -> Math.min(2, board.m2Slots());
             case SATA -> Math.min(4, board.slots(PartType.DRIVE));
+            case OS -> 1;
             default -> 0;
         };
     }
-    public static int group(int slot) { return slot >= SATA ? SATA : slot >= M2 ? M2 : slot >= PCIE ? PCIE : slot >= RAM ? RAM : slot; }
+    /** Whether this kind of drive fits the OS slot. */
+    static boolean canBeOs(PartSpec drive) { return drive.stat("cold") == 0 && !drive.m2(); }
+    public static int group(int slot) { return slot >= OS ? OS : slot >= SATA ? SATA : slot >= M2 ? M2 : slot >= PCIE ? PCIE : slot >= RAM ? RAM : slot; }
 
     /** Whether a part may go in a slot. The board decides how many there are and how new the parts may be. */
     public static boolean fits(int slot, PartSpec part, @Nullable PartSpec board) {
@@ -98,10 +110,15 @@ public class Computer extends NetDevice implements Container {
             case PSU -> group == PSU;
             case RAM -> group == RAM;
             case GPU, NIC, RADIO -> group == PCIE;
-            case DRIVE -> part.stat("cold") == 0 && group == (part.m2() ? M2 : SATA);
+            case DRIVE -> group == OS ? canBeOs(part) : part.stat("cold") == 0 && group == (part.m2() ? M2 : SATA);
             case QPU -> false;
         };
         return right && (group == BOARD || board != null && part.tier() <= board.tier() && slot - group < open(board, group));
+    }
+
+    /** The same for a certain item: a drive holds either things or an operating system. */
+    public static boolean accepts(int slot, ItemStack stack, PartSpec part, @Nullable PartSpec board) {
+        return fits(slot, part, board) && (slot == OS ? OsLabel.refusal(stack) == null : !OsLabel.on(stack));
     }
 
     private @Nullable PartSpec spec(int slot) { return host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), items.get(slot)); }
@@ -112,7 +129,8 @@ public class Computer extends NetDevice implements Container {
         for (int i = 0; i < SLOTS; i++) { PartSpec p = spec(i); if (p != null && p.type() == type) out.add(p); }
         return out;
     }
-    private List<ItemStack> drives() { return items.subList(M2, SLOTS); }
+    /** The drives that store things. The OS drive is not one of them. */
+    private List<ItemStack> drives() { return items.subList(M2, OS); }
     public List<ItemStack> contents() { return items; }
     public void fill(List<ItemStack> parts) {
         for (int i = 0; i < SLOTS; i++) items.set(i, i < parts.size() ? parts.get(i).copy() : ItemStack.EMPTY);
@@ -132,15 +150,107 @@ public class Computer extends NetDevice implements Container {
         for (int i = 0; i < SATA; i++) {
             if (before[i] == Items.AIR || before[i] == now[i]) continue;
             switched = false;
+            dropSignals(tasks.disk());
             pulled = switch (group(i)) { case BOARD -> "board"; case CPU -> "cpu"; case COOLER -> "cooler"; case PSU -> "psu"; case RAM -> "ram"; case PCIE -> "pcie"; default -> "m2"; };
             Sounds.play(level(), pos(), Sounds.ALERT);
             return;
         }
     }
 
+    // ------------------------------------------------------------------ the OS drive
+    private OsDrives osDrives() { return OsDrives.of(level().getServer()); }
+    /** What is on the OS drive, or null without one. */
+    public @Nullable OsDisk os() { return id() == 0 ? null : osDrives().disks().at(id()); }
+    /** The address of the OS drive, or empty without one. */
+    public String address() { OsDisk d = os(); return d == null ? "" : OsDisks.address(d.number()); }
+
+    /** Brings the disk in step with the drive in the slot. A copy of a drive that is in use elsewhere does nothing. */
+    private void mountOs() {
+        OsDrives all = osDrives();
+        ItemStack stack = items.get(OS);
+        OsDisk now = null;
+        if (!stack.isEmpty()) {
+            UUID id = OsLabel.id(stack);
+            now = all.disks().create(id == null ? UUID.randomUUID() : id, networks()::newNumber);
+            UUID wanted = now.id();
+            if (!all.disks().mount(id(), wanted, other -> holds(other, wanted))) now = null;
+            else label(stack, now);
+        }
+        if (now == null) all.disks().unmount(id());
+        UUID id = now == null ? null : now.id();
+        if (tasks.disk() != now) dropSignals(tasks.disk());
+        if (now != null && tasks.disk() != now) tasks.insert(now, running && !id.equals(disk));
+        if (now == null && tasks.disk() != null) tasks.eject();
+        if (!Objects.equals(id, disk)) host.setChanged();
+        disk = id;
+        all.setDirty();
+    }
+
+    /** Signals wait for a computer that is out of sight or has lost its power, but not for one that a player stopped. */
+    private void dropSignals(@Nullable OsDisk from) {
+        if (from == null || from.mail().waiting().isEmpty()) return;
+        from.mail().waiting().clear();
+        osDrives().setDirty();
+    }
+
+    /** Whether another device still has this OS drive. One that is not loaded is taken at its word. */
+    private boolean holds(long other, UUID os) {
+        if (networks().entry(other) == null) return false;
+        NetDevice d = networks().device(other);
+        return d == null || d instanceof Computer c && os.equals(OsLabel.id(c.items.get(OS)));
+    }
+
+    private static void label(ItemStack stack, OsDisk disk) {
+        OsLabel l = OsLabel.of(disk);
+        if (!l.equals(stack.get(Hardware.OS_LABEL.get()))) stack.set(Hardware.OS_LABEL.get(), l);
+    }
+
+    /** Brings the tooltips of all drives up to date. */
+    public void label() {
+        bay.label(drives());
+        OsDisk d = os();
+        if (d != null) label(items.get(OS), d);
+    }
+
+    /** Deletes what is on the OS drive and takes it out, as the drive it was before. */
+    public ItemStack erase() {
+        OsDisk d = os();
+        if (d == null) return ItemStack.EMPTY;
+        ItemStack out = items.get(OS).copy();
+        out.remove(Hardware.OS_LABEL.get());
+        osDrives().disks().remove(d.id());
+        items.set(OS, ItemStack.EMPTY);
+        setChanged();
+        return out;
+    }
+
+    /** The computer is going. Its drives can be fitted elsewhere. Call before the device is removed from the network. */
+    public void release() {
+        dropSignals(os());
+        label();
+        bay.release(drives());
+        osDrives().disks().unmount(id());
+        osDrives().setDirty();
+    }
+
+    /** Before OS drives, a computer kept its jobs itself. They get a drive for free, even without a board, so that none are lost. */
+    private void moveOldJobs() {
+        if (!items.get(OS).isEmpty()) return;
+        List<String> old = tasks.takeOld();
+        if (old.isEmpty()) return;
+        OsDisk d = osDrives().disks().create(UUID.randomUUID(), networks()::newNumber);
+        for (int i = 0; i < Math.min(old.size(), OsDisk.JOBS); i++) d.job(i, old.get(i));
+        ItemStack stack = new ItemStack(Hardware.part("hdd"));
+        label(stack, d);
+        items.set(OS, stack);
+        disk = d.id();
+        host.setChanged();
+    }
+
     private void refit() {
         if (id() == 0) return;
         seat();
+        mountOs();
         int ports = ports();
         simulationChanged();
         bay.refresh(drives());
@@ -155,7 +265,8 @@ public class Computer extends NetDevice implements Container {
 
     @Override public void simulationChanged() {
         List<PartSpec> all = new ArrayList<>();
-        for (int i = 0; i < SLOTS; i++) { PartSpec p = spec(i); if (p != null) all.add(p); }
+        // The OS drive stores no items and needs next to no power.
+        for (int i = 0; i < OS; i++) { PartSpec p = spec(i); if (p != null) all.add(p); }
         stats = MachineStats.of(all, networks().sim());
     }
 
@@ -163,14 +274,25 @@ public class Computer extends NetDevice implements Container {
     public MachineStats stats() { return stats; }
     public DriveBay bay() { return bay; }
     public Crontab tasks() { return tasks; }
-    /** Opens the screen with the scheduled tasks. The caller has checked that the player may look. */
-    public boolean openTasks(ServerPlayer player) {
-        return player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new CrontabMenu(id, inventory, this), Text.of("tasks.title"))).isPresent();
+    /** The window a player asked for with the switches on the case, while it opens. */
+    private @Nullable Boolean desktop;
+    /** A computer that runs from an OS drive shows its desktop, and any other the inside of its case. */
+    public AbstractContainerMenu menu(int id, Inventory inventory) {
+        boolean on = desktop == null ? running && os() != null : desktop;
+        return on ? new DesktopMenu(id, inventory, this) : new ComputerMenu(id, inventory, this);
     }
-    /** Opens the screen with the parts again, coming from the tasks. */
-    public boolean board(ServerPlayer player) { return open(player); }
+    /** Goes from one window to the other. The caller has checked that the player may look. */
+    public boolean turn(ServerPlayer player, boolean desktop) {
+        this.desktop = desktop;
+        try {
+            return reopen(player);
+        } finally {
+            this.desktop = null;
+        }
+    }
+    protected boolean reopen(ServerPlayer player) { return open(player); }
     public boolean switched() { return switched; }
-    public void switched(boolean on) { switched = on; pulled = ""; host.setChanged(); check(); changed(); }
+    public void switched(boolean on) { if (!on && id() != 0) dropSignals(os()); switched = on; pulled = ""; host.setChanged(); check(); changed(); }
     /** The kind of slot whose part was pulled out while it ran, which shut it down, or empty. */
     public String pulled() { return pulled; }
     /** Off and on again, which clears nothing but lets a player see it start. */
@@ -289,6 +411,8 @@ public class Computer extends NetDevice implements Container {
 
     /** Heat, drive wear and how busy it is. */
     private void tend(Network network, long now) {
+        // The computer that had this drive may have been out of sight when it was fitted here.
+        if (disk == null && !items.get(OS).isEmpty()) mountOs();
         double seconds = lastWork == 0 || now <= lastWork ? 1 : Math.min(600, (now - lastWork) / 20.0);
         lastWork = now;
         double have = network.operations();
@@ -309,7 +433,10 @@ public class Computer extends NetDevice implements Container {
         host.setChanged();
     }
 
-    @Override public void attached() { refit(); }
+    @Override public void attached() {
+        moveOldJobs();
+        refit();
+    }
 
     /** What a cable tester or tooltip reports as held, in KB. */
     public long usedKb() { long n = 0; for (Drive d : bay.drives()) n += d.usedKb(); return n; }
@@ -323,10 +450,9 @@ public class Computer extends NetDevice implements Container {
         out.putInt("take", take);
         out.putDouble("celsius", celsius);
         if (!pulled.isEmpty()) out.putString("pulled", pulled);
+        if (disk != null) out.store("os", UUIDUtil.CODEC, disk);
         tasks.save(out);
     }
-    @Override public void pack(ValueOutput out) { super.pack(out); tasks.texts(out); }
-    @Override public void unpack(ValueInput in) { super.unpack(in); tasks.load(in); }
     @Override public void load(ValueInput in) {
         super.load(in);
         items.clear();
@@ -336,29 +462,26 @@ public class Computer extends NetDevice implements Container {
         take = in.getIntOr("take", 0);
         celsius = in.getDoubleOr("celsius", 21);
         pulled = in.getStringOr("pulled", "");
+        disk = in.read("os", UUIDUtil.CODEC).orElse(null);
         tasks.load(in);
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getContainerSize() { return SLOTS; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) {
-        bay.label(drives());
+        if (id() != 0) label();
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
         if (!out.isEmpty()) setChanged();
         return out;
     }
-    @Override public ItemStack removeItemNoUpdate(int slot) { bay.label(drives()); return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); setChanged(); }
+    @Override public ItemStack removeItemNoUpdate(int slot) { if (id() != 0) label(); return ContainerHelper.takeItem(items, slot); }
     @Override public int getMaxStackSize() { return 1; }
     @Override public void setChanged() { host.setChanged(); refit(); }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         PartSpec p = host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), stack);
-        return p != null && fits(slot, p, board());
+        return p != null && accepts(slot, stack, p, board());
     }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     /** Whether the network holds this thing on the drives of this computer. */
     public boolean holds(ResKey key) { return bay.drives().stream().anyMatch(d -> d.count(key) > 0); }

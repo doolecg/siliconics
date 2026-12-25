@@ -33,7 +33,7 @@ class JobTest {
 
     private static void run(Job job, TestHost host, double ops) {
         for (int tick = 0; tick < 10_000 && !job.isDone(); tick++) {
-            job.advance(ops, 1, host);
+            host.advance(job, ops, 1);
             host.tickMachines();
         }
         assertTrue(job.isDone(), "job never finished");
@@ -56,7 +56,7 @@ class JobTest {
     @Test void slowComputerStillFinishes() {
         Job job = job(planks(), "planks", 8, "log", 2);
         TestHost host = new TestHost();
-        for (int tick = 0; tick < 20; tick++) job.advance(1, 1, host);
+        for (int tick = 0; tick < 20; tick++) host.advance(job, 1, 1);
         assertEquals(0.5, job.progress(), "twenty operations make one craft");
         assertEquals(Job.Reason.SLOW_CPU, job.status(Job.Shortage.CPU).reason());
         assertEquals(Job.Reason.SLOW_RAM, job.status(Job.Shortage.RAM).reason());
@@ -94,10 +94,10 @@ class JobTest {
     @Test void gpuBatchesSameRecipe() {
         Job job = job(planks(), "planks", 256, "log", 64);
         TestHost host = new TestHost();
-        job.advance(20, 16, host);
+        host.advance(job, 20, 16);
         assertEquals(0.25, job.progress());
         assertEquals(Job.Reason.BATCHING, job.status(Job.Shortage.NONE).reason());
-        for (int i = 0; i < 3; i++) job.advance(20, 16, host);
+        for (int i = 0; i < 3; i++) host.advance(job, 20, 16);
         assertTrue(job.isDone());
     }
 
@@ -105,7 +105,7 @@ class JobTest {
         Job job = job(windows(), "window", 4, "log", 1, "sand", 8);
         TestHost host = new TestHost();
         host.busy = "furnace";
-        for (int tick = 0; tick < 10; tick++) job.advance(20, 1, host);
+        for (int tick = 0; tick < 10; tick++) host.advance(job, 20, 1);
         assertEquals(4, job.held().get(key("planks")), "planks are cut while the furnace is busy");
         Job.Status status = job.status(Job.Shortage.NONE);
         assertEquals(Job.Reason.WAITING_FOR_MACHINE, status.reason());
@@ -122,7 +122,7 @@ class JobTest {
         b.craft("ab", "ab", 1, in(50, "a"), in(50, "b"));
         Job job = job(b, "ab", 1, "x", 100);
         TestHost host = new TestHost();
-        for (int tick = 0; tick < 4; tick++) job.advance(20, 1, host);
+        for (int tick = 0; tick < 4; tick++) host.advance(job, 20, 1);
         assertEquals(2, job.held().get(key("a")));
         assertEquals(2, job.held().get(key("b")));
     }
@@ -139,7 +139,7 @@ class JobTest {
         Job job = new Job(plan, plan.used());
         TestHost host = new TestHost();
         host.busy = "press";
-        job.advance(1000, 1, host);
+        host.advance(job, 1000, 1);
         job.held().forEach((k, v) -> assertTrue(v > 0, k + " was spent twice"));
         assertEquals(1, job.held().getOrDefault(key("p"), 0L) + job.held().getOrDefault(key("q"), 0L));
         host.busy = null;
@@ -150,8 +150,8 @@ class JobTest {
     @Test void missingFabricatorIsNamed() {
         Job job = job(planks(), "planks", 8, "log", 2);
         TestHost host = new TestHost();
-        host.fabricator = false;
-        job.advance(100, 1, host);
+        host.workers.clear();
+        host.advance(job, 100, 1);
         assertEquals(0, job.progress());
         assertEquals(Job.Reason.NO_FABRICATOR, job.status(Job.Shortage.CPU).reason());
     }
@@ -160,12 +160,12 @@ class JobTest {
         Job job = job(planks(), "planks", 8, "log", 2);
         TestHost host = new TestHost();
         host.full = true;
-        for (int tick = 0; tick < 10; tick++) job.advance(20, 1, host);
+        for (int tick = 0; tick < 10; tick++) host.advance(job, 20, 1);
         assertFalse(job.isDone());
         assertEquals(map("planks", 8), job.held());
         assertEquals(Job.Reason.STORAGE_FULL, job.status(Job.Shortage.NONE).reason());
         host.full = false;
-        job.advance(0, 1, host);
+        host.advance(job, 0, 1);
         assertTrue(job.isDone());
         assertEquals(map("planks", 8), host.stored);
     }
@@ -173,13 +173,13 @@ class JobTest {
     @Test void cancelReturnsEverything() {
         Job job = job(windows(), "window", 4, "log", 1, "sand", 8);
         TestHost host = new TestHost();
-        for (int tick = 0; tick < 3; tick++) job.advance(20, 1, host);
+        for (int tick = 0; tick < 3; tick++) host.advance(job, 20, 1);
         assertFalse(job.due().isEmpty(), "something is in the furnace");
         job.cancel(host);
         assertTrue(job.held().isEmpty());
         assertFalse(job.isDone(), "still waiting for the furnace");
         host.tickMachines();
-        job.advance(20, 1, host);
+        host.advance(job, 20, 1);
         assertTrue(job.isDone());
         long sent = host.sent.size();
         assertEquals(sent, host.stored.get(key("glass")));
@@ -192,13 +192,13 @@ class JobTest {
         TestHost host = new TestHost();
         JobBoard board = new JobBoard();
         board.add(job);
-        for (int tick = 0; tick < 3; tick++) job.advance(20, 1, host);
+        for (int tick = 0; tick < 3; tick++) host.advance(job, 20, 1);
         ResKey glass = key("glass");
         assertTrue(board.awaits(glass), "the running job waits for the furnace");
         job.cancel(host);
         assertFalse(board.awaits(glass), "a cancelled job does not hold machines up");
         // The furnace is gone, so nothing is handed back.
-        job.advance(20, 1, host);
+        host.advance(job, 20, 1);
         assertFalse(job.isDone(), "still owed results");
         job.cancel(host);
         assertTrue(job.due().isEmpty());
@@ -212,7 +212,7 @@ class JobTest {
         Job job = new Job(plan, plan.used());
         TestHost host = new TestHost();
         for (int tick = 0; tick < 200 && !job.isDone(); tick++) {
-            job.advance(13, 1, host);
+            host.advance(job, 13, 1);
             double progress = job.progress();
             Map<ResKey, Long> due = job.due();
             Map<ResKey, Long> before = total(job, host);
@@ -231,5 +231,145 @@ class JobTest {
         assertThrows(IllegalArgumentException.class, () -> new Job(plan, map("log", 1)));
         Plan missing = Planner.plan(key("planks"), 8, stock(), planks().book());
         assertThrows(IllegalArgumentException.class, () -> new Job(missing, map()));
+    }
+
+    /** A host whose only workers take this many ticks each. */
+    private static TestHost benches(int... ticks) {
+        TestHost host = new TestHost();
+        host.workers.clear();
+        for (int i = 0; i < ticks.length; i++) host.workers.add(new TestHost.Bench(i + 1, ticks[i]));
+        return host;
+    }
+
+    private static int ticksToFinish(JobBoard board, TestHost host, int width) {
+        int ticks = 0;
+        for (; ticks < 100_000 && !board.jobs().isEmpty(); ticks++) board.advance(1_000, width, host);
+        assertTrue(board.jobs().isEmpty(), "never finished");
+        return ticks;
+    }
+
+    private static JobBoard board(Job... jobs) {
+        JobBoard board = new JobBoard();
+        for (Job job : jobs) board.add(job);
+        return board;
+    }
+
+    @Test void aBatchTakesItsTime() {
+        TestHost host = benches(10);
+        assertEquals(41, ticksToFinish(board(job(planks(), "planks", 16, "log", 4)), host, 1), "four batches of ten ticks, and one to see the last end");
+        assertEquals(map("planks", 16), host.stored);
+    }
+
+    @Test void moreWorkersCraftSideBySide() {
+        assertEquals(21, ticksToFinish(board(job(planks(), "planks", 32, "log", 8)), benches(10, 10, 10, 10), 1));
+        assertEquals(6, ticksToFinish(board(job(planks(), "planks", 32, "log", 8)), benches(5), 8), "a graphics card puts eight into one batch");
+    }
+
+    @Test void workersTakeDifferentSteps() {
+        Books b = new Books();
+        b.craft("a", "a", 1, in(1, "x"));
+        b.craft("b", "b", 1, in(1, "x"));
+        b.craft("ab", "ab", 1, in(9, "a"), in(9, "b"));
+        Job job = job(b, "ab", 1, "x", 18);
+        TestHost host = benches(10, 10);
+        host.advance(job, 1_000, 1);
+        assertEquals(List.of("a", "b"), job.batches().stream().map(x -> x.recipe().id()).sorted().toList());
+    }
+
+    @Test void progressMovesDuringABatch() {
+        Job job = job(planks(), "planks", 8, "log", 2);
+        TestHost host = benches(10);
+        for (int tick = 0; tick < 6; tick++) host.advance(job, 20, 1);
+        assertEquals(0.25, job.progress(), 1e-9, "half of the first of two");
+        assertEquals(0.5, job.batches().getFirst().progress(), 1e-9);
+        assertEquals(Job.Reason.CRAFTING, job.status(Job.Shortage.NONE).reason());
+    }
+
+    @Test void aLostWorkerGivesItsBatchBack() {
+        Job job = job(planks(), "planks", 8, "log", 2);
+        TestHost host = benches(10);
+        for (int tick = 0; tick < 5; tick++) host.advance(job, 20, 1);
+        assertEquals(1, job.batches().size());
+        host.workers.clear();
+        host.advance(job, 20, 1);
+        assertTrue(job.batches().isEmpty());
+        assertEquals(map("log", 2), job.held());
+        assertEquals(0, job.progress());
+        assertEquals(Job.Reason.NO_FABRICATOR, job.status(Job.Shortage.NONE).reason());
+        host.workers.add(new TestHost.Bench(7, 10));
+        ticksToFinish(board(job), host, 1);
+        assertEquals(map("planks", 8), host.stored);
+    }
+
+    @Test void cancelTakesBatchesBack() {
+        Job job = job(planks(), "planks", 40, "log", 10);
+        TestHost host = benches(10, 10, 10);
+        for (int tick = 0; tick < 15; tick++) host.advance(job, 1_000, 1);
+        assertEquals(3, job.batches().size());
+        job.cancel(host);
+        assertTrue(job.isDone());
+        assertEquals(map("log", 7, "planks", 12), host.stored);
+    }
+
+    @Test void savingDuringABatchLosesNothing() {
+        Job job = job(planks(), "planks", 40, "log", 10);
+        TestHost host = benches(10, 10, 10);
+        for (int tick = 0; tick < 15; tick++) host.advance(job, 1_000, 1);
+        Job again = Job.load(job.save());
+        assertEquals(map("log", 7), again.held(), "a batch in work is saved as not begun");
+        ticksToFinish(board(again), host, 1);
+        assertEquals(map("planks", 40), host.stored);
+    }
+
+    @Test void jobsShareTheWorkers() {
+        Job one = job(planks(), "planks", 400, "log", 100), two = job(planks(), "planks", 400, "log", 100);
+        JobBoard board = board(one, two);
+        TestHost host = benches(10, 10, 10, 10);
+        board.advance(1_000, 1, host);
+        assertEquals(2, one.batches().size());
+        assertEquals(2, two.batches().size());
+    }
+
+    @Test void oneWorkerServesJobsInTurn() {
+        Job one = job(planks(), "planks", 40, "log", 10), two = job(planks(), "planks", 40, "log", 10);
+        JobBoard board = board(one, two);
+        TestHost host = benches(10);
+        board.advance(1_000, 1, host);
+        Job idle = one.batches().isEmpty() ? one : two;
+        assertEquals(Job.Reason.FABRICATORS_BUSY, idle.status(Job.Shortage.CPU).reason());
+        for (int tick = 0; tick < 100; tick++) board.advance(1_000, 1, host);
+        assertEquals(one.progress(), two.progress(), 0.11, "neither waits for the other to end");
+    }
+
+    @Test void aSlowJobLeavesWorkersToOthers() {
+        Books b = windows();
+        Job glass = job(b, "glass", 5, "sand", 5), planks = job(b, "planks", 40, "log", 10);
+        TestHost host = benches(10, 10, 10, 10);
+        host.busy = "furnace";
+        board(glass, planks).advance(1_000, 1, host);
+        assertEquals(4, planks.batches().size(), "a job that needs no fabricator keeps none free");
+    }
+
+    @Test void anOrderGoesToItsOwnWorkerFirst() {
+        Job job = job(planks(), "planks", 4, "log", 1);
+        job.home(3);
+        TestHost host = benches(10, 10, 10);
+        host.advance(job, 20, 1);
+        assertEquals(3, job.batches().getFirst().worker().id());
+        assertEquals(3, Job.load(job.save()).home());
+    }
+
+    @Test void aFasterWorkerCountsAtOnce() {
+        Job job = job(planks(), "planks", 4, "log", 1);
+        int[] ticks = {10};
+        TestHost host = benches();
+        host.workers.add(new Worker() {
+            @Override public long id() { return 1; }
+            @Override public int ticks() { return ticks[0]; }
+        });
+        for (int tick = 0; tick < 6; tick++) host.advance(job, 20, 1);
+        ticks[0] = 2;
+        host.advance(job, 20, 1);
+        assertTrue(job.isDone(), "half done, then half of two ticks");
     }
 }

@@ -5,26 +5,22 @@ category: cabling
 order: 2
 items: crimper
 ---
-You lay a whole run with two clicks, and the cable finds its own way round.
-
 1. Hold a cable and click the first port.
-2. Click plain blocks on the way if you want to choose the path.
+2. Click blocks on the way to choose the path, if you like.
 3. Click the second port.
 
 {scene:first_cable}
 
-The preview turns red when the run cannot be laid. It may be too long, blocked, or you may not have enough cable. Placing cable block by block works too.
+A red preview means too long, blocked or not enough cable. You can also place cable block by block.
 
-## Joining cables
+## Joining
 
-Click a cable with another of the same kind and colour, and the two are joined there. This works for power and for data, at either end of the new cable. Up to eight ends meet at one joint. Sneak and click to run along a cable without joining it.
+Click a cable with one of the same kind and colour to join them. Up to eight ends meet at one joint. Sneak and click to run along a cable without joining it.
 
-A joint with one cable left comes apart, and that cable drops.
+Machines take up to four power cables, so power can go on from one to the next.
 
-Machines take up to four power cables, so power can also go on from one machine to the next.
+## Cutting
 
-To take one cable out, use the [Crimper](item:crimper) on it. The other cables in the block stay where they are. A crimper on a port plate takes it off with its cards and settings kept.
+Use the [Crimper](item:crimper) on a cable to take out that run only. On a port plate it takes off the plate with its cards.
 
 {recipe:crimper}
-
-Looking at a cable lights up its whole run, so you can see where it goes.

@@ -13,6 +13,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
@@ -22,9 +23,11 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
 
@@ -59,6 +62,12 @@ public interface Platform {
 
     boolean modLoaded(String id);
 
+    boolean holdsResources(Level level, BlockEntity entity);
+    BlockState applyCoverItem(Level level, BlockEntity entity, ItemStack stack);
+
+    interface CoverModel {}
+    CoverModel coverModel(BlockEntity entity);
+
     /** Everything the player wears in the slots of another mod, such as Curios. The stacks are the live ones. */
     List<ItemStack> worn(Player player);
 
@@ -71,6 +80,8 @@ public interface Platform {
     /** What one of these becomes with up to {@code max} poured in, or null if it takes none. The stack is not changed. */
     @Nullable Filled fill(ItemStack container, Fluid fluid, DataComponentPatch patch, long max);
 
+    /** Whether protection lets {@code player} place a block at {@code pos}. Nothing is placed. */
+    boolean mayPlace(ServerPlayer player, BlockPos pos);
     /** Whether protection lets {@code owner} break the block at {@code pos}. */
     boolean mayBreak(ServerLevel level, BlockPos pos, UUID owner);
     /** Places the block in {@code stack} at {@code pos} as {@code owner} would, if protection lets them. Uses up what it places. */
@@ -87,6 +98,9 @@ public interface Platform {
 
     /** How long this burns in a furnace, in ticks, as a loader lets mods set it. */
     int burnTime(ItemStack fuel, FuelValues fuels);
+
+    /** Keeps the game from asking whether this world is safe to open. It asks once for every world with a dimension from a mod. */
+    void trust(MinecraftServer server);
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

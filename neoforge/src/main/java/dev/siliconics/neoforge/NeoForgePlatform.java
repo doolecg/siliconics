@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import dev.siliconics.Keys;
 import dev.siliconics.Siliconics;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.neoforge.client.CoverView;
 import dev.siliconics.neoforge.compat.CuriosWorn;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Platform;
@@ -20,6 +21,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -31,6 +33,9 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -40,11 +45,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
@@ -77,10 +84,32 @@ public final class NeoForgePlatform implements Platform {
         if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
     }
     @Override public void toServer(CustomPacketPayload payload) { ClientPacketDistributor.sendToServer(payload); }
+    @Override public boolean holdsResources(Level level, BlockEntity entity) {
+        if (hasResources(level, entity, null)) return true;
+        for (Direction side : Direction.values()) if (hasResources(level, entity, side)) return true;
+        return false;
+    }
+
+    private static boolean hasResources(Level level, BlockEntity entity, @Nullable Direction side) {
+        BlockPos pos = entity.getBlockPos();
+        BlockState state = entity.getBlockState();
+        return Capabilities.Item.BLOCK.getCapability(level, pos, state, entity, side) != null
+                || Capabilities.Fluid.BLOCK.getCapability(level, pos, state, entity, side) != null
+                || Capabilities.Energy.BLOCK.getCapability(level, pos, state, entity, side) != null;
+    }
+
+    @Override public BlockState applyCoverItem(Level level, BlockEntity entity, ItemStack stack) {
+        entity.applyComponentsFromItemStack(stack);
+        return entity.getBlockState();
+    }
+
+    @Override public CoverModel coverModel(BlockEntity entity) { return CoverView.Render.of(entity); }
+
     @Override public void facesChanged(Level level, BlockPos pos) { level.invalidateCapabilities(pos); }
     @Override public CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items) {
         return CreativeModeTab.builder().title(title).icon(icon).displayItems((parameters, output) -> items.accept(output::accept)).build();
     }
+    @Override public void trust(MinecraftServer server) { if (server.getWorldData() instanceof PrimaryLevelData data) data.withConfirmedWarning(true); }
     @Override public boolean modLoaded(String id) { return ModList.get().isLoaded(id); }
     /** The class that names Curios is only loaded when Curios is there. */
     @Override public List<ItemStack> worn(Player player) { return modLoaded("curios") ? CuriosWorn.by(player) : List.of(); }
@@ -122,6 +151,11 @@ public final class NeoForgePlatform implements Platform {
 
     /** Protection mods judge the owner, who need not be online. */
     private static FakePlayer standIn(ServerLevel level, UUID owner) { return FakePlayerFactory.get(level, new GameProfile(owner, "[Siliconics]")); }
+
+    @Override public boolean mayPlace(ServerPlayer player, BlockPos pos) {
+        ServerLevel level = player.level();
+        return player.mayInteract(level, pos) && !EventHooks.onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP);
+    }
 
     @Override public boolean mayBreak(ServerLevel level, BlockPos pos, UUID owner) {
         FakePlayer player = standIn(level, owner);
@@ -194,6 +228,7 @@ public final class NeoForgePlatform implements Platform {
         var items = BlockCapabilityCache.create(Capabilities.Item.BLOCK, level, pos, side);
         var fluids = BlockCapabilityCache.create(Capabilities.Fluid.BLOCK, level, pos, side);
         var energy = BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, pos, side);
+        List<StorageNetworks.Link> links = StorageNetworks.ALL.stream().map(n -> n.link(level, pos, side)).toList();
         return new Neighbour() {
             private @Nullable ResourceHandler<ItemResource> lastItems;
             private @Nullable ResourceHandler<FluidResource> lastFluids;
@@ -201,12 +236,15 @@ public final class NeoForgePlatform implements Platform {
             private @Nullable ResourcePort itemPort, fluidPort;
             private @Nullable EnergyPort energyPort;
 
+            // A whole network comes before the few slots that the same block may show as well.
             @Override public @Nullable ResourcePort items() {
+                for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
                 var now = items.getCapability();
                 if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess()); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
+                for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
                 var now = fluids.getCapability();
                 if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : HandlerPort.fluids(now, level.registryAccess()); }
                 return fluidPort;

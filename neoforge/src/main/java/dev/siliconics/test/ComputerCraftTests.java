@@ -9,7 +9,7 @@ import dan200.computercraft.api.peripheral.PeripheralCapability;
 import dan200.computercraft.api.peripheral.WorkMonitor;
 import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
-import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.neoforge.compat.SiliconicsComputerCraft;
 import java.util.ArrayList;
@@ -98,13 +98,12 @@ public final class ComputerCraftTests {
         Bench b = new Bench(h);
         var tower = b.computer(TOWER, "ssd");
         b.machine("fabricator", FABRICATOR, Direction.NORTH);
-        h.getBlockEntity(FABRICATOR, Fabricator.class).setItem(0,
-                CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
         b.fine(b.cable(TOWER, Direction.SOUTH, FABRICATOR, Direction.NORTH));
         TestComputer c = new TestComputer(1002, Map.of());
         long[] request = new long[1];
         SiliconicsComputerCraft[] cc = new SiliconicsComputerCraft[1];
         h.runAfterDelay(5, () -> checked(() -> {
+            b.check(RecipeFiles.install(tower.network(), h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1)), "the recipe was not installed");
             cc[0] = peripheral(h, TOWER);
             cc[0].attach(c);
             var access = SiliconicsApi.find(h.getLevel(), tower.pos(), b.player).orElseThrow();

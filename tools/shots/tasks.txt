@@ -12,6 +12,7 @@ put 0 -60 0 3 psu_gold
 put 0 -60 0 4 ram_16
 put 0 -60 0 8 nic_10g
 put 0 -60 0 13 ssd
+put 0 -60 0 17 hdd
 feed 0 -60 0
 place 4 -60 0 south minecraft:barrel
 lay cat6a 9 0 -60 0 up 4 -60 0 up
@@ -24,43 +25,41 @@ wait 10
 hold minecraft:air
 use 4 -59 0 up
 wait 20
-click 180 50
+click 224 51
 wait 10
-click 150 165
+click 163 162
 type ironbox
 wait 20
 shot plate_named
 close
 look 1.5 -57.5 4 180 35
 use 0 -60 0 south
-wait 60
-shot computer
-click -12 78
+wait 30
+click 40 65
 wait 20
 shot jobs_empty
-click -12 102
-click -12 102
-click -12 102
+click 128 67
+click 128 67
+click 128 67
 wait 20
+hover 4 4
+wait 5
 shot jobs_nodes
-click 180 75
+click 183 168
 wait 5
 shot jobs_if
-click 174 116
+click 78 67
 wait 5
-click 260 70
-wait 5
-shot jobs_step
-click -12 78
+hover 4 4
 wait 5
 shot jobs_script
 # an empty job: the buttons write it, and the list comes up while typing
-click 30 92
+click 60 125
 wait 5
 shot script_empty
-click 248 178
+click 253 183
 wait 5
-click 330 178
+click 335 183
 wait 5
 shot script_buttons
 key 257 28
@@ -82,29 +81,35 @@ type ir
 key 258 15
 wait 20
 shot script_wrong
-click -12 78
-click 30 107
-click 200 90
-click 125 178
-wait 10
-# a field of a node
-click -12 54
+# the hosts, then a field of a node
+click 60 112
 wait 5
-click 180 75
+click 35 67
+wait 5
+click 173 67
+wait 10
+hover 4 4
+wait 5
+shot jobs_hosts
+click 173 67
+wait 5
+click 183 168
 wait 10
 shot jobs_fields
-click 240 178
+click 230 183
 key 259 14
 key 259 14
 key 259 14
 wait 5
 shot jobs_field_items
-click -12 126
-wait 10
-shot jobs_hosts
-click -12 146
+click 60 151
+wait 5
+click 210 67
 wait 20
 shot guide_tasks
+page os_drive
+wait 20
+shot guide_os_drive
 page first_script
 wait 20
 shot guide_first_script

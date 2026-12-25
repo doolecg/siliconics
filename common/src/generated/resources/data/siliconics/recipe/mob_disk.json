@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bsb",
+    "ewe",
+    "brb"
+  ],
+  "key": {
+    "b": "minecraft:bone_block",
+    "s": "minecraft:wither_skeleton_skull",
+    "e": "minecraft:echo_shard",
+    "w": "siliconics:world_disk",
+    "r": "minecraft:rotten_flesh"
+  },
+  "result": {
+    "id": "siliconics:mob_disk"
+  }
+}

@@ -9,7 +9,7 @@
   "key": {
     "i": "minecraft:iron_ingot",
     "q": "minecraft:quartz",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:access_key"

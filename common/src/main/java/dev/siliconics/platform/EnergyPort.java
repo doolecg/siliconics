@@ -7,6 +7,11 @@ public interface EnergyPort {
     long insert(long amount, boolean commit);
     long extract(long amount, boolean commit);
 
+    /** Where a loader keeps what it has promised others but not moved yet. All sides of one store share it, or they would promise the same energy twice. */
+    final class Held { public Object journal; }
+    /** Null for a store that nobody meets at two sides at once. */
+    default Held held() { return null; }
+
     /** Moves energy without creating or losing any. */
     static long move(EnergyPort from, EnergyPort to, long max) {
         long n = to.insert(from.extract(max, false), false);

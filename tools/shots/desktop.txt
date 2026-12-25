@@ -1,0 +1,67 @@
+# SiliconOS: the desktop, each of its programs, and a computer that is off or has no OS drive.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd gamerule send_command_feedback false
+cmd fill -12 -60 -12 12 -52 12 air
+cmd fill -12 -61 -12 12 -61 12 smooth_stone
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 8 nic_10g
+put 0 -60 0 11 nvme
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+put 0 -60 0 17 hdd
+feed 0 -60 0
+place 4 -60 0 south minecraft:barrel
+lay cat6a 9 0 -60 0 up 4 -60 0 up
+wait 40
+look 0.5 -58.5 2.6 180 40
+wait 5
+use 0 -60 0 south
+wait 20
+shot os_home
+click 40 115
+wait 20
+shot os_storage
+click 20 272
+wait 10
+click 100 115
+wait 20
+shot os_settings
+click 20 272
+wait 10
+click 40 65
+wait 20
+shot os_jobs
+click 128 69
+click 128 69
+click 128 69
+wait 20
+shot os_nodes
+click 180 110
+wait 10
+shot os_step
+click 66 69
+wait 10
+shot os_script
+click 20 272
+wait 10
+click 100 115
+wait 20
+shot os_settings_2
+click -10 40
+wait 20
+shot os_off
+close
+put 0 -60 0 17 minecraft:air
+wait 10
+use 0 -60 0 south
+wait 20
+shot os_none
+close

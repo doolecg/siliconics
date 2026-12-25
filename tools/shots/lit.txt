@@ -1,0 +1,20 @@
+# Blocks that are on, at night: their lights have to stay bright while the rest goes dark.
+cmd time set midnight
+cmd gamerule advance_time false
+cmd gamemode creative
+cmd fill -6 -61 -6 14 -61 10 smooth_stone
+cmd kill @e[type=slime]
+place 2 -60 0 south router
+wait 20
+cmd tick freeze
+cmd setblock 2 -60 0 siliconics:router[facing=south,lit=true]
+cmd setblock 0 -60 0 siliconics:generator[facing=south,lit=true]
+cmd setblock 4 -60 0 siliconics:world_loader[facing=south,lit=true]
+cmd setblock 6 -60 0 siliconics:quantum_port[facing=south,lit=true]
+hud off
+look 3.5 -58.6 4.2 180 14
+shot lit_night
+wait 1
+look 0.9 -59.2 2.4 160 8
+wait 1
+shot lit_generator

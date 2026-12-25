@@ -115,9 +115,6 @@ SHOTS = [
     ("detail_relay", "detail_relay_1", 384701, 0.03, 0.16, 100),
     ("detail_relay", "detail_relay_2", 867783, 0.09, 0.17, 100),
     ("detail_relay", "detail_relay_3", 845461, 5.07, 5.18, 100),
-    ("detail_pump", "detail_pump_1", 845461, 0.72, 1.05, 80),
-    ("detail_pump", "detail_pump_2", 845461, 6.14, 6.35, 80),
-    ("detail_pump", "detail_pump_3", 845461, 14.24, 14.46, 80),
     ("detail_coil", "detail_coil_1", 453445, 3.00, 3.70, 80),
     ("detail_coil", "detail_coil_2", 453445, 14.40, 14.95, 80),
     ("detail_coil", "detail_coil_3", 453445, 22.10, 22.90, 80),
@@ -130,13 +127,16 @@ RELEASE = {"drive_spin_up": 0.3, "drive_spin_down": 1.2, "quantum_link": 0.8,
 # Seconds of fade-in, for a swell of hum that must not start with a click.
 ATTACK = {"detail_coil_1": 0.2, "detail_coil_2": 0.15, "detail_coil_3": 0.25}
 
+# Where a loop is dulled, in Hz. A scroll pump squeals at every stroke, and only the throb under it may be heard all day.
+DULL = {"cryostat_loop": 400}
+
 # Blocks of audible range; drives and desktop fans stay local, big plant carries.
 ATTENUATION = {
     "fan_loop": 8, "server_loop": 16, "drive_loop": 8, "cleanroom_loop": 16, "cryostat_loop": 16,
     "generator_loop": 8, "matter_loop": 16, "drive_seek": 8, "drive_fail": 8, "drive_spin_up": 8,
     "drive_spin_down": 8, "tape": 8, "lithography": 8, "power_on": 8, "power_off": 8, "boot": 8,
     "alert": 16, "plug": 8, "unplug": 8, "crimp": 8, "type": 8, "door": 16, "dish": 16,
-    "quantum_link": 16, "detail_drive": 8, "detail_relay": 8, "detail_pump": 8, "detail_coil": 8,
+    "quantum_link": 16, "detail_drive": 8, "detail_relay": 8, "detail_coil": 8,
 }
 
 
@@ -170,6 +170,13 @@ def highpass(x, hz):
     ramp = np.clip((f - hz / 2) / (hz / 2), 0, 1)
     out = np.fft.irfft(np.fft.rfft(padded) * (0.5 - 0.5 * np.cos(np.pi * ramp)), len(padded))
     return out[pad:-pad]
+
+
+def lowpass(x, hz):
+    pad = RATE // 2
+    padded = np.pad(x, pad, mode="reflect")
+    f = np.fft.rfftfreq(len(padded), 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(padded) / np.sqrt(1 + (f / hz) ** 8), len(padded))[pad:-pad]
 
 
 def cut(source, start, end, hz):
@@ -232,9 +239,11 @@ def make_shot(source, start, end, target, hz, release=0.0, attack=0.0):
     return level(x, target, False)
 
 
-def make_loop(source, start, end, target, hz):
+def make_loop(source, start, end, target, hz, dull=None):
     """Blend the last second into the first, so the file's end runs on into its beginning."""
     x = cut(source, start, end, hz)
+    if dull:
+        x = lowpass(x, dull)
     n = int(CROSSFADE * RATE)
     head, tail = x[:n], x[-n:]
     t = np.linspace(0, np.pi / 2, n)
@@ -274,7 +283,7 @@ def main():
         if sid not in cache:
             cache[sid] = load(sid)
         path = out / f"{name}.ogg"
-        options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK)) if name in table}
+        options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK), ("dull", DULL)) if name in table}
         write_ogg(path, make(cache[sid], start, end, target, hz, **options))
         y, rate = sf.read(path)
         line = (f"{name:18s} {len(y) / rate:5.2f} s {path.stat().st_size / 1024:6.1f} KB  "

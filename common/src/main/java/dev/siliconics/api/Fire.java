@@ -31,8 +31,10 @@ public final class Fire {
             case SLOW_CPU -> JobInfo.Status.SLOW_CPU;
             case SLOW_RAM -> JobInfo.Status.SLOW_RAM;
             case NO_FABRICATOR -> JobInfo.Status.NO_FABRICATOR;
+            // Addons may switch over the values of the API, so it gets no new one.
+            case FABRICATORS_BUSY -> JobInfo.Status.WAITING_FOR_MACHINE;
         };
-        return new JobInfo(id(job), Resource.of(job.want().key()), job.want().amount(), job.progress(), status, s.machine(), job.isCancelled());
+        return new JobInfo(id(job), Resource.of(job.want().key()), job.want().amount(), job.progress(), status, s.reason() == Job.Reason.FABRICATORS_BUSY ? "fabricator" : s.machine(), job.isCancelled());
     }
 
     public static void jobStarted(Network n, Job job) {

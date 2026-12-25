@@ -1,0 +1,40 @@
+# One sound however many blocks make it, and the speaker that silences the mod. "listen" writes down every sound of the mod that starts.
+cmd time set day
+cmd gamerule advance_time false
+cmd fill -6 -61 -4 14 -61 8 smooth_stone
+cmd kill @e[type=slime]
+place 0 -60 0 south generator
+place 1 -60 0 south generator
+place 2 -60 0 south generator
+place 3 -60 0 south generator
+place 4 -60 0 south generator
+place 5 -60 0 south generator
+place 6 -60 0 south generator
+place 7 -60 0 south generator
+look 0.5 -58 3 180 20
+wait 20
+listen
+put 0 -60 0 0 minecraft:coal_block 4
+put 1 -60 0 0 minecraft:coal_block 4
+put 2 -60 0 0 minecraft:coal_block 4
+put 3 -60 0 0 minecraft:coal_block 4
+put 4 -60 0 0 minecraft:coal_block 4
+put 5 -60 0 0 minecraft:coal_block 4
+put 6 -60 0 0 minecraft:coal_block 4
+put 7 -60 0 0 minecraft:coal_block 4
+wait 60
+sounds eight generators
+look 7.5 -58 3 180 20
+wait 60
+sounds walked to the other end
+hold minecraft:air
+use 7 -60 0 south
+wait 20
+shot sound_on
+click 166 12
+wait 40
+sounds silent
+shot sound_off
+click 166 12
+wait 40
+sounds on again

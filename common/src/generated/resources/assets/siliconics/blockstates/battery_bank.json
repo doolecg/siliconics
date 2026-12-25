@@ -1,79 +1,14 @@
 {
   "variants": {
-    "facing=north,charge=0": {
-      "model": "siliconics:block/battery_bank_0"
-    },
-    "facing=north,charge=1": {
-      "model": "siliconics:block/battery_bank_1"
-    },
-    "facing=north,charge=2": {
-      "model": "siliconics:block/battery_bank_2"
-    },
-    "facing=north,charge=3": {
-      "model": "siliconics:block/battery_bank_3"
-    },
-    "facing=north,charge=4": {
-      "model": "siliconics:block/battery_bank_4"
-    },
-    "facing=east,charge=0": {
-      "model": "siliconics:block/battery_bank_0",
-      "y": 90
-    },
-    "facing=east,charge=1": {
-      "model": "siliconics:block/battery_bank_1",
-      "y": 90
-    },
-    "facing=east,charge=2": {
-      "model": "siliconics:block/battery_bank_2",
-      "y": 90
-    },
-    "facing=east,charge=3": {
-      "model": "siliconics:block/battery_bank_3",
-      "y": 90
-    },
-    "facing=east,charge=4": {
-      "model": "siliconics:block/battery_bank_4",
-      "y": 90
-    },
-    "facing=south,charge=0": {
-      "model": "siliconics:block/battery_bank_0",
-      "y": 180
-    },
-    "facing=south,charge=1": {
-      "model": "siliconics:block/battery_bank_1",
-      "y": 180
-    },
-    "facing=south,charge=2": {
-      "model": "siliconics:block/battery_bank_2",
-      "y": 180
-    },
-    "facing=south,charge=3": {
-      "model": "siliconics:block/battery_bank_3",
-      "y": 180
-    },
-    "facing=south,charge=4": {
-      "model": "siliconics:block/battery_bank_4",
-      "y": 180
-    },
-    "facing=west,charge=0": {
-      "model": "siliconics:block/battery_bank_0",
-      "y": 270
-    },
-    "facing=west,charge=1": {
-      "model": "siliconics:block/battery_bank_1",
-      "y": 270
-    },
-    "facing=west,charge=2": {
-      "model": "siliconics:block/battery_bank_2",
-      "y": 270
-    },
-    "facing=west,charge=3": {
-      "model": "siliconics:block/battery_bank_3",
-      "y": 270
-    },
-    "facing=west,charge=4": {
-      "model": "siliconics:block/battery_bank_4",
-      "y": 270
+    "": {
+      "type": "siliconics:power_bank",
+      "side": "siliconics:block/bank_side",
+      "vent": "siliconics:block/bank_side_vent",
+      "lid": "siliconics:block/bank_top",
+      "frame": "siliconics:block/bank_window_frame",
+      "recess": "siliconics:block/bank_recess",
+      "back": "siliconics:block/bank_back",
+      "glass": "siliconics:block/bank_glass"
     }
   }
 }

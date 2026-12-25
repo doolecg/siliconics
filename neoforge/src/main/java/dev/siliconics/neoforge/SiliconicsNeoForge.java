@@ -15,6 +15,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -41,15 +43,18 @@ public final class SiliconicsNeoForge {
         Siliconics.init();
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
-            // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios are there because it writes to every player who joins.
-            var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
-            SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
+            // Other mods write to every player who joins, so all channels are there. Not the one for settings: NeoForge would
+            // expect these players to have come through the configuration phase.
+            SharedGameTests.mockConnection = c -> {
+                net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(c);
+                net.neoforged.neoforge.network.registration.ChannelAttributes.getPayloadSetup(c).channels().values()
+                        .forEach(ids -> ids.remove(net.neoforged.neoforge.network.payload.ConfigFilePayload.TYPE.id()));
+            };
             SharedGameTests.register();
             if (System.getProperty("siliconicsSoakMinutes") == null) {
                 LoaderCardsTests.register(bus);
                 LoaderWifiTests.register();
+                dev.siliconics.test.AccessMoverTests.register();
             }
         }
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) {
@@ -59,6 +64,10 @@ public final class SiliconicsNeoForge {
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Could not register the CC: Tweaked integration", e);
             }
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            dev.siliconics.neoforge.compat.SiliconicsAe2.install(bus);
+            if (tests && System.getProperty("siliconicsSoakMinutes") == null) dev.siliconics.test.Ae2Tests.register();
         }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SERVER, config.server);
@@ -97,6 +106,12 @@ public final class SiliconicsNeoForge {
         });
         game.addListener(NeoForgePlatform::joining);
         game.addListener((EntityTravelToDimensionEvent e) -> { if (!Pockets.mayTravel(e.getEntity(), e.getDimension())) e.setCanceled(true); });
+        game.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            InteractionResult done = Hooks.entityUsed(e.getEntity(), e.getTarget(), e.getHand());
+            if (done == InteractionResult.PASS) return;
+            e.setCancellationResult(done);
+            e.setCanceled(true);
+        });
         game.addListener((RegisterCommandsEvent e) -> Hooks.run(Hooks.COMMANDS, e.getDispatcher()));
         game.addListener((OnDatapackSyncEvent e) -> Hooks.SYNCED_RECIPES.forEach(type -> e.sendRecipes(type.get())));
     }

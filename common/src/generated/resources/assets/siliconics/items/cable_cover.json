@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "siliconics:item/cable_cover"
+    "model": "siliconics:block/cable_cover"
   }
 }

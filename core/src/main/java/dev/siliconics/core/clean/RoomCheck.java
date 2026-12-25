@@ -30,14 +30,17 @@ public sealed interface RoomCheck {
         // A broken room has no certain size, so the fault is reported against the size closest to complete.
         Box best = null;
         double bestShare = Double.MAX_VALUE;
+        // Nothing beats a size without a fault, so the search ends at the first one.
+        sizes:
         for (int w = settings.minSide(); w <= settings.maxSide(); w += 2) {
             for (int h = settings.minSide(); h <= settings.maxSide(); h += 2) {
                 for (int d = settings.minSide(); d <= settings.maxSide(); d += 2) {
                     Box box = new Box(controller, w, h, d);
-                    double share = box.shellFaultShare(role);
+                    double share = box.shellFaultShare(role, bestShare);
                     if (share < bestShare) {
                         best = box;
                         bestShare = share;
+                        if (share == 0) break sizes;
                     }
                 }
             }

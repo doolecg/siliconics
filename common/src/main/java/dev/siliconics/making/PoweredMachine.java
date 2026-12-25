@@ -1,6 +1,7 @@
 package dev.siliconics.making;
 
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Slots;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.Faces;
 import java.util.stream.IntStream;
@@ -24,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * A machine with a few item slots and a store of energy. Every side shows the same slots; subclasses say what may go in and
  * come out. The game drops the slots' contents when the block breaks.
  */
-abstract class PoweredMachine extends MachineEntity implements WorldlyContainer, MenuProvider, Faces.Items, Faces.Energy {
+abstract class PoweredMachine extends MachineEntity implements WorldlyContainer, MenuProvider, Faces.Items, Faces.Energy, Slots {
     private final NonNullList<ItemStack> items;
     private final int[] slots;
     protected final Buffer energy;
@@ -49,19 +50,11 @@ abstract class PoweredMachine extends MachineEntity implements WorldlyContainer,
         ContainerHelper.loadAllItems(in, items);
     }
 
-    @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
         items.set(slot, stack);
         setChanged();
     }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public void clearContent() { items.clear(); }
 

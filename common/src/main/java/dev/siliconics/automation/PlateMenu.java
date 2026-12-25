@@ -5,6 +5,7 @@ import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.RunInfo;
@@ -20,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
@@ -33,11 +35,16 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PlateMenu extends SyncedMenu {
     public static final int SELECT = 0, MODE = 1, DENY = 2, KIND_ONLY = 3, AMOUNT = 4, PRIORITY = 5, SIDE = 6,
-            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18;
+            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18, SET_FILTER = 19;
     /** Where the rows of slots start in the window. */
-    public static final int CARD_X = 8, CARD_Y = 42, STICK_X = 12, STICK_Y = 84, MODULE_X = 8, MODULE_Y = 104, INVENTORY_Y = 176;
+    /** Wide enough for a row with the six modes of an item card. */
+    public static final int WIDTH = 248, LEFT = Layout.MARGIN, STICK_X = Layout.playerX(WIDTH) - 1;
+    /** The rows of the window from the top: the cables, the cards, the modes, the filter, the settings of the filter, the amount, the priority and the channel. */
+    public static final int TABS_Y = Layout.TOP, CARD_Y = TABS_Y + Layout.BUTTON + Layout.GAP, MODE_Y = CARD_Y + Layout.SLOT + Layout.GAP, STICK_Y = MODE_Y + Layout.BUTTON + Layout.GAP,
+            RULE_Y = STICK_Y + Layout.SLOT + Layout.GAP, AMOUNT_Y = RULE_Y + Layout.BUTTON + Layout.GAP, PRIORITY_Y = AMOUNT_Y + Layout.BUTTON + Layout.GAP, CHANNEL_Y = PRIORITY_Y + Layout.BUTTON + Layout.GAP,
+            MODULE_Y = AMOUNT_Y - Layout.GAP - Layout.SLOT, PLAYER_Y = Layout.playerY(CHANNEL_Y + Layout.DENSE);
     /** Where the slots of a carried card holder lie, in a panel left of the window. */
-    public static final int HOLDER_X = -58, HOLDER_Y = 66, HOLDER_WIDE = 3;
+    public static final int HOLDER_X = -58, HOLDER_Y = MODE_Y, HOLDER_WIDE = 3;
     /** The first slot of a holder, after those of the cards, modules and sticks. */
     private static final int HOLDER_AT = PortPlate.CARDS + CardItem.MODULES + CardItem.MOST_STICKS;
 
@@ -99,19 +106,19 @@ public final class PlateMenu extends SyncedMenu {
         this.server = server;
         this.holder = holder;
         this.held = hand == null ? ItemStack.EMPTY : inventory.player.getItemInHand(hand);
-        this.up = hand == null ? 0 : 20;
+        this.up = hand == null ? 0 : CARD_Y - TABS_Y;
         Container cards = plate == null ? new SimpleContainer(PortPlate.CARDS) : new Group();
         Container modules = server ? new ItemBox(this::card, Automation.MODULES::get, CardItem.MODULES, this::cardChanged) : new SimpleContainer(CardItem.MODULES);
         Container sticks = server ? new ItemBox(this::card, Automation.STICKS::get, CardItem.MOST_STICKS, this::cardChanged) : new SimpleContainer(CardItem.MOST_STICKS);
         for (int i = 0; i < PortPlate.CARDS; i++) {
-            addSlot(new Guarded(cards, i, CARD_X + i * 20 + 1, CARD_Y + 1) {
+            addSlot(new Guarded(cards, i, LEFT + i * 20 + 1, CARD_Y + 1) {
                 @Override boolean takes(ItemStack stack) { return stack.getItem() instanceof CardItem; }
                 @Override public boolean isActive() { return PlateMenu.this.hand == null; }
             });
         }
         for (int i = 0; i < CardItem.MODULES; i++) {
-            addSlot(new Guarded(modules, i, MODULE_X + i * 20 + 1, MODULE_Y - up + 1) {
-                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack); }
+            addSlot(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
+                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()); }
                 @Override public boolean mayPickup(Player who) {
                     // Sticks on the last page would have nowhere to go.
                     if (machine() && getItem().is(Automation.EXTRA_FILTER_MODULE.get()))
@@ -135,7 +142,7 @@ public final class PlateMenu extends SyncedMenu {
                 addSlot(new CardHolderMenu.In(box, i, HOLDER_X + i % HOLDER_WIDE * 18 + 1, HOLDER_Y - up + i / HOLDER_WIDE * 18 + 1, () -> !server || CardHolder.carries(player, bag)));
             }
         }
-        playerSlots(inventory, 20, INVENTORY_Y - up);
+        playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y - up);
     }
 
     /** The four cards of the chosen tab. */
@@ -172,6 +179,12 @@ public final class PlateMenu extends SyncedMenu {
     }
 
     private boolean hasCard() { return server ? !card().isEmpty() : kind != null; }
+    private boolean filtered() { return server ? card().getItem() instanceof CardItem c && c.kind.filtered() : kind != null && kind.filtered(); }
+    /** The filter in a module slot of the card, or an empty stack. */
+    public ItemStack filterIn(int module) {
+        ItemStack stack = slots.get(PortPlate.CARDS + module).getItem();
+        return FilterItem.is(stack) ? stack : ItemStack.EMPTY;
+    }
     private boolean machine() { return server ? card().is(Automation.MACHINE_CARD.get()) : kind == CardKind.MACHINE; }
     /** How many samples or sticks the card has room for. */
     private int capacity() { return server ? CardItem.samples(card()) : capacity; }
@@ -343,6 +356,11 @@ public final class PlateMenu extends SyncedMenu {
             syncSoon();
             return;
         }
+        if (action == SET_FILTER) {
+            int module = buf.readVarInt();
+            if (module >= 0 && module < CardItem.MODULES && allows(Right.VIEW)) setFilter(player, module);
+            return;
+        }
         ItemStack card = card();
         if (!allows(Right.MANAGE) || !(card.getItem() instanceof CardItem item)) return;
         CardSettings s = CardItem.settings(card);
@@ -381,6 +399,25 @@ public final class PlateMenu extends SyncedMenu {
         CardItem.set(card, next);
         cardChanged();
         syncSoon();
+    }
+
+    /** Opens the filter in a module slot of the card. Its way back leads to this card again. */
+    private void setFilter(ServerPlayer player, int module) {
+        ItemStack card = card(), filter = filterIn(module);
+        int tab = this.tab, slot = selected;
+        if (filter.isEmpty() || card.getCount() != 1) return;
+        // While the card lies where it was. Another card in its place has filters of its own.
+        ItemBox modules = new ItemBox(() -> !card.isEmpty() && (plate == null || plate.card(tab * PortPlate.CARDS + slot) == card) ? card : ItemStack.EMPTY, Automation.MODULES::get, CardItem.MODULES, this::cardChanged);
+        FilterMenu.open(player, new FilterMenu.Source(() -> modules.getItem(module), modules::setChanged,
+                p -> stillValid(p) && modules.getItem(module).is(filter.getItem()), p -> mayChange(), p -> {
+                    if (!allows(Right.VIEW)) return;
+                    Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> {
+                        PlateMenu again = new PlateMenu(id, inventory, plate, hand, true, !CardHolder.find(who).isEmpty());
+                        again.tab = tab;
+                        again.selected = slot;
+                        return again;
+                    }, plate == null ? card.getHoverName() : plate.getDisplayName()), buf -> open(buf, hand, p));
+                }));
     }
 
     /** A click on one filter slot: with something held it becomes the sample, with an empty hand the sample goes. */

@@ -1,0 +1,45 @@
+# A terminal of ours beside an ME system. All it lists is in the ME Drive, through an item card on the ME Interface.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -6 -61 -4 14 -61 8 smooth_stone
+cmd fill -6 -60 -2 14 -56 -2 gray_concrete
+cmd kill @e[type=slime]
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 17 hdd
+feed 0 -60 0
+place 1 -60 0 south generator
+put 1 -60 0 0 minecraft:coal_block 16
+place 2 -60 0 south switch_24
+place 4 -60 0 south terminal
+cmd setblock 6 -60 0 ae2:interface
+cmd setblock 7 -60 0 ae2:drive[facing=south]{inv:{item0:{id:"ae2:item_storage_cell_64k",count:1,components:{"ae2:storage_cell_inv":[{"#":10000L,"#t":"ae2:i",id:"minecraft:cobblestone"},{"#":6400L,"#t":"ae2:i",id:"minecraft:iron_ingot"},{"#":23817L,"#t":"ae2:i",id:"minecraft:redstone"},{"#":3072L,"#t":"ae2:i",id:"minecraft:oak_log"},{"#":412L,"#t":"ae2:i",id:"minecraft:diamond"},{"#":1290L,"#t":"ae2:i",id:"minecraft:gold_ingot"},{"#":5520L,"#t":"ae2:i",id:"minecraft:quartz"},{"#":880L,"#t":"ae2:i",id:"minecraft:lapis_lazuli"},{"#":9216L,"#t":"ae2:i",id:"minecraft:coal"},{"#":4100L,"#t":"ae2:i",id:"minecraft:copper_ingot"},{"#":77L,"#t":"ae2:i",id:"minecraft:emerald"},{"#":148L,"#t":"ae2:i",id:"minecraft:ender_pearl"},{"#":2048L,"#t":"ae2:i",id:"minecraft:glass"},{"#":7300L,"#t":"ae2:i",id:"minecraft:sand"},{"#":256L,"#t":"ae2:i",id:"minecraft:obsidian"},{"#":33L,"#t":"ae2:i",id:"minecraft:bookshelf"}]}},item1:{id:"ae2:item_storage_cell_16k",count:1},item2:{id:"ae2:fluid_storage_cell_16k",count:1}}}
+cmd setblock 8 -60 0 ae2:controller
+cmd setblock 9 -60 0 ae2:creative_energy_cell
+lay power -1 1 -60 0 north 2 -60 0 north
+lay cat6a 3 0 -60 0 up 2 -60 0 up
+lay cat6a 4 2 -60 0 north 4 -60 0 north
+lay cat6a 5 2 -60 0 up 6 -60 0 up
+wait 60
+cmd item replace entity @s weapon.mainhand with siliconics:item_card[siliconics:card_settings={mode:"STORE"}]
+look 6.5 -57 2.5 180 50
+wait 10
+use 6 -59 0 up
+wait 5
+cmd clear @s
+wait 60
+look 5 -58 5 180 14
+hud off
+wait 20
+shot ae2_blocks
+hud on
+use 4 -60 0 south
+wait 40
+shot ae2_terminal
