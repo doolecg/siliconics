@@ -311,7 +311,7 @@ These are the faults most likely to hurt a player. Each is pinned by a named tes
 - **Tests:** `everyItemObtainable`: walks all recipes and loot from vanilla items and reaches every Siliconics item.
 
 ### 9.4 Art and sound
-- [x] Finish textures not yet drawn: radio card, intrusion kit, clean room set, cryostat parts, matter machines, quantum drive, generator, salvage parts. Hand draw them in `tools/`, with no paid image calls.
+- [x] Finish textures not yet drawn: radio card, intrusion kit, clean room set, cryostat parts, matter machines, quantum drive, generator, salvage parts. Hand draw them in `tools/`.
 - [x] Fan hum by load, drive clicks, port lights. One volume setting each.
 - **Tests:** `noMissingTexturesOrNames`.
 - **Stage done when:** a new player can reach quantum using only the guide.
