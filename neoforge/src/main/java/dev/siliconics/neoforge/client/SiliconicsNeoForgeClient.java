@@ -1,7 +1,11 @@
 package dev.siliconics.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.siliconics.ChemicalItem;
 import dev.siliconics.Siliconics;
+import dev.siliconics.block.BoxSource;
+import dev.siliconics.cable.Cables;
+import dev.siliconics.client.ChemicalItemRenderer;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.SiliconicsClient;
 import dev.siliconics.mc.Gizmos;
@@ -10,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -36,12 +41,15 @@ import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -69,10 +77,15 @@ public final class SiliconicsNeoForgeClient {
                 ItemProperties.registerGeneric(mark.id, (stack, level, entity, seed) -> stack.has(mark.get()) ? 1 : 0))));
         bus.addListener(SiliconicsNeoForgeClient::screens);
         bus.addListener(SiliconicsNeoForgeClient::renderers);
+        bus.addListener((RegisterClientExtensionsEvent e) -> e.registerItem(new IClientItemExtensions() {
+            private @Nullable ChemicalItemRenderer renderer;
+            @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return renderer == null ? renderer = new ChemicalItemRenderer() : renderer; }
+        }, ChemicalItem.ITEM.get()));
         bus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             e.register(Siliconics.id("boxes"), BoxStateModel.LOADER);
             e.register(Siliconics.id("connected"), ConnectedModel.LOADER);
             e.register(Siliconics.id("turned"), TurnedModel.LOADER);
+            e.register(Siliconics.id("power_bank"), BankModel.LOADER);
         });
         bus.addListener((RegisterKeyMappingsEvent e) -> ClientReg.KEYS.forEach(e::register));
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {
@@ -95,6 +108,9 @@ public final class SiliconicsNeoForgeClient {
             // Without a player the game is only building its search index, where these lines do not belong.
             if (e.getEntity() != null) ClientReg.TOOLTIPS.forEach(t -> t.accept(e.getItemStack(), e.getToolTip()));
         });
+        // A covered cable takes the colours of the block it looks like, such as the green of leaves.
+        bus.addListener((RegisterColorHandlersEvent.Block e) -> e.register((state, level, pos, tint) -> level != null && pos != null && level.getBlockEntity(pos) instanceof BoxSource s
+                && s.cover() != null ? e.getBlockColors().getColor(s.cover(), CoverView.at(level, pos, s.cover()), pos, tint) : -1, Cables.BLOCK.get()));
     }
 
     private static void hud(GuiGraphics g) {

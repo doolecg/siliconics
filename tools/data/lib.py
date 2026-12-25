@@ -157,7 +157,9 @@ def _for_1_21(value):
     if elements is None: return value
     turned = False
     for e in elements:
-        if e.pop("light_emission", 0): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        if e.pop("light_emission", 0): e["neoforge_data"] = {"block_light": 15, "sky_light": 15, **e.get("neoforge_data", {})}
+        # The later format names the side whose shading a face takes. From above is full light, which here is no shading.
+        if e.pop("shade_direction_override", None) == "up": e["shade"] = False
         if "rotation" in e:
             vanilla = _vanilla_turn(e["rotation"])
             if vanilla is None: turned = True
@@ -184,6 +186,8 @@ def _loader_model(name, n, variant):
         sprite = texture["sprite"] if isinstance(texture, dict) else texture
         value = {"loader": kind, "texture": sprite, "relief": variant["relief"]}
         value["render_type"] = "minecraft:translucent" if clear else _render_type([sprite]) or "minecraft:solid"
+    elif kind == f"{MOD}:power_bank":
+        value = {"loader": kind, **{k: v for k, v in variant.items() if k != "type"}, "render_type": "minecraft:cutout"}
     else:
         raise ValueError(f"{name}: no 1.21.1 form for block state models of type {kind}")
     path = f"block/{name}_{kind.split(':')[1]}{'' if n == 0 else f'_{n}'}"

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "rgr",
+    " c "
+  ],
+  "key": {
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "g": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "id": "siliconics:efficiency_module"
+  }
+}

@@ -3,6 +3,8 @@ package dev.siliconics.core.craft;
 import static dev.siliconics.core.craft.Books.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.siliconics.core.ResAmount;
+import dev.siliconics.core.ResKey;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +37,20 @@ class PlannerTest {
         assertEquals(96, plan.stepCount());
         assertEquals(66, plan.ramMb());
         assertTrue(plan.canStart());
+    }
+
+    /** An ore line: ore and a gas become a slurry, and that becomes a crystal. */
+    @Test void chemicalsPlanLikeEverythingElse() {
+        var acid = ResKey.gas("mod:acid");
+        var slurry = ResKey.gas("mod:slurry");
+        Books b = new Books();
+        b.add(new Recipe("dissolve", new ResAmount(slurry, 1_000), List.of(in(1, "ore"), new Ingredient(List.of(acid), 100)), List.of(), "Dissolver", false));
+        b.add(new Recipe("grow", new ResAmount(key("crystal"), 1), List.of(new Ingredient(List.of(slurry), 200)), List.of(), "Crystalliser", false));
+        Plan plan = Planner.plan(key("crystal"), 10, stock(Map.of(key("ore"), 2L, acid, 150L)), b.book());
+        assertEquals(Map.of(acid, 50L), plan.missing());
+        plan = Planner.plan(key("crystal"), 10, stock(Map.of(key("ore"), 2L, acid, 200L)), b.book());
+        assertTrue(plan.canStart());
+        assertEquals(Map.of(key("ore"), 2L, acid, 200L), plan.used());
     }
 
     @Test void usesStockFirst() {

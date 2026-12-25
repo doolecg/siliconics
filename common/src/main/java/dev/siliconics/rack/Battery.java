@@ -1,7 +1,6 @@
 package dev.siliconics.rack;
 
 import dev.siliconics.network.NetDevice;
-import dev.siliconics.network.PowerGrid;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import java.util.List;
@@ -21,7 +20,6 @@ public final class Battery extends NetDevice {
     private final Buffer energy;
     private final EnergyPort outlet;
     private long gave = Long.MIN_VALUE / 2;
-    private double carry;
 
     Battery(RackEntity rack, int slot) {
         super(rack, slot);
@@ -52,10 +50,7 @@ public final class Battery extends NetDevice {
     }
     @Override public void powered(double watts) {
         if (watts <= 0) return;
-        carry += watts / PowerGrid.WATTS_PER_FE.get();
-        long whole = (long) carry;
-        carry -= whole;
-        if (energy.insert(whole, true) > 0) rack.changedLook();
+        if (energy.insert(wholeFe(watts), true) > 0) rack.changedLook();
     }
     @Override public @Nullable EnergyPort source() { return energy.stored() > 0 ? outlet : null; }
     @Override public int sourceOrder() { return 1; }

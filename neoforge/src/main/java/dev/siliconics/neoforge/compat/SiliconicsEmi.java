@@ -21,6 +21,7 @@ import dev.siliconics.block.MachineBlock;
 import dev.siliconics.client.terminal.RecipeViewer;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
+import dev.siliconics.core.ResAmount;
 import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.making.Making;
 import dev.siliconics.mc.GuiGraphicsExtractor;
@@ -170,7 +171,10 @@ public final class SiliconicsEmi implements EmiPlugin {
     // ------------------------------------------------------------------ terminals
     /** Puts a recipe into a crafting terminal, or writes it down in a pattern terminal, as the JEI plug-in does. */
     private static final class TerminalHandler implements EmiRecipeHandler<TerminalMenu> {
-        @Override public EmiPlayerInventory getInventory(AbstractContainerScreen<TerminalMenu> screen) { return EmiPlayerInventory.of(Minecraft.getInstance().player); }
+        /** Not {@code EmiPlayerInventory.of}, which asks the handler of the open screen, and that is this one. */
+        @Override public EmiPlayerInventory getInventory(AbstractContainerScreen<TerminalMenu> screen) {
+            return new EmiPlayerInventory(Minecraft.getInstance().player.getInventory().items.stream().map(EmiStack::of).toList());
+        }
         @Override public boolean supportsRecipe(EmiRecipe recipe) { return true; }
 
         @Override public boolean canCraft(EmiRecipe recipe, EmiCraftContext<TerminalMenu> context) { return refusal(recipe, context, false) == null; }
@@ -203,7 +207,8 @@ public final class SiliconicsEmi implements EmiPlugin {
                     if (s.getKey() instanceof Fluid f && fluid.isEmpty()) fluid = new FluidStack(f.builtInRegistryHolder(), (int) Math.min(Integer.MAX_VALUE, s.getAmount()), s.getComponentChanges());
                     else if (!s.getItemStack().isEmpty()) items.add(s.getItemStack().copyWithCount((int) Math.max(1, Math.min(Integer.MAX_VALUE, slot.getAmount()))));
                 }
-                out.add(new Transfer.Shown(items, fluid));
+                ResAmount chemical = Transfer.chemical(slot.getEmiStacks().stream().map(EmiStack::getKey));
+                out.add(new Transfer.Shown(items, fluid, chemical == null ? null : new ResAmount(chemical.key(), Math.max(1, slot.getAmount()))));
             }
             return out;
         }

@@ -80,15 +80,15 @@ public final class ConnectedModel implements IDynamicBakedModel {
     }
 
     /** Which way a face's texture runs: the world direction of increasing u and of increasing v. */
-    private record Axes(Direction face, Direction right, Direction down) {}
-    private static final List<Axes> FACES = List.of(
+    record Axes(Direction face, Direction right, Direction down) {}
+    static final List<Axes> FACES = List.of(
             new Axes(Direction.DOWN, Direction.EAST, Direction.NORTH),
             new Axes(Direction.UP, Direction.EAST, Direction.SOUTH),
             new Axes(Direction.NORTH, Direction.WEST, Direction.DOWN),
             new Axes(Direction.SOUTH, Direction.EAST, Direction.DOWN),
             new Axes(Direction.WEST, Direction.SOUTH, Direction.DOWN),
             new Axes(Direction.EAST, Direction.NORTH, Direction.DOWN));
-    private static final int TILES = Joined.Tile.values().length;
+    static final int TILES = Joined.Tile.values().length;
 
     private static final ModelProperty<Long> TILES_HERE = new ModelProperty<>();
     private static final FaceBakery FACE_BAKERY = new FaceBakery();
@@ -132,7 +132,7 @@ public final class ConnectedModel implements IDynamicBakedModel {
         return pieces.stream().map(p -> quad(a, p, material)).toList();
     }
 
-    private static BakedQuad quad(Axes a, Relief.Piece p, TextureAtlasSprite material) {
+    static BakedQuad quad(Axes a, Relief.Piece p, TextureAtlasSprite material) {
         Vector3f from = new Vector3f(), to = new Vector3f();
         span(from, to, a.right(), p.u0(), p.u1());
         span(from, to, a.down(), p.v0(), p.v1());
@@ -162,7 +162,7 @@ public final class ConnectedModel implements IDynamicBakedModel {
     }
 
     /** The tile of every quarter of every face, as a base-5 number, and then whether the same block is in front of each face. Both fit in a long. */
-    private static long tiles(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+    static long tiles(BlockAndTintGetter level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int same = 0;

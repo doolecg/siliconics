@@ -6,12 +6,15 @@ first_computer
 parts
 heat
 slow
+os_drive
 tasks
 first_script
 cron
 commands
 script_examples
 script_faults
+cc_tweaked
+messages
 cables
 laying_cable
 bundles
@@ -30,7 +33,9 @@ redstone_card
 machine_card
 world_card
 modules
+filters
 recipe_sticks
+fabricators
 plans
 switches
 vlans
@@ -48,7 +53,8 @@ matter
 pocket_worlds
 world_ports
 pads
+jump_pads
+quantum_sensor
 security
 ruins
 server_settings
-cc_tweaked

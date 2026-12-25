@@ -508,8 +508,11 @@
           "texture": "#glow_green"
         }
       },
-      "light_emission": 12,
-      "shade": false
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 12,
+        "sky_light": 12
+      }
     }
   ]
 }

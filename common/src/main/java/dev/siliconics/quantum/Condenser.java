@@ -18,7 +18,7 @@ public final class Condenser extends MatterMachine {
     private long crushed;
 
     public Condenser(BlockPos pos, BlockState state) {
-        super(Quantum.CONDENSER.entity().get(), pos, state, "block.siliconics.matter_condenser", 2, 20_000, () -> Quantum.CONDENSE_FE.get() * PER_TICK);
+        super(Quantum.CONDENSER.entity().get(), pos, state, "block.siliconics.matter_condenser", 2, 100_000, () -> Quantum.CONDENSE_FE.get() * PER_TICK);
     }
 
     /** Items counted towards the next pellet. */
@@ -40,10 +40,10 @@ public final class Condenser extends MatterMachine {
         long room = (fits(pellet) ? per : per - 1) - crushed;
         if (room <= 0) return Status.FULL;
         long fe = Quantum.CONDENSE_FE.get();
-        long n = Math.min(Math.min(in.getCount(), PER_TICK), room);
-        if (fe > 0) n = Math.min(n, energy.stored() / fe);
+        long n = Math.min(Math.min(in.getCount(), PER_TICK * modules.steps(level.getGameTime())), room);
+        if (fe > 0) n = Math.min(n, modules.affords(energy) / fe);
         if (n <= 0) return Status.NO_POWER;
-        energy.extract(n * fe, true);
+        modules.pay(energy, n * fe);
         in.shrink((int) n);
         crushed += n;
         if (crushed >= per && fits(pellet)) {

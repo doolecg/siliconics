@@ -16,6 +16,7 @@ import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.RunInfo;
+import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -151,7 +152,7 @@ public final class Laying {
         order.addAll(plugs.subList(1, plugs.size() - 1));
         int need = r.route().cells().size() - (order.getFirst().join().isPresent() ? 1 : 0);
         if (!free && count(player.getInventory(), type, colour) < need) return "siliconics.lay.too_short";
-        for (Cell c : r.route().cells()) if (!player.mayInteract(level, RunInfo.pos(c))) return "siliconics.lay.protected";
+        for (Cell c : r.route().cells()) if (!Platform.GET.mayPlace(player, RunInfo.pos(c))) return "siliconics.lay.protected";
 
         List<CablePart> made = new ArrayList<>();
         List<NetDevice> devices = new ArrayList<>();
@@ -298,7 +299,7 @@ public final class Laying {
         ServerLevel level = player.serverLevel();
         Networks n = Networks.of(level.getServer());
         Side side = Side.ALL[direction.ordinal()];
-        if (!player.mayInteract(level, pos)) return "siliconics.lay.protected";
+        if (!Platform.GET.mayPlace(player, pos)) return "siliconics.lay.protected";
         CableEntity c = level.getBlockEntity(pos) instanceof CableEntity e ? e : null;
         if (c != null && (c.part(side) != null || c.strands().stream().anyMatch(s -> s.passes(side) || s.plugs(side)))) return "siliconics.lay.side_taken";
         if (c != null) for (Strand s : c.strands()) {

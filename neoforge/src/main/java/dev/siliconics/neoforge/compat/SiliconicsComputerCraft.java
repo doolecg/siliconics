@@ -2,7 +2,6 @@ package dev.siliconics.neoforge.compat;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
-import dan200.computercraft.api.peripheral.ForgePeripheralTargets;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
@@ -26,13 +25,19 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jspecify.annotations.Nullable;
 
 public final class SiliconicsComputerCraft implements IPeripheral {
     private final BlockEntity block;
@@ -143,25 +148,53 @@ public final class SiliconicsComputerCraft implements IPeripheral {
         Resource resource = ComputerNetwork.parse(name);
         if (amount <= 0) throw new Refused("count");
         IPeripheral peripheral = c.getAvailablePeripheral(target);
-        var blockTarget = peripheral == null ? null : PeripheralTargets.getBlockTarget(peripheral);
-        if (blockTarget == null || !blockTarget.getLevel().isLoaded(blockTarget.getPos())
-                || BuiltInRegistries.BLOCK.getKey(blockTarget.getBlockState().getBlock()).getNamespace().equals(Siliconics.ID)) {
+        Place place = peripheral == null ? null : Place.of(peripheral);
+        if (place == null || !place.level.isLoaded(place.pos)
+                || BuiltInRegistries.BLOCK.getKey(place.level.getBlockState(place.pos).getBlock()).getNamespace().equals(Siliconics.ID)) {
             throw new Refused("target");
         }
         ResourcePort port = switch (resource.kind()) {
             case ITEM -> {
-                var handler = ForgePeripheralTargets.getItemHandler(peripheral);
-                yield handler == null ? null : HandlerPort.items(handler, blockTarget.getLevel().registryAccess(),
-                        stack -> Block.popResource(blockTarget.getLevel(), blockTarget.getPos(), stack));
+                var handler = place.find(Capabilities.ItemHandler.BLOCK);
+                yield handler == null ? null : HandlerPort.items(handler, place.level.registryAccess(), stack -> Block.popResource(place.level, place.pos, stack));
             }
             case FLUID -> {
-                var handler = ForgePeripheralTargets.getFluidHandler(peripheral);
-                yield handler == null ? null : HandlerPort.fluids(handler, blockTarget.getLevel().registryAccess());
+                var handler = place.find(Capabilities.FluidHandler.BLOCK);
+                yield handler == null ? null : HandlerPort.fluids(handler, place.level.registryAccess());
             }
             case GAS -> null;
         };
         if (port == null) throw new Refused("target");
         return ComputerNetwork.transfer(access, port, resource, amount, push);
+    }
+
+    /** Where a peripheral stands, and the side it is reached from if that is known. */
+    private record Place(Level level, BlockPos pos, @Nullable Direction side) {
+        private static final boolean TOLD = told();
+        private static boolean told() {
+            try {
+                Class.forName("dan200.computercraft.api.peripheral.block.PeripheralTargets", false, Place.class.getClassLoader());
+                return true;
+            } catch (ClassNotFoundException e) { return false; }
+        }
+
+        /** Before CC: Tweaked 1.122.0 there is no call for this, and the target of its peripherals is the block entity itself. */
+        static @Nullable Place of(IPeripheral peripheral) {
+            if (TOLD) return Told.of(peripheral);
+            return peripheral.getTarget() instanceof BlockEntity b && b.getLevel() != null && !b.isRemoved() ? new Place(b.getLevel(), b.getBlockPos(), null) : null;
+        }
+        /** Without a side first, as CC: Tweaked itself looks. */
+        <T> @Nullable T find(BlockCapability<T, @Nullable Direction> what) {
+            T inside = level.getCapability(what, pos, null);
+            return inside != null || side == null ? inside : level.getCapability(what, pos, side);
+        }
+    }
+    /** Apart from the rest, so that an older CC: Tweaked is never asked for a class it lacks. */
+    private static final class Told {
+        static @Nullable Place of(IPeripheral peripheral) {
+            var at = PeripheralTargets.getBlockTarget(peripheral);
+            return at == null ? null : new Place(at.getLevel(), at.getPos(), at.getSide());
+        }
     }
 
     @LuaFunction(mainThread = true)

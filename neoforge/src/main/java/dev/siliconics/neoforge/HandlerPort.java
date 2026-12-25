@@ -36,6 +36,8 @@ public abstract class HandlerPort implements ResourcePort {
     public static HandlerPort items(IItemHandler handler, RegistryAccess registries, Consumer<ItemStack> spill) { return new Items(handler, registries, spill); }
     public static HandlerPort fluids(IFluidHandler handler, RegistryAccess registries) { return new Fluids(handler, registries); }
 
+    public static HandlerPort chemicals(ChemicalStore store, RegistryAccess registries) { return new Gases(store, registries); }
+
     static int clamp(long n) { return (int) Math.max(0, Math.min(Integer.MAX_VALUE, n)); }
 
     abstract int slots();
@@ -141,17 +143,18 @@ public abstract class HandlerPort implements ResourcePort {
      * Each thing is first asked of the ports, then put in for real. If one falls short after all, what went in is taken
      * out again so that the caller still holds everything.
      */
-    @Override public boolean fillAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all) {
+    @Override public boolean fillAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all) { return putAll(items, fluids, all); }
+    static boolean putAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all) {
         for (ResAmount a : all) {
             long left = a.amount();
-            for (ResourcePort port : a.key().kind() == ResKey.Kind.FLUID ? fluids : items) if (left > 0) left -= port.insert(a.key(), left, false);
+            for (ResourcePort port : a.key().kind() == ResKey.Kind.ITEM ? items : fluids) if (left > 0) left -= port.insert(a.key(), left, false);
             if (left > 0) return false;
         }
         record Put(ResourcePort port, ResKey key, long amount) {}
         List<Put> done = new ArrayList<>();
         for (ResAmount a : all) {
             long left = a.amount();
-            for (ResourcePort port : a.key().kind() == ResKey.Kind.FLUID ? fluids : items) {
+            for (ResourcePort port : a.key().kind() == ResKey.Kind.ITEM ? items : fluids) {
                 if (left <= 0) break;
                 long in = port.insert(a.key(), left, true);
                 if (in > 0) done.add(new Put(port, a.key(), in));
@@ -313,5 +316,63 @@ public abstract class HandlerPort implements ResourcePort {
 
         /** A fluid cannot be left lying about, so this is the one place where a block that breaks its word costs something. */
         @Override void spill(ResAmount lost) { Siliconics.LOG.error("Lost {} mB of {}: a tank gave it out and would not take it back", lost.amount(), lost.key()); }
+    }
+
+    // ------------------------------------------------------------------ chemicals
+    private static final class Gases extends HandlerPort {
+        private final ChemicalStore store;
+
+        Gases(ChemicalStore store, RegistryAccess registries) {
+            super(registries);
+            this.store = store;
+        }
+
+        @Override int slots() { return store.tanks(); }
+        @Override @Nullable ResKey keyAt(int slot) { return store.at(slot); }
+        @Override long amountAt(int slot) { return store.amount(slot); }
+        @Override long tryInsert(ResKey key, long amount) { return Math.clamp(store.insert(key, amount, false), 0, amount); }
+        @Override long doInsert(ResKey key, long amount) { return Math.clamp(store.insert(key, amount, true), 0, amount); }
+
+        @Override long tryExtract(int slot, ResKey key, long amount) {
+            long got = 0;
+            for (int s = Math.max(0, slot); s < (slot < 0 ? slots() : slot + 1) && got < amount; s++) {
+                ResAmount out = key.equals(store.at(s)) ? store.extract(s, amount - got, false) : null;
+                if (out != null && out.key().equals(key)) got += out.amount();
+            }
+            return Math.min(got, amount);
+        }
+
+        @Override List<ResAmount> doExtract(int slot, ResKey key, long amount) {
+            List<ResAmount> all = new ArrayList<>();
+            long got = 0;
+            for (int s = Math.max(0, slot); s < (slot < 0 ? slots() : slot + 1) && got < amount; s++) {
+                ResAmount out = key.equals(store.at(s)) ? store.extract(s, amount - got, true) : null;
+                if (out == null) continue;
+                add(all, out.key(), out.amount());
+                got += out.amount();
+            }
+            return all;
+        }
+
+        @Override void spill(ResAmount lost) { Siliconics.LOG.error("Lost {} mB of {}: a block gave it out and would not take it back", lost.amount(), lost.key()); }
+    }
+
+    /** The fluids and the chemicals of one block, as one. */
+    record Both(ResourcePort fluids, ResourcePort chemicals) implements ResourcePort {
+        private ResourcePort of(ResKey key) { return key.kind() == ResKey.Kind.GAS ? chemicals : fluids; }
+        @Override public long insert(ResKey key, long amount, boolean commit) { return of(key).insert(key, amount, commit); }
+        @Override public long extract(ResKey key, long amount, boolean commit) { return of(key).extract(key, amount, commit); }
+        @Override public long fill(ResKey key, long max, Source from) { return of(key).fill(key, max, from); }
+        @Override public long count(ResKey key) { return of(key).count(key); }
+        @Override public void each(BiConsumer<ResKey, Long> seen) { fluids.each(seen); chemicals.each(seen); }
+        @Override public long move(ResourcePort to, Predicate<ResKey> filter, long max) {
+            long moved = fluids.move(to, filter, max);
+            return moved < max ? moved + chemicals.move(to, filter, max - moved) : moved;
+        }
+        @Override public long take(Predicate<ResKey> filter, long max, Sink to) {
+            long moved = fluids.take(filter, max, to);
+            return moved < max ? moved + chemicals.take(filter, max - moved, to) : moved;
+        }
+        @Override public boolean fillAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all) { return putAll(items, fluids, all); }
     }
 }

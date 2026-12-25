@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "siliconics:item/hdd"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "siliconics:os": 1
+      },
+      "model": "siliconics:item/hdd_os"
+    }
+  ]
 }

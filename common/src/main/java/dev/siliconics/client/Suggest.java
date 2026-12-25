@@ -1,26 +1,35 @@
 package dev.siliconics.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.ChemicalItem;
+import dev.siliconics.Keys;
+import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import dev.siliconics.mc.KeyEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
 
 /** The list below the cursor with what the word at hand could become: items with their pictures, hosts, or words of the language. */
-final class Suggest {
+public final class Suggest {
     private static final int ROWS = 7, ROW = 12, MOST = 60, WIDEST = 230, ICON = 13;
 
     /** @param name what players call it, or nothing if the word says it all */
@@ -54,7 +63,7 @@ final class Suggest {
      * @param right and {@code floor} the edges it must not cross
      * @return nothing if there is nothing to suggest
      */
-    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Collection<String> contacts, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
         String typed = next.typed();
         List<Entry> out = new ArrayList<>();
         if (next.slot() == Typing.Slot.PLACE || next.slot() == Typing.Slot.HOST) {
@@ -64,19 +73,72 @@ final class Suggest {
                     : Stream.concat(Stream.of(Task.STORE), hosts.stream());
             places.filter(p -> p.startsWith(typed)).map(Entry::word).forEach(out::add);
         }
+        if (next.slot() == Typing.Slot.CONTACT) contacts.stream().filter(c -> c.startsWith(typed)).map(Entry::word).forEach(out::add);
         next.words().stream().filter(word -> word.startsWith(typed)).map(Entry::word).forEach(out::add);
         if (!typed.isEmpty() && next.slot() == Typing.Slot.ITEM) {
             if (typed.startsWith("#")) tags(typed, out);
-            else things(typed, BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(s -> !s.isEmpty()).map(s -> new Entry(shorter(BuiltInRegistries.ITEM.getKey(s.getItem())), s, s.getHoverName())), out);
+            else things(typed, items(), out);
         }
-        if (next.slot() == Typing.Slot.FLUID) {
-            // Flowing water is no fluid of its own to a player.
-            things(typed, BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                    .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), java.util.Optional.of(f.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY), f.defaultFluidState().createLegacyBlock().getBlock().getName())), out);
-        }
+        if (next.slot() == Typing.Slot.FLUID) things(typed, fluids(), out);
         // A word that is finished needs no list.
         if (out.isEmpty() || out.size() == 1 && out.getFirst().word.equals(typed)) return null;
         return new Suggest(out, typed, take, font, x, top, bottom, right, floor);
+    }
+
+    /** What a filter can name: tags after {@code #}, mods after {@code @}, and otherwise items, fluids and chemicals. */
+    public static @Nullable Suggest filter(String typed, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+        List<Entry> out = new ArrayList<>();
+        if (typed.startsWith("#")) {
+            Stream.concat(BuiltInRegistries.ITEM.getTagNames().map(TagKey::location), BuiltInRegistries.FLUID.getTagNames().map(TagKey::location)).distinct().map(id -> "#" + id)
+                    .filter(t -> t.contains(typed.substring(1))).sorted(Comparator.comparing((String t) -> !t.startsWith(typed)).thenComparing(String::length).thenComparing(t -> t))
+                    .limit(MOST).map(t -> new Entry(t, ItemStack.EMPTY, count(t))).forEach(out::add);
+        } else if (typed.startsWith("@")) {
+            Stream.concat(BuiltInRegistries.ITEM.keySet().stream(), BuiltInRegistries.FLUID.keySet().stream()).map(id -> "@" + id.getNamespace()).distinct()
+                    .filter(m -> m.contains(typed.substring(1))).sorted(Comparator.comparing((String m) -> !m.startsWith(typed)).thenComparing(m -> m))
+                    .limit(MOST).map(m -> new Entry(m, ItemStack.EMPTY, count(m))).forEach(out::add);
+        } else if (!typed.isEmpty()) things(typed.replace(' ', '_'), Stream.concat(Stream.concat(items(), fluids()), chemicals()), out);
+        return out.isEmpty() || out.size() == 1 && out.getFirst().word.equals(typed) ? null : new Suggest(out, typed, take, font, x, top, bottom, right, floor);
+    }
+    /** What a filter can name after this example: the item, what it holds, its tags and its mod. */
+    public static Suggest example(ItemStack stack, @Nullable ResKey inside, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+        List<Entry> out = new ArrayList<>();
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        out.add(new Entry(shorter(id), stack, Text.of("filter.this_item")));
+        Stream<ResourceLocation> tags = stack.getTags().map(t -> t.location());
+        Fluid holds = inside == null ? null : Keys.fluid(inside);
+        if (inside != null && holds == null) out.add(new Entry(inside.id(), ItemStack.EMPTY, Text.of("filter.this_chemical")));
+        if (holds != null) {
+            out.add(new Entry(shorter(BuiltInRegistries.FLUID.getKey(holds)), ItemStack.EMPTY, Text.of("filter.this_fluid")));
+            tags = Stream.concat(tags, holds.builtInRegistryHolder().tags().map(t -> t.location()));
+        }
+        tags.distinct().map(t -> "#" + t).sorted(Comparator.comparing((String t) -> !t.startsWith("#c:")).thenComparing(t -> t)).map(t -> new Entry(t, ItemStack.EMPTY, count(t))).forEach(out::add);
+        out.add(new Entry("@" + id.getNamespace(), ItemStack.EMPTY, count("@" + id.getNamespace())));
+        return new Suggest(out, "", take, font, x, top, bottom, right, floor);
+    }
+    /** How many things a tag or a mod stands for. */
+    public static Component count(String name) {
+        if (name.startsWith("@")) {
+            String mod = name.substring(1);
+            return Text.of("filter.items", Text.count(BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(mod)).count()));
+        }
+        ResourceLocation id = ResourceLocation.tryParse(name.substring(1));
+        if (id == null) return Component.empty();
+        int items = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).map(t -> t.size()).orElse(0);
+        return items > 0 ? Text.of("filter.items", Text.count(items)) : Text.of("filter.fluids", Text.count(BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).map(t -> t.size()).orElse(0)));
+    }
+
+    private static Stream<Entry> items() {
+        return BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(s -> !s.isEmpty()).map(s -> new Entry(shorter(BuiltInRegistries.ITEM.getKey(s.getItem())), s, s.getHoverName()));
+    }
+    /** Flowing water is no fluid of its own to a player. */
+    private static Stream<Entry> fluids() {
+        return BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
+                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), new ItemStack(f.getBucket()), f.defaultFluidState().createLegacyBlock().getBlock().getName()));
+    }
+
+    /** One with the name of a fluid is found as that fluid, and a filter takes both. */
+    private static Stream<Entry> chemicals() {
+        return Platform.GET.chemicals().all().stream().filter(key -> Keys.fluid(ResKey.fluid(key.id())) == null).map(key -> new Entry(key.id(), ChemicalItem.of(key), Platform.GET.chemicals().name(key)));
     }
 
     private static String shorter(ResourceLocation id) { return id.getNamespace().equals("minecraft") ? id.getPath() : id.toString(); }
@@ -111,27 +173,29 @@ final class Suggest {
      * Tab takes the marked word, and the arrows mark another.
      * @param line whether it belongs to a field of one line. Elsewhere the arrows move the cursor until a word is begun.
      */
-    boolean key(KeyEvent event, boolean line) {
+    public boolean key(KeyEvent event, boolean line) {
         boolean free = line || !typed.isEmpty();
         if (event.isDown() && free) choose(chosen + 1);
         else if (event.isUp() && free) choose(chosen - 1);
-        else if (event.key() == InputConstants.KEY_TAB || event.isConfirmation() && picked) take.accept(entries.get(chosen).word);
+        else if (event.key() == InputConstants.KEY_TAB || event.isConfirmation() && picked) take();
         else return false;
         return true;
     }
-    boolean over(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
-    void click(double my) { take.accept(entries.get(Math.clamp((int) (my - y - 1) / ROW + scroll, 0, entries.size() - 1)).word); }
-    void scroll(double by) { scroll = Math.clamp(scroll - (int) Math.signum(by), 0, Math.max(0, entries.size() - ROWS)); }
+    /** Takes the marked word. */
+    public void take() { take.accept(entries.get(chosen).word); }
+    public boolean over(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+    public void click(double my) { take.accept(entries.get(Math.clamp((int) (my - y - 1) / ROW + scroll, 0, entries.size() - 1)).word); }
+    public void scroll(double by) { scroll = Math.clamp(scroll - (int) Math.signum(by), 0, Math.max(0, entries.size() - ROWS)); }
 
-    void draw(GuiGraphicsExtractor g, Font font, int mx, int my) {
+    public void draw(GuiGraphicsExtractor g, Font font, int mx, int my) {
         g.nextStratum();
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.DARK);
-        g.fill(x, y, x + w, y + h, Theme.PANEL);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.RIM);
+        g.fill(x, y, x + w, y + h, Theme.HEADER);
         for (int i = 0; i < ROWS && i + scroll < entries.size(); i++) {
             Entry e = entries.get(i + scroll);
             int at = y + 1 + i * ROW;
             boolean marked = i + scroll == chosen;
-            if (marked || over(mx, my) && my >= at && my < at + ROW) g.fill(x, at, x + w, at + ROW, marked ? Theme.SLOT : Theme.EDGE);
+            if (marked || over(mx, my) && my >= at && my < at + ROW) g.fill(x, at, x + w, at + ROW, marked ? Theme.EDGE : Theme.PLATE);
             int left = x + 3;
             if (!e.icon.isEmpty()) {
                 g.pose().pushMatrix();

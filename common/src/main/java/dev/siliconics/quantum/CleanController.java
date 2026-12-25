@@ -148,7 +148,7 @@ public final class CleanController extends MachineEntity implements MenuProvider
             at.setWithOffset(corner, read % side, read / (side * side), read / side % side);
             // Below the floor of the world is empty, not unloaded: a room built on the lowest layers can still be judged.
             if (level.isOutsideBuildHeight(at)) continue;
-            if (level.isLoaded(at)) reading.put(CleanRooms.cell(at), CleanRooms.role(level.getBlockState(at)));
+            if (level.isLoaded(at)) reading.put(CleanRooms.cell(at), CleanRooms.role(level, at));
             else {
                 unloaded = true;
                 BlockPos c = getBlockPos();

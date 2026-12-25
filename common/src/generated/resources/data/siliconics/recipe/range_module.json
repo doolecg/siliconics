@@ -11,7 +11,7 @@
       "item": "minecraft:amethyst_shard"
     },
     "c": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     },
     "e": {
       "item": "siliconics:chip_elite"

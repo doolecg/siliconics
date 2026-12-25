@@ -27,16 +27,18 @@ final class Entries {
 
     /** True for an item or fluid that this game cannot make, for instance because its mod was removed. */
     static boolean unknown(ResKey key) {
+        if (key.kind() == ResKey.Kind.GAS) return !Keys.chemical(key);
         return key.kind() == ResKey.Kind.ITEM ? keys().stack(key, 1).isEmpty() : Keys.fluid(key) == null || keys().patch(key) == null;
     }
 
     static Component name(ResKey key) {
-        return !unknown(key) ? keys().name(key) : Text.of(key.kind() == ResKey.Kind.ITEM ? "terminal.unknown_item" : "terminal.unknown_fluid", key.id());
+        return !unknown(key) ? keys().name(key) : Text.of(switch (key.kind()) { case ITEM -> "terminal.unknown_item"; case FLUID -> "terminal.unknown_fluid"; case GAS -> "terminal.unknown_chemical"; }, key.id());
     }
 
-    /** The stack drawn for a key. A fluid is shown as its bucket. Empty if there is no picture. */
+    /** The stack drawn for a key. A fluid is shown as its bucket, a chemical as its own picture. Empty if there is no picture. */
     static ItemStack icon(ResKey key) {
         if (key.kind() == ResKey.Kind.ITEM && unknown(key)) return UnknownItem.of(key);
+        if (Keys.chemical(key)) return keys().shown(key);
         Fluid fluid = Keys.fluid(key);
         if (fluid == null) return keys().stack(key, 1);
         return java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);

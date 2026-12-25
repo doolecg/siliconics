@@ -29,7 +29,8 @@ abstract sealed class Volume implements Store permits Drive, RaidArray {
     abstract void written(long kb);
 
     @Override public long insert(ResKey k, long n, boolean commit) {
-        if (n <= 0 || !online()) return 0;
+        // Drives hold items and fluids. Chemicals only ever go into tanks.
+        if (n <= 0 || k.kind() == ResKey.Kind.GAS || !online()) return 0;
         long take = Math.min(n, Math.max(0, capacityKb() - contents.usedKb()) / k.unitKb());
         if (commit && take > 0) {
             contents.add(k, take);

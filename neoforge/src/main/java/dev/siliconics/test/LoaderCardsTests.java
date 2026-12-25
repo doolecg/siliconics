@@ -17,6 +17,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -39,6 +40,7 @@ public final class LoaderCardsTests {
 
     public static void register(IEventBus bus) {
         SharedGameTests.add("worldCardRespectsProtection", 200, LoaderCardsTests::worldCardRespectsProtection);
+        SharedGameTests.add("cableStopsAtClaims", 100, LoaderCardsTests::cableStopsAtClaims);
         SharedGameTests.add("powerCardMovesEnergy", 600, LoaderCardsTests::powerCardMovesEnergy);
         SharedGameTests.add("powerCableFeedsBlockThroughPlate", 200, LoaderCardsTests::powerCableFeedsBlockThroughPlate);
         bus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.EnergyStorage.BLOCK,
@@ -47,7 +49,7 @@ public final class LoaderCardsTests {
             if (e.getPlayer() instanceof FakePlayer p && PROTECTED.contains(e.getPos())) { ASKED.add(p.getUUID()); e.setCanceled(true); }
         });
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
-            if (e.getEntity() instanceof FakePlayer p && PROTECTED.contains(e.getPos())) { ASKED.add(p.getUUID()); e.setCanceled(true); }
+            if (e.getEntity() instanceof Player p && PROTECTED.contains(e.getPos())) { ASKED.add(p.getUUID()); e.setCanceled(true); }
         });
     }
 
@@ -111,6 +113,24 @@ public final class LoaderCardsTests {
             h.assertBlockPresent(Blocks.STONE, B);
             b.same(b.network(c).count(stone), 0, "stone left after placing");
         });
+    }
+
+    /** Protection is asked for each block of a run and not only for the ends that were clicked. Refused, nothing is left behind. */
+    private static void cableStopsAtClaims(GameTestHelper h) {
+        Bench b = new Bench(h);
+        barrel(h, A, 100_000, 0);
+        barrel(h, B, 100_000, 0);
+        BlockPos middle = A.south(3), at = h.absolutePos(middle);
+        PROTECTED.add(at);
+        try {
+            String why = b.cable(A, Direction.SOUTH, B, Direction.NORTH);
+            b.check("siliconics.lay.protected".equals(why), "a cable went through a claim: " + why);
+            b.check(ASKED.contains(b.player.getUUID()), "the cable was not checked as the player");
+            for (BlockPos p = A.south(); !p.equals(B); p = p.south()) b.check(b.bundle(p) == null, "cable left at " + p);
+        } finally { PROTECTED.remove(at); }
+        b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+        b.check(b.bundle(middle) != null, "no cable where it is allowed");
+        h.succeed();
     }
 
     private static void powerCardMovesEnergy(GameTestHelper h) {

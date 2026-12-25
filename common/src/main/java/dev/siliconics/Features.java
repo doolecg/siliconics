@@ -37,12 +37,14 @@ final class Features {
         dev.siliconics.sound.Sounds.register();
         Networks.register();
         UnknownItem.register();
+        ChemicalItem.register();
         Profile.register();
         Cables.register();
         Hardware.register();
         RecipeStick.register();
         Making.register();
         dev.siliconics.far.Far.register();
+        dev.siliconics.comms.Comms.register();
         dev.siliconics.energy.Energy.register();
         dev.siliconics.tank.Tanks.register();
         NasFeature.register();
@@ -52,6 +54,7 @@ final class Features {
         Milestones.register();
         Quantum.register();
         dev.siliconics.pocket.Pockets.register();
+        dev.siliconics.sensor.Sensing.register();
         Router.ACCESS = AccessMenu::open;
         Terminals.register();
         Automation.register();

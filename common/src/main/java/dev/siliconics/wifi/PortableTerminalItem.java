@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The crafting terminal as an item. It is linked by using it on an access point or a terminal of a network, and works while a
- * powered access point of that network is in range and its own battery has charge.
+ * powered access point of that network is in range, or a quantum computer of it reaches everywhere, and its own battery has charge.
  */
 public final class PortableTerminalItem extends HandTool {
     private static final int BAR = 13, CHARGE_EVERY = 20;

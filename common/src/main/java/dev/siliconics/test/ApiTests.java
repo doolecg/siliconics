@@ -8,7 +8,7 @@ import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
 import dev.siliconics.api.SiliconicsEvents;
 import dev.siliconics.api.Stored;
-import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.security.Right;
 import java.util.List;
@@ -87,7 +87,6 @@ final class ApiTests {
         Bench b = new Bench(h);
         Computer c = b.computer(A, "ssd");
         b.machine("fabricator", B, Direction.NORTH);
-        Fabricator.class.cast(h.getBlockEntity(B)).setItem(0, CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         Resource log = Resource.item("minecraft:oak_log"), planks = Resource.item("minecraft:oak_planks");
         List<SiliconicsEvents.JobStarted> started = new CopyOnWriteArrayList<>();
@@ -100,6 +99,7 @@ final class ApiTests {
         SiliconicsEvents.JOB_STARTED.listen(onStart);
         SiliconicsEvents.JOB_FINISHED.listen(onFinish);
         h.runAfterDelay(5, () -> {
+            RecipeFiles.install(b.network(c), h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
             NetworkAccess net = find(b, c, b.player);
             network[0] = net.networkId();
             b.check(net.craftable().contains(planks), "planks are not craftable: " + net.craftable());

@@ -211,7 +211,7 @@ public final class NetworkAccess {
     private CompletableFuture<Optional<CraftPlan>> plan(Resource resource, long amount, boolean background) {
         Network n = network(Permission.CRAFT);
         if (n == null || amount <= 0) return CompletableFuture.completedFuture(Optional.empty());
-        return n.networks.craft().plan(n, resource.key(), Math.min(amount, Terminals.MAX_CRAFT.get()), background)
+        return n.networks.craft().plan(n, resource.key(), Math.min(amount, Terminals.MAX_CRAFT.get()), null, background)
                 .thenApply(p -> Optional.of(new CraftPlan(p)));
     }
 

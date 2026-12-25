@@ -14,7 +14,7 @@ import net.minecraft.world.level.ChunkPos;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Tanks that touch and hold the same fluid, as one. It keeps one total, and shares that out over the blocks only now and then:
+ * Tanks that touch and hold the same fluid or chemical, as one. It keeps one total, and shares that out over the blocks only now and then:
  * before they are saved, before the set changes, and to show the level. A change to the set ends the pool, and the next use
  * makes a new one.
  */
@@ -74,7 +74,7 @@ final class Pool {
     void tap(TankEntity tank, boolean on) { if (on) taps.add(tank); else taps.remove(tank); }
 
     long insert(ResKey key, long amount, boolean commit, @Nullable Network by) {
-        if (key.kind() != ResKey.Kind.FLUID || fluid != null && !fluid.equals(key)) return 0;
+        if (!TankEntity.holds(key) || fluid != null && !fluid.equals(key)) return 0;
         long n = Math.min(amount, capacity - stored);
         if (n <= 0) return 0;
         if (commit) change(key, n, by);
@@ -125,6 +125,17 @@ final class Pool {
                 tanks.get(k).give(fluid, share);
             }
         }
+        tellComparators();
+    }
+
+    private int signalled = -1;
+    /** What a comparator reads: 0 only when empty, 15 only when full. */
+    int signal() { return stored <= 0 ? 0 : stored >= capacity ? 15 : 1 + (int) (14 * stored / capacity); }
+    private void tellComparators() {
+        int now = signal();
+        if (now == signalled) return;
+        signalled = now;
+        for (TankEntity t : tanks) if (t.getLevel() != null) t.getLevel().updateNeighbourForOutputSignal(t.getBlockPos(), t.getBlockState().getBlock());
     }
 
     void dissolve() {

@@ -10,7 +10,7 @@
       "item": "minecraft:iron_ingot"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     },
     "r": {
       "item": "siliconics:rj45_plug"

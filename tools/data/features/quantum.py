@@ -96,7 +96,7 @@ tag("block", "clean_wall", "clean_wall")
 tag("block", "dirty", "#minecraft:dirt", *(f"minecraft:{n}" for n in (
     "furnace", "blast_furnace", "smoker", "campfire", "soul_campfire", "fire", "soul_fire", "brewing_stand", "composter",
     "sand", "red_sand", "gravel", "soul_sand", "soul_soil")), "generator")
-tag("item", "not_makeable", "matter_pellet", "scan_chip", "unknown_item", *(f"minecraft:{n}" for n in (
+tag("item", "not_makeable", "matter_pellet", "scan_chip", "unknown_item", "chemical", *(f"minecraft:{n}" for n in (
     "dragon_egg", "spawner", "trial_spawner", "vault", "bedrock", "end_portal_frame", "reinforced_deepslate", "budding_amethyst",
     "command_block", "chain_command_block", "repeating_command_block", "command_block_minecart", "structure_block", "jigsaw",
     "barrier", "light", "debug_stick", "knowledge_book")))
@@ -130,6 +130,10 @@ def lithography(out, source, second, energy):
 
 lithography("qpu", rid("chip_quantum"), END_CRYSTAL, 256_000)
 lithography("quantum_drive", rid("ssd_enterprise"), SHELL, 128_000)
+lithography("quantum_drive_256", rid("quantum_drive"), SHELL, 256_000)
+lithography("quantum_drive_1p", rid("quantum_drive_256"), END_CRYSTAL, 384_000)
+lithography("quantum_drive_4p", rid("quantum_drive_1p"), "minecraft:echo_shard", 512_000)
+lithography("quantum_drive_16p", rid("quantum_drive_4p"), "minecraft:nether_star", 768_000)
 lithography("cryostat_core", rid("chip_elite"), CHORUS, 64_000)
 
 # ---------------------------------------------------------------- words
@@ -163,14 +167,18 @@ for key, value in {
     "cryostat.slot_drives": "Drives",
     "cryostat.no_power": "Connect a power cable",
     "cryostat.not_clean": "It only cools inside a clean room",
-    "matter.status.idle": "Nothing to do",
-    "matter.status.working": "Working on it",
-    "matter.status.no_power": "Connect a power cable",
-    "matter.status.no_pellets": "It needs more matter pellets",
-    "matter.status.full": "Take out the results",
-    "matter.status.not_clean": "Needs a clean room",
-    "matter.status.no_chip": "Put in a scan chip",
-    "matter.status.refused": "This item cannot be copied",
+    "matter.status.idle": "Nothing to do", "matter.wants.items": "Put in items", "matter.wants.item": "Put in an item", "matter.wants.blank": "Needs a blank chip",
+    "matter.slot.junk": "Items to crush into pellets", "matter.slot.item": "The item to scan. The scan uses it up", "matter.slot.blank": "A blank scan chip",
+    "matter.slot.chip": "A written scan chip. It says what to make", "matter.slot.pellets": "Matter pellets from a condenser",
+    "matter.condensing": "Condensing",
+    "matter.scanning": "Scanning",
+    "matter.replicating": "Replicating",
+    "matter.status.no_power": "No power cable",
+    "matter.status.no_pellets": "Needs pellets",
+    "matter.status.full": "Output is full",
+    "matter.status.not_clean": "Needs clean room",
+    "matter.status.no_chip": "Needs a scan chip",
+    "matter.status.refused": "Cannot be copied",
     "matter.items": "%s of %s items",
     "matter.pellets": "%s of %s pellets",
     "matter.eject": "Eject",

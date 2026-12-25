@@ -26,15 +26,17 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
-/** A USB stick that holds one recipe as a file, written in a pattern terminal. Fabricators and machine cards work from it. */
+/** A USB stick that holds one recipe as a file, written in a pattern terminal. A memory reader installs it, and machine cards work from it. */
 public final class RecipeStick extends Item {
     public static final Codec<Recipe> CODEC = CraftCodecs.RECIPE;
+    public static final String ENDING = ".rci";
+    /** Letters in a file name without its ending. */
+    static final int LONGEST = 32;
     public static final Reg.Entry<DataComponentType<Recipe>> RECIPE = Reg.component("recipe", CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC));
     /** The name of the file without its ending, or absent for one named after what it makes. */
-    public static final Reg.Entry<DataComponentType<String>> FILE = Reg.component("recipe_file", Codec.string(0, 32), ByteBufCodecs.stringUtf8(32));
+    public static final Reg.Entry<DataComponentType<String>> FILE = Reg.component("recipe_file", Codec.string(0, LONGEST), ByteBufCodecs.stringUtf8(LONGEST));
     /** The samples as they lay in the pattern terminal, so that it can open the file again. */
     public static final Reg.Entry<DataComponentType<ItemContainerContents>> LAYOUT = Reg.component("recipe_layout", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
-    public static final String ENDING = ".rci";
     public static final Reg.Entry<RecipeStick> ITEM = Reg.item("recipe_stick", RecipeStick::new);
 
     public RecipeStick(Properties properties) { super(properties); }
@@ -47,7 +49,7 @@ public final class RecipeStick extends Item {
     /** What a file name may hold: the characters of an id. */
     public static String clean(String name) {
         String out = name.strip().toLowerCase(Locale.ROOT).replace(' ', '_').replaceAll("[^a-z0-9_-]", "");
-        return out.substring(0, Math.min(32, out.length()));
+        return out.substring(0, Math.min(LONGEST, out.length()));
     }
     /** The name a file gets when the player gives none. */
     public static String named(ResKey result) { return clean(result.id().substring(Math.max(result.id().indexOf(':'), result.id().lastIndexOf('/')) + 1)); }

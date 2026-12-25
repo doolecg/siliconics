@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** A block of glass that holds fluid. */
+/** A block of glass that holds a fluid or a chemical. */
 public final class TankBlock extends MachineBlock {
     TankBlock(Properties properties) { super(properties, () -> Tanks.TYPE.get(), false, null); }
 
@@ -30,6 +30,11 @@ public final class TankBlock extends MachineBlock {
     /** The tank asked for this, to share out what moved and show the new level. */
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof TankEntity tank) tank.pool().settle();
+    }
+
+    @Override protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+    @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof TankEntity tank ? tank.pool().signal() : 0;
     }
 
     /** A full container is emptied into the tank and an empty one is filled from it. */

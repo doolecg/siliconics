@@ -1,5 +1,6 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.block.Slots;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
@@ -28,7 +29,7 @@ import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A tape library: slots for backup tapes, and the device that writes them. */
-public final class TapeLibraryEntity extends MachineEntity implements Container, MenuProvider, Faces.Energy {
+public final class TapeLibraryEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy {
     public static final int TAPES = 8;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(TAPES, ItemStack.EMPTY);
@@ -52,24 +53,15 @@ public final class TapeLibraryEntity extends MachineEntity implements Container,
     @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
-    @Override public int getContainerSize() { return TAPES; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
         items.set(slot, stack);
         if (stack.is(NasFeature.TAPE.get()) && !stack.has(NasFeature.TAPE_ID.get())) stack.set(NasFeature.TAPE_ID.get(), UUID.randomUUID());
         setChanged();
     }
     @Override public int getMaxStackSize() { return 1; }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(NasFeature.TAPE.get()); }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     @Override public Component getDisplayName() { return library.name(); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new TapeMenu(id, inventory, this); }

@@ -1,6 +1,8 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.block.Slots;
+import dev.siliconics.block.Upgrades;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.computer.Hardware;
@@ -35,7 +37,7 @@ import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** Repairs failed drives and broken parts for materials. It starts by itself when all it needs is there. */
-public final class RecoveryBenchEntity extends MachineEntity implements Container, MenuProvider, Faces.Energy {
+public final class RecoveryBenchEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy {
     public static final int INPUT = 0, MATERIALS = 3, OUTPUT = 4, SLOTS = 5;
 
     /** What the bench is doing, or why it is not working. */
@@ -43,26 +45,23 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private final Buffer energy = new Buffer(2_000, this::setChanged);
+    private final Upgrades modules = new Upgrades(true, this::setChanged);
     private int progress, needed;
     private Idle idle = Idle.EMPTY;
 
     /** The power socket of the bench. It has no data port. */
     private final NetDevice device = new NetDevice(this, 0) {
-        private double carry;
 
         @Override public String kind() { return "block.siliconics.recovery_bench"; }
         @Override public int ports() { return 0; }
         @Override public int powerPorts() { return POWER_SOCKETS; }
         /** Stops asking a little before the buffer is full, because the power grid plans only twice a second. */
         @Override public double wants() {
-            int most = NasFeature.BENCH_INTAKE.get();
-            return energy.capacity() - energy.stored() < most * 11L ? 0 : most * PowerGrid.WATTS_PER_FE.get();
+            long most = Math.min((long) Math.ceil(NasFeature.BENCH_INTAKE.get() * modules.draw()), energy.capacity() / 11);
+            return energy.capacity() - energy.stored() < most * 11 ? 0 : most * PowerGrid.WATTS_PER_FE.get();
         }
         @Override public void powered(double watts) {
-            carry += watts / PowerGrid.WATTS_PER_FE.get();
-            long whole = (long) carry;
-            carry -= whole;
-            energy.insert(whole, true);
+            energy.insert(wholeFe(watts), true);
         }
     };
 
@@ -72,6 +71,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
     /** 0 to 1. */
     public double progress() { return needed <= 0 ? 0 : (double) progress / needed; }
     @Override protected NetDevice device() { return device; }
+    @Override public Upgrades upgrades() { return modules; }
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
     public @Nullable RecoveryRecipe recipe(ServerLevel level) {
@@ -120,7 +120,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
         }
         if (!items.get(OUTPUT).isEmpty()) return Idle.BLOCKED;
         if (!use(recipe, false)) return Idle.MATERIALS;
-        return energy.stored() < NasFeature.BENCH_FE.get() ? Idle.NO_POWER : Idle.WORKING;
+        return modules.affords(energy) < NasFeature.BENCH_FE.get() ? Idle.NO_POWER : Idle.WORKING;
     }
 
     @Override public void serverTick(ServerLevel level) {
@@ -138,9 +138,13 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
             if (idle != Idle.NO_POWER) progress = 0;
             return;
         }
-        energy.extract(NasFeature.BENCH_FE.get(), true);
         needed = recipe.ticks();
-        if (++progress >= needed) finish(level, recipe);
+        int fe = NasFeature.BENCH_FE.get();
+        for (int i = modules.steps(level.getGameTime()); i > 0 && progress < needed && modules.affords(energy) >= fe; i--) {
+            modules.pay(energy, fe);
+            progress++;
+        }
+        if (progress >= needed) finish(level, recipe);
         setChanged();
     }
 
@@ -173,24 +177,15 @@ public final class RecoveryBenchEntity extends MachineEntity implements Containe
     @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); progress = in.getIntOr("progress", 0); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
-    @Override public int getContainerSize() { return SLOTS; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
         // Another item starts the work again.
         if (slot == INPUT && !ItemStack.isSameItemSameComponents(stack, items.get(INPUT))) progress = 0;
         items.set(slot, stack);
         setChanged();
     }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot != OUTPUT; }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new RecoveryMenu(id, inventory, this); }

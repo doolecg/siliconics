@@ -27,6 +27,12 @@ class DriveTest {
         assertEquals(4_000_000, d.insert(WATER, Long.MAX_VALUE, true));
     }
 
+    @Test void chemicalsStayOut() {
+        Store drive = new Rig().drive(Rig.SSD);
+        assertEquals(0, drive.insert(dev.siliconics.core.ResKey.gas("mekanism:oxygen"), 1_000, true));
+        assertEquals(0, drive.usedKb());
+    }
+
     @Test void fullDriveRefusesRest() {
         Drive d = rig.drive(HDD);
         d.insert(STONE, 3_999, true);

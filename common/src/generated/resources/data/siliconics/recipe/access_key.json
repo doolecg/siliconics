@@ -14,7 +14,7 @@
       "item": "minecraft:quartz"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "result": {

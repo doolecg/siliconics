@@ -4,23 +4,36 @@ icon: hdd
 category: storage
 order: 1
 ---
-Your items live on drives. Put drives into a computer or a NAS and they join your network.
+Put drives into a computer or a NAS, and they join your storage. The OS bay is for an [OS drive](page:os_drive).
 
-Each item takes 1 MB. An item with extra data, such as an enchantment or a custom name, takes 8 MB. A bucket of fluid takes 1 MB.
+| Thing | Takes |
+|---|---|
+| Item, or bucket of fluid | 1 MB |
+| Item with extra data, such as enchantments | 8 MB |
 
 | Drive | Items it holds |
 |---|---|
 | [4 GB Hard Drive](item:hdd) | 4,000 |
 | [16 GB Hard Drive](item:hdd_16) | 16,000 |
+| [16 GB SSD](item:ssd_16) | 16,000 |
+| [64 GB Hard Drive](item:hdd_64) | 64,000 |
 | [64 GB SSD](item:ssd) | 64,000 |
 | [256 GB NVMe](item:nvme) | 256,000 |
 | [1 TB Enterprise](item:ssd_enterprise) | 1,000,000 |
+| [4 TB Archive](item:hdd_archive) | 4,000,000 |
 | [64 TB Quantum](item:quantum_drive) | 64,000,000 |
+| [16 PB Quantum](item:quantum_drive_16p) | 16,000,000,000 |
 
-Drives wear out. Hard drives wear with time switched on, about 100 hours for the smallest. Solid state drives wear as items are written to them. Quantum drives never wear.
+Hard drives are cheap and slow, solid state drives quick.
 
-A failed drive keeps your items until you repair it, unless the server says otherwise. See [RAID](page:raid) and [Backups](page:backups) to be safe.
+## Wear
 
-Every computer, NAS and Store card has two numbers. The highest **Fill first** gets new items first, and the highest **Empty first** gives its items up first. Click the button to change between them.
+Hard drives wear while switched on, the smallest in about 100 hours. Solid state drives wear with each item written. [Quantum drives](page:quantum_drives) never wear.
+
+A failed drive keeps its items until you [repair it](page:recovery), unless the server says otherwise. [RAID](page:raid) and [Backups](page:backups) keep you safe.
+
+## Order
+
+**Fill first**: the highest number gets new items first. **Empty first**: the highest gives up its items first. Each computer, NAS and Store card has both.
 
 {recipe:hdd}

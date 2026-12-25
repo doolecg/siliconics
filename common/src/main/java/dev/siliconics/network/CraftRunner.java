@@ -6,6 +6,7 @@ import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Planner;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.core.craft.Worker;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Plans and runs craft jobs with the recipes that the devices of a network offer. */
 public final class CraftRunner {
-    /** A device that offers recipes. A fabricator offers {@link Recipe#fabricated} ones, which the job runs by itself. A machine card offers the rest. */
+    /** A device that offers recipes. A fabricator offers {@link Recipe#fabricated} ones, which jobs hand to a {@link Bench}. A machine card offers the rest. */
     public interface Maker {
         List<Recipe> recipes();
         /** All recipes it has, with those that it does not offer just now, for instance for want of a signal. */
@@ -43,6 +44,12 @@ public final class CraftRunner {
         }
         /** Gives up to {@code max} of a finished product to the job that waits for it. */
         default long collect(ResKey key, long max) { return 0; }
+    }
+
+    /** A device that makes fabricated recipes for jobs. */
+    public interface Bench extends Worker {
+        /** Told each tick what it is making. It hears nothing while it is idle. */
+        void making(Job job, Job.Batch batch);
     }
 
     /** The makers of one recipe. Work goes to the highest priority that has room, and to each of those in turn. */
@@ -83,12 +90,14 @@ public final class CraftRunner {
         private final long revision;
         private final Map<ResKey, List<Maker>> gives = new HashMap<>();
         private final Map<String, Turns> does = new HashMap<>();
-        private boolean fabricator;
+        private final List<Bench> benches;
 
         private Index(Network n) {
             revision = n.index().markedRevision();
+            benches = n.all(Bench.class);
             for (Maker m : n.all(Maker.class)) for (Recipe r : m.known()) {
-                fabricator |= r.fabricated();
+                // Jobs make these themselves, so nothing is sent for them.
+                if (r.fabricated()) continue;
                 does.computeIfAbsent(name(r), k -> new Turns()).add(m, m.priority(r));
                 add(gives, r.result().key(), m);
                 r.extras().forEach(e -> add(gives, e.key(), m));
@@ -164,13 +173,19 @@ public final class CraftRunner {
      * Plans away from the server thread. With a working QPU the plan takes the cheapest way, and a small book is planned at once.
      * A plan that throws is logged and comes back as a failed future, so that the terminal can say so.
      */
-    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount) {
-        return plan(n, want, amount, false);
-    }
+    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount) { return plan(n, want, amount, null); }
 
-    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount, boolean background) {
+    /** @param own a recipe that this plan may use as well as those of the network, and before them */
+    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount, @Nullable Recipe own) { return plan(n, want, amount, own, false); }
+
+    public CompletableFuture<Plan> plan(Network n, ResKey want, long amount, @Nullable Recipe own, boolean background) {
         try {
             Map<ResKey, List<Recipe>> book = book(n);
+            if (own != null) {
+                List<Recipe> ways = book.computeIfAbsent(own.result().key(), k -> new ArrayList<>());
+                ways.removeIf(r -> Index.name(r).equals(Index.name(own)));
+                ways.addFirst(own);
+            }
             Map<ResKey, Long> stock = new HashMap<>();
             n.index().each(stock::put);
             boolean quantum = n.qubits() > 0;
@@ -208,6 +223,7 @@ public final class CraftRunner {
     void advance(Network n) {
         List<Job> before = dev.siliconics.api.Fire.jobsBefore(n);
         n.jobs().advance(n.craftOperations(), n.batch(), host(n));
+        for (Job job : n.jobs().jobs()) for (Job.Batch batch : job.batches()) if (batch.worker() instanceof Bench b) b.making(job, batch);
         networks.setDirty();
         dev.siliconics.api.Fire.jobsAfter(n, before);
     }
@@ -231,7 +247,7 @@ public final class CraftRunner {
                 for (Maker m : index.gives.getOrDefault(key, List.of())) { if (got >= max) break; got += m.collect(key, max - got); }
                 return got;
             }
-            @Override public boolean hasFabricator() { return index.fabricator; }
+            @Override public List<Bench> workers() { return index.benches; }
         };
     }
 }

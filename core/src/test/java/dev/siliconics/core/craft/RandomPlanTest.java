@@ -34,11 +34,19 @@ class RandomPlanTest {
             Job job = new Job(plan, plan.used());
             TestHost host = new TestHost();
             host.slots = 1 + random.nextInt(4);
+            host.workers.clear();
+            for (int i = random.nextInt(4); i >= 0; i--) host.workers.add(new TestHost.Bench(i, random.nextInt(6)));
+            List<Worker> all = List.copyOf(host.workers);
             int width = 1 + random.nextInt(4);
             for (int tick = 0; tick < 20_000 && !job.isDone(); tick++) {
                 host.full = random.nextInt(8) == 0;
+                // Fabricators break and come back while they work.
+                if (random.nextInt(20) == 0) {
+                    host.workers.clear();
+                    for (Worker w : all) if (random.nextInt(3) > 0) host.workers.add(w);
+                }
                 host.busy = random.nextInt(3) == 0 ? "m" + random.nextInt(3) : null;
-                job.advance(random.nextInt(100), width, host);
+                host.advance(job, random.nextInt(100), width);
                 job.held().forEach((k, v) -> assertTrue(v > 0, about + " spent " + k + " twice"));
                 if (random.nextInt(3) == 0) host.tickMachines();
                 if (random.nextInt(10) == 0) job = Job.load(job.save());

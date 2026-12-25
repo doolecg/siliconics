@@ -1,9 +1,10 @@
 package dev.siliconics.pocket;
 
 import dev.siliconics.Keys;
-import dev.siliconics.automation.Automation;
+import dev.siliconics.automation.CardItem;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
@@ -21,7 +22,9 @@ import org.jspecify.annotations.Nullable;
 
 /** The name of a world port, what it does and with which things, and what it holds now. */
 public final class PortMenu extends SyncedMenu {
-    public static final int NAME = 0, MODE = 1, SAMPLE = 2, FACE = 3, NAME_LENGTH = 24, PLAYER_X = 16, PLAYER_Y = 162, CARD_X = 160, CARD_Y = 24;
+    public static final int NAME = 0, MODE = 1, SAMPLE = 2, FACE = 3, NAME_LENGTH = 24;
+    public static final int CARD_X = 152, CARD_Y = Layout.TOP + 1, MODE_Y = Layout.TOP + Layout.SLOT + Layout.GAP, NOTE_Y = MODE_Y + Layout.BUTTON + Layout.GAP, SIDE_Y = NOTE_Y + Layout.note(2) + Layout.GAP,
+            SAMPLE_Y = SIDE_Y + Layout.BUTTON + Layout.SPLIT, HELD_Y = SAMPLE_Y + Layout.SLOT + Layout.GAP + Layout.LINE, PLAYER_Y = Layout.playerY(HELD_Y + Layout.SLOT);
 
     /** A thing the port holds. {@code fluid} means that the amount is in thousandths of a bucket. */
     public record Held(ItemStack shown, long amount, boolean fluid) {}
@@ -44,12 +47,12 @@ public final class PortMenu extends SyncedMenu {
         super(Pockets.PORT_MENU.get(), id, inventory);
         this.port = port;
         addSlot(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Automation.POWER_CARD.get()) && mayChange(); }
+            @Override public boolean mayPlace(ItemStack stack) { return CardItem.isPower(stack) && mayChange(); }
             @Override public boolean mayPickup(Player who) { return mayChange(); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
-        playerSlots(inventory, PLAYER_X, PLAYER_Y);
+        playerSlots(inventory, 8, PLAYER_Y);
     }
 
     private boolean mayChange() { return port == null || player instanceof ServerPlayer p && port.allows(p, Right.MANAGE); }
@@ -71,7 +74,7 @@ public final class PortMenu extends SyncedMenu {
         for (Map.Entry<ResKey, Long> e : port.held().entrySet()) {
             ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(e.getKey()));
             buf.writeVarLong(e.getValue());
-            buf.writeBoolean(e.getKey().kind() == ResKey.Kind.FLUID);
+            buf.writeBoolean(e.getKey().kind() != ResKey.Kind.ITEM);
         }
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {

@@ -109,7 +109,7 @@ class BigPackTest {
         int ticks = 0;
         // 40 operations a tick is what one job gets, and 49 is three compute cards with 16 units each and the board.
         for (; ticks < 1_000_000 && !job.isDone(); ticks++) {
-            job.advance(40, 49, host);
+            host.advance(job, 40, 49);
             host.tickMachines();
         }
         System.out.printf("100,000 runs of one step in %,d ticks: %.0f a tick%n", ticks, 100_000.0 / ticks);
@@ -132,7 +132,7 @@ class BigPackTest {
             }
         };
         for (int tick = 0; tick < 1_000 && !job.isDone(); tick++) {
-            job.advance(320, 49, host);
+            host.advance(job, 320, 49);
             host.tickMachines();
         }
         assertTrue(job.isDone());
@@ -148,7 +148,7 @@ class BigPackTest {
         TestHost host = new TestHost();
         int ticks = 0;
         for (; ticks < 1_000_000 && !job.isDone(); ticks++) {
-            job.advance(40, 49, host);
+            host.advance(job, 40, 49);
             host.tickMachines();
         }
         System.out.printf("tree of %d steps and %,d runs in %,d ticks%n", plan.steps().size(), plan.stepCount(), ticks);

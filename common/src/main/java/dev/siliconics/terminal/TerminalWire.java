@@ -12,14 +12,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 public final class TerminalWire {
     private TerminalWire() {}
 
-    static void writeKey(RegistryFriendlyByteBuf buf, ResKey key) {
+    public static void writeKey(RegistryFriendlyByteBuf buf, ResKey key) {
         buf.writeEnum(key.kind());
         buf.writeUtf(key.id());
         // Item data can be longer than a string field allows.
         buf.writeByteArray(key.data().getBytes(StandardCharsets.UTF_8));
     }
 
-    static ResKey readKey(RegistryFriendlyByteBuf buf) {
+    public static ResKey readKey(RegistryFriendlyByteBuf buf) {
         return new ResKey(buf.readEnum(ResKey.Kind.class), buf.readUtf(), new String(buf.readByteArray(), StandardCharsets.UTF_8));
     }
 

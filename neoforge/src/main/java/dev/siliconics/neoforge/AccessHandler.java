@@ -22,10 +22,13 @@ final class AccessHandler {
     private final Faces.Access access;
     private final Keys keys;
     private final LongSupplier clock;
+    /** A fluid card offers chemicals too, which are not for a pipe of fluids. */
+    private final ResKey.Kind kind;
     private List<ResKey> slots = List.of();
     private long listed = Long.MIN_VALUE;
 
-    private AccessHandler(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
+    private AccessHandler(Faces.Access access, RegistryAccess registries, LongSupplier clock, ResKey.Kind kind) {
+        this.kind = kind;
         this.access = access;
         keys = Keys.in(registries);
         this.clock = clock;
@@ -36,7 +39,7 @@ final class AccessHandler {
         long now = clock.getAsLong();
         if (now != listed) {
             listed = now;
-            slots = access.offered();
+            slots = access.offered().stream().filter(key -> key.kind() == kind).toList();
         }
         return slots;
     }
@@ -56,7 +59,7 @@ final class AccessHandler {
     }
 
     static IItemHandler items(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
-        AccessHandler a = new AccessHandler(access, registries, clock);
+        AccessHandler a = new AccessHandler(access, registries, clock, ResKey.Kind.ITEM);
         return new IItemHandler() {
             @Override public int getSlots() { return a.slots().size() + 1; }
             /** No more than a stack is shown, since other mods take what a slot shows to fit in one. */
@@ -84,7 +87,7 @@ final class AccessHandler {
     }
 
     static IFluidHandler fluids(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
-        AccessHandler a = new AccessHandler(access, registries, clock);
+        AccessHandler a = new AccessHandler(access, registries, clock, ResKey.Kind.FLUID);
         return new IFluidHandler() {
             private @Nullable ResKey key(FluidStack stack) { return stack.isEmpty() ? null : a.keys.of(stack.getFluid(), stack.getComponentsPatch()); }
             private FluidStack stack(@Nullable ResKey key, long amount) {

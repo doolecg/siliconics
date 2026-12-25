@@ -1,0 +1,110 @@
+# Cables that load again and again. "wires" counts blocks the client draws otherwise than the server has them.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamemode creative
+cmd fill -4 -61 -6 40 -61 14 smooth_stone
+cmd kill @e[type=slime]
+place 0 -60 -4 south switch_24
+place 34 -60 -4 south switch_24
+place 12 -60 -4 south minecraft:chest
+lay cat6a 0 0 -60 -4 up 34 -60 -4 up
+lay cat6a 5 0 -60 -4 up 34 -60 -4 up
+lay cat6a 14 0 -60 -4 up 34 -60 -4 up
+lay cat6a 4 0 -60 -4 east 12 -60 -4 west
+wires while laying 1
+place 0 -60 0 south switch_24
+place 34 -60 0 south switch_24
+place 12 -60 0 south minecraft:chest
+lay cat6a 0 0 -60 0 up 34 -60 0 up
+lay cat6a 5 0 -60 0 up 34 -60 0 up
+lay cat6a 14 0 -60 0 up 34 -60 0 up
+lay cat6a 4 0 -60 0 east 12 -60 0 west
+wires while laying 2
+place 0 -60 4 south switch_24
+place 34 -60 4 south switch_24
+place 12 -60 4 south minecraft:chest
+lay cat6a 0 0 -60 4 up 34 -60 4 up
+lay cat6a 5 0 -60 4 up 34 -60 4 up
+lay cat6a 14 0 -60 4 up 34 -60 4 up
+lay cat6a 4 0 -60 4 east 12 -60 4 west
+wires while laying 3
+place 0 -60 8 south switch_24
+place 34 -60 8 south switch_24
+place 12 -60 8 south minecraft:chest
+lay cat6a 0 0 -60 8 up 34 -60 8 up
+lay cat6a 5 0 -60 8 up 34 -60 8 up
+lay cat6a 14 0 -60 8 up 34 -60 8 up
+lay cat6a 4 0 -60 8 east 12 -60 8 west
+wires while laying 4
+wait 40
+hud off
+look 17 -54 16 180 28
+wait 40
+wires first
+shot wires_first
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 14
+wires load 1
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 30
+wires load 2
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 8
+wires load 3
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 14
+wires load 4
+wait 40
+shot wires_load_4
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 30
+wires load 5
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 8
+wires load 6
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 14
+wires load 7
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 30
+wires load 8
+wait 40
+shot wires_load_8
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 8
+wires load 9
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 14
+wires load 10
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 30
+wires load 11
+look 4000 -40 4000 180 28
+wait 12
+look 17 -54 16 180 28
+wait 8
+wires load 12
+wait 40
+shot wires_load_12

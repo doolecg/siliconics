@@ -13,7 +13,7 @@
       "item": "minecraft:diamond"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "result": {

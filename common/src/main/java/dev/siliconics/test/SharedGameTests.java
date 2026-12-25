@@ -48,8 +48,13 @@ public final class SharedGameTests {
         QuantumTests.register();
         TerminalTests.register();
         CardsTests.register();
+        FilterTests.register();
+        WallTests.register();
+        FabricatorTests.register();
         TrayDropTests.register();
         TasksTests.register();
+        OsDriveTests.register();
+        CommsTests.register();
         GuideTests.register();
         HardeningTests.register();
         SaveTests.register();
@@ -57,9 +62,14 @@ public final class SharedGameTests {
         WifiTests.register();
         PolishTests.register();
         PracticeTests.register();
+        StationsTests.register();
         EnergyTests.register();
+        BankTests.register();
         TankTests.register();
         PocketTests.register();
+        LendingTests.register();
+        PadTests.register();
+        SensorTests.register();
         ApiTests.register();
     }
 

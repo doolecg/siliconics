@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.function.BooleanSupplier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** What is in a card holder. */
 public final class CardHolderMenu extends SyncedMenu {
-    public static final int LEFT = 8, TOP = 26;
+    public static final int LEFT = 8, TOP = Layout.TOP + 1, PLAYER_Y = Layout.playerY(Layout.TOP + 3 * Layout.SLOT);
 
     private final ItemStack holder;
     private final boolean server;
@@ -28,7 +29,7 @@ public final class CardHolderMenu extends SyncedMenu {
         this.server = server;
         Container box = server ? CardHolder.box(player, holder) : new SimpleContainer(CardHolder.SLOTS);
         for (int i = 0; i < CardHolder.SLOTS; i++) addSlot(new In(box, i, LEFT + i % 9 * 18, TOP + i / 9 * 18, () -> !server || CardHolder.carries(player, holder)));
-        playerSlots(inventory, LEFT, TOP + 66);
+        playerSlots(inventory, LEFT, PLAYER_Y);
     }
 
     /** A slot of a holder. */

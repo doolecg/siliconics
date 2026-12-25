@@ -52,12 +52,20 @@ public final class FarData extends Saves.Data {
     final Map<GlobalPos, Bound> links = new HashMap<>();
     final Map<GlobalPos, Claim> relays = new HashMap<>();
 
+    /** Counts up whenever something here changes. */
+    long version;
+
     private FarData() {}
 
     private FarData(List<SavedPair> pairs, List<SavedLink> bound, List<SavedClaim> claims) {
         pairs.forEach(p -> dishes.put(p.dish, new Pair(p.partner, p.bridge, p.hub)));
         bound.forEach(l -> links.put(l.at, new Bound(l.target, l.bridge, l.device)));
         claims.forEach(c -> relays.put(c.at, new Claim(c.owner, new java.util.HashSet<>(c.chunks))));
+    }
+
+    @Override public void setDirty(boolean dirty) {
+        if (dirty) version++;
+        super.setDirty(dirty);
     }
 
     static FarData of(MinecraftServer server) { return FILE.of(server); }

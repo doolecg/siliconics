@@ -1,0 +1,61 @@
+# With Mekanism: tanks with a chemical beside one with water, their window, and the terminal with chemicals beside fluids and items.
+cmd time set day
+cmd gamerule sendCommandFeedback false
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd gamemode creative
+cmd fill -16 -61 -16 16 -61 16 smooth_stone
+cmd fill -16 -60 -16 16 -50 16 air
+place 0 -60 0 south switch_24
+feed 0 -60 0
+place 3 -60 0 south tower_case
+put 3 -60 0 0 motherboard_server
+put 3 -60 0 1 cpu_octo
+put 3 -60 0 2 cooler_liquid
+put 3 -60 0 3 psu_gold
+put 3 -60 0 4 ram_16
+put 3 -60 0 13 ssd
+put 3 -60 0 14 hdd
+feed 3 -60 0
+lay power -1 0 -60 0 up 3 -60 0 up
+lay cat6a 3 0 -60 0 east 3 -60 0 west
+place 6 -60 2 south terminal
+lay cat6a 3 0 -60 0 south 6 -60 2 north
+place -4 -60 0 south siliconics:fluid_tank
+place -5 -60 0 south siliconics:fluid_tank
+place -7 -60 0 south siliconics:fluid_tank
+place -9 -60 0 south siliconics:fluid_tank
+place -11 -60 0 south siliconics:fluid_tank
+lay cat6a 3 0 -60 0 west -4 -60 0 south
+lay cat6a 3 0 -60 0 west -7 -60 0 north
+lay cat6a 3 0 -60 0 west -9 -60 0 north
+lay cat6a 3 0 -60 0 west -11 -60 0 north
+cmd data merge block -4 -60 0 {fluid:{kind:"GAS",id:"mekanism:oxygen"},amount:40000L}
+cmd data merge block -5 -60 0 {fluid:{kind:"GAS",id:"mekanism:oxygen"},amount:40000L}
+cmd data merge block -7 -60 0 {fluid:{kind:"GAS",id:"mekanism:redstone"},amount:52000L}
+cmd data merge block -9 -60 0 {fluid:{kind:"GAS",id:"mekanism:sulfuric_acid"},amount:24500L}
+cmd data merge block -11 -60 0 {fluid:{kind:"FLUID",id:"minecraft:water"},amount:48000L}
+wait 40
+hold minecraft:air
+hud off
+look -7 -57.6 5 180 25
+wait 20
+shot chemical_tanks
+hud on
+look -4 -58.4 3 180 10
+use -7 -60 0 south
+wait 20
+shot chemical_tank_window
+close
+look 6 -58.4 5 180 10
+use 6 -60 2 south
+wait 40
+shot chemical_terminal
+hover 32 50
+wait 10
+shot chemical_terminal_tip
+click 60 30
+type @mekanism
+wait 10
+shot chemical_terminal_search
+close

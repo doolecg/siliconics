@@ -14,7 +14,7 @@
       "item": "siliconics:chip_basic"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     },
     "q": {
       "item": "minecraft:quartz"

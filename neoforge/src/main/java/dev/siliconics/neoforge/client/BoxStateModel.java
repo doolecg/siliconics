@@ -48,7 +48,7 @@ import org.apache.commons.lang3.mutable.MutableObject;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
-/** Draws a block from the boxes its block entity lists. Each different list is baked once and then shared. */
+/** Draws a block from the boxes its block entity lists, and the block it is made to look like. Each different list is baked once and then shared. */
 public final class BoxStateModel implements IDynamicBakedModel {
     public static final IGeometryLoader<Geometry> LOADER = (json, context) -> new Geometry();
 
@@ -86,29 +86,39 @@ public final class BoxStateModel implements IDynamicBakedModel {
 
     @Override public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
         if (!(level.getBlockEntity(pos) instanceof BoxSource s)) return data;
+        ModelData.Builder out = data.derive().with(BOXES, s.boxes());
         BlockState cover = s.cover();
         if (cover != null) {
             BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
-            return data.derive().with(COVER, new Cover(cover, model, model.getModelData(level, pos, cover, ModelData.EMPTY))).build();
+            BlockAndTintGetter view = CoverView.at(level, pos, cover);
+            ModelData coverData = view instanceof CoverView wrapped ? wrapped.render().data() : ModelData.EMPTY;
+            out.with(COVER, new Cover(cover, model, model.getModelData(view, pos, cover, coverData)));
         }
-        return data.derive().with(BOXES, s.boxes()).build();
+        return out.build();
     }
 
     @Override public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType renderType) {
         Cover cover = data.get(COVER);
-        if (cover != null) return cover.model().getQuads(cover.state(), side, random, cover.data(), renderType);
+        // Each of the two is only drawn in the layers it asks for, or one would be drawn twice.
+        List<BakedQuad> look = cover == null || renderType != null && !cover.model().getRenderTypes(cover.state(), random, cover.data()).contains(renderType) ? List.of()
+                : cover.model().getQuads(cover.state(), side, random, cover.data(), renderType);
         List<ModelBox> boxes = data.get(BOXES);
         // Boxes are never culled against their neighbours: they rarely fill the block.
-        if (side != null || boxes == null || boxes.isEmpty()) return List.of();
+        if (side != null || boxes == null || boxes.isEmpty() || cover != null && renderType != null && !own(state, random, data).contains(renderType)) return look;
         List<BakedQuad> quads = baked.getIfPresent(boxes);
         if (quads == null) baked.put(boxes, quads = bake(boxes));
-        return quads;
+        if (look.isEmpty()) return quads;
+        List<BakedQuad> both = new ArrayList<>(look);
+        both.addAll(quads);
+        return both;
     }
 
     /** A covered block may need the see-through or animated layers of the block it looks like. */
     @Override public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
         Cover cover = data.get(COVER);
-        if (cover != null) return cover.model().getRenderTypes(cover.state(), random, cover.data());
+        return cover == null ? own(state, random, data) : ChunkRenderTypeSet.union(cover.model().getRenderTypes(cover.state(), random, cover.data()), own(state, random, data));
+    }
+    private ChunkRenderTypeSet own(BlockState state, RandomSource random, ModelData data) {
         return renderTypes != null ? renderTypes : IDynamicBakedModel.super.getRenderTypes(state, random, data);
     }
 

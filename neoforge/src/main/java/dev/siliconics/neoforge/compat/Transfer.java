@@ -2,8 +2,11 @@ package dev.siliconics.neoforge.compat;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Mirror;
+import dev.siliconics.neoforge.ChemicalMod;
+import dev.siliconics.neoforge.NeoForgePlatform;
 import dev.siliconics.terminal.TerminalKind;
 import dev.siliconics.terminal.TerminalMenu;
 import java.util.ArrayList;
@@ -11,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.entity.player.Player;
@@ -24,8 +28,14 @@ import org.jspecify.annotations.Nullable;
 final class Transfer {
     private Transfer() {}
 
-    /** One slot of a recipe as a viewer shows it: the items it would take, or a fluid. */
-    record Shown(List<ItemStack> items, FluidStack fluid) {}
+    /** One slot of a recipe as a viewer shows it: the items it would take, a fluid, or a chemical. */
+    record Shown(List<ItemStack> items, FluidStack fluid, @Nullable ResAmount chemical) {}
+
+    /** The first chemical among what a viewer shows, or null. */
+    static @Nullable ResAmount chemical(Stream<?> ingredients) {
+        ChemicalMod mod = NeoForgePlatform.chemicalMod();
+        return mod == null ? null : ingredients.map(mod::shown).filter(Objects::nonNull).findFirst().orElse(null);
+    }
 
     /** Why a recipe could not be moved, and which inputs are missing, by their place among the inputs. */
     record Refusal(Component why, List<Integer> missing) {}
@@ -74,12 +84,17 @@ final class Transfer {
     }
 
     /**
-     * One sample for each slot that has an item or a fluid, with the other items the slot accepts, as a tag allows. Repeats of
+     * One sample for each slot that has an item, a fluid or a chemical, with the other items the slot accepts, as a tag allows. Repeats of
      * the same thing are added together.
      */
     private static List<TerminalMenu.Sample> samples(Keys keys, List<Shown> slots) {
         Map<ResKey, TerminalMenu.Sample> out = new java.util.LinkedHashMap<>();
         for (Shown shown : slots) {
+            if (shown.chemical() != null) {
+                ResAmount c = shown.chemical();
+                out.merge(c.key(), new TerminalMenu.Sample(c.key(), c.amount(), List.of()), (a, b) -> new TerminalMenu.Sample(c.key(), a.amount() + b.amount(), List.of()));
+                continue;
+            }
             FluidStack fluid = shown.fluid();
             ItemStack first = shown.items().isEmpty() ? ItemStack.EMPTY : shown.items().getFirst();
             ResKey key = !fluid.isEmpty() ? keys.of(fluid.getFluid(), fluid.getComponentsPatch()) : keys.of(first);

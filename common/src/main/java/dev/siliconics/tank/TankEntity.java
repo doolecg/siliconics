@@ -137,8 +137,11 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     @Override public long extract(ResKey key, long n, boolean commit) { return pool().extract(key, n, commit, null); }
     public int joined() { return pool().tanks.size(); }
 
+    /** Whether a tank takes this in: any fluid, and any chemical that is not radioactive. */
+    static boolean holds(ResKey key) { return key.kind() == ResKey.Kind.FLUID || key.kind() == ResKey.Kind.GAS && Platform.GET.chemicals().keeps(key); }
+
     /** Client side: what to draw in this block, and how many of {@link #STEPS} it is full. */
-    public @Nullable Fluid shownFluid() { return fluid == null ? null : Keys.fluid(fluid); }
+    public @Nullable ResKey shownKey() { return fluid; }
     public int shown() { return shown; }
 
     private static ItemStack one(ItemStack stack) { return stack.copyWithCount(1); }
@@ -195,7 +198,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         Tanks.Held held = components.get(Tanks.HELD.get());
-        if (held == null || held.fluid().kind() != ResKey.Kind.FLUID || held.amount() <= 0) return;
+        if (held == null || held.fluid().kind() == ResKey.Kind.ITEM || held.amount() <= 0) return;
         leave();
         give(held.fluid(), held.amount());
     }

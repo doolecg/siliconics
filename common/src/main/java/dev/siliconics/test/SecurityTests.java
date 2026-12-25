@@ -6,7 +6,7 @@ import dev.siliconics.cable.CableBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Cables;
 import dev.siliconics.computer.Computer;
-import dev.siliconics.computer.ComputerMenu;
+import dev.siliconics.computer.PcMenu;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Access;
@@ -21,6 +21,7 @@ import dev.siliconics.security.Protection;
 import dev.siliconics.security.Security;
 import dev.siliconics.security.SecurityData;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.File;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -35,15 +36,18 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.Services;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -61,6 +65,7 @@ final class SecurityTests {
         SharedGameTests.add("forgedPacketRefused", 60, SecurityTests::forgedPacketRefused);
         SharedGameTests.add("ownerCannotLockSelfOut", 40, SecurityTests::ownerCannotLockSelfOut);
         SharedGameTests.add("teamRightApplies", 40, SecurityTests::teamRightApplies);
+        SharedGameTests.add("offlinePlayerAddedByName", 40, SecurityTests::offlinePlayerAddedByName);
         SharedGameTests.add("operatorsMayOpenRights", 40, SecurityTests::operatorsMayOpenRights);
         SharedGameTests.add("accessKeyOpensRights", 40, SecurityTests::accessKeyOpensRights);
         SharedGameTests.add("securityLogKeepsFiftyAndIsSaved", 60, SecurityTests::securityLogKeepsFiftyAndIsSaved);
@@ -71,6 +76,7 @@ final class SecurityTests {
         SharedGameTests.add("cuttingCableEndsHack", 60, SecurityTests::cuttingCableEndsHack);
         SharedGameTests.add("removingKitEndsHack", 60, SecurityTests::removingKitEndsHack);
         SharedGameTests.add("leavingOrUnloadingEndsHack", 80, SecurityTests::leavingOrUnloadingEndsHack);
+        SharedGameTests.add("offlineOwnerSafe", 60, SecurityTests::offlineOwnerSafe);
         SharedGameTests.add("defendersAreAlerted", 700, SecurityTests::defendersAreAlerted);
         SharedGameTests.add("remoteHackWorks", 700, SecurityTests::remoteHackWorks);
     }
@@ -129,10 +135,10 @@ final class SecurityTests {
             TowerCase tower = b.entity(A, TowerCase.class);
             grant(b, c, guest, allBut(Right.VIEW));
             tower.open(guest);
-            b.check(!(guest.containerMenu instanceof ComputerMenu), "the computer opened without the right to view it");
+            b.check(!(guest.containerMenu instanceof PcMenu), "the computer opened without the right to view it");
             grant(b, c, guest, Set.of(Right.VIEW));
             tower.open(guest);
-            b.check(guest.containerMenu instanceof ComputerMenu, "the right to view did not open it");
+            b.check(guest.containerMenu instanceof PcMenu, "the right to view did not open it");
             b.check(guest.containerMenu.stillValid(guest), "the screen closes although the right is there");
             grant(b, c, guest, Set.of(Right.TAKE));
             b.check(!guest.containerMenu.stillValid(guest), "the screen stayed open after the right was taken away");
@@ -160,7 +166,7 @@ final class SecurityTests {
             cable.cover(Blocks.STONE.defaultBlockState());
             guest.gameMode.destroyBlock(cable.getBlockPos());
             b.check(cable.cover() != null, "the cover was taken off without the right to rewire");
-            cable.cover(null);
+            cable.uncover(true, false);
             aim(b, guest, CELL);
             guest.gameMode.destroyBlock(cable.getBlockPos());
             b.check(b.bundle(CELL) != null, "the cable was broken without the right to rewire");
@@ -245,7 +251,7 @@ final class SecurityTests {
             b.check(!AccessMenu.open(guest, c) && !(guest.containerMenu instanceof AccessMenu), "the rights screen opened without the right to manage");
             b.entity(A, TowerCase.class).open(guest);
             boolean on = c.switched();
-            press(guest, ComputerMenu.POWER, buf -> {});
+            press(guest, PcMenu.POWER, buf -> {});
             b.check(c.switched() == on, "the computer was switched without the right to manage");
             grant(b, c, guest, Set.of(Right.MANAGE));
             b.check(AccessMenu.open(guest, c), "the right to manage did not open the rights screen");
@@ -323,6 +329,38 @@ final class SecurityTests {
             // A grant for a team that is gone can still be cleared.
             toggle(owner, AccessMenu.TEAM, "t" + member.getScoreboardName(), Right.TAKE);
             b.check(b.networks().access(c.id()).teams().isEmpty(), "the grant of a removed team stayed");
+            h.succeed();
+        });
+    }
+
+    /** The game test server of this version keeps no names of players, which every other server does. */
+    private static void nameCache(MinecraftServer server) {
+        if (server.getProfileCache() != null) return;
+        try {
+            var services = MinecraftServer.class.getDeclaredField("services");
+            services.setAccessible(true);
+            Services old = (Services) services.get(server);
+            File file = server.getWorldPath(LevelResource.ROOT).resolve("usercache.json").toFile();
+            services.set(server, new Services(old.sessionService(), old.servicesKeySet(), old.profileRepository(), new GameProfileCache(old.profileRepository(), file)));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void offlinePlayerAddedByName(GameTestHelper h) {
+        nameCache(h.getLevel().getServer());
+        Bench b = new Bench(h);
+        Computer c = b.computer(A);
+        h.runAfterDelay(5, () -> {
+            ServerPlayer owner = ownerAtScreen(b, c), gone = join(h);
+            h.getLevel().getServer().getPlayerList().remove(gone);
+            add(owner, gone.getScoreboardName().toUpperCase(java.util.Locale.ROOT));
+            b.check(b.networks().access(c.id()).players().getOrDefault(gone.getUUID(), Set.of()).equals(Set.of(Right.VIEW)), "a player who is away was not added with the right to view");
+            int players = b.networks().access(c.id()).players().size();
+            add(owner, "nobody_at_all");
+            b.check(b.networks().access(c.id()).players().size() == players, "a name the server has never seen was added");
+            remove(owner, AccessMenu.PLAYER, gone.getUUID().toString());
+            b.check(!b.networks().access(c.id()).players().containsKey(gone.getUUID()), "the player was not removed");
             h.succeed();
         });
     }
@@ -622,6 +660,35 @@ final class SecurityTests {
         });
         h.runAfterDelay(24, () -> {
             b.check(!running(stayer), "the break-in outlived the network being unloaded");
+            h.succeed();
+        });
+    }
+
+    private static void offlineOwnerSafe(GameTestHelper h) {
+        nameCache(h.getLevel().getServer());
+        Bench b = new Bench(h);
+        Computer c = target(b);
+        ServerPlayer owner = join(h), hacker = join(h), mate = join(h);
+        var server = h.getLevel().getServer();
+        var board = server.getScoreboard();
+        var team = board.addPlayerTeam("t" + mate.getScoreboardName());
+        h.runAfterDelay(5, () -> {
+            b.networks().setAccess(c.id(), Access.ownedBy(owner.getUUID()));
+            board.addPlayerToTeam(owner.getScoreboardName(), team);
+            server.getPlayerList().remove(owner);
+            plant(b, hacker, CELL);
+            b.check(!planted(b, CELL) && !running(hacker), "a break-in started with the owner away");
+            board.addPlayerToTeam(mate.getScoreboardName(), team);
+            plant(b, hacker, CELL);
+            b.check(running(hacker), "a team member online did not count");
+        });
+        h.runAfterDelay(10, () -> {
+            b.check(running(hacker), "it ended although a team member is online");
+            board.removePlayerFromTeam(mate.getScoreboardName(), team);
+        });
+        h.runAfterDelay(15, () -> {
+            b.check(!running(hacker), "it went on with nobody of the team online");
+            board.removePlayerTeam(team);
             h.succeed();
         });
     }

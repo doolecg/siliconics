@@ -5,7 +5,7 @@ category: help
 order: 1
 items: warning_monitor
 ---
-Nothing in Siliconics is ever refused because your hardware is weak. It only takes longer. The computer names the part that is holding it back.
+Weak hardware never refuses work. It only takes longer, and the computer names what holds it back.
 
 {scene:warnings}
 
@@ -16,21 +16,16 @@ Nothing in Siliconics is ever refused because your hardware is weak. It only tak
 | Too hot | A better cooler |
 | Short of power | A generator or bigger power supply |
 | Slow link | A faster cable or switch port |
-| No computer | A computer on the network |
+| No computer | A computer. Without one, cards run at a tenth of their speed |
 
-Speed is what you have divided by what the work needs. The worse of CPU and RAM sets the pace, and work never drops below 5 per cent.
-
-A network with no computer can still run cards, but only at a tenth of their speed.
-
-Every item type uses 1 MB of RAM, so a 4 GB stick holds 4,000 types. Each craft plan takes 64 MB, plus 1 MB for each step.
-
-A card with no work waits longer between runs, up to two seconds. It speeds up again once there is something to move.
-
-Taking a part out of a running computer shuts it down. Put the part back, then press Power. Only SATA drives may be swapped while it runs.
+- Each item type uses 1 MB of RAM, so a 4 GB stick holds 4,000.
+- A craft plan takes 64 MB, plus 1 MB for each step.
+- An idle card waits up to two seconds between runs, and speeds up once it has work.
+- Only SATA drives may be swapped while a computer runs. Any other part shuts it down.
 
 ## Warning Monitor
 
-The [Warning Monitor](item:warning_monitor) lists everything wrong on its network and where it is: no power, worn or failed drives, full storage and stuck jobs. Its screen turns amber or red, and it beeps when something new breaks.
+The [Warning Monitor](item:warning_monitor) lists what is wrong on its network, and where. It turns amber or red, and beeps when something new breaks.
 
 {recipe:warning_monitor}
 

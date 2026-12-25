@@ -2,7 +2,7 @@
 title: Reading a Plan and Jobs
 icon: job_monitor
 category: crafting
-order: 3
+order: 4
 items: job_monitor
 ---
 A running [quantum computer](page:quantum_computer) searches for the lowest-cost route through your recipes. Every free qubit also adds 40 operations a tick to running craft jobs, with no limit on the bonus from qubits.
@@ -15,7 +15,7 @@ Click an item marked Craft in a terminal and pick an amount. You get a plan befo
 | To craft | Will be made for you |
 | Missing | You need to get more |
 
-You can start when nothing is missing. Weak hardware slows the job.
+You can start when nothing is missing. Weak hardware slows the job, and so do too few [fabricators](page:fabricators). The plan shows about how long it takes with those you have.
 
 The [Job Monitor](item:job_monitor), or the Jobs button in a terminal, shows every running job. You can watch its progress or cancel it. A slow job names the part that is short.
 

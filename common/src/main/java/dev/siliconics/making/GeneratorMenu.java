@@ -1,5 +1,6 @@
 package dev.siliconics.making;
 
+import dev.siliconics.menu.Layout;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -8,7 +9,7 @@ import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 public final class GeneratorMenu extends MachineMenu {
-    public static final int SLOT_X = 36, SLOT_Y = 58;
+    public static final int X = 21, SLOT_X = X + 8, SLOT_Y = Layout.TOP + 37, PLAYER_Y = Layout.playerY(Layout.TOP + Layout.GAUGE);
 
     private final @Nullable Generator machine;
 
@@ -24,7 +25,7 @@ public final class GeneratorMenu extends MachineMenu {
         super(Making.GENERATOR_MENU.get(), id, inventory, inside, machine);
         this.machine = machine;
         machineSlot(Generator.FUEL, SLOT_X, SLOT_Y, Generator::isFuel);
-        playerSlots(inventory, 8, 84);
+        playerSlots(inventory, 8, PLAYER_Y);
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {

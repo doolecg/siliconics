@@ -19,7 +19,7 @@ public final class StorageIndex {
     private final Set<ResKey> changed = new LinkedHashSet<>();
     private final Predicate<ResKey> marks;
     private final Set<ResKey> marked = new LinkedHashSet<>();
-    private long markedRevision;
+    private long markedRevision, revision;
     private List<ResKey> ordered;
 
     public StorageIndex() { this(key -> false); }
@@ -31,6 +31,9 @@ public final class StorageIndex {
     public Set<ResKey> marked() { return marked; }
     /** Goes up whenever {@link #marked} changes. */
     public long markedRevision() { return markedRevision; }
+
+    /** Goes up whenever any count changes. */
+    public long revision() { return revision; }
 
     public long count(ResKey k) { return counts.getOrDefault(k, 0L); }
 
@@ -53,6 +56,7 @@ public final class StorageIndex {
         else counts.put(k, next);
         if (next == 0 || next == delta) ordered = null;
         changed.add(k);
+        revision++;
         if ((next == 0 || next == delta) && marks.test(k)) {
             if (next == 0) marked.remove(k);
             else marked.add(k);

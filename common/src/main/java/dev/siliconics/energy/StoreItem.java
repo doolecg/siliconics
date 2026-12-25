@@ -1,7 +1,8 @@
 package dev.siliconics.energy;
 
-import java.util.List;
+import dev.siliconics.Config;
 import dev.siliconics.Text;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,12 +14,12 @@ import net.minecraft.world.level.block.Block;
 /** A store of energy in the hand. It keeps its charge and shows it as a bar. */
 final class StoreItem extends BlockItem {
     private static final int BAR = 13, COLOUR = 0x5FC48A;
-    private final boolean burst;
+    private final Config.Option<Long> holds;
 
-    StoreItem(Block block, Properties properties, boolean burst) { super(block, properties); this.burst = burst; }
+    StoreItem(Block block, Properties properties, Config.Option<Long> holds) { super(block, properties); this.holds = holds; }
 
     private static long charge(ItemStack stack) { return stack.getOrDefault(Energy.CHARGE.get(), 0L); }
-    private long capacity() { return EnergyStore.capacity(burst); }
+    private long capacity() { return holds.get(); }
 
     @Override public boolean isBarVisible(ItemStack stack) { return charge(stack) > 0; }
     @Override public int getBarWidth(ItemStack stack) { return (int) Math.clamp(Math.round((double) BAR * charge(stack) / capacity()), 1, BAR); }

@@ -18,6 +18,7 @@
     "minecraft:structure_block",
     "minecraft:trial_spawner",
     "minecraft:vault",
+    "siliconics:chemical",
     "siliconics:matter_pellet",
     "siliconics:scan_chip",
     "siliconics:unknown_item"

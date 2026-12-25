@@ -29,11 +29,15 @@ for name, label, screen in (("wall_terminal", "Wall Terminal", "terminal_panel")
 
 item("view_filter_card", "View Filter Card")
 item("unknown_item", "Unknown Item")
+# Drawn by the client from the chemical it stands for.
+model("item/chemical", {"parent": "minecraft:builtin/entity", "gui_light": "front"})
+item_model("chemical", {"type": "minecraft:model", "model": f"{MOD}:item/chemical"})
+text(f"item.{MOD}.chemical", "Chemical")
 
 # Desktop tier for the terminal, workstation tier for crafting and jobs. The wall and block forms change into each other.
-shaped("terminal", ["igi", "dcd", "iwi"], {"i": "minecraft:iron_ingot", "g": "minecraft:glass_pane", "d": "minecraft:diamond", "c": "chip_basic", "w": "copper_wire"})
-shaped("crafting_terminal", ["gbg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "b": "minecraft:crafting_table", "a": "chip_advanced", "t": "terminal", "w": "copper_wire"})
-shaped("pattern_terminal", ["grg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "r": "recipe_stick", "a": "chip_advanced", "t": "terminal", "w": "copper_wire"})
+shaped("terminal", ["igi", "dcd", "iwi"], {"i": "minecraft:iron_ingot", "g": "minecraft:glass_pane", "d": "minecraft:diamond", "c": "chip_basic", "w": "#c:wires/copper"})
+shaped("crafting_terminal", ["gbg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "b": "minecraft:crafting_table", "a": "chip_advanced", "t": "terminal", "w": "#c:wires/copper"})
+shaped("pattern_terminal", ["grg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "r": "recipe_stick", "a": "chip_advanced", "t": "terminal", "w": "#c:wires/copper"})
 shaped("warning_monitor", ["ppp", "rar", " i "], {"p": "minecraft:glass_pane", "r": "minecraft:redstone_lamp", "a": "chip_basic", "i": "minecraft:iron_ingot"})
 shaped("job_monitor", ["ppp", "gag", " i "], {"p": "minecraft:glass_pane", "g": "minecraft:gold_ingot", "a": "chip_advanced", "i": "minecraft:iron_ingot"})
 for block_form, wall_form in (("terminal", "wall_terminal"), ("crafting_terminal", "crafting_wall_terminal"), ("pattern_terminal", "pattern_wall_terminal")):
@@ -75,7 +79,7 @@ for key, value in {
     "warning.full": "The drives are %s full", "warning.job": "%s: %s", "warning.busy": "The link to %s is full",
     "warning.bay_worn": "The drive in bay %s is worn", "warning.bay_foreign": "The drive in bay %s belongs elsewhere",
     "light.mem": "Memory", "drawer.speed": "Speed",
-    "craft.amount": "How many to craft", "craft.plan": "Crafting plan: %s x %s", "craft.working": "Working out the plan", "terminal.unknown_item": "Unknown item %s", "terminal.unknown_fluid": "Unknown fluid %s",
+    "craft.amount": "How many to craft", "craft.plan": "Crafting plan: %s x %s", "craft.working": "Working out the plan", "terminal.unknown_item": "Unknown item %s", "terminal.unknown_fluid": "Unknown fluid %s", "terminal.unknown_chemical": "Unknown chemical %s",
     "terminal.unknown_mod": "The mod \"%s\" is missing or no longer has this. It is kept, and comes back when the mod does.",
     "terminal.unknown_data": "Some of its data is from a mod that is missing. It is kept, and comes back when the mod does.",
     "unknown_item.back": "Put it into storage to get the item back.",
@@ -87,7 +91,7 @@ for key, value in {
     "jobs.none": "No jobs", "jobs.what": "%s x %s", "jobs.cancel": "Cancel", "jobs.close": "Close",
     "jobs.state.crafting": "Crafting with %2$s of RAM", "jobs.state.batching": "Crafting in batches with %2$s of RAM",
     "jobs.state.waiting_for_machine": "Waiting for %1$s", "jobs.state.storage_full": "Storage is full",
-    "jobs.state.slow_cpu": "Slowed by the CPU", "jobs.state.slow_ram": "Slowed by memory", "jobs.state.no_fabricator": "There is no fabricator",
+    "jobs.state.slow_cpu": "Slowed by the CPU", "jobs.state.slow_ram": "Slowed by memory", "jobs.state.no_fabricator": "There is no fabricator", "jobs.state.fabricators_busy": "All fabricators are busy",
     "problem.short_computer": "Add a computer", "problem.short_cpu": "Add a faster CPU", "problem.short_ram": "Add more memory",
     "problem.short_power": "Add more power", "problem.short_cooling": "Fit a better cooler",
     "jei.not_crafting": "Only crafting and pattern terminals take recipes", "jei.use_pattern": "Only a pattern terminal takes this recipe", "jei.missing": "Some items are missing",

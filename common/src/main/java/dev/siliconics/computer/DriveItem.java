@@ -1,15 +1,17 @@
 package dev.siliconics.computer;
 
-import dev.siliconics.mc.StreamCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.os.OsDisk;
+import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
+import dev.siliconics.mc.StreamCodecs;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Storage;
 import java.util.ArrayList;
@@ -84,16 +86,29 @@ public final class DriveItem extends HardwareItem {
     /** A blank drive stacks. One that has been used has its own id and does not. */
     public static @Nullable UUID id(ItemStack stack) { Label l = stack.get(Hardware.DRIVE_LABEL.get()); return l == null ? null : l.id; }
 
+    /** Whether nothing is lost with this item: it is no drive, or one without contents, jobs and array. */
+    public static boolean empty(ItemStack stack) {
+        Label l = stack.get(Hardware.DRIVE_LABEL.get());
+        return !stack.has(Hardware.OS_LABEL.get()) && (l == null || l.usedKb == 0 && l.array.isEmpty());
+    }
+
     /** A drive item that burns or blows up is gone for good, so what it held becomes something a backup can bring back. */
     @Override @SuppressWarnings("deprecation") public void onDestroyed(ItemEntity entity) {
         UUID id = id(entity.getItem());
-        if (id != null && entity.level() instanceof ServerLevel level) {
+        if (entity.level() instanceof ServerLevel level) {
             Storage storage = Networks.of(level.getServer()).storage();
-            Drive d = storage.vault().drive(id);
+            Drive d = id == null ? null : storage.vault().drive(id);
             // A drive that is mounted means the destroyed item was only a copy of it.
             if (d != null && d.host() == null) {
                 storage.vault().destroyDrive(id);
                 storage.setDirty();
+            }
+            UUID os = OsLabel.id(entity.getItem());
+            OsDrives all = OsDrives.of(level.getServer());
+            OsDisk disk = os == null ? null : all.disks().disk(os);
+            if (disk != null && disk.host() == 0) {
+                all.disks().remove(os);
+                all.setDirty();
             }
         }
         super.onDestroyed(entity);
@@ -102,7 +117,13 @@ public final class DriveItem extends HardwareItem {
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         Label l = stack.get(Hardware.DRIVE_LABEL.get());
-        if (l != null) {
+        OsLabel os = stack.get(Hardware.OS_LABEL.get());
+        if (os != null) {
+            lines.accept(Text.of("os.drive").copy().withStyle(ChatFormatting.GOLD));
+            lines.accept(Text.of("os.address", os.address()).copy().withStyle(ChatFormatting.GRAY));
+            lines.accept(Text.of("os.holds", os.jobs(), os.mails()).copy().withStyle(ChatFormatting.GRAY));
+            lines.accept(Text.of("os.not_storage").copy().withStyle(ChatFormatting.DARK_GRAY));
+        } else if (l != null) {
             if (l.failed) lines.accept(Text.of("drive.failed").copy().withStyle(ChatFormatting.RED));
             else lines.accept(Text.of("drive.health", Text.percent(l.health)).copy().withStyle(l.health > 0.5 ? ChatFormatting.GREEN : l.health > 0.2 ? ChatFormatting.YELLOW : ChatFormatting.RED));
             if (!l.array.isEmpty()) lines.accept(Text.of("drive.member", Text.of("nas.level." + l.array)).copy().withStyle(ChatFormatting.GRAY));
@@ -114,5 +135,7 @@ public final class DriveItem extends HardwareItem {
             if (l.types > l.most.size() && !l.most.isEmpty()) lines.accept(Text.of("drive.more", Text.count(l.types - l.most.size())).copy().withStyle(ChatFormatting.DARK_GRAY));
         }
         super.appendHoverText(stack, context, tooltip, flag);
+        PartSpec p = Part.of(context.registries(), stack);
+        if (os == null && p != null && Computer.canBeOs(p) && OsLabel.refusal(stack) == null) lines.accept(Text.of("os.can_be").copy().withStyle(ChatFormatting.DARK_GRAY));
     }
 }

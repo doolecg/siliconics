@@ -6,7 +6,7 @@ inventory
 wait 20
 hover 248 247
 wait 5
-key 21 114
+key 82 19
 wait 40
 shot jei_lithography
 close
@@ -16,7 +16,7 @@ inventory
 wait 20
 hover 248 247
 wait 5
-key 24 117
+key 85 22
 wait 50
 shot jei_recovery
 close
@@ -26,6 +26,6 @@ inventory
 wait 20
 hover 248 247
 wait 5
-key 24 117
+key 85 22
 wait 20
 shot jei_generator

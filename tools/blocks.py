@@ -165,13 +165,6 @@ def power_strip():
     for y in (3, 7, 11): f.rect(5, y, 6, 3 if y < 11 else 2, S + 6).rect(5, y, 6, 1, S + 7).dots(S, (6, y + 1), (9, y + 1))
     return f
 def item_display(): return bay(casing(), 3, 3, 10, 9)
-def entangled_link():
-    f = machine(P + 3)
-    for d, c in ((4, P + 1), (3, P + 2)):
-        for y in range(3, 11):
-            for x in range(3, 13):
-                if abs(x - 7.5) + abs(y - 6.5) <= d: f.p[y][x] = c
-    return f.dots(P + 3, (7, 4), (6, 5), (7, 5), (5, 6))
 def cryostat_side():
     f = bay(casing(), 4, 3, 8, 10).rect(5, 5, 6, 8, B + 2).rect(5, 5, 6, 1, B + 4).rect(5, 6, 1, 7, B + 3)
     for y in (4, 9): f.rect(4, y, 8, 1, S + 5)
@@ -179,13 +172,6 @@ def cryostat_side():
 def lithography_front(c=C + 2, core=B + 2, lamp=C + 3): return frame(machine(lamp), 4, 4, 8, 6, c).rect(6, 6, 4, 2, core)
 def tape_library(): return cells(machine(), (4, 8), S + 6, C + 2)
 def recovery_bench(): return frame(machine(C + 3), 4, 4, 8, 6, C + 2).rect(6, 4, 4, 1, S + 1).rect(6, 9, 4, 1, S + 1).rect(6, 6, 4, 2, T + 1)
-def battery_bank(lit):
-    """Four cells side by side. They light from the left as the bank fills."""
-    f = strip(bay(casing(), 2, 3, 12, 8, S), N + 4 if lit else S + 3)
-    for i, x in enumerate(COLS):
-        c = N + 3 if i < lit else S + 3
-        f.rect(x, 4, 2, 1, C + 3).rect(x, 5, 1, 5, c + 1).rect(x + 1, 5, 1, 5, c).rect(x, 10, 2, 1, S + 5)
-    return f
 def capacitor_shell():
     """Rolled steel with a band at either end."""
     f = Face(S + 5)
@@ -203,13 +189,10 @@ def wifi_ap():
     f = Face(S + 8).rect(0, 15, 16, 1, S + 6).rect(15, 0, 1, 16, S + 6).rect(0, 0, 16, 1, S + 9)
     ring(f, 8, 8, 6, S + 6); ring(f, 8, 8, 5, S + 9); ring(f, 8, 8, 3, S + 7)
     return f.rect(7, 7, 2, 2, N + 4)
-def dish_antenna():
-    f = ring(Face(S + 2), 8, 8, 7.6, S + 5); ring(f, 8, 8, 6.6, S + 8); ring(f, 8, 8, 4.4, S + 7)
-    return f.dots(S + 9, (4, 4), (5, 3), (3, 5)).rect(7, 7, 2, 2, C + 3).dots(C + 4, (7, 7)).dots(S + 4, (9, 9), (10, 10), (11, 11), (6, 9), (5, 10), (4, 11), (8, 6), (8, 5), (8, 4))
 FACES = [case_front, case_side, case_top, case_back, nas_front, switch_8, switch_24, switch_48, router_front, power_injector, repeater, fabricator_front, lithography_front, rack_front, rack_side, patch_panel,
-  battery_backup, fan_unit, power_strip, item_display, entangled_link, cryostat_side, tape_library, recovery_bench, wifi_ap, dish_antenna,
+  battery_backup, fan_unit, power_strip, item_display, cryostat_side, tape_library, recovery_bench, wifi_ap,
   machine_side, machine_top, capacitor_shell, capacitor_end]
-LEVELS = [battery_bank, capacitor_gauge]           # drawn once for each number of lit bars
+LEVELS = [capacitor_gauge]           # drawn once for each number of lit bars
 if __name__ == "__main__":
     for fn in FACES: fn().save(fn.__name__)
     for fn in LEVELS:

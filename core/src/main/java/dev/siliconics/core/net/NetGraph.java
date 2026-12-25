@@ -47,7 +47,7 @@ public final class NetGraph {
     private final Map<Integer, Bridge> bridges = new HashMap<>();
     private final Map<Long, Integer> taps = new HashMap<>();
     private Predicate<PortRef> acceptsFibre;
-    private long revision;
+    private long revision, layout;
     private ToDoubleFunction<PortRef> portGb = port -> Double.POSITIVE_INFINITY;
 
     public NetGraph() { this(port -> true); }
@@ -86,8 +86,11 @@ public final class NetGraph {
     /** Forgets the cached routes through a device, for instance after the speed of one of its ports changed. */
     public void changed(long id) {
         var node = node(id);
-        if (node != null) touch(node);
+        if (node != null) stale(node);
     }
+
+    /** Counts up whenever cables, joins or VLANs change, but not when a device goes on or off or a speed changes. */
+    public long layout() { return layout; }
 
     // A reusable lookup key avoids boxing ids on the cached path.
     private final Map<DeviceKey, Node> nodes = new HashMap<>();
@@ -140,6 +143,7 @@ public final class NetGraph {
         for (int bridge : List.copyOf(node.bridges)) removeBridge(bridge);
         probe.id = id;
         nodes.remove(probe);
+        layout++;
         return List.copyOf(removed);
     }
 
@@ -282,7 +286,7 @@ public final class NetGraph {
         var bridge = bridges.get(id);
         if (bridge == null || bridge.gb() == gb) return;
         bridges.put(id, new Bridge(id, bridge.a(), bridge.b(), gb));
-        touch(node(bridge.a()));
+        stale(node(bridge.a()));
     }
 
     /** The bridge with this id, or null. */
@@ -292,7 +296,7 @@ public final class NetGraph {
         var node = requireNode(id);
         if (node.up == up) return;
         node.up = up;
-        touch(node);
+        stale(node);
     }
 
     private static void checkVlan(int vlan) {
@@ -329,6 +333,11 @@ public final class NetGraph {
     }
 
     private void touch(Node node) {
+        layout++;
+        stale(node);
+    }
+
+    private void stale(Node node) {
         long stamp = ++revision;
         node.revision = stamp;
         if (node.component == null) return;

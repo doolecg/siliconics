@@ -92,10 +92,10 @@ final class RecipeWriter {
         return new Recipe(id, made.getFirst(), ingredients(inputs), extras, maker.strip(), false);
     }
 
-    /** The item of a sample, or the fluid it stands for. */
-    private static @Nullable ResKey key(Keys keys, ItemStack stack) {
+    /** The item of a sample, or the fluid or chemical it stands for. */
+    static @Nullable ResKey key(Keys keys, ItemStack stack) {
         Ghost ghost = Ghost.of(stack);
-        return ghost.isFluid() ? ResKey.fluid(ghost.fluid()) : keys.of(withoutMark(stack));
+        return ghost.isFluid() ? ghost.chemical() ? ResKey.gas(ghost.fluid()) : ResKey.fluid(ghost.fluid()) : keys.of(withoutMark(stack));
     }
     private static long amount(ItemStack stack) {
         Ghost ghost = Ghost.of(stack);

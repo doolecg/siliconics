@@ -7,7 +7,6 @@ import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.ModelBox;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.computer.Computer;
-import dev.siliconics.computer.ComputerMenu;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
@@ -307,10 +306,9 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             @Override public List<NetDevice> powerLinks() { return RackEntity.this.powerLinks(this); }
             @Override public void joined(Network network) { super.joined(network); repatch(); }
             // By way of the rack, so that the screen keeps its tab back to it.
-            @Override public boolean board(ServerPlayer player) { return openUnit(player, at); }
+            @Override protected boolean reopen(ServerPlayer player) { return openUnit(player, at); }
             @Override public boolean open(ServerPlayer player) {
-                Computer computer = this;
-                return show(player, computer, (id, inventory, p) -> new ComputerMenu(id, inventory, computer), buf -> buf.writeBlockPos(getBlockPos()));
+                return show(player, this, (id, inventory, p) -> menu(id, inventory), buf -> buf.writeBlockPos(getBlockPos()));
             }
         };
     }
@@ -440,7 +438,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     /** Lets the drives of a unit go, so that they can be mounted wherever the item ends up. */
     private static void release(NetDevice d) {
         if (d.id() == 0) return;
-        if (d instanceof Computer c) c.bay().release(c.contents());
+        if (d instanceof Computer c) c.release();
         if (d instanceof Nas nas) nas.releaseDrives();
     }
 

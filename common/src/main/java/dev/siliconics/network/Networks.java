@@ -10,7 +10,6 @@ import dev.siliconics.core.net.Device;
 import dev.siliconics.core.net.LinkMeter;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.PortRef;
-import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
@@ -42,6 +41,7 @@ public final class Networks extends Saves.Data {
     private static final Config.Option<Double> JOB_OPERATIONS = Config.number("computer.operationsPerJob", 40.0, 1, 100_000, "CPU operations per tick that one craft job uses at full speed. A craft step costs 20.");
     static final Config.Option<Double> TOTAL_BUDGET_MS = Config.number("network.totalBudgetMs", 20.0, 0.1, 50, "Milliseconds per tick that all networks together may use. They share it equally, and work beyond it waits for the next tick.");
     static final Config.Option<Double> BOOST_MOST = Config.number("computer.boostMost", 8.0, 1, 1_000, "How many times its normal speed a craft job may go on CPU time that nothing else needs.");
+    public static final Config.Option<Integer> FABRICATOR_TICKS = Config.number("crafting.fabricatorTicks", 10, 0, 12_000, "Ticks a fabricator without speed modules takes for one craft. 0 crafts at once, as fast as the computers allow.");
     static final Config.Option<Double> QUBIT_OPERATIONS = Config.number("quantum.craftOperationsPerQubit", 40.0, 0, 100_000, "Operations per tick that each free qubit of a running quantum computer adds to craft jobs, shared among them.");
 
     /** What is known about a device, also while it is unloaded. */
@@ -160,6 +160,8 @@ public final class Networks extends Saves.Data {
     /** The device if it is loaded. */
     public @Nullable NetDevice device(long id) { return live.get(id); }
     public Collection<Entry> entries() { return entries.values(); }
+    /** A number no device has or will have, for something else that needs an address of its own. */
+    public long newNumber() { setDirty(); return nextDevice++; }
     public Collection<NetDevice> loaded() { return live.values(); }
 
     private void reloadConfig() {
@@ -210,6 +212,7 @@ public final class Networks extends Saves.Data {
         touched(d.id);
         power.changed();
         d.attached();
+        watch.changed(this, d);
     }
 
     /** Whether a device has gone from a place that can be looked at: the block was moved, not copied. */
@@ -267,6 +270,7 @@ public final class Networks extends Saves.Data {
         for (long id : before) if (id != d.id) touched(id);
         power.changed();
         setDirty();
+        watch.removed(this, d.id);
         d.id = 0;
         d.network = null;
     }
@@ -282,6 +286,7 @@ public final class Networks extends Saves.Data {
         graph.changed(d.id);
         touched(d.id);
         power.changed();
+        watch.changed(this, d);
     }
 
     void portsChanged(NetDevice d) {
@@ -298,7 +303,6 @@ public final class Networks extends Saves.Data {
         return data ? port < d.ports() : port >= NetDevice.POWER_PORT && port < NetDevice.POWER_PORT + d.powerPorts();
     }
 
-    public void setVlan(NetDevice d, int vlan) { graph.setDeviceVlan(d.id, vlan); touched(d.id); }
     public void setPortVlan(NetDevice d, int port, int vlan) { graph.setPortVlan(new PortRef(d.id, port), vlan); touched(d.id); }
     public void setRouterJoins(NetDevice d, Set<Integer> vlans) { graph.setRouterJoins(d.id, vlans); touched(d.id); }
     /** Joins two devices without a cable. Use an id from {@link #newRunId} and keep it. */
@@ -518,6 +522,15 @@ public final class Networks extends Saves.Data {
         @Override public void arriving(Networks networks, List<BlockEntity> in) {}
         @Override public void moved(Networks networks, List<BlockEntity> in, Map<Long, net.minecraft.core.BlockPos> devices) {}
     };
+
+    /** Told of what happens to devices, for what must be known of them while they are not loaded. */
+    public interface Watch {
+        /** The device has loaded, or it may have gone on or off. */
+        default void changed(Networks networks, NetDevice device) {}
+        /** The device is gone for good. */
+        default void removed(Networks networks, long device) {}
+    }
+    public static Watch watch = new Watch() {};
 
     // ------------------------------------------------------------------ rights and jobs
     /** The rights of the network this device is in. They come from its oldest device. */

@@ -11,7 +11,6 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
-import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.making.LithographyRecipe;
@@ -565,11 +564,11 @@ public final class PolishTests {
         });
     }
 
-    /** The height in the block of the highest point of a part on the top side. */
+    /** The height in the block of the highest point of a part on the top side that can be clicked: what reaches into the next block cannot. */
     private static double plateTop(CablePart part) {
         double out = 0;
         for (var box : part.boxes()) out = Math.max(out, dev.siliconics.cable.PartLook.turn(box, part.side).y1() / 16);
-        return out;
+        return Math.min(1, out);
     }
 
     private static void overlayReadsMachines(GameTestHelper h) {

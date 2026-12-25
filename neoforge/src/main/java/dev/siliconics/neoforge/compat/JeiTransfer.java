@@ -4,6 +4,7 @@ import dev.siliconics.terminal.TerminalMenu;
 import java.util.List;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
@@ -27,6 +28,7 @@ final class JeiTransfer {
 
     private static List<Transfer.Shown> shown(List<IRecipeSlotView> views) {
         return views.stream().map(view -> new Transfer.Shown(view.getItemStacks().toList(),
-                view.getIngredients(NeoForgeTypes.FLUID_STACK).findFirst().orElse(FluidStack.EMPTY))).toList();
+                view.getIngredients(NeoForgeTypes.FLUID_STACK).findFirst().orElse(FluidStack.EMPTY),
+                Transfer.chemical(view.getAllIngredients().map(ITypedIngredient::getIngredient)))).toList();
     }
 }

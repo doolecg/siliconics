@@ -210,6 +210,7 @@ final class TasksTests {
             c.save(out);
             Crontab copy = new Crontab(c);
             copy.load(dev.siliconics.mc.TagValueInput.create(dev.siliconics.mc.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), out.buildResult()));
+            copy.insert(c.os(), false);
             for (int i = 0; i < Crontab.JOBS; i++) b.check(copy.text(i).equals(c.tasks().text(i)), "job " + (i + 1) + " came back as " + copy.text(i));
             b.check(copy.state(4) == Crontab.State.BROKEN, "a broken line must stay broken");
             c.restart();

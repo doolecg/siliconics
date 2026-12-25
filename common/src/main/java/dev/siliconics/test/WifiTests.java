@@ -9,6 +9,10 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.security.Hack;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.pocket.WorldBay;
+import dev.siliconics.pocket.WorldLoader;
+import dev.siliconics.quantum.Cryostat;
+import dev.siliconics.quantum.QuantumMenu;
 import dev.siliconics.security.HackMenu;
 import dev.siliconics.security.Hacks;
 import dev.siliconics.security.Security;
@@ -32,6 +36,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
@@ -40,6 +45,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -64,6 +70,11 @@ final class WifiTests {
         SharedGameTests.add("displayLeavesTheOtherHandAlone", 100, WifiTests::displayLeavesTheOtherHandAlone);
         SharedGameTests.add("wifiPartsSurviveASave", 100, WifiTests::wifiPartsSurviveASave);
         SharedGameTests.add("wifiHackEndsOutOfRange", 100, WifiTests::wifiHackEndsOutOfRange);
+        SharedGameTests.add("remoteTerminalOpensAnywhere", 500, WifiTests::remoteTerminalOpensAnywhere);
+        SharedGameTests.add("remoteTerminalUsesWifiFirst", 300, WifiTests::remoteTerminalUsesWifiFirst);
+        SharedGameTests.add("remoteTerminalClosesWithoutQubits", 400, WifiTests::remoteTerminalClosesWithoutQubits);
+        SharedGameTests.add("remoteTerminalNeedsTheRight", 300, WifiTests::remoteTerminalNeedsTheRight);
+        SharedGameTests.add("remoteSwitchNeedsTheRight", 300, WifiTests::remoteSwitchNeedsTheRight);
     }
 
     private static final BlockPos A = new BlockPos(5, 1, 10), THROUGH = new BlockPos(5, 1, 13), FAR = new BlockPos(5, 1, 16);
@@ -422,6 +433,175 @@ final class WifiTests {
 
     private static dev.siliconics.network.NetDevice dev(GameTestHelper h, BlockPos pos) {
         return ((dev.siliconics.terminal.TerminalEntity) BlockEntity.class.cast(h.getBlockEntity(pos))).terminal();
+    }
+
+    // ------------------------------------------------------------------ a portable terminal and a quantum computer
+    /** A running quantum computer with stone in storage, and a portable terminal that was linked at an access point beside it. */
+    private static final class Home {
+        final Bench b;
+        final Cryostat computer;
+        private boolean open;
+
+        Home(GameTestHelper h) {
+            b = new Bench(h);
+            computer = PocketTests.served(b, "ssd");
+            h.onEachTick(() -> { if (open) tick(b.player); });
+        }
+        void ready(Runnable then) {
+            BlockPos cell = PocketTests.HOST.south();
+            b.h.runAfterDelay(5, () -> {
+                int run = b.bundle(cell).strands().getFirst().run();
+                b.fine(Laying.place(b.player, b.h.absolutePos(cell), Direction.UP, Wifi.ACCESS_POINT, new ItemStack(Wifi.ACCESS_POINT.item().get()), run));
+            });
+            b.h.runAfterDelay(PocketTests.START, () -> {
+                b.check(computer.started(), "the computer did not start");
+                b.same(b.network(PocketTests.host(b)).insert(null, 0, b.key("minecraft:stone"), 200, true), 200, "stone stored");
+                then.run();
+            });
+        }
+        /** Links a charged terminal at the access point, which puts this player beside it. */
+        void link(ServerPlayer who) {
+            ItemStack portable = new ItemStack(Wifi.PORTABLE.get());
+            PortableTerminalItem.setEnergy(portable, Wifi.capacity());
+            who.setItemInHand(InteractionHand.MAIN_HAND, portable);
+            BlockPos at = b.h.absolutePos(PocketTests.HOST.south());
+            Vec3 spot = new Vec3(at.getX() + .5, at.getY() + .97, at.getZ() + .5);
+            who.setPos(spot.add(0, .5, 0));
+            who.lookAt(EntityAnchorArgument.Anchor.EYES, spot);
+            who.gameMode.useItemOn(who, b.h.getLevel(), portable, InteractionHand.MAIN_HAND, new BlockHitResult(spot, Direction.UP, at, false));
+        }
+        static void away(ServerPlayer who) { who.setPos(who.position().add(0, 200, 0)); }
+        void press(ServerPlayer who) {
+            Vec3 was = who.position();
+            who.setPos(Vec3.atCenterOf(computer.getBlockPos()));
+            who.containerMenu = computer.createMenu(1, who.getInventory(), who);
+            Bench.press(who, QuantumMenu.REMOTE, buf -> {});
+            who.containerMenu = who.inventoryMenu;
+            who.setPos(was);
+        }
+        void takesStone(String where) {
+            use(b.player);
+            b.check(isOpen(b.player), "it did not open " + where);
+            tick(b.player);
+            Bench.press(b.player, TerminalMenu.CLICK, buf -> { buf.writeVarInt(1); buf.writeByte(0); buf.writeBoolean(false); });
+            b.same(b.player.containerMenu.getCarried().getCount(), 64, "stone taken " + where);
+            b.player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+    }
+
+    private static void remoteTerminalOpensAnywhere(GameTestHelper h) {
+        Home s = new Home(h);
+        ServerPlayer p = s.b.player;
+        s.ready(() -> {
+            s.link(p);
+            s.b.told("wifi.linked");
+            Home.away(p);
+            use(p);
+            s.b.check(!isOpen(p), "it opened with the switch off");
+            s.b.told("portable.no_signal");
+            s.press(p);
+            s.b.check(s.computer.remote(), "the switch does nothing");
+            s.takesStone("far above");
+            s.open = true;
+            h.runAfterDelay(2, () -> s.b.same(s.computer.qubits(), 248, "free qubits while it is open"));
+            h.runAfterDelay(60, () -> {
+                s.b.check(isOpen(p), "it closed by itself");
+                s.b.same(s.computer.qubits(), 248, "free qubits after a while");
+                s.open = false;
+                p.closeContainer();
+                h.runAfterDelay(45, () -> {
+                    s.b.same(s.computer.qubits(), 256, "free qubits once it is closed");
+                    ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
+                    p.teleportTo(nether, 0, 200, 0, Set.of(), 0, 0);
+                    s.b.check(p.level() == nether, "the player is not in the Nether");
+                    s.takesStone("in the Nether");
+                    p.closeContainer();
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void remoteTerminalUsesWifiFirst(GameTestHelper h) {
+        Home s = new Home(h);
+        s.ready(() -> {
+            s.link(s.b.player);
+            s.press(s.b.player);
+            s.takesStone("beside the access point");
+            s.open = true;
+            h.runAfterDelay(5, () -> {
+                s.b.check(isOpen(s.b.player), "it closed by itself");
+                s.b.same(s.computer.qubits(), 256, "free qubits");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void remoteTerminalClosesWithoutQubits(GameTestHelper h) {
+        Home s = new Home(h);
+        ServerPlayer p = s.b.player;
+        WorldLoader l = PocketTests.loader(s.b, "world_disk");
+        PocketTests.port(s.b, PocketTests.PAD, Direction.DOWN);
+        // With this and the terminal only the last qubit is free, so the terminal is the newest loan and has to go.
+        h.onEachTick(() -> LendingTests.lend(s.computer, "other", 247));
+        s.ready(() -> {
+            PocketTests.stored(s.b, l);
+            s.link(p);
+            s.press(p);
+            Home.away(p);
+            use(p);
+            s.b.check(isOpen(p), "it did not open");
+            p.containerMenu.setCarried(new ItemStack(Items.APPLE, 3));
+            s.open = true;
+            h.runAfterDelay(5, () -> {
+                s.b.check(isOpen(p), "it closed too soon");
+                s.b.same(s.computer.qubits(), 1, "free qubits");
+                s.b.check(l.send(p), "the loader kept the disk: " + l.said());
+                h.runAfterDelay(10, () -> {
+                    s.b.check(s.computer.worlds().status(0) == WorldBay.Status.RUNNING, "the world does not run: " + s.computer.worlds().status(0));
+                    s.b.check(!isOpen(p), "it stayed open without qubits");
+                    s.b.told("portable.no_qubits");
+                    s.b.same(p.getInventory().countItem(Items.APPLE), 3, "apples that were on the pointer");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void remoteTerminalNeedsTheRight(GameTestHelper h) {
+        Home s = new Home(h);
+        Bench guest = new Bench(h);
+        boolean[] linked = {false};
+        h.onEachTick(() -> {
+            if (!linked[0]) return;
+            use(guest.player);
+            s.b.check(!isOpen(guest.player), "it opened without the right to look");
+            s.b.same(s.computer.qubits(), 256, "free qubits");
+        });
+        s.ready(() -> {
+            s.press(s.b.player);
+            long id = PocketTests.host(s.b).id();
+            s.b.networks().setAccess(id, s.b.networks().access(id).withPlayer(guest.player.getUUID(), EnumSet.of(Right.VIEW)));
+            s.link(guest.player);
+            guest.told("wifi.linked");
+            Home.away(guest.player);
+            s.b.networks().setAccess(id, s.b.networks().access(id).withPlayer(guest.player.getUUID(), EnumSet.noneOf(Right.class)));
+            linked[0] = true;
+            h.runAfterDelay(20, () -> {
+                guest.told("refused.view");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void remoteSwitchNeedsTheRight(GameTestHelper h) {
+        Home s = new Home(h);
+        Bench guest = new Bench(h);
+        s.ready(() -> {
+            s.press(guest.player);
+            s.b.check(!s.computer.remote(), "a stranger pressed the switch");
+            h.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ item display

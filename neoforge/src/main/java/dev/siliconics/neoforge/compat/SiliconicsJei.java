@@ -9,6 +9,7 @@ import dev.siliconics.making.Making;
 import dev.siliconics.nas.RecoveryMenu;
 import dev.siliconics.pocket.Pockets;
 import dev.siliconics.quantum.Quantum;
+import dev.siliconics.sensor.Sensing;
 import java.util.Collection;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -36,8 +37,12 @@ public final class SiliconicsJei implements IModPlugin {
         info(registration, "scanner", Quantum.SCANNER);
         info(registration, "replicator", Quantum.REPLICATOR);
         info(registration, "world_loader", Pockets.LOADER);
+        info(registration, "quantum_sensor", Sensing.SENSOR);
         registration.addIngredientInfo(Pockets.ORE_DISK.get(), Component.translatable("jei.siliconics.info.ore_disk"));
         registration.addIngredientInfo(Pockets.FLUID_DISK.get(), Component.translatable("jei.siliconics.info.fluid_disk"));
+        registration.addIngredientInfo(Pockets.GROWTH_DISK.get(), Component.translatable("jei.siliconics.info.growth_disk"));
+        registration.addIngredientInfo(Pockets.JUMP_DISK.get(), Component.translatable("jei.siliconics.info.jump_disk"));
+        registration.addIngredientInfo(Pockets.MOB_DISK.get(), Component.translatable("jei.siliconics.info.mob_disk"));
     }
     private static void info(IRecipeRegistration registration, String name, MachineBlock.Machine<?> machine) {
         registration.addIngredientInfo(machine.block().get(), Component.translatable("jei.siliconics.info." + name));

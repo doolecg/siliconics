@@ -3,6 +3,7 @@ package dev.siliconics.quantum;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.block.Slots;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
@@ -11,6 +12,7 @@ import dev.siliconics.computer.DriveBay;
 import dev.siliconics.computer.Part;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.quantum.Qpu;
+import dev.siliconics.core.quantum.QubitLoans;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
 import dev.siliconics.far.Bridges;
@@ -26,6 +28,7 @@ import dev.siliconics.platform.Faces;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.WorldBay;
+import dev.siliconics.wifi.Wifi;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +63,7 @@ import org.jspecify.annotations.Nullable;
  * whole {@link Frame} stands round it. It cools only with power and water inside a clean room. The QPU works while all of that
  * holds, the drives are online while it is cold, and once the capacitor has started it, it runs worlds from disks.
  */
-public final class Cryostat extends MachineEntity implements MenuProvider, Faces.Energy, WorldlyContainer, Audible, Pockets.Keeper {
+public final class Cryostat extends MachineEntity implements MenuProvider, Faces.Energy, WorldlyContainer, Audible, Pockets.Keeper, Slots {
     public static final int QPU = 0, DRIVES = 1, WORLDS = 5, SLOTS = WORLDS + WorldBay.SLOTS;
     private static final double JOIN_GB = 100;
     /** Ticks between two looks at the shell when nothing near it has changed. */
@@ -78,11 +81,12 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private final DriveBay bay = new DriveBay(link);
 
     private final WorldBay worlds = new WorldBay(this, items.subList(WORLDS, SLOTS), this::setChanged);
+    private final QubitLoans<Component> loans = new QubitLoans<>();
     private Frame.@Nullable Whole frame;
     private Frame.@Nullable Fault fault;
     private boolean look = true, started;
-    /** Whether it keeps the chunks round it loaded. */
-    private boolean keeping;
+    /** Whether it keeps the chunks round it loaded, and whether portable terminals reach it from anywhere. */
+    private boolean keeping, remote;
     private int bridge, total;
     private List<Integer> portBridges = List.of();
     /** Water in the cooling tank, in thousandths of a bucket. */
@@ -140,6 +144,17 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         return cold() ? Text.of("quantum.charging", Text.brief(frame.capacitor().energy().stored()), Text.brief(Quantum.START_FE.get())) : Text.of("cryostat.cooling");
     }
     int totalQubits() { return total; }
+
+    // Holders may be in other dimensions, so loans go by the time of the server. The last qubit stays free: without it a loan
+    // would cut the links joined to this network and end the search for the cheapest plans.
+    private int spare() { return Math.max(0, total - worlds.qubits() - 1); }
+    private static long now(ServerLevel level) { return level.getServer().getTickCount(); }
+    @Override public boolean lend(Object holder, Component use, int qubits) { return started && level instanceof ServerLevel s && loans.ask(holder, use, qubits, spare(), now(s)); }
+    @Override public boolean lendsTo(Object holder) { return loans.holds(holder); }
+    @Override public boolean remote() { return remote; }
+    void toggleRemote() { remote = !remote; setChanged(); }
+    /** The oldest first. */
+    List<QubitLoans.Loan<Component>> loans() { return loans.all(); }
 
     /** Water in the cooling tank, in thousandths of a bucket. */
     public long coolant() { return (long) coolant; }
@@ -228,7 +243,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         }
     }
 
-    /** A world it runs goes on while nobody is near, so the computer, its room and its power have to as well. */
+    /** A world it runs goes on while nobody is near, and a portable terminal asks from far away, so the computer, its room and its power have to as well. */
     private void keep(ServerLevel level, boolean on) {
         if (keeping == on) return;
         keeping = on;
@@ -244,12 +259,13 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
 
     private void unform(ServerLevel level) {
         Qpu qpu = qpu();
-        if (qpu != null && (offering > 0 || worlds.qubits() > 0) && busy()) Qpus.write(items.get(QPU), qpu.step(true, false));
+        if (qpu != null && working()) Qpus.write(items.get(QPU), qpu.step(true, false));
         if (link.id() != 0) cutFrameBridges(link.networks());
         if (frame != null) free(frame);
         frame = null;
         started = powered = clean = pumping = false;
         total = offering = 0;
+        loans.clear();
         worlds.stop(level);
         keep(level, false);
         Frame.show(level, getBlockPos(), false);
@@ -313,7 +329,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         // Until the whole shell is loaded nothing is known about it, so everything stays as it is.
         if (frame == null && fault == null) return;
         boolean holding = holding();
-        if (!holding && temperature >= WARM && offering == 0) { started = false; total = 0; worlds.tick(level, false, 0, null, null); keep(level, false); return; }
+        if (!holding && temperature >= WARM && offering == 0) { started = false; total = 0; loans.clear(); worlds.tick(level, false, 0, null, null); keep(level, false); return; }
         powered = frame != null && holding && draw();
         clean = CleanRooms.cleanRoom(level, getBlockPos(), getBlockPos().above()) != null;
 
@@ -325,7 +341,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         boolean held = cooling && cold();
         Qpu qpu = qpu();
         if (qpu != null && (held || age > GRACE)) {
-            Qpu next = qpu.step(!held && (offering > 0 || worlds.qubits() > 0) && busy(), held);
+            Qpu next = qpu.step(!held && working(), held);
             if (next != qpu) Qpus.write(items.get(QPU), next);
             qpu = next;
         }
@@ -339,8 +355,10 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         total = held && qpu != null ? qpu.qubits() * (started ? Quantum.FACTOR.get() : 1) : 0;
         double memory = worlds.ramMb();
         worlds.tick(level, started, total, capacitor(), link.network());
-        keep(level, worlds.busy() && Pockets.KEEP_LOADED.get());
-        int now = total - worlds.qubits();
+        keep(level, worlds.busy() && Pockets.KEEP_LOADED.get() || remote && started && Wifi.REMOTE_KEEP_LOADED.get());
+        if (total == 0) loans.clear();
+        loans.settle(spare(), now(level));
+        int now = total - worlds.qubits() - loans.lent();
         if (chilled != cold) {
             // Losing the cold takes the drives offline and damages a busy QPU.
             if (!chilled && holding && age > GRACE) Sounds.play(level, getBlockPos(), Sounds.ALERT);
@@ -354,9 +372,11 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         MachineBlock.lit(this, held);
     }
 
-    /** Whether the QPU is running a job or joining two networks. */
+    /** Whether a fault now would damage the QPU. */
+    private boolean working() { return (offering > 0 || worlds.qubits() > 0 || loans.lent() > 0) && busy(); }
+    /** Whether the QPU is running a job, joining two networks or lent out. */
     private boolean busy() {
-        if (worlds.qubits() > 0) return true;
+        if (worlds.qubits() > 0 || loans.lent() > 0) return true;
         Network n = link.network();
         if (n == null) return false;
         if (!n.jobs().jobs().isEmpty()) return true;
@@ -403,6 +423,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         out.putBoolean("started", started);
         out.putDouble("coolant", coolant);
         out.putBoolean("keeping", keeping);
+        out.putBoolean("remote", remote);
         out.putInt("bridge", bridge);
         out.store("port_bridges", Codec.INT.listOf(), portBridges);
         worlds.save(out);
@@ -415,6 +436,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         started = in.getBooleanOr("started", false);
         coolant = Math.max(0, in.getDoubleOr("coolant", 0));
         keeping = in.getBooleanOr("keeping", false);
+        remote = in.getBooleanOr("remote", false);
         bridge = in.getIntOr("bridge", 0);
         portBridges = in.read("port_bridges", Codec.INT.listOf()).orElse(List.of());
         worlds.load(in);
@@ -427,9 +449,6 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         refit();
     }
 
-    @Override public int getContainerSize() { return SLOTS; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) {
         label();
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
@@ -439,6 +458,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public ItemStack removeItemNoUpdate(int slot) { label(); return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); changedContents(); }
     @Override public int getMaxStackSize() { return 1; }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot == QPU) return stack.is(Quantum.QPU.get());

@@ -11,7 +11,7 @@ import dan200.computercraft.api.peripheral.block.BlockPeripheral;
 import dan200.computercraft.api.peripheral.block.BlockPeripheralTarget;
 import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
-import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.neoforge.compat.SiliconicsComputerCraft;
 import java.util.ArrayList;
@@ -72,11 +72,7 @@ public final class ComputerCraftTests {
         BlockPos chestPos = TOWER.west(2);
         h.setBlock(chestPos, Blocks.CHEST);
         ChestBlockEntity chest = (ChestBlockEntity) h.getBlockEntity(chestPos);
-        TestComputer c = new TestComputer(1000, Map.of("chest", new BlockPeripheral() {
-            @Override public BlockPeripheralTarget getTarget() { return BlockPeripheralTarget.of(chest, Direction.UP); }
-            @Override public String getType() { return "inventory"; }
-            @Override public boolean equals(IPeripheral other) { return this == other; }
-        }));
+        TestComputer c = new TestComputer(1000, Map.of("chest", peripheral(chest)));
         h.runAfterDelay(5, () -> checked(() -> {
             var cc = peripheral(h, TOWER);
             var second = peripheral(h, TOWER);
@@ -97,6 +93,30 @@ public final class ComputerCraftTests {
                 h.succeed();
             }));
         }));
+    }
+
+    /** The chest as a computer sees it. Before CC: Tweaked 1.122.0 the target of such a peripheral was the block entity itself. */
+    private static IPeripheral peripheral(ChestBlockEntity chest) {
+        try {
+            Class.forName("dan200.computercraft.api.peripheral.block.BlockPeripheral", false, ComputerCraftTests.class.getClassLoader());
+            return Newer.peripheral(chest);
+        } catch (ClassNotFoundException e) {
+            return new IPeripheral() {
+                @Override public Object getTarget() { return chest; }
+                @Override public String getType() { return "inventory"; }
+                @Override public boolean equals(IPeripheral other) { return this == other; }
+            };
+        }
+    }
+    /** Apart from the rest, so that an older CC: Tweaked is never asked for a class it lacks. */
+    private static final class Newer {
+        static IPeripheral peripheral(ChestBlockEntity chest) {
+            return new BlockPeripheral() {
+                @Override public BlockPeripheralTarget getTarget() { return BlockPeripheralTarget.of(chest, Direction.UP); }
+                @Override public String getType() { return "inventory"; }
+                @Override public boolean equals(IPeripheral other) { return this == other; }
+            };
+        }
     }
 
     private static void rights(GameTestHelper h) {
@@ -121,13 +141,12 @@ public final class ComputerCraftTests {
         Bench b = new Bench(h);
         var tower = b.computer(TOWER, "ssd");
         b.machine("fabricator", FABRICATOR, Direction.NORTH);
-        ((Fabricator) h.getBlockEntity(FABRICATOR)).setItem(0,
-                CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
         b.fine(b.cable(TOWER, Direction.SOUTH, FABRICATOR, Direction.NORTH));
         TestComputer c = new TestComputer(1002, Map.of());
         long[] request = new long[1];
         SiliconicsComputerCraft[] cc = new SiliconicsComputerCraft[1];
         h.runAfterDelay(5, () -> checked(() -> {
+            b.check(RecipeFiles.install(tower.network(), h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1)), "the recipe was not installed");
             cc[0] = peripheral(h, TOWER);
             cc[0].attach(c);
             var access = SiliconicsApi.find(h.getLevel(), tower.pos(), b.player).orElseThrow();

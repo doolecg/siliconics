@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siliconics:block/advanced_battery_bank_power_bank"
+    }
+  }
+}

@@ -192,7 +192,7 @@ def showcase():
         for z in range(-1, 2 if x < 13 else 3): s.put(floor, (x, -1, z))
     for x in (0, 1, 2): s.put(FURNACE, (x, 0, 0), "south").part((x, 1, 0), "down", "plate")
     s.put(M.cube("switch_8"), (3, 0, 0), "south").line("cat5e", 0, [(3, 1, 0), (2, 1, 0), (1, 1, 0), (0, 1, 0)], ((3, 1, 0), "down"), *(((x, 1, 0), "down") for x in (0, 1, 2)))
-    s.put(M.mast_base(), (0, 0, -1)); [s.put(M.mast(), (0, y, -1)) for y in (1, 2)]; s.put(M.dish(), (0, 3, -1), "south")
+    s.put(M.dish_base("green"), (0, 0, -1)); s.put(M.dish(), (0, 1, -1), "south")
     for x, lo, hi in ((4, ("nas", "nas", "nas", "battery"), ("switch", "patch", "server", "server")), (5, ("nas", "nas", "battery", "battery"), ("server", "server", "server", "nas"))):
         s.put(M.rack(lo, False, True), (x, 0, 0), "south").put(M.rack(hi, True, False), (x, 1, 0), "south")
     clean_room(s); rise = [(4, 2, 0), (4, 3, 0)]; top = lambda n: rise + [(x, 3, 0) for x in range(5, n + 1)]; rack = ((4, 2, 0), "down")

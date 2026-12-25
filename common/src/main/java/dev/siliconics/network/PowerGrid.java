@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,6 +24,8 @@ public final class PowerGrid {
     public static final Config.Option<Double> WATTS_PER_FE = Config.number("power.wattsPerFe", 10.0, 0.01, 10_000, "Watts given by 1 FE per tick.");
 
     private static final class Group {
+        /** Everything joined by power cables, in the order it was found. */
+        final List<NetDevice> members = new ArrayList<>();
         final List<NetDevice> sources = new ArrayList<>();
         /** Watts each device may draw, after the limits of copper runs. */
         final Map<NetDevice, Double> draws = new LinkedHashMap<>();
@@ -41,8 +44,8 @@ public final class PowerGrid {
     private List<Group> groups = List.of();
     /** Devices that want power and have nothing to get it from. */
     private List<NetDevice> dark = List.of();
-    /** Watts each device gets this tick, which may come from more than one group. */
-    private final Map<NetDevice, Double> got = new LinkedHashMap<>();
+    /** Every device that gets power, which may come from more than one group. */
+    private List<NetDevice> lit = List.of();
     private boolean changed = true;
 
     PowerGrid(Networks networks) { this.networks = networks; }
@@ -52,7 +55,7 @@ public final class PowerGrid {
     void tick(long now) {
         if (changed || now % 10 == 0) plan();
         for (NetDevice d : dark) d.powered(0);
-        got.clear();
+        for (NetDevice d : lit) d.got = 0;
         for (Group g : groups) {
             double fe = g.watts / WATTS_PER_FE.get();
             long need = (long) Math.ceil(Math.max(0, fe - g.carry)), taken = 0;
@@ -68,14 +71,14 @@ public final class PowerGrid {
             double have = taken + g.carry, first = g.first / WATTS_PER_FE.get(), later = fe - first;
             double share = first <= 0 ? 1 : Math.min(1, have / first), rest = later <= 0 ? 0 : Math.clamp((have - first) / later, 0, 1);
             g.carry = Math.max(0, have - fe);
-            g.draws.forEach((d, watts) -> got.merge(d, watts * (d.canWait() ? rest : share), Double::sum));
+            for (var draw : g.draws.entrySet()) draw.getKey().got += draw.getValue() * (draw.getKey().canWait() ? rest : share);
             if (g.filling > 0) fill(g);
         }
-        got.forEach((d, watts) -> {
+        for (NetDevice d : lit) {
             double wanted = d.wants();
-            d.power = wanted <= 0 ? 1 : Math.min(1, watts / wanted);
-            d.powered(watts);
-        });
+            d.power = wanted <= 0 ? 1 : Math.min(1, d.got / wanted);
+            d.powered(d.got);
+        }
     }
 
     private void fill(Group g) {
@@ -86,7 +89,7 @@ public final class PowerGrid {
             if (port != null) spare += port.extract(room - spare, true);
         }
         double share = spare * WATTS_PER_FE.get() / g.filling;
-        g.fills.forEach((d, watts) -> got.merge(d, watts * share, Double::sum));
+        for (var fill : g.fills.entrySet()) fill.getKey().got += fill.getValue() * share;
     }
 
     private void plan() {
@@ -102,6 +105,7 @@ public final class PowerGrid {
             placed.put(start, g);
             while (!todo.isEmpty()) {
                 NetDevice d = todo.remove();
+                g.members.add(d);
                 if (d.source() != null) g.sources.add(d);
                 if (d.wants() > 0) (d.stores() ? g.fills : g.draws).put(d, d.wants());
                 for (NetDevice o : d.powerLinks()) if (placed.putIfAbsent(o, g) == null) todo.add(o);
@@ -117,16 +121,15 @@ public final class PowerGrid {
         Set<NetDevice> fed = new HashSet<>();
         /* Watts each device has been given so far. */
         Map<NetDevice, Double> given = new HashMap<>();
-        for (Group g : all) if (!g.sources.isEmpty()) placed.forEach((d, in) -> {
+        for (Group g : all) if (!g.sources.isEmpty()) for (NetDevice d : g.members) {
             // An injector still passes on what reaches it over copper, so it is walked through like any other.
-            if (in != g) return;
             if (d.copperBoost() <= 0) fed.add(d);
             given.put(d, d.wants());
-        });
+        }
         for (Group g : all) {
             if (g.sources.isEmpty()) continue;
             ArrayDeque<Step> todo = new ArrayDeque<>();
-            placed.forEach((d, in) -> { if (in == g && d.passesPower() && d.copperBoost() <= 0) todo.add(new Step(d, List.of())); });
+            for (NetDevice d : g.members) if (d.passesPower() && d.copperBoost() <= 0) todo.add(new Step(d, List.of()));
             while (!todo.isEmpty()) {
                 Step s = todo.remove();
                 for (Run r : networks.graph().runsOf(s.device.id())) {
@@ -150,7 +153,7 @@ public final class PowerGrid {
         // Injectors then add, from their own supply, what the runs could not carry.
         for (Group g : all) {
             if (g.sources.isEmpty()) continue;
-            placed.forEach((injector, in) -> { if (in == g && injector.copperBoost() > 0) boost(g, injector, given); });
+            for (NetDevice injector : g.members) if (injector.copperBoost() > 0) boost(g, injector, given);
         }
         // A split keeps the unused fraction with the group of the source that paid for it.
         for (Group old : groups) {
@@ -168,9 +171,10 @@ public final class PowerGrid {
             for (double w : g.fills.values()) g.filling += w;
         }
         groups = all;
-        Set<NetDevice> lit = new HashSet<>();
-        for (Group g : all) { lit.addAll(g.draws.keySet()); lit.addAll(g.fills.keySet()); }
-        dark = networks.loaded().stream().filter(d -> d.wants() > 0 && !lit.contains(d)).toList();
+        Set<NetDevice> powered = new LinkedHashSet<>();
+        for (Group g : all) { powered.addAll(g.draws.keySet()); powered.addAll(g.fills.keySet()); }
+        lit = List.copyOf(powered);
+        dark = networks.loaded().stream().filter(d -> d.wants() > 0 && !powered.contains(d)).toList();
     }
 
     private void boost(Group g, NetDevice injector, Map<NetDevice, Double> given) {

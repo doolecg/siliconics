@@ -3,12 +3,16 @@ package dev.siliconics;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
-import java.util.function.BiConsumer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 
@@ -30,6 +34,15 @@ public final class Hooks {
 
     /** A player is crafting: once for each ingredient that is about to be used up. */
     public static final List<BiConsumer<ServerPlayer, ItemStack>> CRAFTED = new ArrayList<>();
+
+    /** A player clicks an entity. Runs on both sides before the entity reacts, and it does not once somebody returns anything but PASS. */
+    public interface EntityUse { InteractionResult use(Player player, Entity entity, InteractionHand hand); }
+    public static final List<EntityUse> ENTITY_USED = new ArrayList<>();
+    public static InteractionResult entityUsed(Player player, Entity entity, InteractionHand hand) {
+        for (EntityUse h : ENTITY_USED) if (h.use(player, entity, hand) instanceof InteractionResult r && r != InteractionResult.PASS) return r;
+        return InteractionResult.PASS;
+    }
+
 
     private Hooks() {}
 

@@ -1,6 +1,7 @@
 package dev.siliconics.client;
 
 import dev.siliconics.Keys;
+import dev.siliconics.Siliconics;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Clock;
@@ -31,6 +32,7 @@ final class JobWords {
             case Task.Every e -> Text.of("tasks.node.every" + (e.count() == 1 ? "" : "s"), unit(e), e.count());
             case Task.Boot b -> Text.of("tasks.node.boot");
             case Task.Lit l -> Text.of("tasks.node.lit");
+            case Task.Heard h -> Text.of("tasks.node.heard");
         };
     }
     static Component detail(Task.When when) {
@@ -38,6 +40,7 @@ final class JobWords {
             case Task.Every e when e.unit() == Task.Unit.WEEK -> Text.of("tasks.node.day_at", e.day(), time(e.hour(), e.minute()));
             case Task.Every e when e.unit().timed() -> Text.of("tasks.node.at", time(e.hour(), e.minute()));
             case Task.Lit l -> Component.literal(l.host());
+            case Task.Heard h -> Component.literal(h.word());
             default -> Component.empty();
         };
     }
@@ -57,6 +60,8 @@ final class JobWords {
                 case Task.Keep k -> Text.of("tasks.node.keep", amount(k.amount(), k.what().fluid()));
                 case Task.Signal s -> Text.of(s.on() ? "tasks.node.on" : "tasks.node.off");
                 case Task.Say s -> Text.of(s.warning() ? "tasks.node.warn" : "tasks.node.echo");
+                case Task.Mail m -> Text.of("tasks.node.mail", m.to());
+                case Task.Send s -> Text.of("tasks.node.send", s.word());
             };
         };
     }
@@ -74,14 +79,17 @@ final class JobWords {
                 case Task.Keep k -> Text.of("tasks.node.in", place(k.in()));
                 case Task.Signal s -> Component.literal(s.host());
                 case Task.Say s -> Component.literal(s.text());
+                case Task.Mail m -> Component.literal(m.text());
+                case Task.Send s -> Text.of("tasks.node.to", s.to());
             };
         };
     }
 
     private static final ItemStack CLOCK = new ItemStack(Items.CLOCK), LEVER = new ItemStack(Items.LEVER), SWITCH = new ItemStack(Items.REPEATER), HOPPER = new ItemStack(Items.HOPPER),
             TABLE = new ItemStack(Items.CRAFTING_TABLE), CHEST = new ItemStack(Items.CHEST), TORCH = new ItemStack(Items.REDSTONE_TORCH), BOOK = new ItemStack(Items.WRITABLE_BOOK),
-            BELL = new ItemStack(Items.BELL), PAPER = new ItemStack(Items.PAPER), TEST = new ItemStack(Items.COMPARATOR);
-    static ItemStack icon(Task.When when) { return switch (when) { case Task.Every e -> CLOCK; case Task.Boot b -> SWITCH; case Task.Lit l -> LEVER; }; }
+            BELL = new ItemStack(Items.BELL), PAPER = new ItemStack(Items.PAPER), TEST = new ItemStack(Items.COMPARATOR), QUILL = new ItemStack(Items.FEATHER),
+            DISH = new ItemStack(BuiltInRegistries.ITEM.get(Siliconics.id("dish")));
+    static ItemStack icon(Task.When when) { return switch (when) { case Task.Every e -> CLOCK; case Task.Boot b -> SWITCH; case Task.Lit l -> LEVER; case Task.Heard h -> DISH; }; }
     static ItemStack icon(Task.Step step) {
         return switch (step) {
             case Task.Note n -> PAPER;
@@ -92,6 +100,8 @@ final class JobWords {
                 case Task.Keep k -> CHEST;
                 case Task.Signal s -> TORCH;
                 case Task.Say s -> s.warning() ? BELL : BOOK;
+                case Task.Mail m -> QUILL;
+                case Task.Send s -> DISH;
             };
         };
     }
@@ -122,6 +132,7 @@ final class JobWords {
             case Task.Every e when e.unit() == Task.Unit.WEEK -> Text.of("tasks.when.week", title(when), e.day(), time(e.hour(), e.minute()));
             case Task.Every e when e.unit().timed() -> Text.of("tasks.when.day", title(when), time(e.hour(), e.minute()));
             case Task.Lit l -> Text.of("tasks.when.lit", l.host());
+            case Task.Heard h -> Text.of("tasks.when.heard", h.word());
             default -> title(when);
         };
         return next == Long.MIN_VALUE ? time : Text.of("tasks.when.next", time, clock(next));
@@ -140,6 +151,8 @@ final class JobWords {
                 case Task.Keep m -> Text.of("tasks.do.keep", amount(m.amount(), m.what().fluid()), name(m.what()), place(m.in()));
                 case Task.Signal m -> Text.of(m.on() ? "tasks.do.on" : "tasks.do.off", m.host());
                 case Task.Say m -> Text.of(m.warning() ? "tasks.do.warn" : "tasks.do.echo", m.text());
+                case Task.Mail m -> Text.of("tasks.do.mail", m.text(), m.to());
+                case Task.Send m -> Text.of("tasks.do.send", m.word(), m.to());
             };
         };
     }

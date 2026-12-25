@@ -6,7 +6,7 @@ import dev.siliconics.api.JobInfo;
 import dev.siliconics.api.NetworkAccess;
 import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
-import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.neoforge.compat.SiliconicsKubeJS;
 import java.util.List;
@@ -27,7 +27,6 @@ public final class KubeJSTests {
         Bench b = new Bench(h);
         Computer c = b.computer(A, "ssd");
         b.machine("fabricator", B, Direction.NORTH);
-        Fabricator.class.cast(h.getBlockEntity(B)).setItem(0, CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1));
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         Resource log = Resource.item("minecraft:oak_log"), planks = Resource.item("minecraft:oak_planks");
         List<SiliconicsKubeJS.Job> started = new CopyOnWriteArrayList<>(), finished = new CopyOnWriteArrayList<>();
@@ -43,6 +42,7 @@ public final class KubeJSTests {
             return null;
         });
         h.runAfterDelay(5, () -> {
+            b.check(RecipeFiles.install(c.network(), h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:oak_planks", 4, true, "", List.of(), "minecraft:oak_log", 1)), "the recipe was not installed");
             NetworkAccess net = SiliconicsApi.find(h.getLevel(), c.pos(), b.player).orElseThrow();
             network[0] = net.networkId();
             b.same(net.insert(log, 1, false), 1, "logs put in");

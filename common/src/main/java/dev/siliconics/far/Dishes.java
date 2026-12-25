@@ -26,7 +26,7 @@ public final class Dishes {
         if (other == null || !other.kind().equals(Dish.KIND) || partner == dish.id()) return "siliconics.dish.gone";
         if (!n.allows(player, partner, Right.REWIRE)) return "siliconics.refused.rewire";
         FarData data = FarData.of(n.server());
-        if (data.dishes.containsKey(dish.id()) || data.dishes.containsKey(partner)) return "siliconics.dish.taken";
+        if (MessageLinks.taken(n, dish.id()) || MessageLinks.taken(n, partner)) return "siliconics.dish.taken";
         GlobalPos here = n.entry(dish.id()).pos();
         if (!here.dimension().equals(other.pos().dimension())) return "siliconics.dish.dimension";
         if (distance(here, other.pos()) > Math.min(Relays.reach(n, dish.id()), Relays.reach(n, partner))) return "siliconics.dish.far";
@@ -43,6 +43,7 @@ public final class Dishes {
         Networks n = dish.networks();
         if (!n.allows(player, dish.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         drop(n, dish.id());
+        MessageLinks.end(n.server(), dish.id());
         Relays.tick(n.server());
         return null;
     }
@@ -55,13 +56,12 @@ public final class Dishes {
     /** The unpaired dishes in range that this player may join to, nearest first. */
     public static List<Choice> choices(ServerPlayer player, Dish dish) {
         Networks n = dish.networks();
-        FarData data = FarData.of(n.server());
         Networks.Entry own = n.entry(dish.id());
         if (own == null) return List.of();
         double reach = Relays.reach(n, dish.id());
         List<Choice> out = new ArrayList<>();
         for (Networks.Entry e : n.entries()) {
-            if (e.id() == dish.id() || !e.kind().equals(Dish.KIND) || data.dishes.containsKey(e.id()) || !e.pos().dimension().equals(own.pos().dimension())) continue;
+            if (e.id() == dish.id() || !e.kind().equals(Dish.KIND) || MessageLinks.taken(n, e.id()) || !e.pos().dimension().equals(own.pos().dimension())) continue;
             double d = distance(own.pos(), e.pos());
             if (d > reach || d > Relays.reach(n, e.id()) || !n.allows(player, e.id(), Right.REWIRE)) continue;
             out.add(new Choice(e.id(), e.name(), e.pos(), (int) Math.round(d)));

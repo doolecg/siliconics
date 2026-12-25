@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Reg;
@@ -173,6 +174,7 @@ public final class Quantum {
     public static void register() {
         Hooks.SERVER_STOPPING.add(server -> CleanRooms.clear());
         Lithography.CLEAN = CleanRooms::cleanAt;
+        CableEntity.disguised = CleanRooms::changed;
         Lithography.JOBS.add(new QpuRepair());
     }
 }

@@ -1,5 +1,6 @@
-"""Port plates, cards, modules, the fabricator, the config stick and the cable cover."""
-from lib import MOD, block, item, shaped, shapeless, text
+"""Port plates, cards, modules, the fabricator, the memory reader, the config stick and the cable cover."""
+import models_extra as E
+from lib import MOD, block, boxes, item, item_model, model, shaped, shapeless, text
 from relief import block as machine
 
 
@@ -9,34 +10,49 @@ for name, label, hint in (
         ("item_card", "Item Card", "Moves items between the block of a plate and the network"),
         ("fluid_card", "Fluid Card", "Moves fluids between the block of a plate and the network"),
         ("power_card", "Power Card", "Moves energy between blocks that have a power cable"),
+        ("advanced_power_card", "Advanced Power Card", "Moves energy like a power card, but thirteen times as much"),
         ("redstone_card", "Redstone Card", "Sends a redstone signal to other plates with the same signal number"),
         ("machine_card", "Machine Card", "Holds recipe sticks and feeds the machine for craft jobs"),
         ("world_card", "World Card", "Breaks, places, uses or watches the block or liquid in front")):
     item(name, label, hint=hint)
-item("speed_module", "Speed Module", hint="Goes in a card. A busy card runs more often")
+item("speed_module", "Speed Module", hint="Goes in a card or a machine. It works faster")
+item("efficiency_module", "Efficiency Module", hint="Goes in a machine. The same work costs a quarter less energy")
 item("stack_module", "Stack Module", hint="Goes in a card. It moves more in one run")
 item("fuzzy_module", "Fuzzy Module", hint="Goes in a card. Lets the filter ignore damage and names")
 item("extra_filter_module", "Extra Filter Module", hint="Goes in a card. Adds nine filter slots, or room for nine more recipe sticks in a machine card")
+item("list_filter", "List Filter", hint="Goes in an item, fluid or world card, or in a terminal. Names up to 27 things. Use it to set it up")
+item("advanced_filter", "Advanced Filter", hint="Goes in an item, fluid or world card, or in a terminal. Names things, tags and whole mods. Use it to set it up")
 item("card_holder", "Card Holder", hint="Carries cards, modules and recipe sticks. They show beside every plate you open")
 item("config_stick", "Config Stick", hint="Sneak and use on a plate to copy it, then use on another plate")
-item("cable_cover", "Cable Cover", hint="Hold a full block in the other hand and use on a cable to hide it")
-block("fabricator", "Fabricator", machine("fabricator_front"), facing="horizontal")
+text(f"item.{MOD}.cable_cover", "Cable Cover")
+text(f"item.{MOD}.cable_cover.hint", "Place it in a wall or use it on a cable, then use a full block on it. Cables go through")
+model("block/cable_cover", boxes(E.cable_cover()))
+item_model("cable_cover", {"type": "minecraft:model", "model": f"{MOD}:block/cable_cover"})
+block("fabricator", "Fabricator", machine("fabricator_front"), on=machine("fabricator_front"), facing="horizontal")
+block("memory_reader", "Memory Reader", machine("memory_reader_front", side="memory_reader_side", top="memory_reader_top"),
+      on=machine("memory_reader_front_on", side="memory_reader_side", top="memory_reader_top"), facing="horizontal")
 
 # Workshop tier.
-shaped("port_plate", ["iwi", " r "], {"i": "minecraft:iron_ingot", "w": "copper_wire", "r": "rj45_plug"}, 4)
+shaped("port_plate", ["iwi", " r "], {"i": "minecraft:iron_ingot", "w": "#c:wires/copper", "r": "rj45_plug"}, 4)
 shaped("blank_card", [" n ", "iri"], {"n": "network_chip", "r": "rj45_plug", "i": "minecraft:iron_nugget"}, 2)
 shapeless("item_card", ["blank_card", "minecraft:hopper"])
 shapeless("fluid_card", ["blank_card", "minecraft:bucket"])
 shapeless("power_card", ["blank_card", "minecraft:redstone_block", "minecraft:copper_ingot"])
+shaped("advanced_power_card", ["cec", "rpr", "cnc"], {"c": "minecraft:copper_block", "e": "chip_elite", "r": "minecraft:redstone_block", "p": "power_card", "n": "minecraft:netherite_scrap"})
 shapeless("redstone_card", ["blank_card", "minecraft:comparator"])
 shapeless("world_card", ["blank_card", "minecraft:dispenser", "minecraft:iron_pickaxe"])
 shaped("speed_module", ["rsr", " c "], {"r": "minecraft:redstone", "s": "minecraft:sugar", "c": "chip_basic"})
+shaped("efficiency_module", ["rgr", " c "], {"r": "minecraft:redstone", "g": "minecraft:glowstone_dust", "c": "chip_basic"})
 shaped("stack_module", ["qhq", " c "], {"q": "minecraft:quartz", "h": "minecraft:chest", "c": "chip_basic"})
 shaped("fuzzy_module", ["qwq", " c "], {"q": "minecraft:quartz", "w": "#minecraft:wool", "c": "chip_basic"})
 shaped("extra_filter_module", ["qpq", " c "], {"q": "minecraft:quartz", "p": "minecraft:paper", "c": "chip_basic"})
-shaped("config_stick", [" r", "c ", "w "], {"r": "minecraft:redstone", "c": "chip_basic", "w": "copper_wire"})
+shaped("list_filter", ["pqp", "qeq", "pqp"], {"p": "minecraft:paper", "q": "minecraft:quartz", "e": "extra_filter_module"})
+shaped("advanced_filter", [" n ", "cfc", " n "], {"n": "network_chip", "c": "chip_advanced", "f": "list_filter"})
+shaped("config_stick", [" r", "c ", "w "], {"r": "minecraft:redstone", "c": "chip_basic", "w": "#c:wires/copper"})
 shaped("card_holder", ["lil", "lbl", "lll"], {"l": "minecraft:leather", "i": "minecraft:iron_ingot", "b": "blank_card"})
 shaped("cable_cover", ["n n", " s ", "n n"], {"n": "minecraft:iron_nugget", "s": "minecraft:stick"}, 8)
+
+shaped("memory_reader", ["ini", "rcr", "iii"], {"i": "minecraft:iron_ingot", "n": "network_chip", "r": "minecraft:redstone", "c": "chip_basic"})
 
 # Workstation tier.
 shapeless("machine_card", ["blank_card", "minecraft:crafting_table", "chip_advanced"])
@@ -49,6 +65,7 @@ for mode, words in {"import": "Import", "export": "Export", "stock": "Stock", "s
 
 for key, value in {
     "card.channel": "Signal %s",
+    "card.power": "Moves up to %s FE a tick",
     "card.configure": "Use it in the air or sneak and use it to set it up",
     "plate.sight.block": "Sees: block", "plate.sight.block.tip": "Full signal while there is a block or liquid that the filter lets through",
     "plate.sight.level": "Sees: comparator", "plate.sight.level.tip": "Gives what a comparator would read from the block",
@@ -63,6 +80,12 @@ for key, value in {
     "plate.allow": "Only these",
     "plate.deny": "All but these",
     "plate.kind_only": "Kind only",
+    "plate.set_filter": "Set up filter", "plate.set_filter.one": "Filter %s",
+    "filter.kind_only.tip": "Ignore damage and names", "filter.hint": "Item, #tag or @mod", "filter.add": "Add", "filter.allow": "Allow", "filter.not": "Not",
+    "filter.allow.tip": "Lets this through", "filter.not.tip": "Keeps this out, whatever the other lines say", "filter.remove": "Take this line out",
+    "filter.rule": "Not wins over Allow", "filter.unknown": "There is no such thing", "filter.count": "%s of %s", "filter.items": "%s items", "filter.fluids": "%s fluids", "filter.item": "item", "filter.fluid": "fluid", "filter.chemical": "chemical", "filter.tag": "tag", "filter.mod": "mod",
+    "filter.this_item": "this item", "filter.this_fluid": "the fluid in it", "filter.this_chemical": "the chemical in it", "filter.example": "Click with an item to choose from its name, its tags and its mod",
+    "filter.empty": "Put an item in the slot, or type a name. #c:ingots stands for a tag and @minecraft for a whole mod.", "filter.not_line": "Not %s", "filter.more": "and %s more",
     "plate.kind_only.tip": "Ignore damage and names. Needs a fuzzy module",
     "plate.page": "Page %s/%s",
     "plate.maker": "Machine group",
@@ -114,9 +137,13 @@ for key, value in {
     "plate.order.random.tip": "Picks a sample, or a block of the same priority, by chance",
     "card_holder.title": "Holder",
     "card_holder.holds": "Holds %s things",
-    "machine.eject": "Eject: %s",
-    "machine.eject.off": "Off",
-    "machine.eject.tip": "Pushes finished items into the block on this side. Click for the next side",
+    "sides": "Sides", "sides.tip": "What the machine does with items at each of its sides", "sides.side": "%s: %s",
+    "sides.top": "Top", "sides.bottom": "Bottom", "sides.front": "Front", "sides.back": "Back", "sides.left": "Left", "sides.right": "Right",
+    "sides.mode.none": "None", "sides.mode.none.tip": "Does nothing by itself. Pipes, hoppers and cards may use this side",
+    "sides.mode.in": "In", "sides.mode.in.tip": "Takes what it can use from the block there. Nothing goes out",
+    "sides.mode.out": "Out", "sides.mode.out.tip": "Puts what it has made into the block there. Nothing goes in",
+    "sides.mode.both": "In and out", "sides.mode.both.tip": "Takes what it can use and puts back what it has made",
+    "sides.click": "Click for the next, right-click for the one before", "sides.reset": "Shift-click sets every side to none",
     "plate.side": "Block side",
     "plate.side.own": "Plate side",
     "plate.side.down": "Bottom",
@@ -167,12 +194,26 @@ for key, value in {
     "plate.why.slow": "The network is too slow, so it skipped a turn",
     "plate.why.paused": "Held off by its redstone setting",
     "fabricator.sticks": "Recipes",
+    "fabricator.current": "Current", "fabricator.done": "%s of %s", "fabricator.order": "For order: %s %s", "fabricator.times": "%s for each",
+    "fabricator.state.working": "Crafting", "fabricator.state.idle": "Waiting for an order", "fabricator.state.no_network": "It is not on a network",
+    "fabricator.old_sticks": "%s recipe sticks from before the update are inside. They move to storage once a drive has room",
+    "fabricator.amount": "Amount", "fabricator.start": "Start", "fabricator.stop": "Stop", "fabricator.step.tip": "One craft more or less. With shift, 16",
+    "fabricator.stick.tip": "Put in a stick with a crafting recipe", "fabricator.no_stick": "No stick", "fabricator.makes": "Makes",
+    "fabricator.planning": "Planning", "fabricator.running": "In work", "fabricator.changed": "Try again", "fabricator.failed": "No way found", "fabricator.short": "Not enough",
+    "fabricator.missing": "Missing", "fabricator.missing.line": "%s %s", "fabricator.missing.rest": "and %s more",
+    "fabricator.missing.more": "Put these in storage, or install a recipe for them",
+    "memory_reader.install": "Install", "memory_reader.install.tip": "Copies the recipes to the drives of the network. You keep the sticks",
+    "memory_reader.installed": "Installed recipes", "memory_reader.machine": "%s, %s", "memory_reader.connected": "Connected",
+    "memory_reader.new": "Ready to install: %s", "memory_reader.all": "All of them are installed", "memory_reader.empty": "Put in written sticks",
+    "memory_reader.no_room": "The drives have no room", "memory_reader.no_drive": "The network has no drive",
+    "memory_reader.search": "Search by name", "memory_reader.none": "No recipes yet", "memory_reader.not_found": "Nothing found", "memory_reader.remove": "Remove from the drives", "memory_reader.sure": "Click again to remove",
+    "upgrades": "Module slots", "upgrades.takes": "Speed and efficiency modules", "upgrades.takes_speed": "Speed modules",
+    "upgrades.speed": "Speed: %s times", "upgrades.energy": "Energy for the same work: %s",
     "config_stick.copied": "Settings copied",
     "config_stick.pasted": "Settings applied",
     "config_stick.blank": "There is nothing copied for this yet",
     "config_stick.one_card": "Hold a single card to set it up",
     "config_stick.missing": "You are missing some cards, modules or sticks",
-    "cover.needs_block": "Hold a full block in your other hand",
-    "cover.taken": "This cable is already covered",
+    "cover.taken": "Take the conduit off this cable first",
 }.items():
     text(f"siliconics.{key}", value)

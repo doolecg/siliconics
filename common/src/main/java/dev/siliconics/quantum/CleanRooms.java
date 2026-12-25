@@ -1,5 +1,7 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.cable.CableBlock;
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.clean.BlockRole;
 import dev.siliconics.core.clean.CleanSettings;
@@ -69,7 +71,13 @@ public final class CleanRooms {
         }
     }
 
-    static BlockRole role(BlockState state) {
+    public static BlockRole role(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        // A wall that cables go through is as good as what it looks like. It has no filter and no door in it.
+        if (state.getBlock() instanceof CableBlock && level.getBlockEntity(pos) instanceof CableEntity c && c.cover() != null) {
+            if (c.cover().is(Quantum.WALLS)) return BlockRole.WALL;
+            if (c.cover().is(Quantum.CLEAN_GLASS.get())) return BlockRole.GLASS;
+        }
         if (state.isAir()) return BlockRole.AIR;
         if (state.is(Quantum.CONTROLLER.block().get())) return BlockRole.CONTROLLER;
         if (state.is(Quantum.CLEAN_GLASS.get())) return BlockRole.GLASS;
@@ -84,6 +92,6 @@ public final class CleanRooms {
 
     /** Reads the whole room under the controller at {@code controller} at once. Controllers spread the same work over ticks. */
     public static RoomCheck check(ServerLevel level, BlockPos controller) {
-        return RoomCheck.of(c -> role(level.getBlockState(new BlockPos(c.x(), c.y(), c.z()))), cell(controller), Quantum.cleanSettings());
+        return RoomCheck.of(c -> role(level, new BlockPos(c.x(), c.y(), c.z())), cell(controller), Quantum.cleanSettings());
     }
 }

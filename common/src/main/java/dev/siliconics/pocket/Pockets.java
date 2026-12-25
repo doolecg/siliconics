@@ -25,8 +25,8 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +34,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -62,16 +63,39 @@ public final class Pockets {
             LOADER_FE = fe("pocket.loaderFe", 10_000_000, 1, "FE a world loader holds."),
             LOADER_RATE = fe("pocket.loaderFePerTick", 40_000, 1, "FE a world loader takes from a cable each tick."),
             ORE_FE = fe("pad.oreFe", 20_000, 0, "FE a world loader spends on each block of ore."),
-            FLUID_FE = fe("pad.fluidFe", 10_000, 0, "FE a world loader spends on each bucket of fluid.");
-    public static final Config.Option<Integer> PAD_SECONDS = Config.number("pad.seconds", 10, 1, 86_400, "Least seconds between two fillings of a pad.");
+            FLUID_FE = fe("pad.fluidFe", 10_000, 0, "FE a world loader spends on each bucket of fluid."),
+            GROWTH_FE = fe("pad.growthFe", 1_000, 0, "FE a world loader spends on each extra growth turn of a plant."),
+            MOB_FE = fe("pad.mobFePerHealth", 2_000, 0, "FE a world loader spends on a mob for each point of its health."),
+            JUMP_FE = fe("jump.fe", 100_000, 0, "FE for each jump from a pad.");
+    public static final Config.Option<Integer>
+            PAD_SECONDS = Config.number("pad.seconds", 10, 1, 86_400, "Least seconds between two fillings of a pad."),
+            PAD_MOST_QUBITS = Config.number("pad.mostQubits", 128, 0, 1_000_000, "Most qubits one disk for a pad can be set to."),
+            PAD_QUBITS_PER_WEIGHT = Config.number("pad.qubitsPerWeight", 16, 1, 1_000_000, "Qubits that add the own weight of a favoured ore once more."),
+            PAD_QUBITS_PER_GROWTH = Config.number("pad.qubitsPerGrowth", 8, 1, 1_000_000, "Qubits that add the usual growing speed once more."),
+            PAD_QUBITS_PER_MOB = Config.number("pad.qubitsPerMob", 16, 1, 1_000_000, "Qubits for each mob a mob pad makes in one round."),
+            MOST_MOBS = Config.number("pad.mostMobs", 32, 0, 1_000, "Living mobs of one world loader, which makes no more until there are fewer. 0 turns mob pads off."),
+            JUMP_QUBITS = Config.number("jump.qubits", 16, 0, 1_000_000, "Qubits a jump pad holds while it is ready."),
+            JUMP_WAIT = Config.number("jump.waitTicks", 40, 0, 1_200, "Ticks a player has to stand on a jump pad.");
+    public static final Config.Option<Boolean> JUMP_ON = Config.flag("jump.on", true, "Whether jump pads work.");
 
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, Siliconics.id("pocket"));
     private static final ResourceKey<DamageType> STOPPED = ResourceKey.create(Registries.DAMAGE_TYPE, Siliconics.id("world_stopped"));
     public static final TagKey<Block> FIXED = TagKey.create(Registries.BLOCK, Siliconics.id("not_storable"));
     public static final TagKey<Fluid> PAD_FLUIDS = TagKey.create(Registries.FLUID, Siliconics.id("pad_fluids"));
+    /** What a growth disk speeds up. Everything else on the pad is left alone, so that it never works for machines of other mods. */
+    public static final TagKey<Block> GROWS = TagKey.create(Registries.BLOCK, Siliconics.id("grows_on_pad"));
+    public static final TagKey<EntityType<?>> NOT_ON_PAD = TagKey.create(Registries.ENTITY_TYPE, Siliconics.id("not_on_pad"));
 
     public static final Reg.Entry<DataComponentType<Pocket>> WORLD = Reg.component("world", Pocket.CODEC, Pocket.STREAM);
     public static final Reg.Entry<DataComponentType<ResourceLocation>> FLUID = Reg.component("pad_fluid", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    /** The ore an ore disk favours. */
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> ORE = Reg.component("pad_ore", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    /** The world loader a jump disk leads to. */
+    public static final Reg.Entry<DataComponentType<GlobalPos>> JUMP = Reg.component("pad_jump", GlobalPos.CODEC, GlobalPos.STREAM_CODEC);
+    /** The kind of mob a mob disk makes. */
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> MOB = Reg.component("pad_mob", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    /** Qubits a disk makes its pad hold. */
+    public static final Reg.Entry<DataComponentType<Integer>> PAD_QUBITS = Reg.component("pad_qubits", Codec.INT, ByteBufCodecs.VAR_INT);
 
     /** Which world of a computer comes first. It is kept on the disk, so it stays with the world. */
     public static final Reg.Entry<DataComponentType<Integer>> PRIORITY = Reg.component("world_priority", Codec.INT, ByteBufCodecs.VAR_INT);
@@ -85,6 +109,9 @@ public final class Pockets {
     public static final Reg.Entry<Disks.World> DISK = Reg.item("world_disk", Disks.World::new);
     public static final Reg.Entry<Disks.Ore> ORE_DISK = Reg.item("ore_disk", Disks.Ore::new);
     public static final Reg.Entry<Disks.Liquid> FLUID_DISK = Reg.item("fluid_disk", Disks.Liquid::new);
+    public static final Reg.Entry<Disks.Growth> GROWTH_DISK = Reg.item("growth_disk", Disks.Growth::new);
+    public static final Reg.Entry<Disks.Jump> JUMP_DISK = Reg.item("jump_disk", Disks.Jump::new);
+    public static final Reg.Entry<Disks.Mob> MOB_DISK = Reg.item("mob_disk", Disks.Mob::new);
     public static final Reg.Entry<MenuType<LoaderMenu>> LOADER_MENU = Reg.menu("world_loader", LoaderMenu::new);
     public static final Reg.Entry<MenuType<PortMenu>> PORT_MENU = Reg.menu("world_port", PortMenu::new);
 
@@ -99,12 +126,18 @@ public final class Pockets {
         /** Whether this player may do so on its network. */
         boolean allows(ServerPlayer player, Right right);
         boolean isRemoved();
+        /** Gives this holder qubits for a short while, or renews what it has. Ask again within two seconds. False if there are too few, or it has not started. */
+        boolean lend(Object holder, Component use, int qubits);
+        boolean lendsTo(Object holder);
+        /** Whether portable terminals of its network reach it from anywhere. */
+        boolean remote();
     }
     /** The network device of a computer, by which a loader on the same cables finds it. */
     public interface Seat { Keeper keeper(); }
 
     public static void register() {
         Hooks.SERVER_TICK.add(Pockets::tick);
+        Hooks.ENTITY_USED.add(Disks::usedOn);
         Hooks.SERVER_STOPPING.add(server -> { RUNNING.clear(); HELD.clear(); SOCKETS.clear(); LEFT.clear(); IDLE.clear(); });
     }
 

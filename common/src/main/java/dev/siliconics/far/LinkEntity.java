@@ -13,8 +13,9 @@ import org.jspecify.annotations.Nullable;
 
 /** An entangled link. What it is bound to is kept with the world, so it is known also while either end is unloaded. */
 public final class LinkEntity extends MachineEntity implements Faces.Proxy {
+    static final String KIND = "siliconics.device.link";
     private final NetDevice device = new NetDevice(this, 0) {
-        @Override public String kind() { return "siliconics.device.link"; }
+        @Override public String kind() { return KIND; }
         // A switch passes traffic on to the other link.
         @Override public Role role() { return Role.SWITCH; }
         @Override public void attached() { Links.arrived(LinkEntity.this); }

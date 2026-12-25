@@ -2,6 +2,7 @@ package dev.siliconics.far;
 
 import dev.siliconics.core.radio.Weather;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.gear.Router;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Remote;
@@ -13,33 +14,38 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The screen of a dish: its name, its partner or the dishes it could have. */
 public final class DishMenu extends SyncedMenu {
-    public static final int PAIR = 0, UNPAIR = 1, RENAME = 2;
+    public static final int PAIR = 0, UNPAIR = 1, RENAME = 2, ASK = 3, TAKE_BACK = 4;
     /** The most dishes sent to the screen. The nearest come first. */
     private static final int LISTED = 100;
 
     /** A dish as the client shows it. */
     public record Row(long id, String name, BlockPos pos, int distance) {}
 
+    /** The other dish of a message-only link. The screen is not told where it is or how far. */
+    public record Stranger(String name, String owner, String address) {}
+    private enum Partner { NONE, FULL, MESSAGES }
+
     private final DishEntity.@Nullable Dish dish;
     private List<Row> found = List.of();
     private int age;
 
-    public String name = "";
+    /** {@link #asked} is the address this dish has asked for a message-only link, or empty. */
+    public String name = "", address = "", asked = "";
     public DishEntity.Dish.Status status = DishEntity.Dish.Status.UNPAIRED;
     public Weather weather = Weather.CLEAR;
     public long mbps;
     public boolean limited;
     public int relays;
     public @Nullable Row partner;
+    public @Nullable Stranger stranger;
     public List<Row> choices = List.of();
 
-    DishMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public DishMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
         super(Far.DISH_MENU.get(), id, inventory);
         extra.readBlockPos();
         dish = null;
@@ -57,18 +63,26 @@ public final class DishMenu extends SyncedMenu {
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         Networks n = dish.networks();
         buf.writeUtf(dish.customName());
+        buf.writeUtf(Router.address(dish.id()));
         buf.writeEnum(dish.status);
         buf.writeEnum(Relays.weather(dish));
         buf.writeVarLong(dish.mbps);
         buf.writeBoolean(dish.limited);
         buf.writeVarInt(Far.RELAYS.get());
-        long id = Dishes.partner(n.server(), dish.id());
-        Networks.Entry other = id == 0 ? null : n.entry(id);
-        buf.writeBoolean(other != null);
+        long id = Dishes.partner(n.server(), dish.id()), hidden = MessageLinks.partner(n.server(), dish.id());
+        Networks.Entry other = n.entry(id != 0 ? id : hidden);
+        buf.writeEnum(other == null ? Partner.NONE : id != 0 ? Partner.FULL : Partner.MESSAGES);
+        if (other != null && id == 0) {
+            buf.writeUtf(other.name());
+            buf.writeUtf(MessageLinks.owner(n, hidden));
+            buf.writeUtf(Router.address(hidden));
+            return;
+        }
         if (other != null) {
             row(buf, new Row(id, other.name(), other.pos().pos(), (int) Math.round(Math.sqrt(dish.pos().distSqr(other.pos().pos())))));
             return;
         }
+        buf.writeUtf(MessageLinks.asked(n.server(), dish.id()));
         // Looking for dishes walks every network, so once a second is enough.
         if (age++ % 5 == 0) {
             found = Dishes.choices((ServerPlayer) player, dish).stream().limit(LISTED)
@@ -80,17 +94,20 @@ public final class DishMenu extends SyncedMenu {
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
         name = buf.readUtf();
+        address = buf.readUtf();
         status = buf.readEnum(DishEntity.Dish.Status.class);
         weather = buf.readEnum(Weather.class);
         mbps = buf.readVarLong();
         limited = buf.readBoolean();
         relays = buf.readVarInt();
-        if (buf.readBoolean()) {
-            partner = row(buf);
+        Partner kind = buf.readEnum(Partner.class);
+        partner = kind == Partner.FULL ? row(buf) : null;
+        stranger = kind == Partner.MESSAGES ? new Stranger(buf.readUtf(), buf.readUtf(), buf.readUtf()) : null;
+        asked = kind == Partner.NONE ? buf.readUtf() : "";
+        if (kind != Partner.NONE) {
             choices = List.of();
             return;
         }
-        partner = null;
         List<Row> rows = new ArrayList<>();
         for (int i = buf.readVarInt(); i > 0; i--) rows.add(row(buf));
         choices = rows;
@@ -109,6 +126,11 @@ public final class DishMenu extends SyncedMenu {
         switch (action) {
             case PAIR -> problem = Dishes.pair(player, dish, buf.readVarLong());
             case UNPAIR -> problem = Dishes.unpair(player, dish);
+            case ASK -> problem = MessageLinks.ask(player, dish, buf.readUtf(32));
+            case TAKE_BACK -> {
+                if (dish.networks().allows(player, dish.id(), Right.REWIRE)) MessageLinks.takeBack(dish.networks().server(), dish.id());
+                else problem = "siliconics.refused.rewire";
+            }
             case RENAME -> {
                 if (dish.networks().allows(player, dish.id(), Right.MANAGE)) dish.rename(buf.readUtf(32));
                 else problem = "siliconics.refused.manage";

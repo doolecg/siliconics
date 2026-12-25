@@ -2,11 +2,11 @@ package dev.siliconics.test;
 
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Keys;
+import dev.siliconics.Packets;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.computer.Computer;
-import dev.siliconics.computer.Hardware;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;
@@ -17,10 +17,14 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -33,19 +37,30 @@ import org.jspecify.annotations.Nullable;
 final class Bench {
     final GameTestHelper h;
     final ServerPlayer player;
+    /** What the player was last told above the hotbar. */
+    private Component told = Component.empty();
 
     Bench(GameTestHelper h) {
         this.h = h;
         // The mock player of the game is always in creative mode, and some tests need survival.
         var server = h.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "bench"), false);
-        player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+            @Override public void displayClientMessage(Component message, boolean overlay) { if (overlay) told = message; super.displayClientMessage(message, overlay); }
+        };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
         player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
+    }
+
+    /** Fails unless the player was last told this, given by the end of its translation key. */
+    void told(String key) { h.assertTrue(told.getContents() instanceof TranslatableContents c && c.getKey().equals("siliconics." + key), "the player was told " + told.getString() + " and not " + key); }
+    /** Presses a button of the open screen of a player, as their game would. */
+    static void press(ServerPlayer who, int action, Consumer<RegistryFriendlyByteBuf> extra) {
+        Packets.receive(new Packets.ToServer("menu", Packets.pack(who.registryAccess(), buf -> { buf.writeVarInt(who.containerMenu.containerId); buf.writeVarInt(action); extra.accept(buf); })), who);
     }
 
     /** A stack by item name, such as {@code siliconics:ssd} or plain {@code ssd}. */
@@ -82,6 +97,7 @@ final class Bench {
         c.setItem(Computer.PSU, stack("psu_gold", 1));
         c.setItem(Computer.RAM, stack("ram_16", 1));
         for (int i = 0; i < drives.length; i++) c.setItem(Computer.SATA + i, stack(drives[i], 1));
+        c.setItem(Computer.OS, stack("hdd", 1));
         energy(pos);
         return c;
     }

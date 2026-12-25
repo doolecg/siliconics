@@ -1,5 +1,6 @@
 package dev.siliconics.shots;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.core.CableType;
@@ -9,15 +10,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,14 +57,20 @@ public final class Shots {
     }
 
     private double fov = -1;
+    private boolean muted;
+    private final List<net.minecraft.client.resources.sounds.SoundInstance> heard = new ArrayList<>();
+    private int told;
 
     private void tick() {
         // Mods are made before the game itself is ready.
         mc = Minecraft.getInstance();
+        // Nobody wants to hear the music of a game that only takes pictures.
+        // This version starts no sound at volume 0. To count sounds, run with ALSOFT_DRIVERS=null: full volume into no device.
+        if (!muted) { muted = true; mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set("null".equals(System.getenv("ALSOFT_DRIVERS")) ? 1.0 : 0.0); }
         if (started && mc.player != null && mc.level != null) server(p -> { for (BlockPos at : fed) if (p.level().getBlockEntity(at) instanceof Faces.Energy e) e.energyAt(null).insert(Long.MAX_VALUE / 4, true); });
         if (wait-- > 0) return;
         if (!started) {
-            if (!(mc.gui.screen() instanceof TitleScreen title)) return;
+            if (!(mc.screen instanceof TitleScreen title)) return;
             // practice: only as the first step, to go to the practice world by way of its button
             if (steps.peek().equals("practice")) {
                 steps.poll();
@@ -78,9 +82,9 @@ public final class Shots {
             started = true;
             wait = 60;
             String name = steps.peek().startsWith("world ") ? steps.poll().substring(6) : "shots";
-            LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+            LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel("shots_" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
-                    r -> r.lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
+                    r -> r.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
             return;
         }
         if (entering) {
@@ -91,8 +95,14 @@ public final class Shots {
             }
             entering = false;
             wait = 60;
-            dev.siliconics.client.practice.PracticeClient.enter(mc.gui.screen());
-            return;
+            String words = net.minecraft.network.chat.Component.translatable("siliconics.practice.button").getString();
+            for (var w : mc.screen.children()) {
+                if (!(w instanceof net.minecraft.client.gui.components.AbstractWidget b) || !b.getMessage().getString().equals(words)) continue;
+                mouse();
+                mc.screen.mouseClicked(b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+                return;
+            }
+            throw new IllegalStateException("no button " + words + " on the title screen");
         }
         if (mc.player == null || mc.level == null) return;
         if (failed != null) {
@@ -123,14 +133,14 @@ public final class Shots {
             case "wait" -> wait = Integer.parseInt(a[1]);
             case "fov" -> fov = a[1].equals("off") ? -1 : Double.parseDouble(a[1]);
             // cmd <command>: run as the player with full permissions
-            case "cmd" -> server(p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), line.substring(4)));
+            case "cmd" -> server(p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_OWNERS), line.substring(4)));
             // look <x> <y> <z> <yaw> <pitch>: stand with the eyes here, flying
             case "look" -> server(p -> {
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
-                p.teleportTo(p.level(), d(a[1]), d(a[2]) - p.getEyeHeight(), d(a[3]), java.util.Set.of(), f(a[4]), f(a[5]), true);
+                p.teleportTo(p.serverLevel(), d(a[1]), d(a[2]) - p.getEyeHeight(), d(a[3]), java.util.Set.of(), f(a[4]), f(a[5]));
             });
-            // place <x> <y> <z> <facing> <item>: as a player would, so that machines have an owner
+            // place <x> <y> <z> <facing> <item> [player]: as a player would, so that machines have an owner
             case "place" -> server(p -> {
                 var stack = stack(a[5], 1);
                 var block = ((net.minecraft.world.item.BlockItem) stack.getItem()).getBlock();
@@ -138,12 +148,28 @@ public final class Shots {
                 for (var prop : state.getProperties()) if (prop.getName().equals("facing")) state = facing(state, prop, a[4]);
                 p.level().setBlockAndUpdate(pos(a, 1), state);
                 block.setPlacedBy(p.level(), pos(a, 1), state, p, stack);
+                if (a.length > 6) {
+                    remember(p, a[6]);
+                    ((dev.siliconics.network.Owned) p.level().getBlockEntity(pos(a, 1))).owner(player(a[6]));
+                }
             });
             // put <x> <y> <z> <slot> <item> [count]
             case "put" -> server(p -> {
                 Object at = p.level().getBlockEntity(pos(a, 1));
                 if (!(at instanceof net.minecraft.world.Container) && at instanceof dev.siliconics.block.MachineEntity m) at = m.deviceAt(Direction.UP, 0);
                 ((net.minecraft.world.Container) at).setItem(Integer.parseInt(a[4]), stack(a[5], a.length > 6 ? Integer.parseInt(a[6]) : 1));
+            });
+            // module <x> <y> <z> <slot> <item>: into the module slots of a machine
+            case "module" -> server(p -> ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).upgrades().setItem(Integer.parseInt(a[4]), stack(a[5], 1)));
+            // stick <x> <y> <z> <slot> <maker or -> <result> <count> <input> <count>...: a recipe stick for a memory reader or a fabricator
+            case "stick" -> server(p -> {
+                var keys = dev.siliconics.Keys.in(p.registryAccess());
+                List<dev.siliconics.core.craft.Ingredient> inputs = new ArrayList<>();
+                for (int i = 8; i < a.length; i += 2) inputs.add(new dev.siliconics.core.craft.Ingredient(List.of(keys.of(stack(a[i], 1))), Integer.parseInt(a[i + 1])));
+                var result = new dev.siliconics.core.ResAmount(keys.of(stack(a[6], 1)), Integer.parseInt(a[7]));
+                var written = dev.siliconics.automation.RecipeStick.write(new dev.siliconics.core.craft.Recipe(a[6], result, inputs, List.of(), a[5].equals("-") ? "" : a[5], a[5].equals("-")));
+                var at = p.level().getBlockEntity(pos(a, 1));
+                (at instanceof dev.siliconics.automation.MemoryReader r ? r.sticks() : ((dev.siliconics.automation.Fabricator) at).stick()).setItem(Integer.parseInt(a[4]), written);
             });
             // feed <x> <y> <z>: keep this block full of energy from now on
             case "feed" -> fed.add(pos(a, 1));
@@ -172,14 +198,32 @@ public final class Shots {
                 var device = ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0);
                 dev.siliconics.network.Networks.of(p.level().getServer()).setAccess(device.id(), dev.siliconics.core.security.Access.ownedBy(java.util.UUID.nameUUIDFromBytes(new byte[] {1})));
             });
-            // key <scancode> <keycode>: press a key as the window would, so that other mods hear it too
-            case "key" -> {
-                var press = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
-                press.setAccessible(true);
-                press.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(a[1]), Integer.parseInt(a[2]), 0, false));
-            }
+            // mail <x> <y> <z> <job> <time> <player> <computer or -> <address> <text>: a message in the inbox of this computer, "/" being a new line
+            case "mail" -> server(p -> {
+                var mail = computer(p, a).os().mail();
+                String text = line.split(" +", 10)[9].replace(" / ", "\n");
+                mail.add(new dev.siliconics.core.comms.Mail(0, player(a[6]), a[6], a[7].equals("-") ? "" : a[7].replace('_', ' '), a[8], Integer.parseInt(a[4]), Long.parseLong(a[5]), text, false), p.getUUID(), 50);
+            });
+            // contact <x> <y> <z> <name> <address>
+            case "contact" -> server(p -> computer(p, a).os().mail().contacts().put(a[4], a[5]));
+            // block <x> <y> <z> <player>
+            case "block" -> server(p -> computer(p, a).os().mail().blocked().put(player(a[4]), a[4]));
+            // job <x> <y> <z> <number> <text>: the words of a job, "/" being a new line
+            case "job" -> server(p -> computer(p, a).tasks().write(Integer.parseInt(a[4]) - 1, line.split(" +", 6)[5].replace(" / ", "\n")));
+            // ask <x> <y> <z> <x> <y> <z> <player>: a stranger asks the second dish for a link that only carries messages
+            case "ask" -> server(p -> {
+                var n = dev.siliconics.network.Networks.of(p.level().getServer());
+                remember(p, a[7]);
+                long to = device(p, a, 4);
+                dev.siliconics.comms.CommsData.of(p.level().getServer()).add(new dev.siliconics.comms.CommsData.Request(n.newRunId(), true, device(p, a, 1), to, dev.siliconics.core.comms.Address.text(to), player(a[7]), System.currentTimeMillis()));
+            });
+            // letters <x> <y> <z> <x> <y> <z>: a link between two dishes that only carries messages
+            case "letters" -> server(p -> dev.siliconics.comms.CommsData.of(p.level().getServer()).add(new dev.siliconics.comms.CommsData.MessageLink(
+                    dev.siliconics.network.Networks.of(p.level().getServer()).newRunId(), true, device(p, a, 1), device(p, a, 4))));
+            // key <key> <scancode>: GLFW numbers, press a key as the window would, so that other mods hear it too
+            case "key" -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), Integer.parseInt(a[1]), Integer.parseInt(a[2]), 1, 0);
             // inventory: the player's own, in survival
-            case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             // hold <item> [count]
             case "hold" -> server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, stack(a[1], a.length > 2 ? Integer.parseInt(a[2]) : 1)));
             // use <x> <y> <z> <side> [sneak]: click the middle of a side with the held item
@@ -199,13 +243,12 @@ public final class Shots {
             // click <x> <y> [button]
             case "click" -> {
                 pointer(a);
-                int button = a.length > 3 ? Integer.parseInt(a[3]) : 1;
-                var event = new MouseButtonEvent(scaledX(), scaledY(), new MouseButtonInfo(button, 0));
-                mc.gui.screen().mouseClicked(event, false);
-                mc.gui.screen().mouseReleased(event);
+                int button = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+                mc.screen.mouseClicked(scaledX(), scaledY(), button);
+                if (mc.screen != null) mc.screen.mouseReleased(scaledX(), scaledY(), button);
             }
             // type <text>
-            case "type" -> line.substring(5).codePoints().forEach(c -> mc.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent(c)));
+            case "type" -> line.substring(5).chars().forEach(c -> mc.screen.charTyped((char) c, 0));
             // example <stage>: a part of the example world
             case "example" -> server(p -> new dev.siliconics.practice.Stations(p).stage(a[1]));
             // page <id>: open the guidebook at a page
@@ -214,16 +257,54 @@ public final class Shots {
             case "scene" -> dev.siliconics.client.guide.GuideClient.show(stack(a[1], 1));
             case "page" -> dev.siliconics.client.guide.GuideClient.open(a[1]);
             // scroll <x> <y> <notches>
-            case "scroll" -> { pointer(a); mc.gui.screen().mouseScrolled(scaledX(), scaledY(), 0, Double.parseDouble(a[3])); }
+            case "scroll" -> { pointer(a); mc.screen.mouseScrolled(scaledX(), scaledY(), 0, Double.parseDouble(a[3])); }
             // close: shut the open screen
             case "close" -> mc.player.closeContainer();
             // hud <on|off>
-            case "hud" -> { if (mc.gui.hud.isHidden() == a[1].equals("on")) mc.gui.hud.toggle(); }
+            case "hud" -> { mc.options.hideGui = !a[1].equals("on"); }
+            // card <x> <y> <z> <side> <type> <mode>: a card in the plate on that side of a block
+            case "card" -> server(p -> {
+                Direction side = Direction.byName(a[4]);
+                var plate = (dev.siliconics.automation.PortPlate) ((dev.siliconics.cable.CableEntity) p.level().getBlockEntity(pos(a, 1).relative(side))).part(side.getOpposite());
+                var card = stack(a[5] + "_card", 1);
+                dev.siliconics.automation.CardItem.set(card, dev.siliconics.automation.CardSettings.DEFAULT.withMode(dev.siliconics.automation.Mode.valueOf(a[6])));
+                if (!plate.fit(card)) throw new IllegalStateException("no fit on: " + line);
+            });
+            // listen: from now on keep every sound of the mod that starts
+            case "listen" -> mc.getSoundManager().addListener((sound, set, range) -> { if (sound.getLocation().getNamespace().equals("siliconics")) heard.add(sound); });
+            // sounds <words>: write down which of them play now, and how many started since the last time
+            case "sounds" -> {
+                System.out.println("SOUNDS " + line.substring(7) + ": " + (heard.size() - told) + " started, playing " + heard.stream().filter(mc.getSoundManager()::isActive)
+                        .map(o -> o.getLocation().getPath() + String.format(java.util.Locale.ROOT, "@%.1f vol %.2f", o.getX(), o.getVolume())).toList());
+                told = heard.size();
+            }
+            // wires <words>: count the blocks of cable round the player that this game draws otherwise than the server has them
+            case "wires" -> {
+                var draw = dev.siliconics.cable.CableEntity.class.getDeclaredMethod("draw");
+                draw.setAccessible(true);
+                java.util.Map<BlockPos, List<dev.siliconics.cable.Strand>> seen = new java.util.HashMap<>();
+                List<BlockPos> stale = new ArrayList<>();
+                int cx = mc.player.blockPosition().getX() >> 4, cz = mc.player.blockPosition().getZ() >> 4;
+                for (int x = cx - 4; x <= cx + 4; x++) for (int z = cz - 4; z <= cz + 4; z++) for (var e : mc.level.getChunk(x, z).getBlockEntities().values()) {
+                    if (!(e instanceof dev.siliconics.cable.CableEntity c)) continue;
+                    seen.put(c.getBlockPos(), List.copyOf(c.strands()));
+                    if (!c.boxes().equals(draw.invoke(c))) stale.add(c.getBlockPos());
+                }
+                server(p -> {
+                    int all = 0, lost = 0;
+                    for (int x = cx - 4; x <= cx + 4; x++) for (int z = cz - 4; z <= cz + 4; z++) for (var e : p.level().getChunk(x, z).getBlockEntities().values()) {
+                        if (!(e instanceof dev.siliconics.cable.CableEntity c)) continue;
+                        all++;
+                        if (!List.copyOf(c.strands()).equals(seen.get(c.getBlockPos()))) lost++;
+                    }
+                    System.out.println("WIRES " + line.substring(6) + ": " + all + " blocks, " + lost + " without their cables, " + stale.size() + " drawn wrong " + stale);
+                });
+            }
             // shot <name>
             case "shot" -> {
                 out.mkdirs();
-                Screenshot.grab(out, a[1] + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
-                System.out.println("SHOT " + a[1] + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
+                Screenshot.grab(out, a[1] + ".png", mc.getMainRenderTarget(), c -> {});
+                System.out.println("SHOT " + a[1] + " screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
             }
             default -> throw new IllegalArgumentException("unknown step");
         }
@@ -232,6 +313,14 @@ public final class Shots {
     private interface Job { void run(ServerPlayer p) throws Exception; }
     @SuppressWarnings("unchecked")
     private static void set(dev.siliconics.Config.Option<?> option, boolean to) { ((dev.siliconics.Config.Option<Boolean>) option).bind(() -> to); }
+
+    /** So that windows can show a player who is not there by name. */
+    private static void remember(ServerPlayer p, String name) {
+        p.level().getServer().getProfileCache().add(new com.mojang.authlib.GameProfile(player(name), name));
+    }
+    private static java.util.UUID player(String name) { return java.util.UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+    private static long device(ServerPlayer p, String[] a, int i) { return ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, i))).deviceAt(Direction.UP, 0).id(); }
+    private static dev.siliconics.computer.Computer computer(ServerPlayer p, String[] a) { return (dev.siliconics.computer.Computer) ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0); }
 
     private void server(Job job) {
         var server = mc.getSingleplayerServer();
@@ -262,15 +351,24 @@ public final class Shots {
         return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new IllegalArgumentException("no item " + id)), count);
     }
 
-    private double scaledX() { return mc.mouseHandler.getScaledXPos(mc.getWindow()); }
-    private double scaledY() { return mc.mouseHandler.getScaledYPos(mc.getWindow()); }
+    private double scaledX() { return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth(); }
+    private double scaledY() { return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight(); }
+    /** The game takes no click while the last thing touched was a key, and somebody may be typing. */
+    private void mouse() { mc.setLastInputType(net.minecraft.client.InputType.MOUSE); }
     private void pointer(String[] a) {
+        mouse();
         double left = 0, top = 0;
-        if (mc.gui.screen() instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
+        if (mc.screen instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
         var w = mc.getWindow();
         double x = (left + d(a[1])) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + d(a[2])) * w.getScreenHeight() / w.getGuiScaledHeight();
         // The first call may only take the pointer's place, so it is told twice.
-        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
-        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
+        try {
+            var move = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+            move.setAccessible(true);
+            move.invoke(mc.mouseHandler, w.getWindow(), x, y);
+            move.invoke(mc.mouseHandler, w.getWindow(), x, y);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

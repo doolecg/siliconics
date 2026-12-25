@@ -1,7 +1,7 @@
 package dev.siliconics.gear;
 
 import com.mojang.serialization.Codec;
-import dev.siliconics.core.CableType;
+import dev.siliconics.block.Slots;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
@@ -29,7 +29,7 @@ import dev.siliconics.mc.ValueOutput;
  * A switch, whether it is a block or a unit in a rack. Ports are numbered copper first, then the fibre slots. Its container
  * slots are one transceiver for each fibre slot, followed on a router by its firewall modules.
  */
-public class Switch extends NetDevice implements Container, MenuProvider {
+public class Switch extends NetDevice implements Slots, MenuProvider {
     public enum Model {
         SWITCH_8("switch_8", 8, 0, 1, () -> Gear.SWITCH_8_WATTS.get()),
         SWITCH_24("switch_24", 24, 2, 10, () -> Gear.SWITCH_24_WATTS.get()),
@@ -149,21 +149,11 @@ public class Switch extends NetDevice implements Container, MenuProvider {
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); setChanged(); }
     @Override public int getMaxStackSize() { return 1; }
     @Override public void setChanged() { host.setChanged(); changed(); }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         return slot < model.fibre ? stack.is(Gear.TRANSCEIVER.get()) || stack.is(Gear.FAST_TRANSCEIVER.get()) : stack.is(Gear.FIREWALL_MODULE.get());
     }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 }

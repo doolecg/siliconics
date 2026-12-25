@@ -112,8 +112,8 @@ final class HardeningTests {
         Computer one = b.computer(first.at, "ssd"), two = b.computer(second.at, "ssd", "ssd");
         for (Arm a : List.of(near, far)) h.setBlock(a.at, Blocks.BARREL.defaultBlockState());
         Fabricator fab = (Fabricator) b.machine("fabricator", maker.at, Direction.NORTH);
-        fab.setItem(0, RecipeStick.write(new Recipe("split", new ResAmount(part, 9), List.of(new Ingredient(List.of(whole), 1)), List.of(), "", true)));
-        fab.setItem(1, RecipeStick.write(new Recipe("join", new ResAmount(whole, 1), List.of(new Ingredient(List.of(part), 9)), List.of(), "", true)));
+        fab.oldStick(0, RecipeStick.write(new Recipe("split", new ResAmount(part, 9), List.of(new Ingredient(List.of(whole), 1)), List.of(), "", true)));
+        fab.oldStick(1, RecipeStick.write(new Recipe("join", new ResAmount(whole, 1), List.of(new Ingredient(List.of(part), 9)), List.of(), "", true)));
         List<Arm> arms = List.of(first, second, near, far, maker);
         for (Arm a : arms) b.fine(b.cable(a.at, a.side.getOpposite(), HUB, a.side));
 
@@ -199,7 +199,11 @@ final class HardeningTests {
         save.drives().forEach(d -> n[0] += 9 * d.contents().getOrDefault(whole, 0L) + d.contents().getOrDefault(part, 0L));
         Set<JobBoard> boards = Collections.newSetFromMap(new IdentityHashMap<>());
         for (NetDevice d : devices) boards.add(b.networks().jobs(d.id()));
-        for (JobBoard board : boards) for (Job j : board.jobs()) n[0] += 9 * j.held().getOrDefault(whole, 0L) + j.held().getOrDefault(part, 0L);
+        for (JobBoard board : boards) for (Job j : board.jobs()) {
+            n[0] += 9 * j.held().getOrDefault(whole, 0L) + j.held().getOrDefault(part, 0L);
+            // Either recipe takes nine nuggets' worth.
+            for (Job.Batch batch : j.batches()) n[0] += 9 * batch.runs();
+        }
         return n[0];
     }
 
@@ -394,7 +398,8 @@ final class HardeningTests {
             b.check(seen[0] >= 1, "the device never worked");
             b.check(p[0].crashed() != null && p[0].fault() != null, "the device is not faulted");
             b.check(p[1].crashed() == null, "its neighbour is faulted");
-            b.check(p[1].worked >= 30, "the rest of the network stopped: " + p[1].worked + " calls");
+            // Not every tick, as all networks share a limit in milliseconds and a busy computer lets some wait.
+            b.check(p[1].worked >= 10, "the rest of the network stopped: " + p[1].worked + " calls");
         });
         h.runAfterDelay(80, () -> {
             b.same(p[0].worked, seen[0], "calls of a device that threw, which waits before it is asked again");

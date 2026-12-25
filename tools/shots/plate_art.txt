@@ -1,0 +1,29 @@
+# The port plate close by: on a chest, on a machine, with a card at work, and as an item.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamemode creative
+cmd fill -4 -61 -4 12 -61 6 smooth_stone
+cmd fill -4 -60 -4 12 -54 6 air
+cmd kill @e[type=slime]
+place 3 -60 0 south switch_24
+feed 3 -60 0
+place 6 -60 0 south minecraft:chest
+place 8 -60 0 south minecraft:furnace
+place 10 -60 0 south generator
+lay cat6a 3 3 -60 0 up 6 -60 0 up
+lay cat6a 9 3 -60 0 up 6 -60 0 up
+lay cat6a 14 3 -60 0 up 8 -60 0 up
+hold item_card 1
+use 6 -59 0 up
+hold port_plate 1
+use 8 -60 0 south
+use 10 -60 0 south
+wait 40
+look 7.2 -58 1.9 172 42
+wait 15
+hud off
+shot plate_near
+look 8.6 -59.4 2.2 180 12
+wait 15
+shot plate_front
+hud on

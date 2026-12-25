@@ -12,7 +12,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemContainerContents;
 
-/** Wi-Fi: the access point, the hand-held terminal that needs it, the item display, and break-ins over the air. */
+/** Wi-Fi: the access point, the hand-held terminal that needs it or a quantum computer, the item display, and break-ins over the air. */
 public final class Wifi {
     static final Config.Option<Integer> RANGE = Config.number("wifi.range", 16, 1, 256, "Blocks an access point reaches in every direction.");
     static final Config.Option<Integer> MODULE_RANGE = Config.number("wifi.rangePerModule", 8, 0, 128, "Blocks of range that each range module adds.");
@@ -23,6 +23,9 @@ public final class Wifi {
     static final Config.Option<Integer> CAPACITY = Config.number("portable.capacity", 100_000, 100, 100_000_000, "FE that a portable terminal holds.");
     static final Config.Option<Integer> USE = Config.number("portable.energyPerTick", 5, 0, 100_000, "FE that a portable terminal uses each tick while its screen is open.");
     static final Config.Option<Integer> CHARGE = Config.number("portable.chargePerTick", 1, 0, 100_000, "FE that a powered access point gives a portable terminal in its range each tick.");
+
+    public static final Config.Option<Integer> REMOTE_QUBITS = Config.number("portable.remoteQubits", 8, 0, 1_000_000, "Qubits an open portable terminal out of Wi-Fi range holds.");
+    public static final Config.Option<Boolean> REMOTE_KEEP_LOADED = Config.flag("portable.remoteKeepLoaded", true, "A quantum computer that portable terminals reach from anywhere keeps its own chunk and the eight around it loaded.");
 
     public static final PartKind ACCESS_POINT = PartKind.add("wifi_ap", (cable, side) -> new AccessPoint(cable, side, Wifi.ACCESS_POINT));
     public static final PartKind DISPLAY = PartKind.add("item_display", (cable, side) -> new DisplayPart(cable, side, Wifi.DISPLAY));

@@ -3,6 +3,8 @@ package dev.siliconics.terminal;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
+import dev.siliconics.automation.Filter;
+import dev.siliconics.automation.FilterItem;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Platform;
 import java.util.HashSet;
@@ -31,9 +33,14 @@ public final class ViewFilterCard extends Item {
 
     public ViewFilterCard(Properties properties) { super(properties.stacksTo(1)); }
 
+    /** Whether the filter slots of a terminal take this: a view filter card, or a filter that cards use. */
+    static boolean fits(ItemStack stack) { return stack.is(Terminals.VIEW_CARD.get()) || FilterItem.is(stack); }
+
     /** What a terminal with these cards shows. Everything, if no card holds a sample. */
     public static Predicate<ResKey> filter(List<ItemStack> cards) {
         Set<String> items = new HashSet<>(), fluids = new HashSet<>();
+        Set<ResKey> chemicals = new HashSet<>();
+        List<Filter> filters = cards.stream().map(Filter::of).filter(f -> !f.isEmpty()).toList();
         for (ItemStack card : cards) {
             if (!card.is(Terminals.VIEW_CARD.get())) continue;
             card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).forEach(sample -> {
@@ -41,10 +48,12 @@ public final class ViewFilterCard extends Item {
                 // A filled bucket stands for its fluid as well.
                 var held = Platform.GET.drain(sample);
                 if (held != null) fluids.add(BuiltInRegistries.FLUID.getKey(held.fluid()).toString());
+                var chemical = Platform.GET.chemicals().in(sample);
+                if (chemical != null) chemicals.add(chemical.key());
             });
         }
-        if (items.isEmpty()) return key -> true;
-        return key -> (key.kind() == ResKey.Kind.ITEM ? items : fluids).contains(key.id());
+        if (items.isEmpty() && filters.isEmpty()) return key -> true;
+        return key -> (key.kind() == ResKey.Kind.GAS ? chemicals.contains(key) : (key.kind() == ResKey.Kind.ITEM ? items : fluids).contains(key.id())) || filters.stream().anyMatch(f -> f.passes(key));
     }
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }

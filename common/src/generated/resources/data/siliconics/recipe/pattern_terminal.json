@@ -20,7 +20,7 @@
       "item": "siliconics:terminal"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "result": {

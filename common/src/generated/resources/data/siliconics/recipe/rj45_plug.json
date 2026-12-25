@@ -10,7 +10,7 @@
       "item": "minecraft:glass_pane"
     },
     "w": {
-      "item": "siliconics:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "result": {

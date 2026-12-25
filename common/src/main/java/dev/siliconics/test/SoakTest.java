@@ -2,6 +2,7 @@ package dev.siliconics.test;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Saves;
+import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.network.Network;
@@ -24,7 +25,8 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 /** An active example base, using real chunk unloads and fresh reads of the mod's saved data. */
 final class SoakTest {
     private static final int MINUTE = 1_200, WARM_UP = 240, SAMPLE = 200, UNLOAD_LIMIT = 600;
-    private static final int TOWER = -10, IMPORT = 12, STOCK = 16;
+    private static final int TOWER = -10, READER = 10, IMPORT = 14, STOCK = 18;
+    private static final String RECIPE = "siliconics:recipe_file";
     private static final Map<String, Integer> STOCKED = Map.of("bread", 192, "torch", 192, "cobblestone", 600);
 
     static void register(String minutes) {
@@ -64,9 +66,12 @@ final class SoakTest {
         stations.run("fill -17 -60 -4 21 -52 8 air");
         stations.run("fill -17 -61 -4 21 -61 8 smooth_stone");
         stations.run("fill -17 -60 -3 21 -57 -3 gray_concrete");
-        stations.stage("base");
-        stations.stage("automation");
+        stations.baseAtOrigin();
         after(WARM_UP, () -> {
+            // The fabricators make only what the drives know, and the stock card orders bread.
+            int recipes = ((MemoryReader) level.getBlockEntity(Builder.at(READER))).install();
+            b.check(recipes > 0, "the reader put no recipe on the drives");
+            expected.put(RECIPE, (long) recipes);
             STOCKED.forEach((name, count) -> {
                 b.same(network().insert(null, 0, b.key("minecraft:" + name), count, true), count, "items seeded: " + name);
                 expected.put(name, (long) count);
@@ -205,6 +210,8 @@ final class SoakTest {
     }
 
     private static String label(ResKey key) {
+        // One figure for all of them, or a report would be full of recipes.
+        if (key.id().equals(RECIPE)) return RECIPE;
         String id = key.id().startsWith("minecraft:") ? key.id().substring("minecraft:".length()) : key.id();
         return key.hasData() ? id + key.data() : id;
     }

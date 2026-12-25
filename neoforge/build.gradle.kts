@@ -37,9 +37,22 @@ dependencies {
     compileOnly(libs.emi)
     compileOnly(libs.cc.tweaked.core.api)
     compileOnly(libs.cc.tweaked.api)
+    compileOnly(libs.ae2)
     // KubeJS carries this library inside its jar; its published metadata names it again from a repository it does not list.
     compileOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
+    compileOnly(libs.refined.storage)
+    compileOnly(libs.mekanism)
+    compileOnly(libs.pipe.connector)
+    compileOnly(libs.framedblocks)
+    compileOnly(libs.enderio)
+    compileOnly(libs.create)
+    compileOnly(libs.copycats)
     if (optionalMods) {
+        runtimeOnly(libs.refined.storage)
+        runtimeOnly(libs.framedblocks)
+        runtimeOnly(libs.enderio)
+        runtimeOnly(libs.create)
+        runtimeOnly(libs.copycats)
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
@@ -49,6 +62,10 @@ dependencies {
         runtimeOnly(libs.ftb.quests)
         runtimeOnly(libs.ftb.library)
         runtimeOnly(libs.ftb.teams)
+        runtimeOnly(libs.ae2)
+        runtimeOnly(libs.guideme)
+        runtimeOnly(libs.mekanism)
+        runtimeOnly(libs.pipe.connector)
     }
 }
 

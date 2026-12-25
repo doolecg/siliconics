@@ -21,15 +21,23 @@
   "results": [
     {
       "item": "siliconics:hdd",
-      "weight": 50
+      "weight": 40
     },
     {
       "item": "siliconics:hdd_16",
-      "weight": 30
+      "weight": 24
+    },
+    {
+      "item": "siliconics:ssd_16",
+      "weight": 16
     },
     {
       "item": "siliconics:ssd",
-      "weight": 15
+      "weight": 10
+    },
+    {
+      "item": "siliconics:hdd_64",
+      "weight": 5
     },
     {
       "item": "siliconics:nvme",

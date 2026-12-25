@@ -26,6 +26,8 @@ public final class ResKey implements Comparable<ResKey> {
 
     public static ResKey item(String id) { return new ResKey(Kind.ITEM, id, ""); }
     public static ResKey fluid(String id) { return new ResKey(Kind.FLUID, id, ""); }
+    /** A chemical of another mod. Only tanks hold these, never drives. */
+    public static ResKey gas(String id) { return new ResKey(Kind.GAS, id, ""); }
 
     public Kind kind() { return kind; }
     public String id() { return id; }

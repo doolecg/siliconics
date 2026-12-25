@@ -1,0 +1,74 @@
+# A terminal over more than a hundred kinds of things: the full grid, its tooltip, and the windows that open over it.
+cmd gamerule sendCommandFeedback false
+cmd gamerule doMobSpawning false
+cmd time set day
+cmd fill -4 -61 -6 18 -61 6 smooth_stone
+cmd kill @e[type=slime]
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 8 nic_10g
+put 0 -60 0 11 nvme
+feed 0 -60 0
+place 1 -60 0 south generator
+put 1 -60 0 0 minecraft:coal_block 16
+place 2 -60 0 south switch_24
+place 6 -60 0 south terminal
+place 8 -60 0 south pattern_terminal
+lay power -1 1 -60 0 north 2 -60 0 north
+lay cat6a 3 0 -60 0 up 2 -60 0 up
+lay cat6a 4 2 -60 0 north 6 -60 0 north
+lay cat6a 4 2 -60 0 north 8 -60 0 north
+cmd setblock 10 -60 -4 barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:oak_planks",count:1},{Slot:1b,id:"minecraft:oak_log",count:8},{Slot:2b,id:"minecraft:oak_slab",count:15},{Slot:3b,id:"minecraft:oak_stairs",count:22},{Slot:4b,id:"minecraft:spruce_planks",count:29},{Slot:5b,id:"minecraft:spruce_log",count:36},{Slot:6b,id:"minecraft:spruce_slab",count:43},{Slot:7b,id:"minecraft:spruce_stairs",count:50},{Slot:8b,id:"minecraft:birch_planks",count:57},{Slot:9b,id:"minecraft:birch_log",count:64},{Slot:10b,id:"minecraft:birch_slab",count:7},{Slot:11b,id:"minecraft:birch_stairs",count:14},{Slot:12b,id:"minecraft:jungle_planks",count:21},{Slot:13b,id:"minecraft:jungle_log",count:28},{Slot:14b,id:"minecraft:jungle_slab",count:35},{Slot:15b,id:"minecraft:jungle_stairs",count:42},{Slot:16b,id:"minecraft:acacia_planks",count:49},{Slot:17b,id:"minecraft:acacia_log",count:56},{Slot:18b,id:"minecraft:acacia_slab",count:63},{Slot:19b,id:"minecraft:acacia_stairs",count:6},{Slot:20b,id:"minecraft:dark_oak_planks",count:13},{Slot:21b,id:"minecraft:dark_oak_log",count:20},{Slot:22b,id:"minecraft:dark_oak_slab",count:27},{Slot:23b,id:"minecraft:dark_oak_stairs",count:34},{Slot:24b,id:"minecraft:mangrove_planks",count:41},{Slot:25b,id:"minecraft:mangrove_log",count:48},{Slot:26b,id:"minecraft:mangrove_slab",count:55}]}
+lay cat6a 9 2 -60 0 north 10 -60 -4 up
+cmd setblock 12 -60 -4 barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:mangrove_stairs",count:12},{Slot:1b,id:"minecraft:cherry_planks",count:19},{Slot:2b,id:"minecraft:cherry_log",count:26},{Slot:3b,id:"minecraft:cherry_slab",count:33},{Slot:4b,id:"minecraft:cherry_stairs",count:40},{Slot:5b,id:"minecraft:white_wool",count:47},{Slot:6b,id:"minecraft:white_concrete",count:54},{Slot:7b,id:"minecraft:white_stained_glass",count:61},{Slot:8b,id:"minecraft:orange_wool",count:4},{Slot:9b,id:"minecraft:orange_concrete",count:11},{Slot:10b,id:"minecraft:orange_stained_glass",count:18},{Slot:11b,id:"minecraft:magenta_wool",count:25},{Slot:12b,id:"minecraft:magenta_concrete",count:32},{Slot:13b,id:"minecraft:magenta_stained_glass",count:39},{Slot:14b,id:"minecraft:light_blue_wool",count:46},{Slot:15b,id:"minecraft:light_blue_concrete",count:53},{Slot:16b,id:"minecraft:light_blue_stained_glass",count:60},{Slot:17b,id:"minecraft:yellow_wool",count:3},{Slot:18b,id:"minecraft:yellow_concrete",count:10},{Slot:19b,id:"minecraft:yellow_stained_glass",count:17},{Slot:20b,id:"minecraft:lime_wool",count:24},{Slot:21b,id:"minecraft:lime_concrete",count:31},{Slot:22b,id:"minecraft:lime_stained_glass",count:38},{Slot:23b,id:"minecraft:pink_wool",count:45},{Slot:24b,id:"minecraft:pink_concrete",count:52},{Slot:25b,id:"minecraft:pink_stained_glass",count:59},{Slot:26b,id:"minecraft:gray_wool",count:2}]}
+lay cat6a 9 2 -60 0 north 12 -60 -4 up
+cmd setblock 14 -60 -4 barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:gray_concrete",count:23},{Slot:1b,id:"minecraft:gray_stained_glass",count:30},{Slot:2b,id:"minecraft:light_gray_wool",count:37},{Slot:3b,id:"minecraft:light_gray_concrete",count:44},{Slot:4b,id:"minecraft:light_gray_stained_glass",count:51},{Slot:5b,id:"minecraft:cyan_wool",count:58},{Slot:6b,id:"minecraft:cyan_concrete",count:1},{Slot:7b,id:"minecraft:cyan_stained_glass",count:8},{Slot:8b,id:"minecraft:purple_wool",count:15},{Slot:9b,id:"minecraft:purple_concrete",count:22},{Slot:10b,id:"minecraft:purple_stained_glass",count:29},{Slot:11b,id:"minecraft:blue_wool",count:36},{Slot:12b,id:"minecraft:blue_concrete",count:43},{Slot:13b,id:"minecraft:blue_stained_glass",count:50},{Slot:14b,id:"minecraft:brown_wool",count:57},{Slot:15b,id:"minecraft:brown_concrete",count:64},{Slot:16b,id:"minecraft:brown_stained_glass",count:7},{Slot:17b,id:"minecraft:green_wool",count:14},{Slot:18b,id:"minecraft:green_concrete",count:21},{Slot:19b,id:"minecraft:green_stained_glass",count:28},{Slot:20b,id:"minecraft:red_wool",count:35},{Slot:21b,id:"minecraft:red_concrete",count:42},{Slot:22b,id:"minecraft:red_stained_glass",count:49},{Slot:23b,id:"minecraft:black_wool",count:56},{Slot:24b,id:"minecraft:black_concrete",count:63},{Slot:25b,id:"minecraft:black_stained_glass",count:6},{Slot:26b,id:"minecraft:stone",count:13}]}
+lay cat6a 9 2 -60 0 up 14 -60 -4 up
+cmd setblock 16 -60 -4 barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:cobblestone",count:34},{Slot:1b,id:"minecraft:iron_ingot",count:41},{Slot:2b,id:"minecraft:gold_ingot",count:48},{Slot:3b,id:"minecraft:copper_ingot",count:55},{Slot:4b,id:"minecraft:diamond",count:62},{Slot:5b,id:"minecraft:emerald",count:5},{Slot:6b,id:"minecraft:coal",count:12},{Slot:7b,id:"minecraft:charcoal",count:19},{Slot:8b,id:"minecraft:redstone",count:26},{Slot:9b,id:"minecraft:lapis_lazuli",count:33},{Slot:10b,id:"minecraft:quartz",count:40},{Slot:11b,id:"minecraft:string",count:47},{Slot:12b,id:"minecraft:feather",count:54},{Slot:13b,id:"minecraft:paper",count:61},{Slot:14b,id:"minecraft:book",count:4},{Slot:15b,id:"minecraft:bread",count:11},{Slot:16b,id:"minecraft:apple",count:18},{Slot:17b,id:"minecraft:wheat",count:25},{Slot:18b,id:"minecraft:sugar",count:32},{Slot:19b,id:"minecraft:leather",count:39},{Slot:20b,id:"minecraft:bone",count:46},{Slot:21b,id:"minecraft:gunpowder",count:53},{Slot:22b,id:"minecraft:slime_ball",count:60},{Slot:23b,id:"minecraft:ender_pearl",count:3},{Slot:24b,id:"minecraft:blaze_rod",count:10},{Slot:25b,id:"minecraft:glowstone_dust",count:17},{Slot:26b,id:"minecraft:obsidian",count:24}]}
+lay cat6a 9 2 -60 0 up 16 -60 -4 up
+wait 20
+card 10 -60 -4 up item STORE
+card 12 -60 -4 up item STORE
+card 14 -60 -4 up item STORE
+card 16 -60 -4 up item STORE
+cmd item replace entity @s inventory.0 with iron_ingot 40
+cmd item replace entity @s inventory.4 with crafting_table 3
+cmd item replace entity @s inventory.8 with chest 5
+cmd item replace entity @s inventory.12 with stone 64
+cmd item replace entity @s inventory.18 with oak_stairs 20
+cmd item replace entity @s inventory.26 with diamond 9
+cmd item replace entity @s weapon.mainhand with air
+wait 60
+look 6.5 -58.8 1.8 180 30
+wait 5
+use 6 -60 0 south
+wait 30
+shot many_grid
+hover 44 60
+wait 5
+shot many_tip
+hover 100 104
+wait 5
+shot many_tip_low
+click -12 132
+wait 20
+shot many_jobs
+close
+use 6 -60 0 south
+wait 20
+scroll 100 80 -20
+wait 10
+shot many_scrolled
+close
+use 8 -60 0 south
+wait 20
+shot many_pattern
+click -12 156
+wait 20
+shot many_files
+close

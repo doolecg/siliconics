@@ -4,7 +4,7 @@ import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 
 /** A store of energy in a block of this mod. */
-public final class Buffer implements EnergyPort {
+public class Buffer implements EnergyPort {
     private final long capacity;
     private final Runnable changed;
     private long stored;

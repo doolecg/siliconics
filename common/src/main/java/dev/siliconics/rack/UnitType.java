@@ -13,7 +13,7 @@ public enum UnitType {
     SERVER(2, "unit_server", () -> Rack.SERVER.get()),
     NAS_4(2, "unit_nas", () -> NasFeature.NAS_4.block().get().asItem()),
     NAS_8(2, "unit_nas", () -> NasFeature.NAS_8.block().get().asItem()),
-    NAS_12(3, "unit_nas", () -> NasFeature.NAS_12.block().get().asItem()),
+    NAS_12(3, "unit_nas_12", () -> NasFeature.NAS_12.block().get().asItem()),
     SWITCH_24(1, "unit_switch", () -> Gear.SWITCH_24.block().get().asItem()),
     SWITCH_48(1, "unit_switch", () -> Gear.SWITCH_48.get()),
     ROUTER(1, "unit_router", () -> Gear.ROUTER.block().get().asItem()),

@@ -34,7 +34,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.Nullable;
 
 final class NasTests {
     private NasTests() {}

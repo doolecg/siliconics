@@ -29,10 +29,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -45,6 +47,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -58,20 +61,18 @@ public final class SiliconicsNeoForge {
         Siliconics.init();
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
-            // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios, Jade and KubeJS are there because they write to every player who joins.
-            var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active", "curios:set_icons", "curios:break", "curios:grabbed_item",
-                    "curios:page", "curios:server_page", "curios:quick_move",
-                    "jade:receive_data", "jade:server_ping_v1", "jade:show_overlay", "kubejs:sync_server_data", "kubejs:sync_stages").map(net.minecraft.resources.ResourceLocation::parse).collect(java.util.stream.Collectors.toSet());
-            SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
+            SharedGameTests.mockConnection = net.neoforged.neoforge.network.registration.NetworkRegistry::configureMockConnection;
             SharedGameTests.register();
             if (System.getProperty("siliconicsSoakMinutes") == null) {
                 LoaderCardsTests.register(bus);
                 LoaderWifiTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) dev.siliconics.test.RefinedStorageTests.register();
                 LyingHandlerTests.register();
+                dev.siliconics.test.AccessMoverTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("pipe_connector")) dev.siliconics.test.PipeConnectorTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) dev.siliconics.test.MekanismTests.register();
             }
             String pack = System.getProperty("siliconics.testPack");
             if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
@@ -81,6 +82,14 @@ public final class SiliconicsNeoForge {
                         new PackSelectionConfig(true, Pack.Position.TOP, false));
                 if (found != null) e.addRepositorySource(add -> add.accept(found));
             });
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            dev.siliconics.neoforge.compat.SiliconicsAe2.install(bus);
+            if (tests && System.getProperty("siliconicsSoakMinutes") == null) dev.siliconics.test.Ae2Tests.register();
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) {
+            bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                    e.enqueueWork(dev.siliconics.neoforge.compat.SiliconicsRefinedStorage::install));
         }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SERVER, config.server);
@@ -121,6 +130,12 @@ public final class SiliconicsNeoForge {
         });
         game.addListener(NeoForgePlatform::joining);
         game.addListener((EntityTravelToDimensionEvent e) -> { if (!Pockets.mayTravel(e.getEntity(), e.getDimension())) e.setCanceled(true); });
+        game.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            InteractionResult done = Hooks.entityUsed(e.getEntity(), e.getTarget(), e.getHand());
+            if (done == InteractionResult.PASS) return;
+            e.setCancellationResult(done);
+            e.setCanceled(true);
+        });
         game.addListener((RegisterCommandsEvent e) -> Hooks.run(Hooks.COMMANDS, e.getDispatcher()));
     }
 
@@ -148,14 +163,19 @@ public final class SiliconicsNeoForge {
 
     private static final int PLATFORM = 32;
 
-    /** Tests of one batch run side by side in one world, so a test that must be alone gets a batch of its own. */
+    /**
+     * Tests of one batch run side by side in one world, so a test that must be alone gets a batch of its own. None gets a roof,
+     * which a sensor would take for the surface.
+     */
     @GameTestGenerator
     public static Collection<TestFunction> tests() {
         List<TestFunction> out = new ArrayList<>();
         for (SharedGameTests.Test t : SharedGameTests.all()) {
             String batch = t.alone() ? Siliconics.ID + "_alone_" + t.id().getPath() : Siliconics.ID;
-            out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true,
+            out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true, false, 1, 1, true,
                     h -> {
+                        // Later versions leave this on in a test world.
+                        h.getLevel().getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(3, h.getLevel().getServer());
                         floor(h);
                         t.function().accept(h);
                     }));

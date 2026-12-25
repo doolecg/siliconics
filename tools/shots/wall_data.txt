@@ -1,0 +1,63 @@
+# Full blocks with a camo or paint in wall frames.
+cmd gamerule sendCommandFeedback false
+cmd time set day
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd fill -8 -61 -10 16 -61 12 smooth_stone
+cmd fill -4 -60 0 10 -57 0 stone_bricks
+cmd setblock -2 -59 0 air
+cmd setblock 2 -59 0 air
+cmd setblock 6 -59 0 air
+cmd setblock 9 -59 0 air
+hold cable_cover 4
+use -2 -60 0 up
+use 2 -60 0 up
+use 6 -60 0 up
+use 9 -60 0 up
+wait 5
+cmd item replace entity @s weapon.mainhand with framedblocks:framed_cube[framedblocks:camo_list=[{type:"framedblocks:block",state:{Name:"minecraft:oak_leaves",Properties:{persistent:"true"}}}]]
+use -2 -59 0 south
+wait 5
+cmd item replace entity @s weapon.mainhand with framedblocks:framed_cube[framedblocks:camo_list=[{type:"framedblocks:block",state:{Name:"minecraft:stone"}}]]
+use 2 -59 0 south
+wait 5
+cmd item replace entity @s weapon.mainhand with enderio:painted_glowstone[enderio:block_paint={paint:"minecraft:bricks"}]
+use 6 -59 0 south
+wait 5
+hold copycats:copycat_block 1
+use 9 -59 0 south
+wait 5
+hold minecraft:gold_block 1
+use 9 -59 0 south
+wait 5
+place -2 -60 4 south switch_24
+place 2 -60 4 south switch_24
+place 6 -60 4 south switch_24
+place -2 -60 -4 north switch_24
+place 2 -60 -4 north switch_24
+place 6 -60 -4 north switch_24
+place 9 -60 1 south switch_24
+place 9 -60 -1 north switch_24
+lay cat6a 9 9 -60 1 up 9 -60 -1 up
+lay cat6a 9 -2 -60 4 up -2 -60 -4 up
+lay cat6a 9 2 -60 4 up 2 -60 -4 up
+lay cat6a 1 6 -60 4 up 6 -60 -4 up
+wait 40
+hold minecraft:air
+hud off
+look 2.5 -58.2 7.5 180 12
+wait 10
+shot wall_data
+look -0.2 -58.1 3.2 154 8
+wait 10
+shot wall_framed_leaves
+look 3.8 -58.1 3.2 154 8
+wait 10
+shot wall_framed_stone
+look 7.8 -58.1 3.2 154 8
+wait 10
+shot wall_painted
+look 10.8 -58.1 3.2 154 8
+wait 10
+shot wall_copycat
+hud on

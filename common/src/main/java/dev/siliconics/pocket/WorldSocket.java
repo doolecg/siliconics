@@ -4,6 +4,7 @@ import dev.siliconics.Config;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Automation;
+import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.TrayDrops;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.automation.TaskHost;
@@ -84,14 +85,13 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     private double credit;
 
     private final SimpleContainer card = new SimpleContainer(1) {
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Automation.POWER_CARD.get()); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return CardItem.isPower(stack); }
         @Override public int getMaxStackSize() { return 1; }
         @Override public void setChanged() { WorldSocket.this.setChanged(); }
         @Override public boolean stillValid(Player player) { return WorldSocket.this.stillValid(player); }
     };
-    /** Energy on its way from the network to the block. The grid plans half a second ahead, and this has room for that twice over. */
-    private final Buffer energy = new Buffer(20L * Automation.FEED.get(), this::setChanged);
-    private double carry;
+    /** Energy on its way from the network to the block. The grid plans half a second ahead, and this has room for that twice over with the best card. */
+    private final Buffer energy = new Buffer(20 * CardItem.mostFePerTick(), this::setChanged);
 
     private final Link device;
 
@@ -109,13 +109,11 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         @Override public boolean accepts(CableType type) { return true; }
         @Override public boolean canWait() { return true; }
         @Override public double wants() {
-            if (card().isEmpty() || energy.stored() >= energy.capacity() / 2) return 0;
-            return block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to && to.insert(1, false) > 0 ? Automation.FEED.get() * PowerGrid.WATTS_PER_FE.get() : 0;
+            if (card().isEmpty() || energy.stored() >= 10 * CardItem.fePerTick(card())) return 0;
+            return block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to && to.insert(1, false) > 0 ? CardItem.fePerTick(card()) * PowerGrid.WATTS_PER_FE.get() : 0;
         }
         @Override public void powered(double watts) {
-            double fe = watts / PowerGrid.WATTS_PER_FE.get() + carry;
-            long whole = (long) fe;
-            carry = fe - whole;
+            long whole = wholeFe(watts);
             if (whole > 0) energy.insert(whole, true);
             feed();
             if (energy.stored() > 0) wake(BUSY);
@@ -235,7 +233,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
     /** Gives the block what has come in. */
     private void feed() {
-        if (energy.stored() > 0 && !card().isEmpty() && block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to) EnergyPort.move(energy, to, Automation.FEED.get());
+        if (energy.stored() > 0 && !card().isEmpty() && block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to) EnergyPort.move(energy, to, CardItem.fePerTick(card()));
     }
 
     // ------------------------------------------------------------------ moving
@@ -367,14 +365,14 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     @Override public void lines(Look look, Consumer<Component> out) {
         out.accept(label());
         out.accept(Text.of(computer != null ? "overlay.socket.joined" : connected() ? "overlay.socket.cable" : "overlay.socket.apart"));
-        if (!card().isEmpty()) out.accept(Text.of("port.gives", Text.count(Automation.FEED.get())));
+        if (!card().isEmpty()) out.accept(Text.of("port.gives", Text.count(CardItem.fePerTick(card()))));
     }
 
     // ------------------------------------------------------------------ clicks
-    @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty() || held.is(Automation.POWER_CARD.get()); }
+    @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty() || CardItem.isPower(held); }
     /** A power card goes in as it does with a port plate, and comes out with a sneaking click. */
     @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
-        boolean fits = held.is(Automation.POWER_CARD.get());
+        boolean fits = CardItem.isPower(held);
         if (!fits && !held.isEmpty()) return false;
         if (!fits && !player.isSecondaryUseActive()) {
             open(player);

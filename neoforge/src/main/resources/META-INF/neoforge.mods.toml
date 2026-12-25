@@ -60,7 +60,7 @@ side = "CLIENT"
 [[dependencies.${mod_id}]]
 modId = "computercraft"
 type = "optional"
-versionRange = "[1.122.0,)"
+versionRange = "[1.113.1,)"
 ordering = "AFTER"
 side = "BOTH"
 
@@ -68,5 +68,19 @@ side = "BOTH"
 modId = "kubejs"
 type = "optional"
 versionRange = "[2101.7.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "ae2"
+type = "optional"
+versionRange = "[19.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "mekanism"
+type = "optional"
+versionRange = "[10.7,)"
 ordering = "AFTER"
 side = "BOTH"

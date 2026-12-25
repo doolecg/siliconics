@@ -4,35 +4,35 @@
       "model": "siliconics:block/entangled_link_dark"
     },
     "facing=north,state=join_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber"
+      "model": "siliconics:block/entangled_link_amber"
     },
     "facing=north,state=joined": {
-      "model": "siliconics:block/entangled_link_led_green"
+      "model": "siliconics:block/entangled_link_green"
     },
     "facing=north,state=stand_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber"
+      "model": "siliconics:block/entangled_link_amber"
     },
     "facing=north,state=standing": {
-      "model": "siliconics:block/entangled_link_led_green"
+      "model": "siliconics:block/entangled_link_green"
     },
     "facing=east,state=idle": {
       "model": "siliconics:block/entangled_link_dark",
       "y": 90
     },
     "facing=east,state=join_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 90
     },
     "facing=east,state=joined": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 90
     },
     "facing=east,state=stand_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 90
     },
     "facing=east,state=standing": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 90
     },
     "facing=south,state=idle": {
@@ -40,19 +40,19 @@
       "y": 180
     },
     "facing=south,state=join_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 180
     },
     "facing=south,state=joined": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 180
     },
     "facing=south,state=stand_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 180
     },
     "facing=south,state=standing": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 180
     },
     "facing=west,state=idle": {
@@ -60,19 +60,19 @@
       "y": 270
     },
     "facing=west,state=join_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 270
     },
     "facing=west,state=joined": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 270
     },
     "facing=west,state=stand_waiting": {
-      "model": "siliconics:block/entangled_link_led_amber",
+      "model": "siliconics:block/entangled_link_amber",
       "y": 270
     },
     "facing=west,state=standing": {
-      "model": "siliconics:block/entangled_link_led_green",
+      "model": "siliconics:block/entangled_link_green",
       "y": 270
     }
   }

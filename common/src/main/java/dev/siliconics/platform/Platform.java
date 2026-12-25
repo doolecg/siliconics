@@ -10,11 +10,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,7 +27,10 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /** Everything that differs between mod loaders. */
@@ -38,6 +44,7 @@ public interface Platform {
     /** A lasting view of one side of one block. Each call is cheap: the lookup is repeated only after that block changes. */
     interface Neighbour {
         @Nullable ResourcePort items();
+        /** Its fluids and its chemicals. */
         @Nullable ResourcePort fluids();
         @Nullable EnergyPort energy();
     }
@@ -58,6 +65,14 @@ public interface Platform {
 
     boolean modLoaded(String id);
 
+    boolean holdsResources(Level level, BlockEntity entity);
+    BlockState applyCoverItem(Level level, BlockEntity entity, ItemStack stack);
+
+    @Nullable CompoundTag applyCopycatMaterial(ServerPlayer player, BlockPos pos, BlockState cover, CompoundTag saved, ItemStack stack, InteractionHand hand, BlockHitResult hit);
+
+    interface CoverModel {}
+    CoverModel coverModel(BlockEntity entity);
+
     /** Everything the player wears in the slots of another mod, such as Curios. The stacks are the live ones. */
     List<ItemStack> worn(Player player);
 
@@ -70,6 +85,8 @@ public interface Platform {
     /** What one of these becomes with up to {@code max} poured in, or null if it takes none. The stack is not changed. */
     @Nullable Filled fill(ItemStack container, Fluid fluid, DataComponentPatch patch, long max);
 
+    /** Whether protection lets {@code player} place a block at {@code pos}. Nothing is placed. */
+    boolean mayPlace(ServerPlayer player, BlockPos pos);
     /** Whether protection lets {@code owner} break the block at {@code pos}. */
     boolean mayBreak(ServerLevel level, BlockPos pos, UUID owner);
     /** Places the block in {@code stack} at {@code pos} as {@code owner} would, if protection lets them. Uses up what it places. */
@@ -81,7 +98,9 @@ public interface Platform {
     @Nullable List<ItemStack> use(ServerLevel level, BlockPos pos, Direction face, ItemStack stack, UUID owner);
     /** Runs something and returns the items it would have dropped in the world, which then never appear there. */
     List<ItemStack> catching(Runnable what);
-    /** The fluid a bucket or tank item holds, or null. */
+    /** The chemicals of another mod, or {@link Chemicals#NONE}. */
+    Chemicals chemicals();
+    /** The fluid or chemical a bucket or tank item holds, or null. */
     @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack);
 
     /** What stays behind when one of these is used up in crafting or burnt, such as an empty bucket. */
@@ -96,6 +115,9 @@ public interface Platform {
     void waitForSaves();
     /** Runs this on that other thread, once all saved data handed over until now has reached its files. */
     void afterSaves(Runnable then);
+
+    /** Keeps the game from asking whether this world is safe to open. It asks once for every world with a dimension from a mod. */
+    void trust(MinecraftServer server);
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

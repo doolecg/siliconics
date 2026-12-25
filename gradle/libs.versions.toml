@@ -15,6 +15,17 @@ kubejs = "2101.7.2-build.382"
 ftb-quests = "2101.1.42"
 ftb-library = "2101.1.41"
 ftb-teams = "2101.1.12"
+ae2 = "19.2.20"
+guideme = "21.1.22"
+# Refined Storage 2.0.11 for NeoForge. By its number the Maven gives the one for Fabric.
+refined-storage = "xk1Tyx25"
+mekanism = "10.7.20.86"
+# The mod the tests try our blocks against.
+pipe-connector = "nhdka1R6"
+framedblocks = "10.6.3"
+enderio = "v8.2.15-beta"
+create = "6.0.10+mc1.21.1"
+copycats = "3.0.11+mc.1.21.1-neoforge"
 
 [libraries]
 # Minecraft 26.x ships these annotations; 1.21.1 does not, and they are only needed to compile.
@@ -32,9 +43,18 @@ cc-tweaked-core-api = { module = "cc.tweaked:cc-tweaked-1.21.1-core-api", versio
 cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-1.21.1-forge-api", version.ref = "cc-tweaked" }
 cc-tweaked = { module = "cc.tweaked:cc-tweaked-1.21.1-forge", version.ref = "cc-tweaked" }
 kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
+pipe-connector = { module = "maven.modrinth:pipe-connector", version.ref = "pipe-connector" }
 ftb-quests = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftb-quests" }
 ftb-library = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftb-library" }
 ftb-teams = { module = "dev.ftb.mods:ftb-teams-neoforge", version.ref = "ftb-teams" }
+ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
+refined-storage = { module = "maven.modrinth:refined-storage", version.ref = "refined-storage" }
+mekanism = { module = "maven.modrinth:mekanism", version.ref = "mekanism" }
+framedblocks = { module = "maven.modrinth:framedblocks", version.ref = "framedblocks" }
+enderio = { module = "maven.modrinth:enderio", version.ref = "enderio" }
+create = { module = "maven.modrinth:create", version.ref = "create" }
+copycats = { module = "maven.modrinth:copycats", version.ref = "copycats" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

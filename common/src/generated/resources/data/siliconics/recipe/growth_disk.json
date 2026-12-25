@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bhb",
+    "gwg",
+    "bmb"
+  ],
+  "key": {
+    "b": {
+      "item": "minecraft:bone_block"
+    },
+    "h": {
+      "item": "minecraft:hay_block"
+    },
+    "g": {
+      "item": "minecraft:golden_carrot"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    },
+    "m": {
+      "item": "minecraft:moss_block"
+    }
+  },
+  "result": {
+    "id": "siliconics:growth_disk"
+  }
+}

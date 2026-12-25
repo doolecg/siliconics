@@ -25,6 +25,7 @@ final class NeoForgeFaces {
         // Chargers of other mods fill the portable terminal. Nothing draws from it.
         e.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> new ComponentEnergyStorage(stack, Wifi.ENERGY.get(), Wifi.capacity(), Wifi.capacity(), 0),
                 Wifi.PORTABLE.get());
+        if (NeoForgePlatform.chemicalMod() != null) NeoForgePlatform.chemicalMod().register(e);
         for (var type : Reg.entities()) {
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), NeoForgeFaces::items);
             e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, type.get(), NeoForgeFaces::energy);

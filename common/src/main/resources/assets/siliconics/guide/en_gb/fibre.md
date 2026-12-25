@@ -5,9 +5,14 @@ category: cabling
 order: 4
 items: fibre_cable, glass_fibre, sfp_transceiver, qsfp_transceiver, nic_800g
 ---
-Fibre moves 100 Gb, which is 1,600 items each tick, over runs of 1,000 blocks. With faster optics at both ends the same fibre moves 800 Gb, which is 12,800 items each tick. Use it between bases or between large switches.
+| Link | Items each tick |
+|---|---|
+| 100 Gb | 1,600 |
+| 800 Gb | 12,800 |
 
-Fibre carries no power. Each end needs a fibre port, which you get from an [SFP Transceiver](item:sfp_transceiver) in a switch or router, or from a [100 Gb network card](item:nic_100g). An [800 Gb Transceiver](item:qsfp_transceiver) or an [800 Gb network card](item:nic_800g) makes its end of the link eight times as fast. A link is as fast as its slower end.
+Runs can be 1,000 blocks long. Fibre carries no power and does not fit port plates.
+
+Each end needs a fibre port: an [SFP Transceiver](item:sfp_transceiver) in a switch or router, or a [100 Gb network card](item:nic_100g). For 800 Gb both ends need an [800 Gb Transceiver](item:qsfp_transceiver) or an [800 Gb network card](item:nic_800g).
 
 {recipe:glass_fibre}
 {recipe:fibre_cable}

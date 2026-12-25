@@ -3,6 +3,7 @@ package dev.siliconics;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.platform.Platform;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -145,14 +146,19 @@ public final class Keys {
         return known.copyWithCount(count);
     }
 
+    /** Whether this is a chemical that the game knows. */
+    public static boolean chemical(ResKey key) { return key.kind() == ResKey.Kind.GAS && Platform.GET.chemicals().exists(key); }
+
     /** The name a player knows this thing by. Things this game no longer has show their id. */
-    /** An item that stands for this in a filter: the thing itself, or a bucket of the fluid. */
+    /** An item that stands for this in a filter: the thing itself, a bucket of the fluid, or a picture of the chemical. */
     public ItemStack shown(ResKey key) {
+        if (chemical(key)) return ChemicalItem.of(key);
         Fluid fluid = fluid(key);
         return fluid == null ? stack(key, 1) : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     public Component name(ResKey key) {
+        if (chemical(key)) return Platform.GET.chemicals().name(key);
         Fluid fluid = fluid(key);
         if (fluid != null) return fluid.defaultFluidState().createLegacyBlock().getBlock().getName();
         ItemStack stack = stack(key, 1);

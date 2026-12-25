@@ -2,7 +2,9 @@ package dev.siliconics.client.tank;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.siliconics.Keys;
 import dev.siliconics.client.ui.Diagram;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.tank.TankEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,7 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
 
-/** Draws the fluid in a tank. Faces between two blocks of the same fluid are left out, so joined tanks show one body of it. */
+/** Draws the fluid or chemical in a tank. Faces between two blocks of the same one are left out, so joined tanks show one body of it. */
 final class TankRenderer implements BlockEntityRenderer<TankEntity> {
     /** Just behind the pane, which lies a sixteenth in. */
     private static final float IN = 1.05f / 16;
@@ -40,15 +42,16 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity> {
     }
 
     private static void read(TankEntity tank, State state) {
-        Fluid fluid = tank.shownFluid();
+        ResKey held = tank.shownKey();
+        Fluid fluid = held == null ? null : Keys.fluid(held);
         state.sprite = null;
-        if (fluid == null || tank.shown() <= 0 || !(tank.getLevel() instanceof ClientLevel level)) return;
+        if (held == null || fluid == null && !Keys.chemical(held) || tank.shown() <= 0 || !(tank.getLevel() instanceof ClientLevel level)) return;
         BlockPos at = tank.getBlockPos();
-        state.sprite = Diagram.sprite(fluid);
-        state.colour = Diagram.colour(fluid, level, at);
-        state.glows = fluid.defaultFluidState().createLegacyBlock().getLightEmission() > 0;
+        state.sprite = Diagram.sprite(held);
+        state.colour = Diagram.colour(held, level, at);
+        state.glows = fluid != null && fluid.defaultFluidState().createLegacyBlock().getLightEmission() > 0;
         for (Direction d : Direction.values()) {
-            state.beside[d.ordinal()] = level.getBlockEntity(at.relative(d)) instanceof TankEntity t && t.shownFluid() == fluid ? (float) t.shown() / TankEntity.STEPS : 0;
+            state.beside[d.ordinal()] = level.getBlockEntity(at.relative(d)) instanceof TankEntity t && held.equals(t.shownKey()) ? (float) t.shown() / TankEntity.STEPS : 0;
         }
         // With more of it above, it reaches the top of the block. Otherwise its surface stays under the pane.
         float floor = state.beside[Direction.DOWN.ordinal()] > 0 ? 0 : IN;

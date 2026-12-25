@@ -1,21 +1,28 @@
 ---
-title: Bundles and Covers
+title: Bundles and Walls
 icon: conduit
 category: cabling
 order: 3
 items: conduit, cable_cover
 ---
-Up to nine cables share one block and never touch. Data and power cables can share a bundle.
+Up to nine cables share one block and never touch.
 
 {scene:bundle}
 
-Each run takes a place in the bundle that is clear along its whole route. If there is none, try another path.
-
-## Protect and hide
-Use a [Conduit](item:conduit) on a cable block to put a steel sleeve round it. Explosions then leave the cables alone.
+A [Conduit](item:conduit) round a cable block keeps explosions off the cables.
 
 {recipe:conduit}
 
-A [Cable Cover](item:cable_cover) makes the whole bundle look like any full block. Click the cable with the cover in one hand and the block in the other. Take the cover off with a crimper.
+## Through a wall
+
+1. Place a [Cable Cover](item:cable_cover) in a wall, or use it on cables that are there already.
+2. Click it with a full block, such as stone. The cover now looks like it.
+3. Lay cables straight through. A thin steel rim goes round them.
+
+Framed and painted full blocks keep their look. A copycat takes its material with a second click.
+
+Another block changes the look and gives the first one back. A crimper takes off the look, then the cover. Explosions still break it.
+
+In a [clean room](page:clean_room), a cover that looks like clean wall or clean glass keeps dust out.
 
 {recipe:cable_cover}

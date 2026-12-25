@@ -2,6 +2,10 @@ package dev.siliconics.block;
 
 import dev.siliconics.Saves;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.ProblemReporter;
+import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -14,9 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
-import dev.siliconics.mc.ProblemReporter;
-import net.minecraft.world.item.component.CustomData;
-import dev.siliconics.mc.TagValueInput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -25,14 +26,14 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -48,6 +49,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     protected @Nullable NetDevice device() { return null; }
     @Override public void devices(Consumer<NetDevice> seen) { NetDevice d = device(); if (d != null) seen.accept(d); }
     @Override public @Nullable NetDevice deviceAt(Direction side, double y) { return device(); }
+
+    /** Its module slots, or null for a machine without any. */
+    public @Nullable Upgrades upgrades() { return null; }
+
+    /** What it does with items at its sides, or null for a machine that does nothing there by itself. */
+    public @Nullable Sides sides() { return null; }
 
     /** Runs each server tick, but only for blocks registered as ticking. Network devices should use {@link NetDevice#work} instead. */
     public void serverTick(ServerLevel level) {}
@@ -77,6 +84,18 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         return true;
     }
 
+    /**
+     * Marks the chunk for saving. The game also asks the four blocks beside it for comparators every time, which only a block
+     * with a comparator signal needs, and energy moves call this several times a tick for every machine.
+     */
+    public static void saved(BlockEntity be) {
+        Level level = be.getLevel();
+        if (level == null) return;
+        level.blockEntityChanged(be.getBlockPos());
+        if (be.getBlockState().hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(be.getBlockPos(), be.getBlockState().getBlock());
+    }
+    @Override public void setChanged() { saved(this); }
+
     /** Saves, and sends the look to nearby players. */
     public final void sync() {
         setChanged();
@@ -105,6 +124,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (this instanceof Container container) Containers.dropContents(server, pos, container);
         breaking(server);
         devices(Networks.of(server.getServer())::remove);
+        if (upgrades() != null) Containers.dropContents(level, pos, upgrades());
         broken(server, pos);
     }
 
@@ -117,6 +137,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         devices(d -> d.save(d.slot == 0 ? out.child("device") : out.child("device" + d.slot)));
         saveLook(out);
         save(out);
+        if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules").tag(), upgrades().getItems(), true, out.child("modules").registries());
+        if (sides() != null) sides().save(out);
     }
     @Override protected final void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         ValueInput in = ValueInput.of(tag, registries);
@@ -127,6 +149,11 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
             if (level != null && level.isClientSide()) return;
             owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
             load(in);
+            if (sides() != null) sides().load(in);
+            if (upgrades() != null) {
+                upgrades().getItems().clear();
+                in.child("modules").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), upgrades().getItems(), i.registries()));
+            }
             devices(d -> in.child(d.slot == 0 ? "device" : "device" + d.slot).ifPresent(d::load));
         });
     }

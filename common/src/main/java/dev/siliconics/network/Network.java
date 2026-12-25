@@ -4,7 +4,6 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.JobBoard;
-import dev.siliconics.core.net.LinkMeter;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.Path;
 import dev.siliconics.core.security.Access;
@@ -126,6 +125,23 @@ public final class Network {
     public long count(ResKey key) { return index.count(key); }
     public StorageIndex index() { return index; }
 
+    private List<Mount> foreign = List.of();
+    private long foreignAt = -1;
+    /** The stores that other mods' storage networks keep. */
+    public List<Mount> foreign() {
+        if (foreignAt != now()) {
+            foreignAt = now();
+            foreign = mounts.stream().filter(m -> m.store().foreign()).toList();
+        }
+        return foreign;
+    }
+    /** Without what other mods' storage networks keep. */
+    public long ownCount(ResKey key) {
+        long n = count(key);
+        for (Mount m : foreign()) n -= m.store().count(key);
+        return Math.max(0, n);
+    }
+
     private List<ResKey> kinds = List.of();
     private long kindsAt = Long.MIN_VALUE;
     /** Every kind of thing held, in an order that lasts, for work that goes through them a few at a time. At most a second old. */
@@ -151,11 +167,14 @@ public final class Network {
 
     private long heldAt = -1;
     private long held(long got, long want) {
-        if (got < want) heldAt = now();
+        if (got < want) { heldAt = now(); holds++; }
         return got;
     }
     /** Whether a link of this network gave less than was asked of it in this tick, so a move that found nothing may only have waited. */
     public boolean linkFull() { return heldAt == now(); }
+    private long holds;
+    /** Goes up each time a link or a store was too slow for all that was asked of it in one tick. Whoever sees it change may get the rest in the next tick. */
+    public long holds() { return holds; }
 
     private void charge(@Nullable NetDevice from, int port, Mount m, int vlan, long moved) {
         if (from == null || from == m.device()) return;
@@ -169,18 +188,20 @@ public final class Network {
      * @param from the device the things enter at, whose links are used, or null for moves that neither cables nor the speed of drives limit, such as setting aside what a job needs
      * @return how much fits. With {@code commit} false nothing changes, and a commit in the same tick takes the same amount.
      */
-    public long insert(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) {
-        return commit ? put(from, port, vlan, key, amount, true) : trial(() -> put(from, port, vlan, key, amount, false));
+    public long insert(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) { return insert(from, port, vlan, key, amount, commit, false); }
+    /** @param ours leaves out the storage networks of other mods, for when one of them asks */
+    public long insert(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit, boolean ours) {
+        return commit ? put(from, port, vlan, key, amount, true, ours) : trial(() -> put(from, port, vlan, key, amount, false, ours));
     }
     public long insert(@Nullable NetDevice from, int vlan, ResKey key, long amount, boolean commit) { return insert(from, NetGraph.ANY, vlan, key, amount, commit); }
 
-    private long put(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) {
+    private long put(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit, boolean ours) {
         long left = amount;
         for (int pass = 0; pass < 2 && left > 0; pass++) {
             for (Mount m : mounts) {
                 if (left <= 0) break;
                 if (m.device() == from && !m.self() || !meets(vlan, m.vlan()) || (m.store().count(key) > 0) != (pass == 0)) continue;
-                if (!m.filter().test(key)) continue;
+                if (!m.filter().test(key) || ours && m.store().foreign()) continue;
                 long n = move(from, port, m, vlan, key, left, commit, true);
                 left -= n;
             }
@@ -189,8 +210,10 @@ public final class Network {
     }
 
     /** Takes things out of storage, by the number that stores have for it and else from the lowest priority first, so that the preferred stores stay full. */
-    public long extract(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) {
-        return commit ? get(from, port, vlan, key, amount, true) : trial(() -> get(from, port, vlan, key, amount, false));
+    public long extract(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) { return extract(from, port, vlan, key, amount, commit, false); }
+    /** @param ours leaves out the storage networks of other mods, for when one of them asks */
+    public long extract(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit, boolean ours) {
+        return commit ? get(from, port, vlan, key, amount, true, ours) : trial(() -> get(from, port, vlan, key, amount, false, ours));
     }
     public long extract(@Nullable NetDevice from, int vlan, ResKey key, long amount, boolean commit) { return extract(from, NetGraph.ANY, vlan, key, amount, commit); }
 
@@ -208,12 +231,12 @@ public final class Network {
         return done == amount;
     }
 
-    private long get(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit) {
+    private long get(@Nullable NetDevice from, int port, int vlan, ResKey key, long amount, boolean commit, boolean ours) {
         long left = Math.min(amount, index.count(key));
         long want = left;
         for (Mount m : emptied) {
             if (left <= 0) break;
-            if (m.device() == from && !m.self() || !meets(vlan, m.vlan()) || m.store().count(key) <= 0) continue;
+            if (m.device() == from && !m.self() || !meets(vlan, m.vlan()) || m.store().count(key) <= 0 || ours && m.store().foreign()) continue;
             left -= move(from, port, m, vlan, key, left, commit, false);
         }
         return want - left;
@@ -231,7 +254,10 @@ public final class Network {
         long can = in ? m.store().insert(key, amount, false) : m.store().extract(key, amount, false);
         if (can <= 0) return 0;
         long items = limit(from, port, m, vlan, (can + unit - 1) / unit);
-        if (from != null) items = Math.min(items, operationsLeft(m));
+        if (from != null && operationsLeft(m) < items) {
+            items = operationsLeft(m);
+            holds++;
+        }
         can = Math.min(can, items * unit);
         if (can <= 0) return 0;
         if (!commit) {
@@ -257,12 +283,6 @@ public final class Network {
     }
     public void use(NetDevice from, int port, NetDevice to, int toPort, int vlan, long moved) {
         if (from != to && moved > 0) networks.graph().path(from.id, port, to.id, toPort, vlan).ifPresent(p -> networks.meter().use(p, moved, now()));
-    }
-    /** The fastest data link of a device in Gb, 0 where it has none. */
-    public double linkGb(NetDevice d) {
-        double gb = 0;
-        for (var run : networks.graph().runsOf(d.id)) gb = Math.max(gb, networks.graph().linkGb(run));
-        return gb;
     }
     public boolean reaches(NetDevice from, NetDevice to, int vlan) { return reaches(from, NetGraph.ANY, to, NetGraph.ANY, vlan); }
     public boolean reaches(NetDevice from, int port, NetDevice to, int toPort, int vlan) { return from == to || networks.graph().path(from.id, port, to.id, toPort, vlan).isPresent(); }

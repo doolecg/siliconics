@@ -1,15 +1,16 @@
 package dev.siliconics.making;
 
-import dev.siliconics.mc.StreamCodecs;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.siliconics.computer.DriveItem;
+import dev.siliconics.mc.StreamCodecs;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -43,7 +44,9 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
         static final StreamCodec<RegistryFriendlyByteBuf, Portion> STREAM_CODEC = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC, Portion::ingredient, ByteBufCodecs.VAR_INT, Portion::count, Portion::new);
 
-        boolean isIn(ItemStack stack) { return ingredient.test(stack) && stack.getCount() >= count; }
+        /** A drive that still holds something would lose it, so only an empty one will do. */
+        boolean takes(ItemStack stack) { return ingredient.test(stack) && DriveItem.empty(stack); }
+        boolean isIn(ItemStack stack) { return takes(stack) && stack.getCount() >= count; }
     }
 
     /** What lies in the machine. */

@@ -1,0 +1,249 @@
+# Every window once, to compare their sizes and margins.
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd gamemode creative
+cmd fill -14 -60 -12 18 -50 14 air
+cmd fill -14 -61 -12 18 -61 14 smooth_stone
+cmd kill @e[type=slime]
+place 0 -60 0 south tower_case
+put 0 -60 0 0 motherboard_server
+put 0 -60 0 1 cpu_octo
+put 0 -60 0 2 cooler_liquid
+put 0 -60 0 3 psu_gold
+put 0 -60 0 4 ram_16
+put 0 -60 0 5 ram_16
+put 0 -60 0 8 nic_10g
+put 0 -60 0 13 ssd
+put 0 -60 0 14 hdd
+feed 0 -60 0
+place 3 -60 0 south switch_24
+place 6 -60 0 south terminal
+place 7 -60 0 south crafting_terminal
+place 8 -60 0 south pattern_terminal
+place 9 -60 0 south job_monitor
+place 10 -60 0 south warning_monitor
+place 12 -60 0 south nas_4
+put 12 -60 0 0 ssd
+put 12 -60 0 1 ssd
+put 12 -60 0 2 ssd
+place -3 -60 0 south router
+place -5 -60 0 south switch_8
+place 3 -60 -4 south nas_12
+put 3 -60 -4 0 hdd
+put 3 -60 -4 1 hdd
+put 3 -60 -4 2 hdd
+put 3 -60 -4 7 hdd
+place 0 -60 -4 south tape_library
+place -3 -60 -4 south recovery_bench
+put -3 -60 -4 0 broken_cpu
+place 6 -60 -4 south fabricator
+place 15 -60 0 south minecraft:chest
+place 11 -60 -4 south battery_bank
+cmd item replace block 15 -60 0 container.0 with minecraft:stone 64
+cmd item replace block 15 -60 0 container.1 with minecraft:oak_log 64
+cmd item replace block 15 -60 0 container.2 with minecraft:iron_ingot 64
+cmd item replace block 15 -60 0 container.3 with minecraft:diamond 12
+cmd item replace block 15 -60 0 container.4 with minecraft:redstone 64
+cmd item replace block 15 -60 0 container.5 with minecraft:bread 20
+feed 12 -60 0
+feed 3 -60 -4
+feed -3 -60 -4
+feed 0 -60 -4
+feed 6 -60 -4
+feed 11 -60 -4
+lay power -1 0 -60 0 north 3 -60 0 north
+lay cat6a 3 0 -60 0 up 3 -60 0 up
+lay cat6a 5 3 -60 0 up 12 -60 0 up
+lay cat6a 4 3 -60 0 north 6 -60 0 north
+lay cat6a 4 3 -60 0 north 7 -60 0 north
+lay cat6a 4 3 -60 0 north 8 -60 0 north
+lay cat6a 4 3 -60 0 north 9 -60 0 north
+lay cat6a 4 3 -60 0 north 10 -60 0 north
+lay cat6a 9 3 -60 0 up 15 -60 0 up
+lay cat6a 1 3 -60 0 west -3 -60 0 east
+lay cat6a 1 3 -60 0 up 3 -60 -4 up
+place 0 -60 6 south lithography
+put 0 -60 6 0 wafer 16
+put 0 -60 6 1 minecraft:redstone 16
+put 0 -60 6 2 mask_basic
+feed 0 -60 6
+place 2 -60 6 south generator
+put 2 -60 6 0 minecraft:coal 10
+place 4 -60 6 south matter_condenser
+feed 4 -60 6
+place 6 -60 6 south scanner
+put 6 -60 6 0 minecraft:diamond 8
+feed 6 -60 6
+place 8 -60 6 south replicator
+feed 8 -60 6
+place 10 -60 6 south cryostat
+feed 10 -60 6
+place 12 -60 6 south siliconics:fluid_tank
+hold minecraft:water_bucket 1
+use 12 -60 6 south
+hold dish 4
+use -6 -61 6 up
+use -6 -61 9 up
+hold minecraft:air
+look 4 -58 3 180 25
+wait 80
+hud off
+shot ui_world
+hud on
+look 0 -59 3 180 20
+wait 10
+use 0 -60 6 south
+wait 25
+shot ui_lithography
+close
+use 2 -60 6 south
+wait 10
+shot ui_generator
+close
+look 5 -59 3 180 20
+use 4 -60 6 south
+wait 10
+shot ui_condenser
+close
+use 6 -60 6 south
+wait 10
+shot ui_scanner
+close
+use 8 -60 6 south
+wait 10
+shot ui_replicator
+close
+look -2 -59 0 180 20
+use -3 -60 -4 south
+wait 10
+shot ui_bench
+close
+look 8 -59 3 180 20
+use 10 -60 6 south
+wait 10
+shot ui_cryostat
+close
+use 12 -60 6 south
+wait 10
+shot ui_tank
+close
+use 11 -60 -4 south
+wait 10
+shot ui_store
+close
+use 6 -60 -4 south
+wait 10
+shot ui_fabricator
+close
+look 0 -59 1 180 20
+use 0 -60 -4 south
+wait 10
+shot ui_tape
+close
+use 0 -60 0 south
+wait 15
+shot ui_computer
+click -12 78
+wait 15
+shot ui_jobs
+close
+use -3 -60 0 south
+wait 10
+shot ui_router
+close
+use 3 -60 0 south
+wait 10
+click 20 40
+wait 5
+shot ui_switch24
+close
+use -5 -60 0 south
+wait 10
+shot ui_switch8
+close
+look 7 -59 1 180 20
+use 12 -60 0 south
+wait 10
+shot ui_nas_bays
+click -12 60
+wait 5
+shot ui_nas_array
+click -12 84
+wait 5
+shot ui_nas_snaps
+close
+use 3 -60 -4 south
+wait 10
+shot ui_nas12_bays
+click -12 60
+wait 5
+shot ui_nas12_array
+close
+look 15.5 -57 2.5 180 50
+hold item_card 1
+use 15 -59 0 up
+hold minecraft:air
+wait 10
+use 15 -59 0 up
+wait 10
+shot ui_plate
+click 224 51
+wait 5
+shot ui_plate_more
+close
+look 8 -59 2 180 20
+use 6 -60 0 south
+wait 20
+shot ui_terminal
+close
+use 7 -60 0 south
+wait 20
+shot ui_terminal_craft
+close
+use 8 -60 0 south
+wait 20
+shot ui_terminal_pattern
+click -12 156
+wait 5
+shot ui_terminal_files
+close
+use 9 -60 0 south
+wait 10
+shot ui_job_monitor
+close
+use 10 -60 0 south
+wait 10
+shot ui_warnings
+close
+hold card_holder 1
+useair
+wait 10
+shot ui_card_holder
+close
+hold view_filter_card 1
+useair
+wait 10
+shot ui_view_card
+close
+hold machine_card 1
+useair
+wait 10
+shot ui_card_machine
+close
+hold access_key
+use 0 -60 0 south
+wait 10
+shot ui_access
+close
+hold guidebook
+useitem
+wait 10
+shot ui_guide
+close
+hold minecraft:air
+look -4 -59 8 160 20
+use -6 -60 6 south
+wait 10
+shot ui_dish
+close

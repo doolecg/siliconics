@@ -1,0 +1,108 @@
+# The two filter windows, by themselves and from a card in a plate, and the frame in a wall.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -61 -8 12 -61 12 smooth_stone
+cmd give @s minecraft:iron_pickaxe
+cmd give @s minecraft:iron_ingot 32
+cmd give @s minecraft:water_bucket
+hold advanced_filter 1
+useair
+wait 20
+shot af_empty
+click 100 33
+wait 3
+type iron_in
+wait 5
+shot af_suggest
+key 258 15
+wait 5
+type #c:ingots
+key 257 28
+wait 5
+type gold_ingot
+key 257 28
+wait 5
+type water
+key 257 28
+wait 5
+type @siliconics
+key 257 28
+wait 5
+type #minecraft:logs
+key 257 28
+wait 5
+type redstone
+key 257 28
+wait 5
+type copper_ingot
+key 257 28
+wait 8
+click 209 88
+wait 8
+hover 60 120
+wait 4
+shot af_lines
+click 100 33
+type nothing_like_it
+key 257 28
+wait 5
+shot af_unknown
+close
+hold list_filter 1
+useair
+wait 20
+shot lf_empty
+close
+place 3 -60 0 south switch_24
+place 6 -60 0 south nas_4
+place 9 -60 0 south minecraft:chest
+put 6 -60 0 0 ssd
+put 6 -60 0 1 ssd
+feed 3 -60 0
+feed 6 -60 0
+lay cat6a 3 3 -60 0 up 6 -60 0 up
+lay cat6a 9 3 -60 0 up 9 -60 0 up
+lay cat6a 14 3 -60 0 up 9 -60 0 up
+lay cat5e 5 3 -60 0 up 9 -60 0 up
+wait 40
+hold item_card 1
+look 9.5 -57 2.5 180 50
+wait 10
+use 9 -59 0 up
+wait 10
+hold minecraft:air
+use 9 -59 0 up
+wait 20
+click 230 50
+wait 10
+shot plate_more_card
+close
+# A filter in a module slot of that card, which gives the page a button for it.
+hold advanced_filter 1
+use 9 -59 0 up
+wait 20
+click 230 50
+wait 10
+click 51 240
+wait 5
+click 14 108
+# Off the slot, whose tooltip hides the button.
+hover 150 4
+wait 10
+shot plate_more_filter
+close
+# The disks that had the ore disk's picture.
+cmd clear @s
+cmd item replace entity @s hotbar.0 with siliconics:ore_disk
+cmd item replace entity @s hotbar.1 with siliconics:growth_disk
+cmd item replace entity @s hotbar.2 with siliconics:jump_disk
+cmd item replace entity @s hotbar.3 with siliconics:mob_disk
+cmd item replace entity @s hotbar.4 with siliconics:list_filter
+cmd item replace entity @s hotbar.5 with siliconics:advanced_filter
+cmd item replace entity @s hotbar.6 with siliconics:power_card
+cmd item replace entity @s hotbar.7 with siliconics:advanced_power_card
+cmd item replace entity @s hotbar.8 with siliconics:cable_cover
+wait 10
+shot items_row

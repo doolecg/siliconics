@@ -2,6 +2,7 @@ package dev.siliconics.gear;
 
 import com.mojang.serialization.Codec;
 import dev.siliconics.core.net.Role;
+import dev.siliconics.core.os.OsDisks;
 import dev.siliconics.network.Firewall;
 import dev.siliconics.network.NetDevice;
 import java.util.List;
@@ -53,6 +54,6 @@ public class Router extends Switch implements Firewall {
         return tier;
     }
 
-    /** The address the network map and router screen show for a device. It only depends on the id. */
-    public static String address(long device) { return "10." + (device >> 16 & 255) + "." + (device >> 8 & 255) + "." + (device & 255); }
+    /** The address of a device without an OS drive. It only depends on the id. */
+    public static String address(long device) { return OsDisks.address(device); }
 }

@@ -82,7 +82,7 @@ final class TerminalTests {
     private static int containers = 1;
 
     /** A computer with a drive and a terminal cabled to it. Open screens are ticked like those of real players. */
-    private static final class Desk {
+    static final class Desk {
         final GameTestHelper h;
         final Bench b;
         final Computer computer;
@@ -112,7 +112,7 @@ final class TerminalTests {
         void ready(Runnable then) { h.runAfterDelay(5, () -> { b.check(terminal.network() != null, "the terminal did not join"); then.run(); }); }
     }
 
-    private static final class Open {
+    static final class Open {
         final Bench who;
         final TerminalMenu menu;
         final Mirror seen = new Mirror();

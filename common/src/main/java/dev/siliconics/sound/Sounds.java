@@ -66,7 +66,6 @@ public final class Sounds {
             QUANTUM_LINK = cue("quantum_link", Volume.MACHINES, 16),
             DETAIL_DRIVE = cue("detail_drive", Volume.DRIVES, 8),
             DETAIL_RELAY = cue("detail_relay", Volume.FANS, 8),
-            DETAIL_PUMP = cue("detail_pump", Volume.MACHINES, 8),
             DETAIL_COIL = cue("detail_coil", Volume.MACHINES, 8);
 
     private static final Config.Option<Double> FANS = volumeOption("fans", "Volume of fans and air filters."),
@@ -74,7 +73,9 @@ public final class Sounds {
             MACHINES = volumeOption("machines", "Volume of machines, switches and plugs."),
             ALERTS = volumeOption("alerts", "Volume of warning beeps."),
             INTERFACE = volumeOption("interface", "Volume of the key clicks in the screens of this mod.");
-    public static final Config.Option<Integer> LOOPS = Config.clientCount("sound.loops", 6, 0, 64, "Most humming blocks that are heard at once. The nearest are chosen.");
+    public static final Config.Option<Integer> LOOPS = Config.clientCount("sound.loops", 6, 0, 64, "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.");
+    /** Set with the speaker in the title bar of our windows, or with its key. */
+    public static final Config.Option<Boolean> SILENT = Config.clientFlag("sound.silent", false, "Play none of the sounds of this mod.");
 
     private Sounds() {}
 
@@ -91,7 +92,6 @@ public final class Sounds {
     public static @Nullable Cue detail(Cue loop) {
         if (loop == DRIVE_LOOP) return DETAIL_DRIVE;
         if (loop == FAN_LOOP || loop == SERVER_LOOP) return DETAIL_RELAY;
-        if (loop == CRYOSTAT_LOOP) return DETAIL_PUMP;
         return loop == MATTER_LOOP ? DETAIL_COIL : null;
     }
     public static Cue byName(String name) {
@@ -100,6 +100,7 @@ public final class Sounds {
     }
     /** 0 to 1, as the player of this game chose. */
     public static double volume(Volume volume) {
+        if (SILENT.get()) return 0;
         return switch (volume) { case FANS -> FANS.get(); case DRIVES -> DRIVES.get(); case MACHINES -> MACHINES.get(); case ALERTS -> ALERTS.get(); case INTERFACE -> INTERFACE.get(); };
     }
 

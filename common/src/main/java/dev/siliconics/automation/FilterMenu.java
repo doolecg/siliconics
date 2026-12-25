@@ -1,0 +1,221 @@
+package dev.siliconics.automation;
+
+import dev.siliconics.Keys;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.menu.Layout;
+import dev.siliconics.menu.SyncedMenu;
+import dev.siliconics.platform.Platform;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/** Sets up a filter in a hand or in a card. Samples are copies, so nothing is used up. */
+public final class FilterMenu extends SyncedMenu {
+    public static final int DENY = 0, KIND_ONLY = 1, NOT = 2, REMOVE = 3, ADD = 4, ADD_EXAMPLE = 5, BACK = 6;
+
+    /** The window of a list filter from the top: the samples, the two rules, the inventory. */
+    public static final int LIST_WIDTH = 176, LIST_RULE_Y = Layout.TOP + Filter.SAMPLES / 9 * Layout.SLOT + Layout.GAP;
+    /** That of an advanced filter: the example and what is typed, the lines, and then the rule left of the inventory, so that it fits a small screen. */
+    public static final int LINES_WIDTH = 258, ROWS = 6, ROW = 16, ADD_Y = Layout.TOP, LINES_Y = ADD_Y + Layout.SLOT + Layout.GAP, LINES_H = ROWS * ROW + 4, LINES_RULE_Y = LINES_Y + LINES_H + Layout.GAP;
+
+    private static final StreamCodec<RegistryFriendlyByteBuf, Filter> STREAM = ByteBufCodecs.fromCodecWithRegistries(Filter.CODEC);
+
+    /**
+     * Where the filter lies.
+     *
+     * @param stack   the filter, or an empty stack once it is gone
+     * @param changed called after it was written on
+     * @param valid   whether the player can still reach it
+     * @param may     whether the player may change it
+     * @param back    opens the screen it was reached from, or null
+     */
+    record Source(Supplier<ItemStack> stack, Runnable changed, Predicate<Player> valid, Predicate<Player> may, @Nullable Consumer<ServerPlayer> back) {
+        static Source hand(ServerPlayer player, InteractionHand hand) {
+            ItemStack held = player.getItemInHand(hand);
+            return new Source(() -> held, () -> player.getInventory().setChanged(), p -> p.getItemInHand(hand) == held && !held.isEmpty(), p -> true, null);
+        }
+    }
+
+    static void open(ServerPlayer player, Source source) {
+        ItemStack filter = source.stack.get();
+        if (!(filter.getItem() instanceof FilterItem item)) return;
+        Platform.GET.openMenu(player, new SimpleMenuProvider((id, inventory, who) -> new FilterMenu(id, inventory, source, item.advanced), filter.getHoverName()),
+                buf -> { buf.writeBoolean(item.advanced); buf.writeBoolean(source.back != null); });
+    }
+
+    public final boolean advanced;
+    /** Whether there is a screen to go back to. */
+    public final boolean returns;
+    private final @Nullable Source source;
+    /** The samples of a list filter, or the one example of an advanced filter. */
+    private final SimpleContainer shown;
+    public Filter filter = Filter.EMPTY;
+
+    /** The client's copy. */
+    public FilterMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, extra.readBoolean(), extra.readBoolean()); }
+    private FilterMenu(int id, Inventory inventory, Source source, boolean advanced) { this(id, inventory, source, advanced, source.back != null); }
+
+    private FilterMenu(int id, Inventory inventory, @Nullable Source source, boolean advanced, boolean returns) {
+        super(Automation.FILTER_MENU.get(), id, inventory);
+        this.source = source;
+        this.advanced = advanced;
+        this.returns = returns;
+        shown = new SimpleContainer(advanced ? 1 : Filter.SAMPLES);
+        for (int i = 0; i < shown.getContainerSize(); i++) {
+            addSlot(new Slot(shown, i, Layout.MARGIN + i % 9 * Layout.SLOT + 1, Layout.TOP + i / 9 * Layout.SLOT + 1) {
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+                @Override public boolean mayPickup(Player player) { return false; }
+            });
+        }
+        playerSlots(inventory, advanced ? width() - Layout.MARGIN - Layout.NINE + 1 : Layout.playerX(width()), playerY());
+        if (source == null) return;
+        filter = Filter.of(source.stack.get());
+        showSamples();
+    }
+
+    public int width() { return advanced ? LINES_WIDTH : LIST_WIDTH; }
+    public int playerY() { return advanced ? LINES_RULE_Y + 1 : Layout.playerY(LIST_RULE_Y + Layout.BUTTON); }
+
+    /** The example of an advanced filter, whose names the player chooses from. */
+    public ItemStack example() { return advanced ? shown.getItem(0) : ItemStack.EMPTY; }
+
+    private void showSamples() {
+        if (advanced) return;
+        Keys keys = Keys.in(player.registryAccess());
+        for (int i = 0; i < Filter.SAMPLES; i++) {
+            List<ResKey> of = i < filter.lines().size() ? filter.lines().get(i).keys() : List.of();
+            shown.setItem(i, of.isEmpty() ? ItemStack.EMPTY : keys.shown(of.getFirst()));
+        }
+    }
+
+    private void change(Filter to) {
+        ItemStack stack = source.stack.get();
+        if (to.equals(filter) || !source.may.test(player) || !FilterItem.is(stack)) return;
+        filter = to;
+        to.write(stack);
+        source.changed.run();
+        showSamples();
+        syncSoon();
+    }
+
+    // ------------------------------------------------------------------ samples
+    @Override public void clicked(int slot, int button, ClickType input, Player who) {
+        if (slot >= 0 && slot < shown.getContainerSize()) {
+            if (source == null || input != ClickType.PICKUP && input != ClickType.QUICK_MOVE || !stillValid(who)) return;
+            ItemStack held = input == ClickType.PICKUP ? getCarried() : ItemStack.EMPTY;
+            if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
+            else sample(slot, held);
+            return;
+        }
+        // The filter being set up stays where it is.
+        ItemStack mine = source == null ? ItemStack.EMPTY : source.stack.get();
+        if (!mine.isEmpty()) {
+            if (slot >= 0 && slot < slots.size() && slots.get(slot).getItem() == mine) return;
+            if (input == ClickType.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == mine) return;
+        }
+        super.clicked(slot, button, input, who);
+    }
+
+    /** With something held it becomes the sample, with an empty hand the sample goes. */
+    private void sample(int slot, ItemStack held) {
+        List<Filter.Line> lines = new ArrayList<>(filter.lines());
+        if (held.isEmpty()) {
+            if (slot >= lines.size()) return;
+            lines.remove(slot);
+        } else {
+            Filter.Line line = line(held);
+            if (line == null || lines.stream().anyMatch(line::same)) return;
+            if (slot < lines.size()) lines.set(slot, line);
+            else if (lines.size() < Filter.SAMPLES) lines.add(line);
+            else return;
+        }
+        change(filter.withLines(lines));
+    }
+    /** An item, with the fluid it holds if it holds one. */
+    private Filter.@Nullable Line line(ItemStack stack) {
+        ResKey item = Keys.in(player.registryAccess()).of(stack), fluid = Platform.GET.fluidIn(player.registryAccess(), stack);
+        return item == null ? null : fluid == null ? Filter.Line.of(item) : Filter.Line.of(item, fluid);
+    }
+
+    /** Shift-click makes an item of the inventory a sample. */
+    @Override public ItemStack quickMoveStack(Player who, int index) {
+        ItemStack stack = slots.get(index).getItem();
+        if (source == null || stack.isEmpty()) return ItemStack.EMPTY;
+        if (advanced) shown.setItem(0, stack.copyWithCount(1));
+        else sample(Filter.SAMPLES, stack);
+        return ItemStack.EMPTY;
+    }
+
+    @Override public boolean stillValid(Player who) { return source == null || source.valid.test(who); }
+
+    // ------------------------------------------------------------------ the screen
+    @Override protected void write(RegistryFriendlyByteBuf buf) { STREAM.encode(buf, filter); }
+    @Override public void read(RegistryFriendlyByteBuf buf) { filter = STREAM.decode(buf); }
+
+    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+        List<Filter.Line> lines = new ArrayList<>(filter.lines());
+        switch (action) {
+            case BACK -> { if (source.back != null) source.back.accept(player); }
+            case DENY -> { if (!advanced) change(filter.withDeny(!filter.deny())); }
+            case KIND_ONLY -> change(filter.withKindOnly(!filter.kindOnly()));
+            case NOT, REMOVE -> {
+                int at = buf.readVarInt();
+                if (!advanced || at < 0 || at >= lines.size()) return;
+                if (action == NOT) lines.set(at, lines.get(at).turned());
+                else lines.remove(at);
+                change(filter.withLines(lines));
+            }
+            case ADD -> add(lines, read(buf.readUtf(Filter.LONGEST)));
+            case ADD_EXAMPLE -> {
+                ResKey key = Keys.in(player.registryAccess()).of(example());
+                add(lines, key == null ? null : Filter.Line.of(key));
+            }
+            default -> {}
+        }
+    }
+    private void add(List<Filter.Line> lines, Filter.@Nullable Line line) {
+        if (!advanced || line == null || lines.size() >= Filter.LINES || lines.stream().anyMatch(line::same)) return;
+        lines.add(line);
+        change(filter.withLines(lines));
+    }
+
+    /** The line for what a player wrote: a tag, a mod, or the id of an item, fluid or chemical. One id may name both a fluid and a chemical. Null if this game has no such thing. */
+    public static Filter.@Nullable Line read(String text) {
+        String name = text.strip();
+        if (name.startsWith("@")) return mod(name.substring(1)) ? Filter.Line.of(name) : null;
+        boolean tag = name.startsWith("#");
+        ResourceLocation id = ResourceLocation.tryParse(tag ? name.substring(1) : name);
+        if (id == null) return null;
+        if (tag) {
+            boolean known = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).isPresent() || BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).isPresent();
+            return known ? Filter.Line.of("#" + id) : null;
+        }
+        if (BuiltInRegistries.ITEM.containsKey(id) && !id.equals(BuiltInRegistries.ITEM.getDefaultKey())) return Filter.Line.of(ResKey.item(id.toString()));
+        List<ResKey> named = new ArrayList<>();
+        if (BuiltInRegistries.FLUID.containsKey(id) && !id.equals(BuiltInRegistries.FLUID.getDefaultKey())) named.add(ResKey.fluid(id.toString()));
+        if (Keys.chemical(ResKey.gas(id.toString()))) named.add(ResKey.gas(id.toString()));
+        return named.isEmpty() ? null : Filter.Line.of(named.toArray(ResKey[]::new));
+    }
+    private static boolean mod(String name) {
+        return BuiltInRegistries.ITEM.keySet().stream().anyMatch(id -> id.getNamespace().equals(name)) || BuiltInRegistries.FLUID.keySet().stream().anyMatch(id -> id.getNamespace().equals(name));
+    }
+}

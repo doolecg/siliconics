@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "siliconics:item/cable_cover"
-  }
+  "parent": "siliconics:block/cable_cover"
 }

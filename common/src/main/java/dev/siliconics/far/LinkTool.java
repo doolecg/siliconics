@@ -48,13 +48,15 @@ public final class LinkTool extends HandTool {
             if (player.isSecondaryUseActive()) {
                 if (Networks.of(level.getServer()).allows(player, link.device().id(), Right.REWIRE) && player.mayInteract(level, pos)) {
                     Links.unbind(level.getServer(), link.at());
+                    MessageLinks.end(level.getServer(), link.device().id());
+                    MessageLinks.takeBack(level.getServer(), link.device().id());
                     say(player, Text.of("link.unbound"));
                 } else say(player, Text.of("refused.rewire"));
                 return InteractionResult.SUCCESS;
             }
             if (saved != null) {
                 String problem = Links.bind(player, link, saved);
-                if (problem == null) stack.remove(TARGET.get());
+                if (problem == null || problem.equals(Links.REQUESTED)) stack.remove(TARGET.get());
                 say(player, Component.translatable(problem == null ? "siliconics.link.bound" : problem));
                 return InteractionResult.SUCCESS;
             }

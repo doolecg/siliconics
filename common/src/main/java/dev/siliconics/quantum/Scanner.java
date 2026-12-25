@@ -54,9 +54,9 @@ public final class Scanner extends MatterMachine {
         if (!ScanChips.blank(chip)) return Status.NO_CHIP;
         if (!items.get(OUTPUT).isEmpty()) return Status.FULL;
         long fe = Quantum.SCAN_FE.get();
-        long draw = Math.min(Math.min(Quantum.SCANNER_RATE.get(), fe - paid), energy.stored());
+        long draw = Math.min(Math.min(Quantum.SCANNER_RATE.get() * modules.steps(level.getGameTime()), fe - paid), modules.affords(energy));
         if (draw <= 0 && paid < fe) return Status.NO_POWER;
-        energy.extract(draw, true);
+        modules.pay(energy, draw);
         paid += draw;
         if (paid >= fe) {
             chip.shrink(1);

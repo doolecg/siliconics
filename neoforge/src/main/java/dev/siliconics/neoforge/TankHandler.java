@@ -39,6 +39,7 @@ record TankHandler(Faces.Tank tank, Keys keys) implements IFluidHandler {
 
     @Override public FluidStack drain(int maxDrain, FluidAction action) {
         ResKey key = tank.fluid();
-        return key == null || maxDrain <= 0 ? FluidStack.EMPTY : stack(key, Math.clamp(tank.extract(key, maxDrain, action.execute()), 0, maxDrain));
+        // A chemical, or a fluid whose mod is gone, has no stack, and what is taken would be lost.
+        return key == null || maxDrain <= 0 || stack(key, 1).isEmpty() ? FluidStack.EMPTY : stack(key, Math.clamp(tank.extract(key, maxDrain, action.execute()), 0, maxDrain));
     }
 }

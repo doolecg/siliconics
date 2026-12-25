@@ -52,6 +52,9 @@ final class TankTests {
         SharedGameTests.add("worldCardPoursWater", 200, TankTests::worldCardPoursWater);
         SharedGameTests.add("worldCardUsesBlocks", 200, TankTests::worldCardUsesBlocks);
         SharedGameTests.add("worldCardUsesItems", 200, TankTests::worldCardUsesItems);
+        SharedGameTests.add("chemicalOfMissingModStays", 100, TankTests::tankKeepsChemicalOfMissingMod);
+        SharedGameTests.add("chemicalsStayOffDrives", 60, TankTests::drivesRefuseChemicals);
+        SharedGameTests.add("chemicalTankComparator", 40, TankTests::comparatorReadsTank);
         SharedGameTests.add("worldCardSees", 300, TankTests::worldCardSees);
     }
 
@@ -138,6 +141,58 @@ final class TankTests {
         b.same(one.stored(), had, "water after loading it again");
         h.succeed();
     }
+
+    /** A world with a chemical in a tank is opened without the mod it came from. */
+    private static void tankKeepsChemicalOfMissingMod(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ResKey vapour = ResKey.gas("removedmod:vapour");
+        ItemStack stack = Bench.stack("fluid_tank", 1);
+        stack.set(Tanks.HELD.get(), new Tanks.Held(vapour, 12_345));
+        TankEntity first = tank(b, A), tank = tank(b, A.east(4));
+        first.applyComponentsFromItemStack(stack);
+        tank.loadWithComponents(first.saveWithFullMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        b.check(vapour.equals(tank.fluid()), "the tank holds " + tank.fluid());
+        b.same(tank.stored(), 12_345, "chemical after loading");
+        b.same(tank.insert(water(h), 1_000, true), 0, "water that went in with it");
+        b.same(tank.insert(vapour, 1_000, true), 0, "more of it from nowhere");
+        var pipe = Platform.GET.neighbour(h.getLevel(), h.absolutePos(A.east(4)), Direction.UP).fluids();
+        b.same(pipe.extract(vapour, 1_000, true), 0, "chemical a pipe took");
+        Computer pc = b.computer(PC, "ssd");
+        b.fine(b.cable(A.east(4), Direction.SOUTH, PC, Direction.NORTH));
+        h.runAfterDelay(30, () -> {
+            b.same(b.network(pc).count(vapour), 12_345, "chemical the network lists");
+            b.same(tank.stored(), 12_345, "chemical at the end");
+            ItemStack drop = drop(b, A.east(4), tank);
+            Tanks.Held held = drop.get(Tanks.HELD.get());
+            b.check(held != null && held.fluid().equals(vapour) && held.amount() == 12_345, "the item holds " + held);
+            h.succeed();
+        });
+    }
+
+    private static void drivesRefuseChemicals(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer pc = b.computer(PC, "ssd");
+        h.runAfterDelay(10, () -> {
+            b.same(b.network(pc).insert(null, 0, ResKey.gas("mekanism:oxygen"), 1_000, true), 0, "chemical on a drive");
+            b.same(b.network(pc).insert(null, 0, water(h), 1_000, true), 1_000, "water on a drive");
+            h.succeed();
+        });
+    }
+
+    private static void comparatorReadsTank(GameTestHelper h) {
+        Bench b = new Bench(h);
+        TankEntity tank = tank(b, A);
+        tank(b, A.east());
+        b.same(read(h), 0, "signal of an empty tank");
+        tank.insert(water(h), 1, true);
+        b.same(read(h), 1, "signal of a drop");
+        tank.insert(water(h), one(), true);
+        b.same(read(h), 8, "signal of a tank half full");
+        tank.insert(water(h), one(), true);
+        b.same(read(h), 15, "signal of a full tank");
+        h.succeed();
+    }
+    private static int read(GameTestHelper h) { return h.getBlockState(A).getAnalogOutputSignal(h.getLevel(), h.absolutePos(A)); }
 
     private static void tankIsNetworkStorage(GameTestHelper h) {
         Bench b = new Bench(h);

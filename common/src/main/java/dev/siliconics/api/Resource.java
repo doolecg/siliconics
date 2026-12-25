@@ -41,9 +41,6 @@ public record Resource(Kind kind, String id, String components) {
         return key == null ? null : of(key);
     }
 
-    /** Whether this has extra data. */
-    public boolean hasComponents() { return !components.isEmpty(); }
-
     /**
      * A new stack of this item. Empty for a fluid or gas, or for an item that no longer exists, for example because its
      * mod was removed. Any thread.

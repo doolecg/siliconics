@@ -148,11 +148,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -201,11 +202,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -254,11 +256,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -307,11 +310,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -384,11 +388,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -533,11 +538,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -730,11 +736,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -759,11 +766,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -812,11 +820,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -841,11 +850,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -870,11 +880,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -899,11 +910,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -928,11 +940,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -981,11 +994,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1082,11 +1096,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1111,11 +1126,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1140,11 +1156,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1169,11 +1186,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1198,11 +1216,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1227,11 +1246,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1424,11 +1444,12 @@
           "cullface": "north"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1621,11 +1642,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1674,11 +1696,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1727,11 +1750,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1780,11 +1804,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -1857,11 +1882,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2006,11 +2032,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2203,11 +2230,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2232,11 +2260,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2285,11 +2314,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2314,11 +2344,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2343,11 +2374,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2372,11 +2404,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2401,11 +2434,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2454,11 +2488,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2555,11 +2590,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2584,11 +2620,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2613,11 +2650,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2642,11 +2680,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2671,11 +2710,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2700,11 +2740,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -2897,11 +2938,12 @@
           "cullface": "south"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3094,11 +3136,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3147,11 +3190,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3200,11 +3244,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3253,11 +3298,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3330,11 +3376,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3479,11 +3526,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3676,11 +3724,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3705,11 +3754,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3758,11 +3808,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3787,11 +3838,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3816,11 +3868,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3845,11 +3898,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3874,11 +3928,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -3927,11 +3982,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4030,11 +4086,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4060,11 +4117,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4090,11 +4148,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4120,11 +4179,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4150,11 +4210,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4180,11 +4241,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4385,11 +4447,12 @@
           "cullface": "west"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4584,11 +4647,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4637,11 +4701,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4690,11 +4755,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4743,11 +4809,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4820,11 +4887,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -4969,11 +5037,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5166,11 +5235,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5195,11 +5265,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5248,11 +5319,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5277,11 +5349,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5306,11 +5379,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5335,11 +5409,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5364,11 +5439,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5417,11 +5493,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5520,11 +5597,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5550,11 +5628,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5580,11 +5659,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5610,11 +5690,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5640,11 +5721,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5670,11 +5752,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -5875,11 +5958,12 @@
           "cullface": "east"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6074,11 +6158,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6127,11 +6212,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6180,11 +6266,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6233,11 +6320,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6310,11 +6398,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6459,11 +6548,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6659,11 +6749,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6689,11 +6780,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6744,11 +6836,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6774,11 +6867,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6804,11 +6898,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6834,11 +6929,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6864,11 +6960,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -6919,11 +7016,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7022,11 +7120,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7051,11 +7150,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7080,11 +7180,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7109,11 +7210,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7138,11 +7240,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7167,11 +7270,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7364,11 +7468,12 @@
           "cullface": "up"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7561,11 +7666,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7614,11 +7720,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7667,11 +7774,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7720,11 +7828,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7797,11 +7906,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -7946,11 +8056,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8146,11 +8257,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8176,11 +8288,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8231,11 +8344,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8261,11 +8375,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8291,11 +8406,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8321,11 +8437,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8351,11 +8468,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8406,11 +8524,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8509,11 +8628,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8538,11 +8658,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8567,11 +8688,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8596,11 +8718,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8625,11 +8748,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8654,11 +8778,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -8851,11 +8976,12 @@
           "cullface": "down"
         }
       },
-      "light_emission": 15,
-      "shade_direction_override": "up",
       "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
         "ambient_occlusion": false
-      }
+      },
+      "shade": false
     },
     {
       "from": [

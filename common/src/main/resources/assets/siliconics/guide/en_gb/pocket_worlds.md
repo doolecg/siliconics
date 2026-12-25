@@ -9,21 +9,21 @@ A world disk holds a piece of the world with everything on it. A [quantum comput
 
 {scene:stored_world}
 
-## Set up the loader
+## Set up
 
-- Lay a rectangle of [Quantum Plates](item:quantum_plate), up to 16 × 16.
-- Stand a [World Loader](item:world_loader) beside it.
-- Run a power cable to it. A heavy cable fills it faster.
-- Run a data cable from it to the network of the quantum computer. It does nothing until that computer runs.
+1. Lay a rectangle of [Quantum Plates](item:quantum_plate), up to 16 × 16.
+2. Stand a [World Loader](item:world_loader) beside it.
+3. Give it power. A heavy cable is faster.
+4. Run a data cable to the network of a running quantum computer.
 
 ## Make a world
 
-- Build on the plates, up to 16 blocks high.
-- Add at least one [world port](page:world_ports). It is the only way in and out.
-- Put a [World Disk](item:world_disk) in the loader, set the height and press **Store**.
-- Press **Run**. The disk goes to the quantum computer.
+1. Build on the plates, up to 16 blocks high.
+2. Add at least one [world port](page:world_ports). It is the only way in and out.
+3. Put a [World Disk](item:world_disk) in the loader, set the height and press **Store**.
+4. Press **Run**. The disk goes to the quantum computer.
 
-To change it, open the empty loader, click the number of its slot and press **Load**. The pad has to be empty.
+To change it, clear the pad, click the number of its slot in the empty loader and press **Load**.
 
 ## What it costs
 
@@ -33,9 +33,9 @@ To change it, open the empty loader, click the number of its slot and press **Lo
 | 1 block | 4 MB of memory |
 | 1 block | 2 FE each tick |
 
-If there is too little for all worlds, the ones with the highest priority run. Set it with the plus and minus in the screen of the quantum computer.
+If there is too little for all worlds, those with the highest priority run.
 
-Players on the pad go with the world and cannot get out by themselves. If the world stops, they have 20 seconds before they die. In the loader they are safe.
+**Take care:** players on the pad go with the world and cannot get out by themselves. If the world stops, they die after 20 seconds. In the loader they are safe.
 
 {recipe:quantum_plate}
 {recipe:world_loader}

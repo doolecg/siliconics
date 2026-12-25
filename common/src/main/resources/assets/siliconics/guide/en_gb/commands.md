@@ -4,15 +4,17 @@ icon: minecraft:command_block
 category: computers
 order: 8
 ---
-Each step of a [job](page:tasks) is a node, or a line of the script. For whole scripts, see [Scripts to Copy](page:script_examples).
-
 ## Steps
 
 - `move 16 coal from store to furnace1` moves things. `all` moves everything.
 - `craft 8 torch` orders a craft.
 - `keep 64 torch in chest1` tops up a chest. With `store` it crafts what is missing.
-- `signal lamp1 on` makes the plate give a redstone signal until a job turns it off.
+- `signal lamp1 on` gives a redstone signal until a job turns it off.
+- `mail ironfarm Out of coal` sends [mail](page:messages).
+- `send ironfarm restock` starts the jobs there that wait for that word.
 - `echo` writes in the log. `warn` also shows on the warning monitor.
+
+{scene:warnings}
 
 ## Conditions
 
@@ -24,10 +26,19 @@ else
 end
 ```
 
-Compare with `<`, `>`, `<=`, `>=`, `=` or `!=`. You can also ask `if signal lever1 on then`, and `if failed then` or `if worked then` about the step before.
+- Compare with `<`, `>`, `<=`, `>=`, `=` or `!=`.
+- `if signal lever1 on then` asks for redstone.
+- `if failed then` and `if worked then` ask about the step before.
 
-A run that worked ends with exit code 0, and one that failed with 1, as on a server. A failure your script asks about does not count.
+## Names
 
-## Naming things
+| Write | For |
+|---|---|
+| `iron_ingot` | An item of the game |
+| `create:shaft` | An item of a mod |
+| `#ingots` | A tag |
+| `create:*` | Everything of a mod |
+| `*` | Anything |
+| `fluid water` | A fluid, in mB |
 
-`iron_ingot` is an item of the game and `create:shaft` one of a mod. `#ingots` is anything with that tag, `create:*` is anything from a mod, and `*` is anything at all. For fluids write `fluid water`, and amounts count in mB. Start typing and a list shows what fits. You can type the name you know, such as `cobble`, and Tab writes the id.
+Type a name you know, such as `cobble`, and Tab writes the rest.
