@@ -3,7 +3,6 @@ package dev.siliconics.quantum;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;

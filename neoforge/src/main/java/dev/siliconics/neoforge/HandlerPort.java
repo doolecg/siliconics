@@ -52,6 +52,10 @@ final class HandlerPort<T extends Resource> implements ResourcePort {
     private static Transaction nested() { return Transaction.open(Transaction.getCurrentOpenedTransaction()); }
 
     @Override public boolean fillAll(List<ResourcePort> items, List<ResourcePort> fluids, List<ResAmount> all) {
+        // A native storage network has its own batch transfer when the sides include both kinds of port.
+        for (List<ResourcePort> ports : List.of(items, fluids)) {
+            for (ResourcePort port : ports) if (port.foreign()) return port.fillAll(items, fluids, all);
+        }
         try (Transaction tx = nested()) {
             for (ResAmount a : all) {
                 long left = a.amount();
@@ -129,12 +133,13 @@ final class HandlerPort<T extends Resource> implements ResourcePort {
             if (key == null || !filter.test(key)) continue;
             int want = clamp(to.offer(key, Math.min(max - moved, handler.getAmountAsLong(i)), false));
             if (want <= 0) continue;
+            // Nothing is open while the other side moves, since the storage network of another mod may open a root of its own.
+            int out;
+            try (Transaction trial = Transaction.openRoot()) { out = handler.extract(i, r, want, trial); }
+            // Only what really arrived is taken out, even if the other side takes less than it had said.
+            int done = out <= 0 ? 0 : clamp(to.offer(key, out, true));
+            if (done <= 0) continue;
             try (Transaction tx = Transaction.openRoot()) {
-                int out;
-                try (Transaction trial = Transaction.open(tx)) { out = handler.extract(i, r, want, trial); }
-                // Only what really arrived is taken out, even if the other side takes less than it had said.
-                int done = out <= 0 ? 0 : clamp(to.offer(key, out, true));
-                if (done <= 0) continue;
                 handler.extract(i, r, done, tx);
                 tx.commit();
                 moved += done;
@@ -148,12 +153,12 @@ final class HandlerPort<T extends Resource> implements ResourcePort {
         if (r == null || r.isEmpty()) return 0;
         int have = clamp(from.draw(key, max, false));
         if (have <= 0) return 0;
+        int in;
+        try (Transaction trial = Transaction.openRoot()) { in = handler.insert(r, have, trial); }
+        // Only what was really drawn is put in, even if the other side gives less than it had said.
+        int got = in <= 0 ? 0 : clamp(from.draw(key, in, true));
+        if (got <= 0) return 0;
         try (Transaction tx = Transaction.openRoot()) {
-            int in;
-            try (Transaction trial = Transaction.open(tx)) { in = handler.insert(r, have, trial); }
-            // Only what was really drawn is put in, even if the other side gives less than it had said.
-            int got = in <= 0 ? 0 : clamp(from.draw(key, in, true));
-            if (got <= 0) return 0;
             handler.insert(r, got, tx);
             tx.commit();
             return got;

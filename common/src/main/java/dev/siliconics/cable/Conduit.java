@@ -13,7 +13,7 @@ public final class Conduit extends HandTool {
     public Conduit(Properties properties) { super(properties); }
 
     @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
-        if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof CableEntity c) || c.conduit() || c.strands().isEmpty()) return InteractionResult.PASS;
+        if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof CableEntity c) || c.conduit() || c.framed() || c.strands().isEmpty()) return InteractionResult.PASS;
         if (!context.getLevel().isClientSide()) {
             // A conduit hides the cables and shields them, so only those who may rewire them put it on.
             if (context.getPlayer() instanceof ServerPlayer p && !Protection.mayRewire(p, c)) {

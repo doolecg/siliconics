@@ -139,8 +139,8 @@ Reference: [`mockup_02_hardware_os_slot.png`](./mockups/mockup_02_hardware_os_sl
 Reference: [`mockup_01_os_desktop_home.png`](./mockups/mockup_01_os_desktop_home.png), [`mockup_03_os_comms_jobs.png`](./mockups/mockup_03_os_comms_jobs.png), [`mockup_04_os_storage_settings.png`](./mockups/mockup_04_os_storage_settings.png).
 
 - **Aspect Ratio & Sizing:**
-  - **Exact 16:9 inner monitor viewport:** `304 × 171` GUI pixels (matching the 16:9 game window aspect ratio!) inside a **`320 × 205`** dark Netherite monitor frame (plus `22px` left PC button module).
-  - If the Minecraft window is too narrow at very high GUI scale, scale/clamp gracefully while preserving the 16:9 viewport ratio.
+  - **Size:** the window takes up 80% of the game window each way, so it has the shape of the game window. Below 480 × 270 GUI pixels it takes up more, because the programs need at least `350 × 183` inside the frame. The guidebook follows the same rule. (Changed on 2026-12-24. It was a fixed 16:9 viewport of `304 × 171` before.)
+  - Where even that does not fit, the viewport is `304 × 171`.
   - **No player inventory** is shown on Desktop mode (all container `Slot`s set inactive/hidden while in Desktop mode, just like ComputerCraft's full screen!).
 - **Monitor Interior Chrome:**
   - `2px` recessed hopper-iron bezel (`N0` + `H1/H3`) around the `304×171` viewport.

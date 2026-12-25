@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cec",
+    "rpr",
+    "cnc"
+  ],
+  "key": {
+    "c": "minecraft:copper_block",
+    "e": "siliconics:chip_elite",
+    "r": "minecraft:redstone_block",
+    "p": "siliconics:power_card",
+    "n": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:advanced_power_card"
+  }
+}

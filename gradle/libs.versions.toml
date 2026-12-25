@@ -7,6 +7,8 @@ junit = "5.13.4"
 jei = "32.5.0.15"
 jade = "TGzBmrcQ"
 curios = "kSx3HRFK"
+ae2 = "26.4.1-alpha"
+guideme = "26.4.3-alpha"
 
 [libraries]
 # JEI 32.5.0.15 asks for 0.7.3, which refuses Minecraft 26.4.1.
@@ -19,6 +21,8 @@ jei-neoforge-api = { module = "mezz.jei:jei-26.4-neoforge-api", version.ref = "j
 jei-neoforge = { module = "mezz.jei:jei-26.4-neoforge", version.ref = "jei" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
+ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

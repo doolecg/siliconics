@@ -43,16 +43,23 @@ public final class SiliconicsNeoForge {
         Siliconics.init();
         boolean tests = System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(Siliconics.ID);
         if (tests) {
-            // Only the channels, not a NeoForge connection, which would also expect the configuration phase.
-            // Those of Curios are there because it writes to every player who joins.
-            var channels = java.util.stream.Stream.of("siliconics:to_client", "neoforge:advanced_open_screen", "curios:sync_data", "curios:sync_curios", "curios:sync_stack",
-                    "curios:sync_modifiers", "curios:sync_render", "curios:sync_active").map(net.minecraft.resources.Identifier::parse).collect(java.util.stream.Collectors.toSet());
-            SharedGameTests.mockConnection = c -> net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(c, channels);
+            // Other mods write to every player who joins, so all channels are there. Not the one for settings: NeoForge would
+            // expect these players to have come through the configuration phase.
+            SharedGameTests.mockConnection = c -> {
+                net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(c);
+                net.neoforged.neoforge.network.registration.ChannelAttributes.getPayloadSetup(c).channels().values()
+                        .forEach(ids -> ids.remove(net.neoforged.neoforge.network.payload.ConfigFilePayload.TYPE.id()));
+            };
             SharedGameTests.register();
             if (System.getProperty("siliconicsSoakMinutes") == null) {
                 LoaderCardsTests.register(bus);
                 LoaderWifiTests.register();
+                dev.siliconics.test.AccessMoverTests.register();
             }
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            dev.siliconics.neoforge.compat.SiliconicsAe2.install(bus);
+            if (tests && System.getProperty("siliconicsSoakMinutes") == null) dev.siliconics.test.Ae2Tests.register();
         }
         NeoForgeConfig config = new NeoForgeConfig();
         container.registerConfig(ModConfig.Type.SYNCED, config.server);

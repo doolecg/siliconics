@@ -7,7 +7,7 @@
     "ixi"
   ],
   "key": {
-    "w": "siliconics:copper_wire",
+    "w": "#c:wires/copper",
     "e": "siliconics:chip_elite",
     "n": "siliconics:network_chip",
     "i": "minecraft:iron_ingot",

@@ -9,7 +9,7 @@
   "key": {
     "r": "minecraft:redstone",
     "c": "siliconics:chip_basic",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:config_stick"

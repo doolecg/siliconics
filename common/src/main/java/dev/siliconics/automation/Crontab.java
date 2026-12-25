@@ -3,9 +3,12 @@ package dev.siliconics.automation;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.comms.Comms;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.OsDrives;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.comms.Mailbox;
+import dev.siliconics.core.comms.Refusal;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.cron.Clock;
 import dev.siliconics.core.cron.Problem;
@@ -135,8 +138,8 @@ public final class Crontab {
     }
 
     /** The clock of the world. Where the sun stands still the computer counts by itself. */
-    public long clock() {
-        ServerLevel level = computer.level();
+    public long clock() { return clock(computer.level()); }
+    public static long clock(ServerLevel level) {
         return level.getGameRules().get(GameRules.ADVANCE_TIME) ? level.getOverworldClockTime() : level.getGameTime();
     }
 
@@ -247,6 +250,17 @@ public final class Crontab {
                     boot = false;
                     yield 0;
                 }
+                case Task.Heard h -> {
+                    Mailbox box = disk.mail();
+                    Mailbox.Waiting word = box.waiting().get(number - 1);
+                    if (word == null) yield 0;
+                    // While it still runs the word waits for the next run.
+                    if (run != null) yield 1;
+                    box.waiting().remove(number - 1);
+                    OsDrives.of(computer.level().getServer()).setDirty();
+                    if (Comms.stillAccepted(network.networks, disk, word)) start();
+                    yield 0;
+                }
                 case Task.Lit at -> {
                     boolean is = signal(Hosts.of(network).named(at.host()));
                     if (is && Boolean.FALSE.equals(lit)) start();
@@ -346,8 +360,12 @@ public final class Crontab {
                     log(job, s.warning(), text);
                     yield Result.OK;
                 }
+                case Task.Mail m -> sent(Comms.mail(computer, job.number, m.to(), m.text()), Text.of("tasks.log.mailed", m.to()), m.to());
+                case Task.Send s -> sent(Comms.signal(computer, s.to(), s.word()), Text.of("tasks.log.sent", s.word(), s.to()), s.to());
             };
         }
+
+        private Result sent(@Nullable Refusal why, Component done, String to) { return why == null ? done(done) : fail(Text.of("tasks.log.not_sent", to, Text.of(Comms.key(why)))); }
 
         private boolean missing(Network n, Task.Place p) {
             if (p.store() || !Hosts.of(n).named(p.host()).isEmpty()) return false;

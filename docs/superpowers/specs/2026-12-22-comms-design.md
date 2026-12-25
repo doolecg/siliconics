@@ -213,7 +213,7 @@ An existing world starts with an empty comms map, which fills as chunks load. Un
 
 ```
 # Main base
-every 5 minutes do
+every 300 seconds do
   if iron_ingot in store < 64 then
     send ironfarm restock
   end

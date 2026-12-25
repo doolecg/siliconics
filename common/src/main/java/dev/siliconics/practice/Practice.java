@@ -6,6 +6,7 @@ import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
 import dev.siliconics.Saves;
 import dev.siliconics.Siliconics;
+import dev.siliconics.platform.Platform;
 import dev.siliconics.practice.Course.Chapter;
 import dev.siliconics.practice.Course.Step;
 import dev.siliconics.wifi.PortableTerminalItem;
@@ -62,6 +63,10 @@ public final class Practice extends Saves.Data {
     private int age;
     /** Parts of the example stations still to build. */
     private List<String> stages = List.of();
+    /** The example station to take the player to once they all stand, or -1. */
+    private int stop = -1;
+    /** Whether the players are to be shown the list of chapters and stations, once. */
+    private boolean show;
     private byte[] sent = {};
 
     private Practice() {}
@@ -97,7 +102,10 @@ public final class Practice extends Saves.Data {
 
     private void begin(MinecraftServer server) {
         active = true;
+        // The street stands first, and its list leads to the chapters.
+        chapter = Course.STREET;
         setDirty();
+        Platform.GET.trust(server);
         var source = server.createCommandSourceStack().withSuppressedOutput();
         for (String rule : List.of("gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "gamerule keep_inventory true",
                 "gamerule send_command_feedback false", "time set 4000")) server.getCommands().performPrefixedCommand(source, rule);
@@ -110,11 +118,19 @@ public final class Practice extends Saves.Data {
 
     /** Nothing is done for a player of an ordinary world, whatever they send. */
     private void asked(ServerPlayer player, int what, int which) {
-        if (!active) return;
+        // Nobody leaves while the stations are built, because they are built by the player.
+        if (!active || phase == Phase.BUILDING && tour()) return;
         switch (what) {
             case START -> { if (which >= 0 && which < Course.CHAPTERS.size()) start(player, which); }
             case ITEMS -> { if (phase == Phase.DOING) give(player, now().items()); }
-            case VISIT -> { if (tour() && which >= 0 && which < Stations.STOPS.size()) stand(player, Stations.before(which), Stations.facing(which), 5); }
+            case VISIT -> {
+                if (which < 0 || which >= Stations.STOPS.size()) return;
+                if (tour()) visit(player, which);
+                else {
+                    start(player, Course.STREET);
+                    stop = which;
+                }
+            }
             case SKIP -> { if (phase == Phase.DOING && !tour()) become(Phase.DONE); }
             default -> {}
         }
@@ -124,6 +140,7 @@ public final class Practice extends Saves.Data {
     private Chapter course() { return Course.CHAPTERS.get(chapter); }
     private Step now() { return course().steps().get(step); }
     private boolean tour() { return course().id().equals(Course.TOUR); }
+    private static void visit(ServerPlayer player, int stop) { stand(player, Stations.before(stop), Stations.facing(stop), 5); }
     private static BlockPos origin(int chapter) { return new BlockPos(chapter * APART, Builder.Y, ROW); }
 
     private void start(ServerPlayer player, int which) {
@@ -131,6 +148,7 @@ public final class Practice extends Saves.Data {
         boolean again = chapter == which && built;
         chapter = which;
         step = 0;
+        stop = -1;
         built = false;
         room = new Room(player, origin(which));
         player.getInventory().clearContent();
@@ -215,8 +233,11 @@ public final class Practice extends Saves.Data {
         if (stages.isEmpty()) {
             built = true;
             stations = Stations.VERSION;
-            finished.add(chapter);
+            // Somebody who sees them for the first time has not chosen anything yet.
+            show = finished.add(chapter) && stop < 0;
             begin();
+            if (stop >= 0) visit(room.p, stop);
+            stop = -1;
             return;
         }
         String stage = stages.getFirst();
@@ -259,10 +280,12 @@ public final class Practice extends Saves.Data {
             out.writeVarInt(finished.stream().mapToInt(i -> 1 << i).sum());
             out.writeVarInt(marks.size());
             marks.forEach(out::writeBlockPos);
+            out.writeBoolean(show);
         };
         byte[] now = Packets.pack(room.level.registryAccess(), write);
         if (Arrays.equals(now, sent)) return;
         sent = now;
         for (ServerPlayer p : players) Packets.send(p, CHANNEL, write);
+        show = false;
     }
 }

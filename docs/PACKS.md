@@ -84,7 +84,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 
 | Registry | Tags used or supplied |
 |---|---|
-| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks, `siliconics:not_storable` prevents moving blocks into pocket worlds, `siliconics:grows_on_pad` names the plants that a growth pad speeds up and `siliconics:not_sensed` hides ores from quantum sensors. |
+| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks, `siliconics:not_storable` prevents moving blocks into pocket worlds, `siliconics:grows_on_pad` names the plants that a growth pad speeds up, `siliconics:not_sensed` hides ores from quantum sensors and `siliconics:cover_with_data` lists the full blocks with a block entity, such as framed cubes, whose look a cable cover may take. A block that holds items, fluids or energy is refused even when it is listed. |
 | Entity types | `siliconics:not_on_pad` names mobs that no mob disk takes. |
 | Structures | `siliconics:sensed` chooses the structures a quantum sensor shows. Name each in the language files as `structure.<namespace>.<path>`. |
 | Items | `siliconics:not_makeable` excludes a stack from matter processing. `siliconics:repairs_clean_suit` and `siliconics:repairs_qpu` define repair ingredients. |
@@ -93,7 +93,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | Common items | `c:wires`, `c:wires/copper`, `c:silicon`, `c:circuits`, `c:circuits/basic`, `c:circuits/advanced` and `c:circuits/elite` expose Siliconics materials to other mods and packs. |
 | Vanilla items and blocks | The clean suit joins `minecraft:head_armor`, `minecraft:chest_armor`, `minecraft:leg_armor` and `minecraft:foot_armor`. Machines join `minecraft:mineable/pickaxe`. |
 | Vanilla damage types | Stopped-world damage is added to `minecraft:bypasses_armor`, `minecraft:bypasses_cooldown`, `minecraft:bypasses_effects`, `minecraft:bypasses_enchantments`, `minecraft:bypasses_invulnerability`, `minecraft:bypasses_resistance` and `minecraft:bypasses_shield`. |
-| Integration | `curios:belt` (items) lets the portable terminal fit the belt slot. `sable:silent_assembly_removal` (blocks) lets moving assemblies carry Siliconics blocks without ordinary break side effects. |
+| Integration | `curios:belt` (items) lets the portable terminal fit the belt slot. `sable:silent_assembly_removal` (blocks) lets moving assemblies carry Siliconics blocks without ordinary break side effects. `pipe_connector:unbreakable_blocks` keeps its pipes out of Siliconics blocks, and `cable_facades:supports_facade` lets its facades sit on Siliconics cables. |
 
 ## Settings reference
 
@@ -101,15 +101,14 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 
 | Key | Setting | Side | Default | What it changes |
 |---|---|---|---|---|
+| `cards.advancedPowerPerTick` | Advanced power card limit | Server | `2000000` | FE an advanced power card with four modules moves each tick. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that. |
 | `cards.busyTicks` | Busy card wait | Server | `5` | Ticks between two runs of a card that has work. |
-| `cards.fePerMove` | Power per move | Server | `500` | FE a power card moves in one run without stack modules. |
-| `cards.fluidPerMove` | Fluid per move | Server | `250` | Thousandths of a bucket a fluid card moves in one run without stack modules. |
-| `cards.gbPerStep` | Gb per step | Server | `10` | Each this many Gb of a plate's fastest link lets its cards move the most per move again in one run. |
+| `cards.fluidPerMove` | Fluid per move | Server | `250` | Thousandths of a bucket that jobs, world ports and machine cards move where they would move one item. |
+| `cards.fluidPerRun` | Fluid per run | Server | `12000` | Thousandths of a bucket a fluid card with four modules moves in one run. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that. |
 | `cards.idleTicks` | Idle card wait | Server | `40` | Ticks between two runs of a card that has found no work for a while. |
-| `cards.itemsPerMove` | Items per move | Server | `1` | Items a card moves in one run without stack modules. |
-| `cards.itemsPerMoveMost` | Most items per move | Server | `64` | Items a card moves in one run at most. |
-| `cards.stackModuleFactor` | Stack module factor | Server | `4` | Each stack module multiplies what a card moves in one run by this. |
-| `cards.ticksPerSpeedModule` | Ticks per speed module | Server | `1` | Ticks each speed module takes off the wait between two runs of a busy card. |
+| `cards.itemsPerRun` | Items per run | Server | `96` | Items a card with four modules moves in one run. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that. |
+| `cards.powerPerTick` | Power card limit | Server | `153600` | FE a power card with four modules moves each tick. With fewer modules it moves 64, 32, 8 or 1 parts in 96 of that. |
+| `cards.ticksPerSpeedModule` | Ticks per speed module | Server | `1` | Ticks each speed module takes off the wait between two runs of a busy world card or machine card. |
 | `cleanroom.blocksPerTick` | Blocks checked per tick | Server | `512` | Blocks a clean room controller reads each tick while it checks a room. |
 | `cleanroom.checkTicks` | Ticks between checks | Server | `100` | Ticks between two checks of a room that has not changed. |
 | `cleanroom.controllerWatts` | Controller power | Server | `10` | Watts the clean room controller draws. |
@@ -119,6 +118,13 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `cleanroom.required` | Cleanliness needed | Server | `90` | Cleanliness that quantum work needs, out of 100. |
 | `cleanroom.risePerSecond` | Cleaning speed | Server | `1` | Cleanliness gained each second while the filters run and nothing is wrong. |
 | `cleanroom.unsuitedPerSecond` | Loss from unsuited players | Server | `1` | Cleanliness lost each second for each player inside without a clean suit. |
+| `comms.inboxSize` | Inbox size | Server | `100` | Mails each computer keeps. |
+| `comms.log` | Log of messages | Server | `false` | Whether the server writes every message to logs/siliconics-comms.log. The Comms program tells players when it does. |
+| `comms.mailLength` | Longest mail | Server | `256` | Most characters in one mail. |
+| `comms.mode` | Who may send messages | Server | `EVERYONE` | Who may send messages between computers. OPERATORS lets only them and their computers send, and everyone can still read. OFF hides the Comms program and stops all messages, and keeps mail and contacts. |
+| `comms.sendsPerMinute` | Messages per computer | Server | `60` | Messages one computer may send in a minute. |
+| `comms.sendsPerMinuteOwner` | Messages per owner | Server | `240` | Messages all computers of one owner may send in a minute. |
+| `comms.signalsBetweenOwners` | Signals between owners | Server | `true` | Whether a computer may start jobs on a computer of another player. That player still has to allow it. |
 | `computer.boostMost` | Most speed from spare CPU | Server | `8.0` | How many times its normal speed a craft job may go on CPU time that nothing else needs. |
 | `computer.caseCoolingWatts` | Case cooling | Server | `40.0` | Heat a case gives off without a cooler, in watts. |
 | `computer.mbPerItemType` | RAM per item type | Server | `1` | RAM in MB for each different item in the network. |
@@ -141,8 +147,10 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `cryostat.watts` | Cryostat power | Server | `2000.0` | Watts a cryostat draws while it holds a QPU or a quantum drive. |
 | `display.distance` | Item display distance | Client | `24` | Blocks up to which item displays are drawn. |
 | `display.watts` | Item display power | Server | `1.0` | Watts that an item display draws. |
+| `energy.advancedBankBlockFePerTick` | Advanced battery bank rate | Server | `160000` | FE one advanced battery bank takes in and gives out each tick at most. Banks that join add theirs up. |
+| `energy.advancedBankFe` | Advanced battery bank capacity | Server | `160000000` | FE one advanced battery bank holds. |
+| `energy.bankBlockFePerTick` | Battery bank rate | Server | `20000` | FE one battery bank takes in and gives out each tick at most. Banks that join add theirs up. |
 | `energy.bankFe` | Battery bank capacity | Server | `20000000` | FE one battery bank holds. |
-| `energy.bankFePerTick` | Battery bank rate | Server | `10000` | FE a battery bank takes from a power cable each tick, and the most it gives back. |
 | `energy.capacitorFe` | Capacitor capacity | Server | `4000000` | FE one capacitor holds. |
 | `energy.capacitorFePerTick` | Capacitor charging rate | Server | `40000` | FE a capacitor takes from a power cable each tick. It can give all it holds at once. |
 | `generator.buffer` | Generator storage | Server | `20000` | FE the generator holds. |
@@ -194,7 +202,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `pad.qubitsPerMob` | Qubits per mob | Server | `16` | Qubits for each mob a mob pad makes in one round. |
 | `pad.qubitsPerWeight` | Qubits per ore weight | Server | `16` | Qubits that add the own weight of a favoured ore once more. |
 | `pad.seconds` | Seconds between fillings | Server | `10` | Least seconds between two fillings of a pad. |
-| `plate.feedFePerTick` | Plate power feed | Server | `1000` | FE per tick a port plate gives its block from a power cable, or a world port with a power card gives its block. |
+| `plate.feedFePerTick` | Plate power feed | Server | `1000` | FE per tick a port plate gives its block from a power cable. |
 | `pocket.baseFe` | Energy per move | Server | `100000` | FE it takes to store a world or to load it again, whatever its size. |
 | `pocket.blocksPerQubit` | Blocks per qubit | Server | `16` | Blocks of space one qubit can run. |
 | `pocket.fePerBlock` | Energy per moved block | Server | `200` | FE more for each block in it. |
@@ -221,7 +229,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `power.switch48Watts` | 48-port switch power | Server | `60.0` | Watts a 48-port switch draws. |
 | `power.switch8Watts` | 8-port switch power | Server | `5.0` | Watts an 8-port switch draws. |
 | `power.wattsPerFe` | Watts per FE | Server | `10.0` | Watts given by 1 FE per tick. |
-| `practice.titleButton` | Practice button | Client | `true` | Show the Practice button on the title screen. |
+| `practice.titleButton` | Guide button | Client | `true` | Show the button for the guide world on the title screen. |
 | `qpu.repairFe` | Repair power | Server | `64000` | FE the lithography machine uses to mend a damaged QPU. |
 | `qpu.repairTicks` | Repair time | Server | `1600` | Ticks a QPU repair takes with enough power. |
 | `quantum.coolantPerSecond` | Coolant while cold | Server | `1.0` | Water a quantum computer uses each second to stay cold, in thousandths of a bucket. |
@@ -256,8 +264,9 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `sound.drives` | Drive volume | Client | `1.0` | Volume of hard drives and tapes. |
 | `sound.fans` | Fan volume | Client | `1.0` | Volume of fans in computers, switches and storage. |
 | `sound.interface` | Interface volume | Client | `1.0` | Volume of buttons and keys in screens. |
-| `sound.loops` | Hums heard at once | Client | `6` | Most humming blocks that are heard at once. The nearest are chosen. |
+| `sound.loops` | Hums heard at once | Client | `6` | Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them. |
 | `sound.machines` | Machine volume | Client | `1.0` | Volume of generators, factory machines and dishes. |
+| `sound.silent` | Silence | Client | `false` | Play none of the sounds of this mod. |
 | `storage.driveFailure` | Drive failure | Server | `RECOVERABLE` | OFF: drives never fail. RECOVERABLE: a failed drive keeps its items until it is repaired. PERMANENT: the items are lost, apart from a part the recovery bench can save. |
 | `storage.journal` | Journal of moves | Server | `true` | Write every move between a drive and a block of the world to a journal in the same tick, so that a server that is killed comes back with drives that match its chests. |
 | `storage.rebuildStress` | Rebuild wear | Server | `1` | Extra wear on the other RAID 5 drives during a rebuild. |

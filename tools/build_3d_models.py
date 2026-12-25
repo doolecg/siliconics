@@ -8,6 +8,7 @@ Siliconics — 3D Voxel Block Model Generator (v5)
 """
 import json
 from pathlib import Path
+from glow import LIT
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "common" / "src" / "generated" / "resources" / "assets" / "siliconics" / "models" / "block"
 
@@ -386,6 +387,43 @@ def build_cryostat_els():
     els.append(solid_box("qpu_cradle_top", (4.8, 9.2, 4.8), (11.2, 10.4, 11.2), all_faces("#gold"), inner_tex="#gold", pixel_map=True, allow_cull=False))
     return els
 
+def lights(elements, textures):
+    """The lit pixels of a block that is on, as faces just before the ones they belong to, at full brightness."""
+    out = []
+    for e in elements:
+        a, b = e["from"], e["to"]
+        for fname, f in e["faces"].items():
+            lit = LIT.get(textures[f["texture"][1:]].split("/")[-1], ())
+            axis, ahead = {"north": (2, -1), "south": (2, 1), "west": (0, -1), "east": (0, 1), "down": (1, -1), "up": (1, 1)}[fname]
+            across, down = {"north": ((0, -1), (1, -1)), "south": ((0, 1), (1, -1)), "west": ((2, 1), (1, -1)), "east": ((2, -1), (1, -1)),
+                            "up": ((0, 1), (2, 1)), "down": ((0, 1), (2, -1))}[fname]
+            u0, v0, u1, v1 = f["uv"]
+
+            def place(way, low, high, at):
+                k, sign = way
+                t = (at - low) / (high - low) * (b[k] - a[k])
+                return a[k] + t if sign > 0 else b[k] - t
+            for y in range(16):
+                x = 0
+                while x < 16:
+                    end = x
+                    while (end, y) in lit: end += 1
+                    if end == x:
+                        x += 1
+                        continue
+                    left, right, top, bottom = max(x, u0), min(end, u1), max(y, v0), min(y + 1, v1)
+                    x = end
+                    if right - left < 0.05 or bottom - top < 0.05: continue
+                    lo, hi = [0, 0, 0], [0, 0, 0]
+                    for way, low, high, one, two in ((across, u0, u1, left, right), (down, v0, v1, top, bottom)):
+                        lo[way[0]], hi[way[0]] = sorted(round(place(way, low, high, at), 3) for at in (one, two))
+                    lo[axis] = hi[axis] = round((b if ahead > 0 else a)[axis] + 0.01 * ahead, 3)
+                    middle = [(p + q) / 2 for p, q in zip(lo, hi)]
+                    if any(o is not e and all(o["from"][k] <= middle[k] <= o["to"][k] for k in range(3)) for o in elements): continue
+                    out.append({"name": "light", "from": lo, "to": hi, "faces": {fname: {"uv": clamp_uv((left, top, right, bottom)), "texture": f["texture"]}},
+                                "light_emission": 15, "shade": False})
+    return out
+
 def audit_model(name, data, require_solid_bottom=True, max_y=16):
     els = data.get("elements")
     if els is None:
@@ -414,11 +452,13 @@ def audit_model(name, data, require_solid_bottom=True, max_y=16):
     if require_solid_bottom:
         assert has_full_bottom, f"{name}: missing full 16x16 solid base_slab at y=0!"
 
-def write_model(name, textures, elements=None, parent="minecraft:block/block", require_solid_bottom=True, max_y=16):
+def write_model(name, textures, elements=None, parent="minecraft:block/block", require_solid_bottom=True, max_y=16, lit=False):
     data = {"parent": parent, "textures": textures}
     if elements is not None:
         data["elements"] = elements
     audit_model(name, data, require_solid_bottom=require_solid_bottom, max_y=max_y)
+    if lit:
+        elements.extend(lights(elements, textures))
     (MODELS_DIR / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 def build_all():
@@ -438,24 +478,11 @@ def build_all():
         "side": "siliconics:block/generator_side_on",
         "top": "siliconics:block/generator_top",
         "bottom": "siliconics:block/generator_bottom",
-    }, elements=None, parent="siliconics:block/generator")
+    }, elements=build_generator_elements(), lit=True)
     count += 2
 
     def machine_textures(front, side="siliconics:block/machine_side", top="siliconics:block/machine_top"):
         return {"particle": front, "front": front, "side": side, "top": top}
-
-    # 1. Battery Bank (0..4) — matching Fuel Generator 3D raised green power sockets on East, West, Back & Top!
-    for lvl in range(5):
-        els = watertight_chassis(bay_x=(2, 14), bay_y=(5, 13), bay_z=2.0)
-        for cx in (2, 5, 9, 12):
-            add_front_protrusion(els, f"cell_{cx}", cx, 5, cx + 2, 12, z0=0.9, z1=2.0)
-        els.append(solid_box("side_east_port", (15.65, 5, 5), (16.0, 11, 11), {"east": "#side"}, inner_tex="#top"))
-        els.append(solid_box("side_west_port", (0.0, 5, 5), (0.35, 11, 11), {"west": "#side"}, inner_tex="#top"))
-        els.append(solid_box("top_port", (5, 15.65, 5), (11, 16.0, 11), {"up": "#top"}, inner_tex="#top"))
-        side_tex = "siliconics:block/battery_bank_side_on" if lvl > 0 else "siliconics:block/battery_bank_side"
-        top_tex = "siliconics:block/battery_bank_top_on" if lvl > 0 else "siliconics:block/battery_bank_top"
-        write_model(f"battery_bank_{lvl}", machine_textures(f"siliconics:block/battery_bank_{lvl}", side=side_tex, top=top_tex), elements=els)
-        count += 1
 
     # 2. Power Injector (solid watertight)
     els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
@@ -478,7 +505,7 @@ def build_all():
         for ry in rows:
             for cx in (4, 7, 10):
                 add_front_protrusion(els, f"mod_{cx}_{ry}", cx, ry, cx + 2, ry + 2, z0=1.1, z1=2.0)
-        write_model(name, machine_textures(ftex, side=side_tex), elements=els)
+        write_model(name, machine_textures(ftex, side=side_tex), elements=els, lit=name.endswith("_on"))
         count += 1
 
     # Memory reader: nine ports that stand out in the bay, over a reading bar in its own slot
@@ -497,7 +524,7 @@ def build_all():
     for name, ftex in (("world_loader", "siliconics:block/world_loader_front"), ("world_loader_on", "siliconics:block/world_loader_front_on")):
         els = watertight_chassis(bay_x=(3, 13), bay_y=(5, 13), bay_z=2.0)
         add_front_protrusion(els, "qpart_0", 7, 6, 9, 12, z0=0.9, z1=2.0)
-        write_model(name, machine_textures(ftex), elements=els)
+        write_model(name, machine_textures(ftex), elements=els, lit=name.endswith("_on"))
         count += 1
 
     # Quantum sensor: a lens in a well in the lid, and its barrel over the ground it reads
@@ -524,7 +551,7 @@ def build_all():
     ):
         els = watertight_chassis(bay_x=(3, 13), bay_y=(3, 13), bay_z=1.8)
         add_front_protrusion(els, "port_ring", 5, 5, 11, 11, z0=0.7, z1=1.8)
-        write_model(name, machine_textures(ftex, side=ctex, top=ctex), elements=els)
+        write_model(name, machine_textures(ftex, side=ctex, top=ctex), elements=els, lit=name.endswith("_on"))
         count += 1
 
     # 6. Ruins (solid watertight)

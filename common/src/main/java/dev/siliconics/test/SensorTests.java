@@ -9,7 +9,9 @@ import dev.siliconics.sensor.QuantumSensor;
 import dev.siliconics.sensor.QuantumSensor.Status;
 import dev.siliconics.sensor.Sensing;
 import dev.siliconics.sensor.SensorMenu;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -182,17 +184,22 @@ final class SensorTests {
         served(b);
         PocketTests.supplied(b);
         var chunks = h.getLevel().getChunkSource();
-        long[] before = {-1};
+        BlockPos at = h.absolutePos(SENSOR);
+        List<int[]> missing = new ArrayList<>();
         // A player loads land as well.
         h.runAfterDelay(1, () -> h.getLevel().getServer().getPlayerList().remove(b.player));
         h.runAfterDelay(PocketTests.START + 100, () -> {
+            // Tests that ran before this one still let go of land of their own, so only the land that is scanned counts.
+            for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
+                int[] c = {(at.getX() >> 4) + x, (at.getZ() >> 4) + z};
+                if (chunks.getChunkNow(c[0], c[1]) == null) missing.add(c);
+            }
             scan(b, 8);
-            before[0] = chunks.getLoadedChunksCount();
         });
         h.succeedWhen(() -> {
-            b.check(before[0] >= 0, "not started");
+            b.check(!missing.isEmpty(), "not started, or all of the land was loaded before");
             status(b, Status.DONE);
-            b.same(chunks.getLoadedChunksCount(), before[0], "loaded chunks");
+            b.check(missing.stream().allMatch(c -> chunks.getChunkNow(c[0], c[1]) == null), "the scan loaded land");
             b.check(sensor(b).survey().count(Survey.Read.MISSING) > 0, "all of the land was loaded");
         });
     }

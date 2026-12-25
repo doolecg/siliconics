@@ -107,7 +107,6 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
             @Override public void set(int value) {}
         });
     }
-    public final boolean hasSides() { return sides != null; }
     public final Sides.Mode side(Sides.Face face) { return Sides.unpack(sides.get(), face); }
     /** Client side: asks for the next mode of a side, or the one before it. */
     public final void turnSide(Sides.Face face, boolean back) { send(TURN_SIDE, buf -> { buf.writeEnum(face); buf.writeBoolean(back); }); }

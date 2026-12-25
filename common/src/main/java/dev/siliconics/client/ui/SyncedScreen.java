@@ -7,6 +7,7 @@ import dev.siliconics.block.Upgrades;
 import dev.siliconics.client.sound.SoundClient;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -32,7 +33,7 @@ import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Base of every screen: a dark window with a title bar, status lights at the right of it, tabs on its left edge and an optional
+ * Base of every screen: a dark window with a title bar, status lights and a speaker that silences the mod at the right of it, tabs on its left edge and an optional
  * drawer at its right edge. Subclasses draw in window coordinates, so 0, 0 is the top left corner of the window.
  */
 public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContainerScreen<M> {
@@ -40,6 +41,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     protected record Light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) {}
     protected static final int TITLE = 20, DRAWER = 118;
     private static final int LIGHT = 7;
+    /** The speaker at the right end of the title bar, with the gap before it. */
+    protected static final int SPEAKER = 15;
 
     private final List<Light> lights = new ArrayList<>();
     private final List<UiButton> buttons = new ArrayList<>();
@@ -82,6 +85,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         tabs = 0;
         build();
         tab(tabs, Text.of("rack.back"), () -> back.accept(menu)).shown(() -> menu.back);
+        button(imageWidth - Layout.WORDS - Theme.width("speaker") + 1, 7, Theme.width("speaker"), Theme.height("speaker"), Text.of("sound"), SoundClient::silence)
+                .flat(() -> Sounds.SILENT.get() ? "speaker_off" : "speaker").tip(() -> List.of(Text.of(Sounds.SILENT.get() ? "sound.off" : "sound.on"), Text.of("sound.tip").copy().withStyle(ChatFormatting.GRAY)));
     }
 
     protected final void light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) { lights.add(new Light(label, level, figures)); }
@@ -253,7 +258,7 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         g.pose().popMatrix();
     }
 
-    private int lightsLeft() { return imageWidth - Layout.WORDS - lights.size() * LIGHT; }
+    private int lightsLeft() { return imageWidth - Layout.WORDS - SPEAKER - lights.size() * LIGHT; }
 
     @Override protected void extractLabels(GuiGraphicsExtractor g) {
         int x = lightsLeft();

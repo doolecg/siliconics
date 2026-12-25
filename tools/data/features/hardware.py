@@ -46,6 +46,10 @@ part("ssd", "64 GB Solid State Drive", "drive", 2, gb=64, ops=64, writes=4_000_0
 part("nvme", "256 GB NVMe Drive", "drive", 2, gb=256, ops=256, writes=16_000_000, watts=6, m2=1)
 part("ssd_enterprise", "1 TB Enterprise Drive", "drive", 3, gb=1000, ops=128, writes=200_000_000, watts=9)
 part("quantum_drive", "64 TB Quantum Drive", "drive", 4, gb=64000, ops=1024, watts=10, cold=1)
+part("quantum_drive_256", "256 TB Quantum Drive", "drive", 4, gb=256_000, ops=2048, watts=15, cold=1)
+part("quantum_drive_1p", "1 PB Quantum Drive", "drive", 4, gb=1_000_000, ops=4096, watts=20, cold=1)
+part("quantum_drive_4p", "4 PB Quantum Drive", "drive", 4, gb=4_000_000, ops=8192, watts=30, cold=1)
+part("quantum_drive_16p", "16 PB Quantum Drive", "drive", 4, gb=16_000_000, ops=16384, watts=45, cold=1)
 
 for key, value in {
     "device.computer": "Computer",
@@ -60,12 +64,13 @@ for key, value in {
     "os.off": "The computer is off", "os.off.press": "Press Power to start it",
     "os.no_drive": "No OS drive", "os.no_drive.fit": "Fit an empty hard drive or SATA SSD in the bay marked OS",
     "os.app.jobs": "Jobs", "os.app.jobs.tip": "Programs that run by themselves, built from nodes or written as a script",
-    "os.app.storage": "Storage", "os.app.storage.tip": "How full and how worn the drives are", "os.app.settings": "Settings", "os.app.settings.tip": "The name of the computer and its OS drive",
+    "os.app.comms": "Comms", "os.app.comms.new": "Comms (%s)", "os.app.comms.tip": "Mail and signals between computers",
+    "os.app.storage": "Storage", "os.app.storage.tip": "How full and how worn the drives are", "os.app.settings": "Settings", "os.app.settings.tip": "The name of the computer, its OS drive, and whose messages it takes",
     "os.storage.used": "%s of %s", "os.storage.share": "%s used", "os.storage.none": "There is no drive that holds items", "os.storage.system": "Holds no items, does not wear",
     "os.storage.m2": "M.2 %s", "os.storage.sata": "SATA %s",
     "os.settings.name": "Computer name", "os.settings.name.hint": "Computer", "os.settings.save": "Save",
-    "os.settings.erase": "Erase OS drive", "os.settings.erase.sure": "Click again to erase", "os.settings.erase.tip": "Deletes all jobs and the address, and gives you the drive back empty. This cannot be undone",
-    "os.drive": "OS drive", "os.can_be": "While empty, it can be the OS drive of a computer", "os.address": "Address: %s", "os.jobs": "Jobs: %s", "os.not_storage": "Holds no items. Erase it in the settings of the computer to use it for storage",
+    "os.settings.erase": "Erase OS drive", "os.settings.erase.sure": "Click again to erase", "os.settings.erase.tip": "Deletes all jobs, mail, contacts and the address, and gives you the drive back empty. This cannot be undone",
+    "os.drive": "OS drive", "os.can_be": "While empty, it can be the OS drive of a computer", "os.address": "Address: %s", "os.holds": "Jobs: %s, mails: %s", "os.not_storage": "Holds no items. Erase it in the settings of the computer to use it for storage",
     "os.refused.used": "An OS drive must be empty. Take the items off it first", "os.refused.failed": "This drive has failed. Repair it first",
     "os.refused.array": "This drive is part of a RAID array", "os.refused.kind": "The OS slot takes a hard drive or a SATA SSD",
     "computer.pulled_any": "Shut down because a part was taken out",

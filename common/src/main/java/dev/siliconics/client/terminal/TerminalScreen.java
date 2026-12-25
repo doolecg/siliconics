@@ -31,7 +31,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 /** The terminal: a tall grid of everything stored, the crafting grid below it, and pages for craft requests and jobs. */
 final class TerminalScreen extends SyncedScreen<TerminalMenu> {
@@ -249,13 +248,19 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (page != Page.GRID) return;
+        int cells = menu.rows() * COLUMNS;
+        for (int i = 0; i < cells; i++) {
+            Entries.Entry e = at(i);
+            if (e != null) e.draw(g, font, LEFT + i % COLUMNS * CELL + 1, TOP + i / COLUMNS * CELL + 1);
+        }
+        // Once for all of them. On 1.21.1 each step lifts what follows, and many would lift it over the tooltip and out of view.
+        g.nextStratum();
         if (menu.kind == TerminalKind.PATTERN) marks(g);
-        for (int i = 0; i < menu.rows() * COLUMNS; i++) {
+        for (int i = 0; i < cells; i++) {
             Entries.Entry e = at(i);
             if (e == null) continue;
             int x = LEFT + i % COLUMNS * CELL + 1, y = TOP + i / COLUMNS * CELL + 1;
-            e.draw(g, font, x, y);
-            g.nextStratum();
             if (e.count() > 0) {
                 String count = e.key().kind() == ResKey.Kind.ITEM ? Text.brief(e.count()) : Text.brief(e.count() / 1_000) + "B";
                 Theme.slotCount(g, font, count, x, y, 0xFFFFFFFF);
@@ -272,7 +277,6 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             if (!menu.isSample(slot) || slot.getItem().isEmpty()) continue;
             Ghost ghost = Ghost.of(slot.getItem());
             int x = slot.x, y = slot.y;
-            g.nextStratum();
             if (ghost.isFluid()) {
                 long mb = ghost.mb();
                 Theme.slotCount(g, font, mb >= 1_000 && mb % 1_000 == 0 ? Text.brief(mb / 1_000) + "B" : Text.brief(mb) + "mB", x, y, 0xFFFFFFFF);

@@ -84,6 +84,18 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         return true;
     }
 
+    /**
+     * Marks the chunk for saving. The game also asks the four blocks beside it for comparators every time, which only a block
+     * with a comparator signal needs, and energy moves call this several times a tick for every machine.
+     */
+    public static void saved(BlockEntity be) {
+        Level level = be.getLevel();
+        if (level == null) return;
+        level.blockEntityChanged(be.getBlockPos());
+        if (be.getBlockState().hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(be.getBlockPos(), be.getBlockState().getBlock());
+    }
+    @Override public void setChanged() { saved(this); }
+
     /** Saves, and sends the look to nearby players. */
     public final void sync() {
         setChanged();

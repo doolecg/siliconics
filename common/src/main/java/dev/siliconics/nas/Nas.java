@@ -1,5 +1,6 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.block.Slots;
 import dev.siliconics.core.storage.Wear;
 import dev.siliconics.sound.Sounds;
 import com.mojang.serialization.Codec;
@@ -51,8 +52,7 @@ import org.jspecify.annotations.Nullable;
  * A NAS unit: drive bays, the arrays made from them, and backups. It does not depend on its block, so a rack can
  * hold one too. Methods that return a {@code String} give null when done, or the end of a translation key saying why not.
  */
-public class Nas extends NetDevice implements Container, BackupTarget {
-    public static final int MAX_BAYS = 12;
+public class Nas extends NetDevice implements Slots, BackupTarget {
     private static final int SECOND = 20;
 
     public enum Light { EMPTY, HEALTHY, WORN, FAILED, REBUILDING, FOREIGN }
@@ -655,9 +655,6 @@ public class Nas extends NetDevice implements Container, BackupTarget {
 
     // ------------------------------------------------------------------ container
     public List<ItemStack> contents() { return items; }
-    @Override public int getContainerSize() { return bays; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) {
         bay.label(items);
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
@@ -665,7 +662,6 @@ public class Nas extends NetDevice implements Container, BackupTarget {
         return out;
     }
     @Override public ItemStack removeItemNoUpdate(int slot) { bay.label(items); return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); setChanged(); }
     @Override public int getMaxStackSize() { return 1; }
     @Override public void setChanged() {
         host.setChanged();
@@ -673,10 +669,10 @@ public class Nas extends NetDevice implements Container, BackupTarget {
     }
     /** Brings the tooltips of the drives up to date. */
     void label() { bay.label(items); }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         PartSpec p = spec(stack);
         return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack);
     }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 }

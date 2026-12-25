@@ -69,58 +69,80 @@ def box(im, cx, top, a, h, ftop, fleft, fright):
 
 # ---------------------------------------------------------------- idea 1: processor block
 
+# The colours of the blocks' netherite steel, orange and violet, which the ramps of blocks.py do not hold.
+def tone(h): return (*(int(h[i:i + 2], 16) for i in (0, 2, 4)), 255)
+EDGE, *STEEL = map(tone, ("0b0c0e", "171619", "232226", "2f2d33", "3d3b42", "4d4a53", "5f5c66", "8a8794", "b4b2bd", "dcdbe3"))
+ORANGE = [*map(tone, ("6e320f", "a84e16", "da7420", "f29e38", "ffcf7a"))]
+VIOLET = [*map(tone, ("3f2b5c", "5d4482", "8a68b8", "b99be0", "f3eaff"))]
+LIGHTS = [*map(tone, ("3cc44b", "f29e38", "5aa9e6"))]
+
+def bolts(f, w, h, light, dark):
+    for x in (0, w - 2):
+        for y in (0, h - 2): fill(f, x, y, 2, 2, light); f[y + 1][x + 1] = dark
+
 def die_lid():
-    f = face(22, 22, S + 8)
-    fill(f, 0, 0, 22, 1, S + 9); fill(f, 0, 0, 1, 22, S + 9)                   # lit back edges
-    fill(f, 21, 1, 1, 21, S + 6); fill(f, 1, 21, 21, 1, S + 6)
-    fill(f, 2, 2, 18, 18, S + 1)
+    f = face(22, 22, STEEL[6])
+    fill(f, 0, 0, 22, 1, STEEL[8]); fill(f, 0, 0, 1, 22, STEEL[8])             # lit back edges
+    fill(f, 21, 1, 1, 21, STEEL[5]); fill(f, 1, 21, 21, 1, STEEL[5])
+    bolts(f, 22, 22, STEEL[8], STEEL[6])
+    fill(f, 2, 2, 18, 18, STEEL[1]); fill(f, 2, 2, 18, 1, STEEL[0]); fill(f, 2, 2, 1, 18, STEEL[0])
     for i in (5, 10, 15):                                                      # contacts from the package to the die
-        for x, y, w, h in ((i, 3, 2, 3), (i, 16, 2, 3), (3, i, 3, 2), (16, i, 3, 2)): fill(f, x, y, w, h, G + 3)
+        for x, y, w, h in ((i, 3, 2, 3), (i, 16, 2, 3), (3, i, 3, 2), (16, i, 3, 2)): fill(f, x, y, w, h, ORANGE[2])
+        fill(f, i, 3, 2, 1, ORANGE[3]); fill(f, 3, i, 1, 2, ORANGE[3])
     return f
 
 def die_core():
     """The glowing die, standing proud of the package: flat rings, no soft glow."""
-    f = face(10, 10, P + 2)
-    fill(f, 0, 0, 10, 1, P + 3); fill(f, 0, 0, 1, 10, P + 3)
-    fill(f, 2, 2, 6, 6, P + 3); fill(f, 3, 3, 4, 4, S + 9)
+    f = face(10, 10, VIOLET[2])
+    fill(f, 0, 0, 10, 1, VIOLET[3]); fill(f, 0, 0, 1, 10, VIOLET[3])
+    fill(f, 2, 2, 6, 6, VIOLET[3]); fill(f, 3, 3, 4, 4, VIOLET[4])
+    return f
+
+def casing(light, body, dark, plate):
+    """A machine's wall: a bolted steel frame round a darker plate. The orange strip at its top is the caller's."""
+    f = face(22, 15, body)
+    fill(f, 0, 0, 22, 1, light); fill(f, 0, 14, 22, 1, dark); fill(f, 0, 0, 1, 15, light)
+    bolts(f, 22, 15, light, dark)
+    fill(f, 2, 2, 18, 11, plate); fill(f, 2, 2, 18, 1, EDGE)
     return f
 
 def left_side():
-    f = face(22, 15, S + 5)
-    fill(f, 0, 0, 22, 2, S + 7); fill(f, 0, 2, 22, 1, INK); fill(f, 0, 13, 22, 2, S + 3)
-    for x, y, w, h in ((3, 3, 2, 4), (3, 6, 6, 2), (7, 6, 2, 5), (13, 3, 2, 6), (13, 8, 6, 2), (17, 8, 2, 3)): fill(f, x, y, w, h, G + 3)
-    for x, y in ((7, 10), (17, 10)): fill(f, x, y, 2, 2, G + 4)
+    f = casing(STEEL[7], STEEL[5], STEEL[3], STEEL[3])
+    fill(f, 6, 0, 10, 1, ORANGE[2]); fill(f, 6, 1, 10, 1, ORANGE[1]); fill(f, 9, 0, 4, 1, ORANGE[4])
+    for x, y, w, h in ((4, 3, 2, 3), (4, 5, 6, 2), (8, 5, 2, 5), (13, 3, 2, 4), (13, 6, 6, 2), (17, 6, 2, 4)): fill(f, x, y, w, h, ORANGE[2])
+    for x, y in ((8, 10), (17, 10)): fill(f, x, y, 2, 2, ORANGE[4])
     return f
 
 def right_side():
-    f = face(22, 15, S + 3)
-    fill(f, 0, 0, 22, 2, S + 5); fill(f, 0, 2, 22, 1, INK); fill(f, 0, 13, 22, 2, S + 2)
-    for y in (4, 7, 10): fill(f, 2, y, 11, 2, INK); fill(f, 2, y + 2, 11, 1, S + 4)
-    for y, c in ((4, NG + 4), (7, G + 3), (10, B + 4)): fill(f, 16, y, 3, 2, c)
+    f = casing(STEEL[5], STEEL[4], STEEL[2], STEEL[2])
+    fill(f, 6, 0, 10, 1, ORANGE[1]); fill(f, 6, 1, 10, 1, ORANGE[0])
+    for y in (3, 6, 9): fill(f, 3, y, 11, 2, EDGE); fill(f, 3, y + 2, 11, 1, STEEL[4])
+    fill(f, 15, 3, 4, 9, STEEL[0])
+    for y, c in zip((3, 6, 9), LIGHTS): fill(f, 16, y, 2, 2, c)
     return f
 
 def pins(im, cx, top, a, h):
-    """Three gold legs under each front edge, lit on the left face and shaded on the right."""
+    """Three orange legs under each front edge, lit on the left face and shaded on the right."""
     for s in (3, 10, 17):
         for k in (0, 1):
             y = int(top + h + a / 2 + (s + k) / 2)
             x = cx - a + s + k
-            rect(im, x, y, 1, 4, G + 3 - k); rect(im, x - 2, y + 3, 2, 2, G + 3 - k)
+            rect(im, x, y, 1, 4, ORANGE[3 - k]); rect(im, x - 2, y + 3, 2, 2, ORANGE[3 - k])
             x = cx + a - 1 - s - k
-            rect(im, x, y, 1, 4, G + 2 - k); rect(im, x + 1, y + 3, 2, 2, G + 2 - k)
+            rect(im, x, y, 1, 4, ORANGE[2 - k]); rect(im, x + 1, y + 3, 2, 2, ORANGE[2 - k])
 
 def idea_die():
     im = canvas()
     pins(im, 25, 4, 22, 15)
     box(im, 25, 4, 22, 15, die_lid(), left_side(), right_side())
-    for y in range(26, 41): put(im, 25, y, S + 7)                              # front corner catches the light
+    for y in range(26, 41): put(im, 25, y, STEEL[7])                           # front corner catches the light
     core = canvas()
-    box(core, 25, 7, 10, 3, die_core(), face(10, 3, P + 1), face(10, 3, P))
-    im.alpha_composite(outline(core))
+    box(core, 25, 7, 10, 3, die_core(), face(10, 3, VIOLET[1]), face(10, 3, VIOLET[0]))
+    im.alpha_composite(outline(core, EDGE))
     left = [(C + 2, [(4, 36), (4, 39), (1, 42), (1, 49)]), (G + 1, [(11, 40), (11, 42), (8, 45), (8, 49)]), (C + 2, [(18, 43), (18, 45), (16, 47), (16, 49)])]
     bg = backdrop(left + [(c, [(N - 1 - x, y) for x, y in pts]) for c, pts in left]
                   + [(B + 2, [(7, 12), (3, 10), (3, 0)]), (NG + 2, [(42, 12), (46, 10), (46, 0)])])
-    return bg, outline(im)
+    return bg, outline(im, EDGE)
 
 # ---------------------------------------------------------------- idea 2: crystal becoming a chip
 
@@ -211,8 +233,8 @@ LETTERS = {
     "R": glyph(12, [(0, 0, 12, 4), (0, 0, 4, 18), (8, 0, 4, 11), (0, 8, 12, 4), (8, 11, 4, 7)], corner(11, 0, -1, 1) + ((11, 10),)),
 }
 
-def word(text, bands, side, gap=2):
-    """Bevelled letters. bands: colours for highlight, upper face, lower face, shaded edge. side: the depth below."""
+def word(text, bands, side, foot, gap=2):
+    """Bevelled letters. bands: colours for highlight, upper face, lower face, shaded edge. side and foot: the depth below."""
     w = sum(len(LETTERS[c][0]) for c in text) + gap * (len(text) - 1)
     im = canvas(w + 2, H + 5); x0 = 1
     for ch in text:
@@ -221,29 +243,33 @@ def word(text, bands, side, gap=2):
         for d in (3, 2, 1):
             for j in range(H):
                 for i in range(gw):
-                    if g[j][i]: put(im, x0 + i, 1 + j + d, side if d < 3 else side - 1)
+                    if g[j][i]: put(im, x0 + i, 1 + j + d, side if d < 3 else foot)
         for j in range(H):
             for i in range(gw):
                 if not g[j][i]: continue
-                c = bands[1] if j < 10 else bands[2]
+                c = bands[1] if j < 9 else bands[2]
                 if not on(i, j - 1) or not on(i - 1, j): c = bands[0]
                 elif not on(i, j + 1) or not on(i + 1, j): c = bands[3]
                 put(im, x0 + i, 1 + j, c)
         x0 += gw + gap
-    return outline(im)
+    return outline(im, EDGE)
+
+def run(im, x0, x1, y, tones):
+    """A cable between two steel plugs."""
+    for i, c in enumerate(tones): rect(im, x0, y + i, x1 - x0, 1, c)
+    for x in (x0, x1 - 4): rect(im, x, y - 1, 4, 5, STEEL[5]); rect(im, x, y - 1, 4, 1, STEEL[7]); rect(im, x, y + 3, 4, 1, STEEL[3])
 
 def wide():
-    """Emblem beside SILICONICS on one line, silver then gold, with cable runs above and below. 170 by 50 cells."""
+    """Emblem beside SILICONICS on one line, steel then orange, with a cable above and below. 170 by 50 cells."""
     im = canvas(170, N)
-    silver = word("SILICON", (S + 9, S + 8, S + 7, S + 6), S + 4)
-    gold = word("ICS", (G + 4, G + 3, G + 2, G + 1), C + 2)
-    tx, top = 54, 14
-    im.alpha_composite(silver, (tx, top)); im.alpha_composite(gold, (tx + silver.width, top))
-    right = tx + silver.width + gold.width
-    traces = canvas(170, N)
-    for y, c, x0, x1 in ((4, B + 3, tx + 8, right - 26), (9, NG + 3, tx + 2, right - 12), (40, P + 2, tx + 12, right - 2), (45, B + 3, tx + 26, right - 8)):   # status-light colours as cable runs
-        rect(traces, x0, y, x1 - x0, 2, c); rect(traces, x0, y, 2, 2, G + 3); rect(traces, x1 - 2, y, 2, 2, G + 3)
-    im.alpha_composite(outline(traces))
+    steel = word("SILICON", (STEEL[8], STEEL[7], tone("9a98a6"), STEEL[6]), STEEL[4], STEEL[3])
+    orange = word("ICS", (ORANGE[4], ORANGE[3], ORANGE[2], tone("c4631a")), ORANGE[1], ORANGE[0])
+    tx, top = 54, 13
+    right = tx + steel.width + orange.width
+    runs = canvas(170, N)
+    run(runs, tx + 1, right - 1, 5, VIOLET[3:0:-1]); run(runs, tx + 1, right - 1, 41, ORANGE[3:0:-1])
+    im.alpha_composite(outline(runs, EDGE))
+    im.alpha_composite(steel, (tx, top)); im.alpha_composite(orange, (tx + steel.width, top))
     _, emblem = CHOSEN()
     im.alpha_composite(emblem, (1, 0))
     return im

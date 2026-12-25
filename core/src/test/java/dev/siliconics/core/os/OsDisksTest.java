@@ -68,4 +68,27 @@ class OsDisksTest {
     }
 
     @Test void shortJobListIsPadded() { assertEquals(8, new OsDisk(ID, 1, 0, List.of("a")).jobs().size()); }
+
+    @Test void findsADiskByItsAddress() {
+        OsDisks all = new OsDisks();
+        UUID id = UUID.randomUUID();
+        OsDisk disk = all.create(id, () -> 70_001);
+        assertSame(disk, all.at("10.1.17.113"));
+        assertNull(all.at("10.1.17.114"));
+        assertNull(all.at("nowhere"));
+        all.remove(id);
+        assertNull(all.at("10.1.17.113"));
+    }
+
+    @Test void knowsWhatItsJobsListenFor() {
+        OsDisk disk = new OsDisk(UUID.randomUUID(), 1, 0, List.of("when message restock do\nend", "every second do\nend", "when message ("));
+        assertEquals("restock", disk.word(0));
+        assertEquals("", disk.word(1));
+        assertEquals("", disk.word(2));
+        disk.mail().signal(0, "restock", disk.id());
+        disk.job(0, "# note\nwhen message restock do\necho hi\nend");
+        assertTrue(disk.mail().waiting().containsKey(0), "the same word still has a job");
+        disk.job(0, "when message other do\nend");
+        assertTrue(disk.mail().waiting().isEmpty(), "nothing listens for it now");
+    }
 }

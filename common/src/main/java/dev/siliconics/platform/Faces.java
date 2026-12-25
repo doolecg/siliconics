@@ -2,6 +2,7 @@ package dev.siliconics.platform;
 
 import dev.siliconics.core.ResKey;
 import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +34,20 @@ public final class Faces {
         void hold(ResKey key, long amount, boolean in);
         /** Lets go of what was held and moves it. */
         void move(ResKey key, long amount, boolean in);
+        /**
+         * The same for another mod's storage network, which reads all of it: every kind there is, without what this network only
+         * sees in such a network itself.
+         */
+        Access own();
+        /** Everything on offer with its amount, in one go. */
+        default void each(BiConsumer<ResKey, Long> seen) { for (ResKey key : offered()) seen.accept(key, stored(key)); }
+        /** Equal for two calls between which nothing on offer changed, or null if it cannot tell. */
+        default @Nullable Object state() { return null; }
+        /**
+         * Whether the network behind this is asking another mod's storage network at this moment. If that one reads this plate
+         * for its answer, the network would be told of its own things as if they were more.
+         */
+        default boolean asking() { return false; }
     }
     public interface Accesses { @Nullable Access accessAt(@Nullable Direction side, boolean fluid); }
 

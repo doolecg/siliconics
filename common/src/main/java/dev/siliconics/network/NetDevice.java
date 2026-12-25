@@ -42,6 +42,8 @@ public abstract class NetDevice {
     @Nullable Network network;
     long due = Long.MAX_VALUE;
     double power;
+    /** Watts it gets this tick. Only the power grid uses this. */
+    double got;
     private String name = "";
     /** Translation key of the error that stopped this device, or null. Whether the log has said so already. */
     private @Nullable String crash;
@@ -94,6 +96,14 @@ public abstract class NetDevice {
     public double copperBoost() { return 0; }
     /** Called each tick with the energy delivered, in watts. Only for devices that want power. */
     public void powered(double watts) {}
+    private double fraction;
+    /** The whole FE in the watts of one tick. What is left of an FE is kept for the next tick. */
+    protected final long wholeFe(double watts) {
+        fraction += watts / PowerGrid.WATTS_PER_FE.get();
+        long whole = (long) fraction;
+        fraction -= whole;
+        return whole;
+    }
 
     /** What this device computes now. Read when the network changes and once a second. */
     public Compute compute() { return Compute.NONE; }

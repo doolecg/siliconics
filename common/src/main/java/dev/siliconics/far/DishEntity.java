@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import org.jspecify.annotations.Nullable;
 
 /** The lower block of a dish antenna. */
 public final class DishEntity extends MachineEntity implements MenuProvider {

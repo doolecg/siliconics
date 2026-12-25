@@ -1,7 +1,7 @@
 package dev.siliconics.pocket;
 
 import dev.siliconics.Keys;
-import dev.siliconics.automation.Automation;
+import dev.siliconics.automation.CardItem;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
@@ -47,7 +47,7 @@ public final class PortMenu extends SyncedMenu {
         super(Pockets.PORT_MENU.get(), id, inventory);
         this.port = port;
         addSlot(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y, Slot.Section.CONTAINER) {
-            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Automation.POWER_CARD.get()) && mayChange(); }
+            @Override public boolean mayPlace(ItemStack stack) { return CardItem.isPower(stack) && mayChange(); }
             @Override public boolean mayPickup(Player who) { return mayChange(); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }

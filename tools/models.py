@@ -71,16 +71,27 @@ def desk(left, right):
 def tower_case():
     from relief import block
     return [Box(p.a, p.b, p.tex) for p in block("case_front", side="case_side", top="case_top", back="case_back", a=(3, 1, 1), b=(13, 15, 15))] + [Box((4, 0, 2), (6, 1, 14), "dark"), Box((10, 0, 2), (12, 1, 14), "dark")]
-def mast():
-    """Plain steel pole with a ladder rung and the feed cable strapped to it."""
-    return [Box((6.5, 0, 6.5), (9.5, 16, 9.5), "alu"), Box((6, 7, 6), (10, 9, 10), "rubber"), Box((5.2, 0, 7.4), (6.4, 16, 8.6), "strand_cat5e"), Box((3.5, 3, 7.5), (12.5, 4, 8.5), "steel"), Box((3.5, 11, 7.5), (12.5, 12, 8.5), "steel")]
-def mast_base(): return [Box((3, 0, 3), (13, 1.5, 13), "steel")] + mast()
+def whole(name): return {"*": (name, (0, 0, 16, 16), 0)}
+def dish_base(lamp="off"):
+    """Foot, post and collar of the dish, with a lamp that shows from the front and the back."""
+    return [Box((3, 0, 3), (13, 2, 13), whole("dish_steel")), Box((6.2, 2, 6.2), (9.8, 13.8, 9.8), whole("dish_post")),
+            Box((5.4, 13.8, 5.4), (10.6, 16, 10.6), {"up": ("dish_steel", (0, 0, 16, 16), 0), "down": ("dish_steel", (0, 0, 16, 16), 0), **whole("dish_collar")}),
+            Box((7.1, 12.1, 6.05), (8.9, 13.2, 9.95), whole(f"dish_lamp_{lamp}"), glow=() if lamp == "off" else ("*",))]
 def dish():
-    t = ("x", 18, (8, 8, 8)); ring = [(1, 4, 2, 12), (14, 4, 15, 12), (4, 1, 12, 2), (4, 14, 12, 15), (2, 2, 4, 4), (12, 2, 14, 4), (2, 12, 4, 14), (12, 12, 14, 14)]
-    k = lambda v: (v - 8) * 1.75 + 8
-    out = [Box((k(2), k(4), 6), (k(14), k(12), 7.5), {"*": "wifi_ap", "north": ("dish_antenna", (2, 4, 14, 12), 0)}, turn=t), Box((k(4), k(2), 6.02), (k(12), k(14), 7.48), {"*": "wifi_ap", "north": ("dish_antenna", (4, 2, 12, 14), 0)}, turn=t)]
-    out += [Box((k(x0), k(y0), 4.6), (k(x1), k(y1), 6.6), "plate5", turn=t) for x0, y0, x1, y1 in ring]
-    return out + [Box((7.2, 7.2, 0), (8.8, 8.8, 6), "steel", turn=t), Box((6.5, 6.5, -2), (9.5, 9.5, .5), "copper", turn=t), Box((6, 0, 7), (10, 8, 12), "steel"), Box((4, -1, 4), (12, 1, 12), "steel")]
+    """The head: an eight-sided bowl on a short bracket. Three slabs share one picture, and eight bars make the rim."""
+    t = ("x", 18, (8, 8, 8)); mid, across = 10.2, 18.8; rim = whole("dish_rim"); back = whole("dish_back")
+    def slab(x, y, z0, z1):
+        u = lambda v: round(max(0, min(16, (v / across + .5) * 16)), 3)
+        face = ("dish_face", (u(-x), u(-y), u(x), u(y)), 0)
+        return Box((8 - x, mid - y, z0), (8 + x, mid + y, z1), {"north": face, "south": ("dish_back", (0, 0, 16, 16), 0), **rim}, turn=t)
+    out = [Box((6.2, 0, 6.6), (9.8, 8.6, 10.2), back), Box((6, mid - 2.2, 7.4), (10, mid + 2.2, 9.2), back, turn=t), Box((7.4, mid - .6, .2), (8.6, mid + .6, 5.4), back, turn=t),
+           Box((7, mid - 1, -1.2), (9, mid + 1, .2), {"south": ("dish_back", (0, 0, 16, 16), 0), **whole("dish_tip")}, turn=t),
+           slab(8.6, 5.32, 5.2, 6.5), slab(5.32, 8.6, 5.24, 6.46), slab(6.9, 6.9, 5.28, 7.4)]
+    # The bars lie at slightly different depths, or their faces would flicker where they meet.
+    for x0, y0, x1, y1, d in ((-5.4, 8.1, 5.4, 9.6, 0), (-5.4, -9.6, 5.4, -8.1, 0), (-9.6, -5.4, -8.1, 5.4, .04), (8.1, -5.4, 9.6, 5.4, .04),
+                              (-7.95, 5.35, -5.35, 7.95, .08), (5.35, 5.35, 7.95, 7.95, .08), (-7.95, -7.95, -5.35, -5.35, .08), (5.35, -7.95, 7.95, -5.35, .08)):
+        out.append(Box((8 + x0, mid + y0, 3.2 + d), (8 + x1, mid + y1, 5.3 - d), rim, turn=t))
+    return out
 def cryostat():
     """Two blocks tall: the gold stages of a dilution refrigerator hung in an open frame."""
     top_trim = ("cap_side", (0, 0, 16, 3), 0); foot_trim = ("cap_side", (0, 13, 16, 16), 0)
@@ -90,8 +101,11 @@ def cryostat():
         out += [Box((8 - r, y, 8 - r * .6), (8 + r, y + 1, 8 + r * .6), "gold"), Box((8 - r * .6, y + .01, 8 - r), (8 + r * .6, y + .99, 8 + r), "gold")]
         for dx in (-r * .55, r * .55 - .8): out += [Box((8 + dx, y - 5, 8 + dz), (8.8 + dx, y, 8.8 + dz), "copper") for dz in (-r * .45, r * .45 - .8)]
     return out + [Box((7.3, 11, 7.3), (8.7, 29, 8.7), "steel"), Box((6, 5.5, 6), (10, 8.5, 10), "glow_purple", glow=("*",)), Box((5, 8, 5), (11, 9, 11), "gold"), Box((1.5, 27.5, .3), (14.5, 29, .8), "glow_blue", glow=("*",)), Box((.3, 27.5, 1.5), (.8, 29, 14.5), "glow_blue", glow=("*",))]
-def entangled():
-    """A trap: two gold coils around a held pair, open on every side."""
-    out = [Box((1, 0, 1), (15, 3, 15), {"up": "machine_top", "*": "alu"}), Box((1, 13, 1), (15, 16, 15), {"up": "machine_top", "*": "alu"})] + [Box((x, 3, z), (x + 1, 13, z + 1), "dark") for x in (1.5, 13.5) for z in (1.5, 13.5)]
-    for y in (4.5, 10.5): out += [Box((3, y, 3), (13, y + 1, 4), "gold"), Box((3, y, 12), (13, y + 1, 13), "gold"), Box((3, y, 4), (4, y + 1, 12), "gold"), Box((12, y, 4), (13, y + 1, 12), "gold")]
-    return out + [Box((6, 3, 6), (10, 4, 10), "copper"), Box((6, 12, 6), (10, 13, 10), "copper"), Box((5.9, 5.9, 5.9), (10.1, 10.1, 10.1), "glow_purple", glow=("*",), turn=("xyz", 45, (8, 8, 8)))]
+def entangled(lamp="dark"):
+    """A held pair of particles in the frame of the other machines, open on every side. The lamp is on the front of the base."""
+    plate = lambda y, up, down: Box((0, y, 0), (16, y + 3, 16), {"up": up, "down": down, "*": "link_side"})
+    return [plate(0, "link_cap", "machine_top"), plate(13, "machine_top", "link_cap")] \
+        + [Box((x, 3, z), (x + 3, 13, z + 3), "link_side") for x in (0, 13) for z in (0, 13)] \
+        + [Box((6, 3, 6), (10, 3.8, 10), whole("link_holder")), Box((6, 12.2, 6), (10, 13, 10), whole("link_holder")),
+           Box((5.9, 5.9, 5.9), (10.1, 10.1, 10.1), whole("link_core"), glow=("*",), turn=("xyz", 45, (8, 8, 8))),
+           Box((7, 1, -.06), (9, 2, 0), whole(f"link_lamp_{lamp}"), glow=() if lamp == "dark" else ("*",))]

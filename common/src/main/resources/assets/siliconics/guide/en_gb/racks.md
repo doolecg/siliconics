@@ -5,11 +5,11 @@ category: network
 order: 5
 items: server_rack, rack_server, patch_panel, power_strip, battery_backup, fan_unit, rack_lead, fibre_rack_lead
 ---
-A rack packs servers, switches and storage into one column two blocks tall. It has 12 units.
+A rack has 12 units for servers, switches and storage, in a column two blocks tall.
 
 {scene:rack}
 
-Click a free place with a unit in hand to fit it. Sneak and click with an empty hand to take it out, with everything inside kept.
+Click a free place with a unit to fit it. Sneak and click with an empty hand to take it out, with everything inside kept.
 
 | Unit | What it does |
 |---|---|
@@ -19,18 +19,18 @@ Click a free place with a unit in hand to fit it. Sneak and click with an empty 
 | [Battery Backup](item:battery_backup) | Rides out a power cut |
 | [Fan Unit](item:fan_unit) | Cools every unit |
 
-## Cables
+## Cables of the room
 
-Two entries on each side of the rack take the cables of the room.
+Each side of the rack has two entries.
 
-- Orange, low: power. It feeds the [Power Strip](item:power_strip), which feeds every unit.
-- Blue, high: network. It leads to the row of sockets at the foot of the back.
+- **Orange, low**: power, for the Power Strip.
+- **Blue, high**: network, to the sockets at the foot of the back.
 
-Inside the rack, use a [Rack Lead](item:rack_lead). Go to the back, click one unit and then the other. To let the rack out to the room, join its switch to the sockets at the foot.
+## Inside the rack
 
-The [crimper](item:crimper) takes out the newest lead of the unit you click. A [Fibre Rack Lead](item:fibre_rack_lead) is faster and needs fibre ports.
+At the back, click one unit and then the other with a [Rack Lead](item:rack_lead). Join the switch to the sockets at the foot to reach the room. A [Fibre Rack Lead](item:fibre_rack_lead) is faster and needs fibre ports. The [crimper](item:crimper) takes out the newest lead.
 
-The patch panel is for many separate cables from the room. They plug straight into its back, and you choose the unit for each port on its screen.
+For many separate cables, plug them into the back of a patch panel and choose a unit for each on its screen.
 
 {recipe:server_rack}
 {recipe:rack_server}

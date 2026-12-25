@@ -40,7 +40,6 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -162,7 +161,7 @@ final class SecurityTests {
             cable.cover(Blocks.STONE.defaultBlockState());
             guest.gameMode.destroyBlock(cable.getBlockPos());
             b.check(cable.cover() != null, "the cover was taken off without the right to rewire");
-            cable.cover(null);
+            cable.uncover(true, false);
             aim(b, guest, CELL);
             guest.gameMode.destroyBlock(cable.getBlockPos());
             b.check(b.bundle(CELL) != null, "the cable was broken without the right to rewire");

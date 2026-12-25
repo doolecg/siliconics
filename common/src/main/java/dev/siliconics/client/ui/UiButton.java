@@ -23,7 +23,7 @@ public final class UiButton extends AbstractWidget {
     private @Nullable Supplier<String> icon;
     private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true;
     private Supplier<List<Component>> tip = List::of;
-    private enum Shape { PLAIN, TAB, KEY, START, PROGRAM, CROSS }
+    private enum Shape { PLAIN, TAB, KEY, START, PROGRAM, FLAT }
     private Shape shape = Shape.PLAIN;
     private boolean danger;
     private @Nullable IntSupplier swatch;
@@ -53,12 +53,15 @@ public final class UiButton extends AbstractWidget {
     public UiButton start() { shape = Shape.START; return this; }
     /** Draws it as a program on the desktop: a picture 24 wide and high with the label under it. */
     public UiButton program(Supplier<String> icon) { shape = Shape.PROGRAM; return icon(icon); }
+    /** Draws nothing but its picture, which has a second one, {@code _hover}, for under the pointer. */
+    public UiButton flat(Supplier<String> icon) { shape = Shape.FLAT; return icon(icon); }
     /** Draws it as the cross in the corner of a program's window. */
-    public UiButton cross() { shape = Shape.CROSS; return this; }
+    public UiButton cross() { return flat(() -> "close"); }
     /** Draws it as a patch of colour, or as an empty one for 0. */
     public UiButton swatch(IntSupplier colour) { swatch = colour; return this; }
 
-    void refresh() { active = usable.getAsBoolean(); setVisible(shown.getAsBoolean()); setMessage(label.get()); }
+    /** Asks again whether it can be used and is shown, and for its words. */
+    public void refresh() { active = usable.getAsBoolean(); setVisible(shown.getAsBoolean()); setMessage(label.get()); }
 
     @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
         // Not every screen refreshes its buttons each tick.
@@ -80,8 +83,8 @@ public final class UiButton extends AbstractWidget {
             finish(g);
             return;
         }
-        if (shape == Shape.CROSS) {
-            Theme.draw(g, isHighlighted() ? "close_hover" : "close", getX(), getY());
+        if (shape == Shape.FLAT) {
+            Theme.draw(g, icon.get() + (isHighlighted() ? "_hover" : ""), getX(), getY());
             finish(g);
             return;
         }

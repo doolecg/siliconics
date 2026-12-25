@@ -7,11 +7,12 @@ items: entangled_link, link_tool
 ---
 An entangled link stands in for a block far away, even in another dimension.
 
-Use the [Link Tool](item:link_tool) on the target block, then on the link. Anything touching the link now reaches the target: pipes, hoppers and port plates.
+1. Use the [Link Tool](item:link_tool) on the far block.
+2. Use it on the link.
 
-If the far block is not loaded, the light turns amber and nothing moves, so nothing is lost.
+Pipes, hoppers and port plates at the link now reach that block. If it is not loaded, the light turns amber and nothing moves.
 
-Bind a link to another link, with cable on both, to join two networks. Their speed then comes from [qubits](page:cryostat), at 1 Gb for each.
+Bind a link to another link, with cable on both, to join two networks. Each [qubit](page:cryostat) gives 1 Gb. If the other player gave you no rights, this asks for a link that carries [messages](page:messages) only.
 
 {recipe:entangled_link}
 {recipe:link_tool}

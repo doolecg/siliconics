@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class JobForm {
     /** What can be completed in a field. */
-    enum Hint { NONE, THING, PLACE, HOST }
+    enum Hint { NONE, THING, PLACE, HOST, CONTACT }
 
     static final class Cell {
         final String label;
@@ -47,7 +47,7 @@ final class JobForm {
             String v = c.value.strip();
             if (v.isEmpty() && !c.label.equals("note")) return null;
             // A name with a space in it would be read as two words.
-            values.add(c.hint == Hint.PLACE || c.hint == Hint.HOST ? v.replaceAll("\\s+", "-") : v);
+            values.add(c.hint == Hint.PLACE || c.hint == Hint.HOST || c.hint == Hint.CONTACT ? v.replaceAll("\\s+", "-") : v);
         }
         return line.apply(values);
     }
@@ -60,19 +60,21 @@ final class JobForm {
     private static String amount(long n) { return n == Task.MOST ? "all" : Long.toString(n); }
 
     // ------------------------------------------------------------------ the trigger
-    private static final String[] KINDS = {"every", "boot", "lit"};
+    private static final String[] KINDS = {"every", "boot", "lit", "heard"};
     private static final String[] UNITS = Arrays.stream(Task.Unit.values()).map(Task.Unit::word).toArray(String[]::new);
 
     static JobForm of(Task.When when, String host) {
         Function<List<String>, String> line = v -> switch (v.getFirst()) {
             case "boot" -> "when computer starts do";
             case "lit" -> "when signal " + (v.size() == 2 ? v.get(1) : host) + " do";
+            case "heard" -> "when message " + (v.size() == 2 ? word(v.get(1)) : "restock") + " do";
             default -> v.size() < 3 ? "every 10 seconds do" : every(v);
         };
-        Cell kind = new Cell("kind", 78, switch (when) { case Task.Every e -> "every"; case Task.Boot b -> "boot"; case Task.Lit l -> "lit"; }, Hint.NONE, KINDS);
+        Cell kind = new Cell("kind", 78, switch (when) { case Task.Every e -> "every"; case Task.Boot b -> "boot"; case Task.Lit l -> "lit"; case Task.Heard h -> "heard"; }, Hint.NONE, KINDS);
         return switch (when) {
             case Task.Boot b -> new JobForm(line, kind);
             case Task.Lit l -> new JobForm(line, kind, host(l.host()));
+            case Task.Heard h -> new JobForm(line, kind, text("message", 110, h.word()));
             case Task.Every e -> {
                 Cell count = text("count", 34, e.count()), unit = new Cell("unit", 60, e.unit().word(), Hint.NONE, UNITS);
                 Cell time = text("time", 40, String.format(Locale.ROOT, "%d:%02d", e.hour(), e.minute()));
@@ -103,8 +105,21 @@ final class JobForm {
                 case Task.Keep k -> new JobForm(v -> "keep " + v.get(0) + " " + v.get(1) + " in " + v.get(2), text("amount", 40, amount(k.amount())), thing(k.what(), 120), place("in", k.in(), 90));
                 case Task.Signal s -> new JobForm(v -> "signal " + v.get(0) + " " + v.get(1), host(s.host()), onOff(s.on()));
                 case Task.Say s -> new JobForm(v -> v.get(0) + " " + v.get(1), new Cell("say", 56, s.warning() ? "warn" : "echo", Hint.NONE, "echo", "warn"), text("text", 224, s.text()));
+                case Task.Mail m -> message("mail", m.to(), "text", m.text());
+                case Task.Send s -> message("send", s.to(), "message", s.word());
             };
         };
+    }
+
+    /** Mail and signals share their fields, so that one can be made into the other. */
+    private static JobForm message(String kind, String to, String label, String text) {
+        return new JobForm(v -> v.get(0) + " " + v.get(1) + " " + (v.get(0).equals("send") ? word(v.get(2)) : v.get(2)),
+                new Cell("send", 48, kind, Hint.NONE, "mail", "send"), new Cell("contact", 84, to, Hint.CONTACT), text(label, 146, text));
+    }
+    /** A signal is one word. What was typed as several is joined to one. */
+    private static String word(String typed) {
+        String out = typed.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "_");
+        return out.substring(0, Math.min(out.length(), Task.WORD));
     }
 
     private static final String[] TESTS = {"count", "signal", "worked", "failed"};

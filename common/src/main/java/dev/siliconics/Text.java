@@ -20,10 +20,11 @@ public final class Text {
         return (v < 10 ? String.format(Locale.UK, "%.1f", Math.floor(v * 10) / 10) : Long.toString((long) v)) + "KMBTPE".charAt(unit - 1);
     }
 
-    /** A size in KB, as MB, GB or TB. */
+    /** A size in KB, as MB, GB, TB or PB. */
     public static String size(double kb) {
         if (kb < 1_000_000) return number(kb / 1_000) + " MB";
-        return kb < 1_000_000_000 ? number(kb / 1_000_000) + " GB" : number(kb / 1_000_000_000) + " TB";
+        if (kb < 1_000_000_000) return number(kb / 1_000_000) + " GB";
+        return kb < 1e12 ? number(kb / 1_000_000_000) + " TB" : number(kb / 1e12) + " PB";
     }
 
     /** Up to one decimal place, and none when it is zero. */

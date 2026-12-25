@@ -3,6 +3,7 @@ package dev.siliconics.computer;
 import dev.siliconics.Config;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
+import dev.siliconics.block.Slots;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.os.OsDisk;
@@ -48,7 +49,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A computer built from parts. A tower case holds one, and a rack holds one for each server in it. */
-public class Computer extends NetDevice implements Container {
+public class Computer extends NetDevice implements Slots {
     /** Slots: board, CPU, cooler, power supply, 4 RAM, 3 PCIe, 2 M.2, 4 SATA and the OS drive. */
     public static final int BOARD = 0, CPU = 1, COOLER = 2, PSU = 3, RAM = 4, PCIE = 8, M2 = 11, SATA = 13, OS = 17, SLOTS = 18;
     private static final int SECOND = 20;
@@ -149,6 +150,7 @@ public class Computer extends NetDevice implements Container {
         for (int i = 0; i < SATA; i++) {
             if (before[i] == Items.AIR || before[i] == now[i]) continue;
             switched = false;
+            dropSignals(tasks.disk());
             pulled = switch (group(i)) { case BOARD -> "board"; case CPU -> "cpu"; case COOLER -> "cooler"; case PSU -> "psu"; case RAM -> "ram"; case PCIE -> "pcie"; default -> "m2"; };
             Sounds.play(level(), pos(), Sounds.ALERT);
             return;
@@ -176,11 +178,19 @@ public class Computer extends NetDevice implements Container {
         }
         if (now == null) all.disks().unmount(id());
         UUID id = now == null ? null : now.id();
+        if (tasks.disk() != now) dropSignals(tasks.disk());
         if (now != null && tasks.disk() != now) tasks.insert(now, running && !id.equals(disk));
         if (now == null && tasks.disk() != null) tasks.eject();
         if (!Objects.equals(id, disk)) host.setChanged();
         disk = id;
         all.setDirty();
+    }
+
+    /** Signals wait for a computer that is out of sight or has lost its power, but not for one that a player stopped. */
+    private void dropSignals(@Nullable OsDisk from) {
+        if (from == null || from.mail().waiting().isEmpty()) return;
+        from.mail().waiting().clear();
+        osDrives().setDirty();
     }
 
     /** Whether another device still has this OS drive. One that is not loaded is taken at its word. */
@@ -216,6 +226,7 @@ public class Computer extends NetDevice implements Container {
 
     /** The computer is going. Its drives can be fitted elsewhere. Call before the device is removed from the network. */
     public void release() {
+        dropSignals(os());
         label();
         bay.release(drives());
         osDrives().disks().unmount(id());
@@ -281,7 +292,7 @@ public class Computer extends NetDevice implements Container {
     }
     protected boolean reopen(ServerPlayer player) { return open(player); }
     public boolean switched() { return switched; }
-    public void switched(boolean on) { switched = on; pulled = ""; host.setChanged(); check(); changed(); }
+    public void switched(boolean on) { if (!on && id() != 0) dropSignals(os()); switched = on; pulled = ""; host.setChanged(); check(); changed(); }
     /** The kind of slot whose part was pulled out while it ran, which shut it down, or empty. */
     public String pulled() { return pulled; }
     /** Off and on again, which clears nothing but lets a player see it start. */
@@ -456,9 +467,6 @@ public class Computer extends NetDevice implements Container {
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getContainerSize() { return SLOTS; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) {
         if (id() != 0) label();
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
@@ -466,15 +474,14 @@ public class Computer extends NetDevice implements Container {
         return out;
     }
     @Override public ItemStack removeItemNoUpdate(int slot) { if (id() != 0) label(); return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); setChanged(); }
     @Override public int getMaxStackSize() { return 1; }
     @Override public void setChanged() { host.setChanged(); refit(); }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         PartSpec p = host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), stack);
         return p != null && accepts(slot, stack, p, board());
     }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     /** Whether the network holds this thing on the drives of this computer. */
     public boolean holds(ResKey key) { return bay.drives().stream().anyMatch(d -> d.count(key) > 0); }

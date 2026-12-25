@@ -65,7 +65,6 @@ public final class Lithography extends PoweredMachine {
     private long nextSound;
 
     private final NetDevice device = new NetDevice(this, 0) {
-        private double carry;
 
         @Override public String kind() { return "block.siliconics.lithography"; }
         @Override public int ports() { return 0; }
@@ -76,10 +75,7 @@ public final class Lithography extends PoweredMachine {
             return energy.capacity() - energy.stored() < most * 11 ? 0 : most * PowerGrid.WATTS_PER_FE.get();
         }
         @Override public void powered(double watts) {
-            carry += watts / PowerGrid.WATTS_PER_FE.get();
-            long whole = (long) carry;
-            carry -= whole;
-            energy.insert(whole, true);
+            energy.insert(wholeFe(watts), true);
         }
     };
 
@@ -96,8 +92,8 @@ public final class Lithography extends PoweredMachine {
         for (Job job : JOBS) if (job.takes(slot, stack)) return true;
         for (var holder : LithographyRecipe.all(level)) {
             LithographyRecipe r = holder.value();
-            if (slot == WAFER && r.input().ingredient().test(stack)
-                    || slot == EXTRA && r.second().map(p -> p.ingredient().test(stack)).orElse(false)
+            if (slot == WAFER && r.input().takes(stack)
+                    || slot == EXTRA && r.second().map(p -> p.takes(stack)).orElse(false)
                     || slot == MASK && stack.is(r.mask())) return true;
         }
         return false;

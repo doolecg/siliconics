@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
@@ -34,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PlateMenu extends SyncedMenu {
     public static final int SELECT = 0, MODE = 1, DENY = 2, KIND_ONLY = 3, AMOUNT = 4, PRIORITY = 5, SIDE = 6,
-            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18;
+            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18, SET_FILTER = 19;
     /** Where the rows of slots start in the window. */
     /** Wide enough for a row with the six modes of an item card. */
     public static final int WIDTH = 248, LEFT = Layout.MARGIN, STICK_X = Layout.playerX(WIDTH) - 1;
@@ -117,7 +118,7 @@ public final class PlateMenu extends SyncedMenu {
         }
         for (int i = 0; i < CardItem.MODULES; i++) {
             addSlot(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
-                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack); }
+                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()); }
                 @Override public boolean mayPickup(Player who) {
                     // Sticks on the last page would have nowhere to go.
                     if (machine() && getItem().is(Automation.EXTRA_FILTER_MODULE.get()))
@@ -178,6 +179,12 @@ public final class PlateMenu extends SyncedMenu {
     }
 
     private boolean hasCard() { return server ? !card().isEmpty() : kind != null; }
+    private boolean filtered() { return server ? card().getItem() instanceof CardItem c && c.kind.filtered() : kind != null && kind.filtered(); }
+    /** The filter in a module slot of the card, or an empty stack. */
+    public ItemStack filterIn(int module) {
+        ItemStack stack = slots.get(PortPlate.CARDS + module).getItem();
+        return FilterItem.is(stack) ? stack : ItemStack.EMPTY;
+    }
     private boolean machine() { return server ? card().is(Automation.MACHINE_CARD.get()) : kind == CardKind.MACHINE; }
     /** How many samples or sticks the card has room for. */
     private int capacity() { return server ? CardItem.samples(card()) : capacity; }
@@ -349,6 +356,11 @@ public final class PlateMenu extends SyncedMenu {
             syncSoon();
             return;
         }
+        if (action == SET_FILTER) {
+            int module = buf.readVarInt();
+            if (module >= 0 && module < CardItem.MODULES && allows(Right.VIEW)) setFilter(player, module);
+            return;
+        }
         ItemStack card = card();
         if (!allows(Right.MANAGE) || !(card.getItem() instanceof CardItem item)) return;
         CardSettings s = CardItem.settings(card);
@@ -387,6 +399,25 @@ public final class PlateMenu extends SyncedMenu {
         CardItem.set(card, next);
         cardChanged();
         syncSoon();
+    }
+
+    /** Opens the filter in a module slot of the card. Its way back leads to this card again. */
+    private void setFilter(ServerPlayer player, int module) {
+        ItemStack card = card(), filter = filterIn(module);
+        int tab = this.tab, slot = selected;
+        if (filter.isEmpty() || card.getCount() != 1) return;
+        // While the card lies where it was. Another card in its place has filters of its own.
+        ItemBox modules = new ItemBox(() -> !card.isEmpty() && (plate == null || plate.card(tab * PortPlate.CARDS + slot) == card) ? card : ItemStack.EMPTY, Automation.MODULES::get, CardItem.MODULES, this::cardChanged);
+        FilterMenu.open(player, new FilterMenu.Source(() -> modules.getItem(module), modules::setChanged,
+                p -> stillValid(p) && modules.getItem(module).is(filter.getItem()), p -> mayChange(), p -> {
+                    if (!allows(Right.VIEW)) return;
+                    Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> {
+                        PlateMenu again = new PlateMenu(id, inventory, plate, hand, true, !CardHolder.find(who).isEmpty());
+                        again.tab = tab;
+                        again.selected = slot;
+                        return again;
+                    }, plate == null ? card.getHoverName() : plate.getDisplayName()), buf -> open(buf, hand, p));
+                }));
     }
 
     /** A click on one filter slot: with something held it becomes the sample, with an empty hand the sample goes. */

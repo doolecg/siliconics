@@ -10,7 +10,6 @@ import dev.siliconics.core.net.Device;
 import dev.siliconics.core.net.LinkMeter;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.PortRef;
-import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
@@ -213,6 +212,7 @@ public final class Networks extends Saves.Data {
         touched(d.id);
         power.changed();
         d.attached();
+        watch.changed(this, d);
     }
 
     /** Whether a device has gone from a place that can be looked at: the block was moved, not copied. */
@@ -270,6 +270,7 @@ public final class Networks extends Saves.Data {
         for (long id : before) if (id != d.id) touched(id);
         power.changed();
         setDirty();
+        watch.removed(this, d.id);
         d.id = 0;
         d.network = null;
     }
@@ -285,6 +286,7 @@ public final class Networks extends Saves.Data {
         graph.changed(d.id);
         touched(d.id);
         power.changed();
+        watch.changed(this, d);
     }
 
     void portsChanged(NetDevice d) {
@@ -301,7 +303,6 @@ public final class Networks extends Saves.Data {
         return data ? port < d.ports() : port >= NetDevice.POWER_PORT && port < NetDevice.POWER_PORT + d.powerPorts();
     }
 
-    public void setVlan(NetDevice d, int vlan) { graph.setDeviceVlan(d.id, vlan); touched(d.id); }
     public void setPortVlan(NetDevice d, int port, int vlan) { graph.setPortVlan(new PortRef(d.id, port), vlan); touched(d.id); }
     public void setRouterJoins(NetDevice d, Set<Integer> vlans) { graph.setRouterJoins(d.id, vlans); touched(d.id); }
     /** Joins two devices without a cable. Use an id from {@link #newRunId} and keep it. */
@@ -521,6 +522,15 @@ public final class Networks extends Saves.Data {
         @Override public void arriving(Networks networks, List<BlockEntity> in) {}
         @Override public void moved(Networks networks, List<BlockEntity> in, Map<Long, net.minecraft.core.BlockPos> devices) {}
     };
+
+    /** Told of what happens to devices, for what must be known of them while they are not loaded. */
+    public interface Watch {
+        /** The device has loaded, or it may have gone on or off. */
+        default void changed(Networks networks, NetDevice device) {}
+        /** The device is gone for good. */
+        default void removed(Networks networks, long device) {}
+    }
+    public static Watch watch = new Watch() {};
 
     // ------------------------------------------------------------------ rights and jobs
     /** The rights of the network this device is in. They come from its oldest device. */

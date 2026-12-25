@@ -47,6 +47,8 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
 
     private final Map<Mode, UiButton> modes = new EnumMap<>(Mode.class);
     private UiButton rule, kindOnly;
+    /** The buttons that open a filter: one for each module slot, on the first page and then on the second. */
+    private final List<UiButton> filters = new ArrayList<>();
     private TextField maker, host;
     /** Ticks until a changed host name is sent, or 0. Every change builds the network again, so not for each key. */
     private int naming;
@@ -77,6 +79,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
     private int pages() { return Math.max(1, menu.capacity / CardSettings.SAMPLES); }
 
     @Override protected void build() {
+        filters.clear();
         if (onPlate()) light(Text.of("light.link"), this::link, () -> List.of(Text.of("plate.light." + menu.light.name().toLowerCase(Locale.ROOT))));
         if (onPlate()) light(Text.of("light.card"), this::card, () -> List.of(Text.of(menu.why.key())));
         button(LEFT, PlateMenu.TABS_Y, TABS_X - Layout.SPLIT - LEFT, ROW, Text.of("plate.tab.all"), () -> tab(0)).on(() -> menu.tab == 0).tip(() -> List.of(Text.of("plate.tab.all.tip"))).shown(this::onPlate);
@@ -110,6 +113,15 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         for (boolean sticks : new boolean[] {false, true}) {
             button(RIGHT - PAGE, y(sticks ? PlateMenu.MODE_Y : PlateMenu.RULE_Y), PAGE, ROW, Component.empty(), () -> menu.page = (menu.page + 1) % pages())
                     .label(() -> Text.of("plate.page", menu.page + 1, pages())).shown(() -> (sticks ? machine() : filtering()) && pages() > 1);
+        }
+
+        // The filters in the module slots, under the samples of the card where there is room, and beside the modules on the second page.
+        for (boolean page : new boolean[] {false, true}) for (int i = 0; i < CardItem.MODULES; i++) {
+            int module = i;
+            UiButton open = button(LEFT, y(page ? PlateMenu.MODULE_Y : PlateMenu.AMOUNT_Y) + (page ? 2 : 0), HALF, ROW, Component.empty(), () -> menu.send(PlateMenu.SET_FILTER, buf -> buf.writeVarInt(module)))
+                    .label(() -> fitters().size() == 1 ? Text.of("plate.set_filter") : Text.of("plate.set_filter.one", fitters().indexOf(module) + 1)).tip(() -> List.of(menu.filterIn(module).getHoverName()))
+                    .shown(() -> fitters().contains(module) && (page ? second() : filtering() && !amounted() && !watching()));
+            filters.add(open);
         }
 
         maker = field(LEFT, y(PlateMenu.RULE_Y), WIDE - 80 - Layout.SPLIT, Text.of("plate.maker"));
@@ -178,6 +190,25 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         PlateMenu.Tab t = menu.tabs.get(at);
         if (t.type() == null) return List.of(Text.of("plate.tab.cut"), Text.of("plate.tab.cut.tip"));
         return List.of(Text.of("plate.tab", Cables.item(t.type()).getDefaultInstance().getHoverName(), t.to()), Text.of("plate.tab.tip"));
+    }
+
+    /** The module slots with a filter in them. */
+    private List<Integer> fitters() {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; menu.kind != null && menu.kind.filtered() && i < CardItem.MODULES; i++) if (!menu.filterIn(i).isEmpty()) out.add(i);
+        return out;
+    }
+    /** They share their row. */
+    private void placeFilters() {
+        List<Integer> in = fitters();
+        for (int i = 0; i < filters.size(); i++) {
+            int at = in.indexOf(i % CardItem.MODULES);
+            if (at < 0) continue;
+            boolean page = i >= CardItem.MODULES;
+            int from = page ? HALF_X : LEFT, wide = page ? HALF : WIDE;
+            filters.get(i).setX(leftPos + from + Layout.part(at, in.size(), wide));
+            filters.get(i).setWidth(Layout.partWidth(at, in.size(), wide));
+        }
     }
 
     /** The button for the page is only there for a longer filter. The other two then make room for it. */
@@ -258,6 +289,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         super.containerTick();
         placeModes();
         placeRules();
+        placeFilters();
         menu.page = Math.min(menu.page, pages() - 1);
         maker.setVisible(main() && is(CardKind.MACHINE));
         host.setVisible(hosting());
@@ -310,7 +342,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
                 Theme.text(g, font, Text.of("plate.side"), HALF_X + 1, y(SIDE_Y), Theme.DIM);
                 Theme.text(g, font, side(menu.settings.side().orElse(null)), HALF_X + 1, y(SIDE_Y) + Layout.LINE, Theme.TEXT);
             }
-            Theme.text(g, font, Text.of(menu.count == 1 ? "plate.modules" : "plate.modules.one"), menu.count == 1 ? HALF_X + 1 : Layout.WORDS, y(PlateMenu.MODULE_Y) + 5, Theme.DIM);
+            if (fitters().isEmpty()) Theme.text(g, font, Text.of(menu.count == 1 ? "plate.modules" : "plate.modules.one"), menu.count == 1 ? HALF_X + 1 : Layout.WORDS, y(PlateMenu.MODULE_Y) + 5, Theme.DIM);
             return;
         }
         if (filtering()) {

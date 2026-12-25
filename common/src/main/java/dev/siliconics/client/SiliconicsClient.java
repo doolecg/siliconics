@@ -44,6 +44,7 @@ public final class SiliconicsClient {
         dev.siliconics.client.rack.RackClient.init();
         WifiClient.init();
         ClientReg.screen(Automation.PLATE_MENU, PlateScreen::new);
+        dev.siliconics.client.automation.FilterScreens.init();
         ClientReg.screen(Automation.FABRICATOR_MENU, FabricatorScreen::new);
         ClientReg.screen(Automation.MEMORY_READER_MENU, MemoryReaderScreen::new);
         ClientReg.screen(Automation.HOLDER_MENU, CardHolderScreen::new);

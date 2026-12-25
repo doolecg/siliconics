@@ -88,7 +88,6 @@ public final class PortPlate extends CablePart implements MenuProvider {
     private boolean held;
     private Light light = Light.CUT;
     private int signal;
-    private double carry;
 
     public PortPlate(CableEntity cable, Side side) {
         super(cable, side, Automation.PLATE);
@@ -177,8 +176,16 @@ public final class PortPlate extends CablePart implements MenuProvider {
     ServerLevel level() { return (ServerLevel) cable.getLevel(); }
     /** A lasting view of one side of the block touched. */
     Platform.Neighbour neighbour(Direction side) {
-        return neighbours.computeIfAbsent(side, s -> Platform.GET.neighbour(level(), target(), s));
+        return neighbours.computeIfAbsent(side, s -> ForeignPort.at(this, Platform.GET.neighbour(level(), target(), s)));
     }
+    /** Stops one card for a while after its block threw. */
+    void failed(CardRun r, Throwable e) {
+        device.crashed("Card " + (r.slot + 1), e);
+        broken |= 1L << r.slot;
+        r.due = device.networks().now() + NetDevice.RETRY;
+    }
+    boolean stopped(CardRun r) { return (broken & 1L << r.slot) != 0; }
+
     Platform.Neighbour neighbour(CardSettings settings) { return neighbour(settings.side().orElse(direction().getOpposite())); }
 
     /** The redstone signal around the plate and its block, leaving out what cables give, so that loops cannot hold themselves. */
@@ -224,7 +231,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
     // ------------------------------------------------------------------ storage for the pipes of other mods
     @Override public Faces.@Nullable Access access(boolean fluid) {
         CardKind kind = fluid ? CardKind.FLUID : CardKind.ITEM;
-        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS)) return new PlateAccess(this, kind);
+        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS)) return new PlateAccess(this, kind, false);
         return null;
     }
 
@@ -346,17 +353,50 @@ public final class PortPlate extends CablePart implements MenuProvider {
     }
 
     // ------------------------------------------------------------------ look and saving
-    private static final String TEXTURE = "block/part/port_plate";
-    private static final double PANEL = 1.2, FRAME = 1.7;
+    private static final String ART = "block/part/port_plate";
+    /** How far the body stands out, and the panel on it, on which the sockets sit. */
+    private static final double BODY = 1.25, PANEL = 1.5;
+    /** What cables keep clear of. */
+    private static final List<ModelBox> ROOM = List.of(ModelBox.of(2, 2, 0, 14, 14, PANEL, ART), ModelBox.of(2, 2, PANEL, 14, 3, 1.7, ART), ModelBox.of(2, 13, PANEL, 14, 14, 1.7, ART),
+            ModelBox.of(2, 3, PANEL, 3, 13, 1.7, ART), ModelBox.of(13, 3, PANEL, 14, 13, 1.7, ART));
+    /** The walls of a box, and how far a picture is turned on each for its top to lie towards the block. */
+    private static final Side[] WALLS = {Side.UP, Side.WEST, Side.DOWN, Side.EAST};
+    private static final int[] TURNED = {0, 270, 180, 90};
+    /** Keeps the edge of one slice from showing specks of the next. */
+    private static final double INSET = 0.02;
+    private static final Map<Light, List<ModelBox>> LOOKS = looks();
 
-    @Override public List<ModelBox> boxes() {
-        String led = switch (light) { case OK -> "green"; case WAITING -> "amber"; case CUT -> "red"; };
-        // The panel comes first: it sets how deep plugs go. The frame stands out round it and hides the edges of the sockets.
-        return List.of(ModelBox.of(2, 2, 0, 14, 14, PANEL, TEXTURE),
-                ModelBox.of(2, 2, PANEL, 14, 3, FRAME, TEXTURE), ModelBox.of(2, 13, PANEL, 14, 14, FRAME, TEXTURE),
-                ModelBox.of(2, 3, PANEL, 3, 13, FRAME, TEXTURE), ModelBox.of(13, 3, PANEL, 14, 13, FRAME, TEXTURE),
-                // In the middle of the top edge, the one place no plug covers.
-                ModelBox.lamp(7, 13, 9, 14, FRAME, Side.SOUTH, "block/part/led_" + led, true));
+    @Override public List<ModelBox> boxes() { return LOOKS.get(light); }
+    @Override protected List<ModelBox> room() { return ROOM; }
+
+    private static Map<Light, List<ModelBox>> looks() {
+        Map<Light, List<ModelBox>> all = new EnumMap<>(Light.class);
+        for (Light light : Light.values()) {
+            String band = ART + "_light_" + switch (light) { case OK -> "green"; case WAITING -> "amber"; case CUT -> "red"; };
+            List<ModelBox> out = new ArrayList<>();
+            // Glass against the block. A chest is narrower than a block, so the glass reaches on to it.
+            // Its light reaches as far as the last of its colour.
+            out.add(wall(-1, BODY - 0.25, true, Side.NORTH, ART + "_glass"));
+            out.add(wall(BODY - 0.25, BODY, false, Side.SOUTH, ART));
+            for (double[] r : new double[][] {{2, 2, 14, 2.5}, {2, 13.5, 14, 14}, {2, 2.5, 2.5, 13.5}, {13.5, 2.5, 14, 13.5}})
+                out.add(new ModelBox(r[0], r[1], BODY, r[2], r[3], BODY + 0.25, null, ModelBox.all(new ModelBox.Face(band, null, 0, true))));
+            out.add(panel());
+            all.put(light, List.copyOf(out));
+        }
+        return all;
+    }
+    /** A slice of the body. Each of its four walls takes its own strip of one picture, in which the glass turns into metal from top to bottom. */
+    private static ModelBox wall(double z0, double z1, boolean glow, Side end, String picture) {
+        Map<Side, ModelBox.Face> m = new EnumMap<>(Side.class);
+        m.put(end, new ModelBox.Face(picture, null, 0, glow));
+        for (int i = 0; i < WALLS.length; i++) m.put(WALLS[i], new ModelBox.Face(ART + "_side", new ModelBox.Uv(2, (float) (i * 4 + z0 + 1 + INSET), 14, (float) (i * 4 + z1 + 1 - INSET)), TURNED[i], glow));
+        return new ModelBox(2, 2, z0, 14, 14, z1, null, m);
+    }
+    private static ModelBox panel() {
+        Map<Side, ModelBox.Face> m = new EnumMap<>(Side.class);
+        m.put(Side.SOUTH, new ModelBox.Face(ART));
+        for (int i = 0; i < WALLS.length; i++) m.put(WALLS[i], new ModelBox.Face(ART + "_metal", new ModelBox.Uv(3, 0, 13, 1), TURNED[i], false));
+        return new ModelBox(3, 3, BODY, 13, 13, PANEL, null, m);
     }
 
     @Override public void saveLook(ValueOutput out) {
@@ -406,7 +446,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
         Light now = !linked ? Light.CUT : fitted && !working ? Light.WAITING : Light.OK;
         if (now == light) return;
         light = now;
-        sync();
+        cable.lightChanged();
     }
 
     /** Moves what the power cable brought on into the block. */
@@ -457,9 +497,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
         }
 
         @Override public void powered(double watts) {
-            double fe = watts / PowerGrid.WATTS_PER_FE.get() + carry;
-            long whole = (long) fe;
-            carry = fe - whole;
+            long whole = wholeFe(watts);
             if (whole > 0) power.insert(whole, true);
             feed();
         }
@@ -473,7 +511,11 @@ public final class PortPlate extends CablePart implements MenuProvider {
                 @Override public long stored() { return block.stored(); }
                 @Override public long capacity() { return block.capacity(); }
                 @Override public long insert(long amount, boolean commit) { return 0; }
-                @Override public long extract(long amount, boolean commit) { return block.extract(amount, commit); }
+                @Override public long extract(long amount, boolean commit) {
+                    long n = block.extract(Math.min(amount, from.charge()), commit);
+                    if (commit) from.charge(n);
+                    return n;
+                }
             };
         }
 
@@ -520,9 +562,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
                 r.run(network, now);
                 broken &= ~(1L << r.slot);
             } catch (RuntimeException | LinkageError e) {
-                crashed("Card " + (r.slot + 1), e);
-                broken |= 1L << r.slot;
-                r.due = now + RETRY;
+                failed(r, e);
             }
             r.spent += System.nanoTime() - began;
         }

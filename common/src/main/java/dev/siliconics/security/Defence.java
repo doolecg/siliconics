@@ -9,11 +9,11 @@ import net.minecraft.world.scores.PlayerTeam;
 import org.jspecify.annotations.Nullable;
 
 /** The owner of a network and the members of the owner's scoreboard team, who defend it. */
-final class Defence {
+public final class Defence {
     private Defence() {}
 
     /** The player's name, or the start of the id for one the server no longer knows. */
-    static String name(MinecraftServer server, UUID id) {
+    public static String name(MinecraftServer server, UUID id) {
         ServerPlayer online = server.getPlayerList().getPlayer(id);
         if (online != null) return online.getScoreboardName();
         return server.services().nameToIdCache().get(id).map(NameAndId::name).orElseGet(() -> id.toString().substring(0, 8));

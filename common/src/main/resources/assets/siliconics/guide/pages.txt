@@ -13,6 +13,7 @@ cron
 commands
 script_examples
 script_faults
+messages
 cables
 laying_cable
 bundles
@@ -31,6 +32,7 @@ redstone_card
 machine_card
 world_card
 modules
+filters
 recipe_sticks
 fabricators
 plans

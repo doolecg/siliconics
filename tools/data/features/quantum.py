@@ -131,6 +131,10 @@ def lithography(out, source, second, energy):
 
 lithography("qpu", rid("chip_quantum"), END_CRYSTAL, 256_000)
 lithography("quantum_drive", rid("ssd_enterprise"), SHELL, 128_000)
+lithography("quantum_drive_256", rid("quantum_drive"), SHELL, 256_000)
+lithography("quantum_drive_1p", rid("quantum_drive_256"), END_CRYSTAL, 384_000)
+lithography("quantum_drive_4p", rid("quantum_drive_1p"), "minecraft:echo_shard", 512_000)
+lithography("quantum_drive_16p", rid("quantum_drive_4p"), "minecraft:nether_star", 768_000)
 lithography("cryostat_core", rid("chip_elite"), CHORUS, 64_000)
 
 # ---------------------------------------------------------------- words

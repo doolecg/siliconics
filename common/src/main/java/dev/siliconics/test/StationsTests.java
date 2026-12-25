@@ -30,7 +30,8 @@ final class StationsTests {
         sequence.thenExecuteAfter(120, () -> street.stage("fill"));
         for (String stage : List.of("stock", "wall", "show")) sequence.thenExecuteAfter(40, () -> street.stage(stage));
         sequence.thenExecuteAfter(300, () -> street.stage("load"));
-        sequence.thenExecuteAfter(500, () -> {
+        sequence.thenExecuteAfter(400, street::askForBread);
+        sequence.thenExecuteAfter(100, () -> {
             street.stage("check");
             ResKey water = Keys.in(h.getLevel().registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY);
             b.check(street.chest("ore", 11).countItem(net.minecraft.world.item.Items.IRON_INGOT) > 0, "the ore line made nothing");
@@ -41,9 +42,15 @@ final class StationsTests {
             b.same(street.stored("repair", b.key("minecraft:iron_ingot")), 2_000, "iron on the array with a failed drive");
             b.same(street.stored("nether", b.key("minecraft:netherite_scrap")), 12, "scrap in the chest in the Nether");
             b.same(street.stored("storage", b.key("minecraft:diamond")), 640, "diamonds behind the storage wall");
-            b.same(street.stored("channels", b.key("minecraft:cobblestone")), 0, "cobblestone that left its channel");
+            b.same(street.chest("channels", 8).countItem(net.minecraft.world.item.Items.COBBLESTONE), 14 * 64, "stone that came on blue");
+            b.same(street.chest("channels", 10).countItem(net.minecraft.world.item.Items.SAND), 13 * 64, "sand that came on orange");
+            for (int chest : new int[] {6, 12}) b.check(street.chest("channels", chest).isEmpty(), "something is in chest " + chest + " of the channels");
             b.check(street.chest("sorting", 8).countItem(net.minecraft.world.item.Items.IRON_INGOT) == 40, "the iron did not go into its barrel");
+            for (net.minecraft.world.item.Item wood : List.of(net.minecraft.world.item.Items.OAK_LOG, net.minecraft.world.item.Items.SPRUCE_LOG, net.minecraft.world.item.Items.STICK))
+                b.check(street.chest("sorting", 10).countItem(wood) > 0, wood + " did not go into the barrel for wood");
             b.same(street.stored("sorting", b.key("minecraft:string")), 17, "string that no barrel wants");
+            b.same(street.chest("messages", 13).countItem(net.minecraft.world.item.Items.BREAD), 16, "bread that was asked for by message");
+            b.check(street.letters().getLast().equals("16 bread are in the chest"), "the mails: " + street.letters());
             String work = String.join(" ", street.atWork());
             b.check(work.matches("(GROWING|RIPE) READY DONE"), "the field, the jump pad and the sensor: " + work);
             street.stage("done");

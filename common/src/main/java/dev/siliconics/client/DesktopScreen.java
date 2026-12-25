@@ -4,6 +4,7 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
+import dev.siliconics.comms.Comms;
 import dev.siliconics.computer.DesktopMenu;
 import dev.siliconics.computer.PcMenu;
 import dev.siliconics.menu.Layout;
@@ -11,6 +12,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -19,9 +21,9 @@ import org.jspecify.annotations.Nullable;
 
 /** The screen of a computer that runs from an OS drive: a wide monitor with the programs of SiliconOS on it. */
 final class DesktopScreen extends PcScreen<DesktopMenu> {
-    /** The picture is 16 to 9, and as large as the game's window has room for between these heights. */
-    private static final int LOWEST = 171, HIGHEST = 225;
-    /** What the frame adds at the sides, and at the top and foot together. */
+    /** What the picture needs for the programs in a small window, and what it makes do with where there is no room for that. */
+    private static final int WIDTH = 350, HEIGHT = 183, NARROWEST = 304, LOWEST = 171;
+    /** What the frame adds at the sides, and at the top and foot together, and how far the switches of the case reach out. */
     private static final int SIDES = 2 * (Layout.MARGIN + 1), ENDS = Layout.TOP + Layout.MARGIN + 2, CASE = 30;
     /** The bars at the top and foot of the picture, the title bar of a program and how far its inside is from its edge. */
     private static final int STATUS_BAR = 14, TASK_BAR = 16, PROGRAM_BAR = 14, PROGRAM_EDGE = 2 + Layout.GAP;
@@ -29,7 +31,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
     private static final int BAR = 0xFF1E242B, BAR_EDGE = 0xFF0E1216, BAR_RIM = 0xFF393E45, DARK = 0xFF0E1216;
     /** A program on the desktop, with room for its picture and its name. */
     private static final int CELL_W = 58, CELL_H = 42, COLUMNS = 2;
-    private static final List<DesktopMenu.App> PROGRAMS = List.of(DesktopMenu.App.JOBS, DesktopMenu.App.STORAGE, DesktopMenu.App.SETTINGS);
+    private static final List<DesktopMenu.App> PROGRAMS = List.of(DesktopMenu.App.JOBS, DesktopMenu.App.COMMS, DesktopMenu.App.STORAGE, DesktopMenu.App.SETTINGS);
 
     private enum State { BLANK, OFF, NO_DRIVE, ON }
 
@@ -41,21 +43,23 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
     /** Whether the server has sent what is in the open program, so that it was laid out. */
     private boolean shown;
 
-    DesktopScreen(DesktopMenu menu, Inventory inventory, Component title) { this(menu, inventory, title, high(Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight())); }
-    private DesktopScreen(DesktopMenu menu, Inventory inventory, Component title, int high) {
-        super(menu, inventory, title, wide(high) + SIDES, high + ENDS, true);
+    DesktopScreen(DesktopMenu menu, Inventory inventory, Component title) { this(menu, inventory, title, wide(Minecraft.getInstance().getWindow().getGuiScaledWidth()), high(Minecraft.getInstance().getWindow().getGuiScaledHeight())); }
+    private DesktopScreen(DesktopMenu menu, Inventory inventory, Component title, int wide, int high) {
+        super(menu, inventory, title, wide + SIDES, high + ENDS, true);
         this.inventory = inventory;
+        this.wide = wide;
         this.high = high;
-        wide = wide(high);
     }
-    private static int wide(int high) { return high * 16 / 9; }
-    private static int high(int width, int height) { return Math.clamp(Math.min(height - ENDS - 4, (width - SIDES - 2 * CASE) * 9 / 16), LOWEST, HIGHEST); }
+    private static int wide(int width) { return Math.max(Layout.share(width) - SIDES, Math.clamp(width - SIDES - 2 * CASE, NARROWEST, WIDTH)); }
+    private static int high(int height) { return Math.max(Layout.share(height) - ENDS, Math.clamp(height - ENDS - 4, LOWEST, HEIGHT)); }
 
     // ------------------------------------------------------------------ for the programs
     UiButton put(int x, int y, int w, int h, Component label, Runnable press) { return button(x, y, w, h, label, press); }
     TextField type(int x, int y, int w, Component label) { return field(x, y, w, label); }
     <W extends AbstractWidget> W add(W widget) { return addRenderableWidget(widget); }
     void rebuild() { rebuildWidgets(); }
+    void show(DesktopMenu.App next) { open(next); }
+    void focus(GuiEventListener on) { setFocused(on); }
     int left() { return leftPos; }
     int top() { return topPos; }
     boolean at(int x, int y, int w, int h) { return over(x, y, w, h); }
@@ -73,6 +77,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         app = switch (next) {
             case HOME -> null;
             case JOBS -> new JobsApp(this);
+            case COMMS -> new CommsApp(this);
             case STORAGE -> new StorageApp(this);
             case SETTINGS -> new SettingsApp(this);
         };
@@ -82,12 +87,12 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
     private static Component name(DesktopMenu.App a) { return Text.of("os.app." + a.name().toLowerCase(java.util.Locale.ROOT)); }
 
     @Override protected void build() {
-        if (high(width, height) != high) {
+        if (wide(width) != wide || high(height) != high) {
             // The game's window has another size now, and the size of a screen cannot change.
             if (app != null) app.leave();
             minecraft.execute(() -> {
                 if (minecraft.gui.screen() != this) return;
-                DesktopScreen next = new DesktopScreen(menu, inventory, title, high(width, height));
+                DesktopScreen next = new DesktopScreen(menu, inventory, title, wide(width), high(height));
                 minecraft.gui.setScreen(next);
                 next.open(open);
             });
@@ -102,10 +107,11 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         if (state != State.ON) return;
         button(X + Layout.GAP, Y + high - TASK_BAR + 3, 27, 11, Component.literal("OS"), () -> open(DesktopMenu.App.HOME)).start().tip(() -> List.of(Text.of("os.home")));
         if (app == null) {
-            for (int i = 0; i < PROGRAMS.size(); i++) {
-                DesktopMenu.App a = PROGRAMS.get(i);
+            List<DesktopMenu.App> all = PROGRAMS.stream().filter(a -> a != DesktopMenu.App.COMMS || Comms.MODE.get() != Comms.Mode.OFF).toList();
+            for (int i = 0; i < all.size(); i++) {
+                DesktopMenu.App a = all.get(i);
                 button(X + 6 + i % COLUMNS * CELL_W, Y + STATUS_BAR + 8 + i / COLUMNS * (CELL_H + 8), CELL_W, CELL_H, name(a), () -> open(a))
-                        .program(() -> "app_" + a.name().toLowerCase(java.util.Locale.ROOT)).tip(() -> List.of(Text.of("os.app." + a.name().toLowerCase(java.util.Locale.ROOT) + ".tip")));
+                        .program(() -> "app_" + a.name().toLowerCase(java.util.Locale.ROOT)).label(() -> a == DesktopMenu.App.COMMS && menu.unread > 0 ? Text.of("os.app.comms.new", menu.unread) : name(a)).tip(() -> List.of(Text.of("os.app." + a.name().toLowerCase(java.util.Locale.ROOT) + ".tip")));
             }
             return;
         }

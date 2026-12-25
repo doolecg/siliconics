@@ -8,7 +8,6 @@ import dev.siliconics.computer.HardwareItem;
 import dev.siliconics.core.radio.RadioSettings;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Radio relays and entangled links: the two ways to join networks without a cable. */

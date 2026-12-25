@@ -9,7 +9,7 @@
   "key": {
     "d": "minecraft:diamond",
     "b": "siliconics:chip_basic",
-    "w": "siliconics:copper_wire",
+    "w": "#c:wires/copper",
     "q": "minecraft:quartz",
     "i": "minecraft:iron_ingot"
   },

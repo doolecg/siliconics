@@ -6,12 +6,15 @@ import java.util.function.Function;
 /** One candidate size for the room under a controller. */
 record Box(Cell controller, int width, int height, int depth) {
 
-    double shellFaultShare(Function<Cell, BlockRole> role) {
-        int faults = 0, shell = 0;
-        for (int y = 0; y < height; y++) for (int z = 0; z < depth; z++) for (int x = 0; x < width; x++) {
-            if (!onShell(x, y, z)) continue;
-            shell++;
-            if (shellReason(role, x, y, z) != null) faults++;
+    /** The part of the shell that is at fault. A size that cannot come under {@code beat} is given up early, with a share above it. */
+    double shellFaultShare(Function<Cell, BlockRole> role, double beat) {
+        int shell = width * height * depth - (width - 2) * (height - 2) * (depth - 2), faults = 0;
+        for (int y = 0; y < height; y++) for (int z = 0; z < depth; z++) {
+            // Inside a row only its two ends are on the shell.
+            boolean whole = y == 0 || y == height - 1 || z == 0 || z == depth - 1;
+            for (int x = 0; x < width; x += whole ? 1 : width - 1) {
+                if (shellReason(role, x, y, z) != null && (double) ++faults / shell >= beat) return Double.MAX_VALUE;
+            }
         }
         return (double) faults / shell;
     }

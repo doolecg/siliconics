@@ -7,7 +7,9 @@ import static dev.siliconics.practice.Builder.fine;
 import static dev.siliconics.practice.Builder.side;
 import static dev.siliconics.practice.Builder.stack;
 
+import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
+import dev.siliconics.automation.Filter;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
@@ -15,13 +17,14 @@ import dev.siliconics.cable.LayState;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.core.CableType;
-import dev.siliconics.core.ResKey;
 import dev.siliconics.core.storage.RaidLevel;
+import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.far.LinkEntity;
 import dev.siliconics.far.Links;
 import dev.siliconics.making.Lithography;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasEntity;
+import dev.siliconics.platform.Buffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +32,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -95,7 +98,7 @@ final class Uses {
         s.sign(6, "jobs_chest", 4);
         s.sign(8, "jobs_furnace", 4);
         s.sign(10, "jobs_lamp", 4);
-        s.book(12, "jobs_book", 4);
+        s.book(12, "jobs_book", 3);
     }
 
     // ------------------------------------------------------------------ four furnaces on one ore chest
@@ -120,17 +123,24 @@ final class Uses {
         s.sign(6, "ore_chest", 3);
         s.sign(8, "ore_furnaces", 4);
         s.sign(11, "ore_ingots", 4);
-        s.book(12, "ore_book", 3);
+        s.book(12, "ore_book", 2);
     }
 
     // ------------------------------------------------------------------ a chest that sorts itself
-    /** What goes into the barrels, one row each. */
+    /** What goes into the barrels, one row each. The barrel for wood has tags instead. */
     private static final String[][] SORTS = {
             {"iron_ingot", "gold_ingot", "copper_ingot", "raw_iron", "raw_gold", "raw_copper"},
-            {"oak_log", "birch_log", "spruce_log", "oak_planks", "stick"},
+            {},
             {"cobblestone", "stone", "dirt", "gravel", "sand"},
             {"bread", "apple", "carrot", "potato", "wheat"},
             {"coal", "redstone", "lapis_lazuli", "diamond", "emerald"}};
+    private static final int WOOD = 1;
+    private static ItemStack filtered(CardSettings settings, String... tags) {
+        ItemStack filter = stack("advanced_filter", 1), out = card("item_card", settings);
+        new Filter(java.util.Arrays.stream(tags).map(Filter.Line::of).toList(), false, false).write(filter);
+        CardItem.setModules(out, List.of(filter));
+        return out;
+    }
     void sorting() {
         network("ssd");
         BlockPos in = at(6);
@@ -143,7 +153,8 @@ final class Uses {
             s.stand(Blocks.BARREL, barrel);
             if (i < 2) join(barrel, 10); else joinFar(barrel, 10);
             // Ahead of the drive in the computer, which gets what no barrel wants.
-            s.plate(barrel).fit(card("item_card", mode(Mode.STORE, SORTS[i]).withPriority(10)));
+            CardSettings store = mode(Mode.STORE, SORTS[i]).withPriority(10);
+            s.plate(barrel).fit(i == WOOD ? filtered(store, "#minecraft:logs", "#minecraft:planks", "#c:rods/wooden") : card("item_card", store));
             s.sign(8 + 2 * i, "sort_" + (i + 1), 2);
         }
         s.sign(6, "sorting_chest", 4);
@@ -164,7 +175,7 @@ final class Uses {
         }
         s.foot(7, "farm_plates", 4);
         s.foot(9, "farm_cane", 4);
-        s.book(12, "farm_book", 3);
+        s.book(12, "farm_book", 2);
     }
 
     // ------------------------------------------------------------------ water without end
@@ -181,7 +192,7 @@ final class Uses {
         s.data(CableType.CAT6A, 3, side(SWITCH, Direction.UP), side(at(10).above(1), Direction.WEST));
         s.sign(7, "water_spring", 4);
         s.high(10, "water_tanks", 4);
-        s.book(12, "water_book", 3);
+        s.book(12, "water_book", 2);
     }
     /** Glass round a row of open places, so that what is in them stays there and can be seen. */
     private void basin(int from, int to) {
@@ -210,7 +221,7 @@ final class Uses {
         job(0, "# Use what is left over", "every 5 seconds do", "  if cobblestone in store > 1000 then", "    move 64 cobblestone from store to condenser1:top", "  end", "  move all matter_pellet from condenser1:bottom to store", "end");
         s.sign(8, "matter_stone", 4);
         s.sign(12, "matter_condenser", 4);
-        s.book(14, "matter_book", 3);
+        s.book(14, "matter_book", 2);
     }
 
     // ------------------------------------------------------------------ a wall that shows what is stored
@@ -232,7 +243,7 @@ final class Uses {
         s.sign(5, "storage_nas", 4);
         s.sign(8, "storage_displays", 4);
         s.sign(11, "storage_wall", 4);
-        s.book(14, "storage_book", 3);
+        s.book(14, "storage_book", 2);
     }
 
     // ------------------------------------------------------------------ a drive that failed
@@ -251,34 +262,44 @@ final class Uses {
         s.sign(7, "repair_spares", 4);
         s.sign(9, "repair_monitor", 3);
         s.sign(11, "repair_bench", 4);
-        s.book(12, "repair_book", 4);
+        s.book(12, "repair_book", 3);
     }
 
     // ------------------------------------------------------------------ channels
     void channels() {
-        network("ssd");
-        Block[] what = {Blocks.COBBLESTONE, Blocks.SAND};
-        int[] colours = {6, 9};
-        for (int i = 0; i < 2; i++) {
-            BlockPos from = at(6 + 4 * i), to = at(8 + 4 * i);
-            s.chest(from);
-            s.chest(to);
-            for (int slot = 0; slot < 27; slot++) s.container(from).setItem(slot, new net.minecraft.world.item.ItemStack(what[i], 64));
-            join(from, colours[i]);
-            join(to, colours[i]);
-            s.plate(from).fit(card("item_card", mode(Mode.IMPORT).withVlan(colours[i] + 1)));
-            s.plate(to).fit(card("item_card", mode(Mode.EXPORT).withVlan(colours[i] + 1)));
-        }
-        s.sign(6, "channels_one", 4);
-        s.sign(10, "channels_two", 4);
-        s.book(13, "channels_book", 3);
+        // Without a drive for items, what a card may not send on stays where it is.
+        network();
+        BlockPos mixed = at(6), stone = at(8), sand = at(10), other = at(12);
+        for (BlockPos chest : List.of(mixed, stone, sand, other)) s.chest(chest);
+        for (int slot = 0; slot < 27; slot++) s.container(mixed).setItem(slot, new net.minecraft.world.item.ItemStack(slot % 2 == 0 ? Blocks.COBBLESTONE : Blocks.SAND, 64));
+        join(mixed, 0);
+        join(stone, BLUE);
+        join(sand, ORANGE);
+        join(other, RED);
+        s.plate(stone).fit(card("item_card", channel(Mode.EXPORT, "cobblestone", BLUE)));
+        s.plate(sand).fit(card("item_card", channel(Mode.EXPORT, "sand", ORANGE)));
+        // It asks for stone too, but no card on red gives any.
+        s.plate(other).fit(card("item_card", channel(Mode.EXPORT, "cobblestone", RED)));
+        s.plate(mixed).fit(card("item_card", channel(Mode.IMPORT, "cobblestone", BLUE), "stack_module", "stack_module"));
+        s.plate(mixed).fit(card("item_card", channel(Mode.IMPORT, "sand", ORANGE), "stack_module", "stack_module"));
+        s.sign(6, "channels_mixed", 4);
+        s.sign(8, "channels_stone", 3);
+        s.sign(10, "channels_sand", 3);
+        s.sign(12, "channels_other", 4);
+        s.book(13, "channels_book", 4);
     }
+    private static final int ORANGE = 1, BLUE = 11, RED = 14;
+    /** Channel 1 has the first dye, because 0 stands for all of them. */
+    private CardSettings channel(Mode mode, String sample, int dye) { return mode(mode, sample).withVlan(dye + 1); }
 
     // ------------------------------------------------------------------ power
     void power() {
         BlockPos bank = at(5), making = at(8), bench = at(10);
         for (int x = 0; x < 3; x++) s.fuel(at(x));
-        s.machine("battery_bank", bank);
+        for (BlockPos part : List.of(bank, bank.east(), bank.above(), bank.east().above())) s.machine("battery_bank", part);
+        // Half full, because three generators would take days to raise the level behind its window.
+        Buffer charge = ((EnergyStore) s.entity(bank)).energy();
+        charge.insert(charge.capacity() / 2, true);
         s.machine("lithography", making);
         s.machine("recovery_bench", bench);
         s.power(side(at(0), Direction.NORTH), side(at(1), Direction.NORTH), side(at(2), Direction.NORTH), side(bank, Direction.NORTH), side(making, Direction.NORTH), side(bench, Direction.NORTH));
@@ -294,7 +315,7 @@ final class Uses {
         s.sign(5, "power_bank", 4);
         s.sign(8, "power_modules", 4);
         s.sign(10, "power_bench", 3);
-        s.book(12, "power_book", 3);
+        s.book(12, "power_book", 2);
     }
 
     // ------------------------------------------------------------------ a chest in another dimension
@@ -328,7 +349,7 @@ final class Uses {
         s.fill(Blocks.OBSIDIAN, new BlockPos(6, Y, -3), new BlockPos(10, Y + 4, -3));
         s.fill(Blocks.GLASS, new BlockPos(7, Y, -3), new BlockPos(9, Y + 3, -3));
         s.high(8, "nether_link", 4);
-        s.book(12, "nether_book", 3);
+        s.book(12, "nether_book", 2);
     }
 
     // ------------------------------------------------------------------ what needs the networks to have settled
@@ -349,7 +370,6 @@ final class Uses {
         into("matter", "cobblestone", 900);
         into("storage", "iron_ingot", 12_000, "gold_ingot", 3_400, "diamond", 640, "redstone", 25_000, "emerald", 180, "cobblestone", 90_000, "oak_log", 5_000, "coal", 8_000);
         into("repair", "iron_ingot", 2_000, "gold_ingot", 500, "diamond", 64);
-        into("channels", "iron_ingot", 64);
         // It fails with items on it, and nothing is lost.
         Nas nas = ((NasEntity) entityIn("repair", at(5))).nas();
         s.networks.storage().vault().drive(DriveItem.id(nas.getItem(0))).fail();

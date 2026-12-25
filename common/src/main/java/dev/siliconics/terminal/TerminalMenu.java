@@ -8,7 +8,6 @@ import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.automation.RecipeStick;
-import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
@@ -165,7 +164,7 @@ public final class TerminalMenu extends SyncedMenu {
         int b = bottom();
         for (int i = 0; i < CARDS; i++) {
             out.add(new Stored(cards, i, kind == TerminalKind.PLAIN ? LEFT + 1 + i * 18 : CARDS_X + 1, kind == TerminalKind.PLAIN ? b + 1 : b + 1 + i * 18) {
-                @Override public boolean mayPlace(ItemStack stack) { return stack.is(Terminals.VIEW_CARD.get()) && super.mayPlace(stack); }
+                @Override public boolean mayPlace(ItemStack stack) { return ViewFilterCard.fits(stack) && super.mayPlace(stack); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }

@@ -20,6 +20,8 @@ public final class Layout {
     /** The strip with the module slots of a machine: how far it reaches out of the window, where it starts, how high it is, and its slots in it. */
     public static final int UPGRADES_WIDE = 27, UPGRADES_Y = 22, UPGRADES_IN = 3, UPGRADES_PAD = 6, UPGRADES_HIGH = 2 * UPGRADES_PAD + 4 * SLOT;
 
+    /** How much of the game's window a computer and the guidebook take up, for its width or its height. */
+    public static int share(int window) { return Math.round(window * 0.8f); }
     /** How high a sunken box with so many lines of words is. */
     public static int note(int lines) { return STATUS + (lines - 1) * LINE; }
     /** Where button {@code i} of a row of {@code n} starts, when together they fill {@code width}. The next one starts {@link #SPLIT} after its end. */

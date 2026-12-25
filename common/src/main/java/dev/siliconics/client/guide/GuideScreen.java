@@ -31,7 +31,6 @@ import org.jspecify.annotations.Nullable;
 /** The guidebook: its contents and a search box on the left, one page on the right. */
 final class GuideScreen extends Screen {
     private static final int LINE = 10, ICON_LINE = 17, SLOT = 18, BAR = 4, GAP = 6, BACK = 42;
-    private static final Flow.Measure NONE = (text, bold) -> 0;
 
     /** Where the reader was when the book was last closed. */
     private static String last = "getting_started";
@@ -68,11 +67,11 @@ final class GuideScreen extends Screen {
     }
 
     @Override protected void init() {
-        wide = Math.min(width - 20, 400);
-        tall = Math.min(height - 20, 240);
+        wide = Math.max(Layout.share(width), Math.min(width - 20, 380));
+        tall = Math.max(Layout.share(height), Math.min(height - 20, 216));
         left = (width - wide) / 2;
         top = (height - tall) / 2;
-        listWide = Math.min(130, wide / 3);
+        listWide = Math.min(160, wide / 3);
         TextField search = new TextField(left + Layout.MARGIN, top + Layout.TOP, listWide - Layout.MARGIN, Component.translatable("siliconics.guide.search"));
         search.setHint(Component.translatable("siliconics.guide.search"));
         search.setValue(query);

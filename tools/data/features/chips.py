@@ -8,7 +8,7 @@ for name, label in (("raw_silicon", "Raw Silicon"), ("silicon", "Silicon"), ("wa
     item(name, label)
 
 block("lithography", "Lithography Machine", X.lithography(), on=X.lithography(True), facing="horizontal")
-block("generator", "Fuel Generator", X.generator(), on=X.generator(True), facing="horizontal")
+block("generator", "Flux Generator", X.generator(), on=X.generator(True), facing="horizontal")
 
 for key, value in {
     "machine.energy": "%s of %s FE", "machine.needs_clean_room": "Needs a clean room", "machine.output_full": "Take out the results",
@@ -52,13 +52,13 @@ shaped("generator", ["iii", "cfc", "iri"], {"i": IRON, "c": COPPER, "f": "minecr
 shaped("lithography", ["igi", "qfq", "crc"], {"i": IRON, "g": PANE, "q": QUARTZ, "f": "minecraft:furnace", "c": COPPER, "r": REDSTONE})
 shaped("nic", ["ini", "cpc"], {"i": IRON, "n": "network_chip", "c": COPPER, "p": "rj45_plug"})
 shaped("cooler", ["iii", "iri", "ccc"], {"i": IRON, "r": REDSTONE, "c": COPPER})
-shaped("psu", ["iii", "crc", "iwi"], {"i": IRON, "c": COPPER, "r": REDSTONE, "w": "copper_wire"})
+shaped("psu", ["iii", "crc", "iwi"], {"i": IRON, "c": COPPER, "r": REDSTONE, "w": "#c:wires/copper"})
 
 # Desktop: diamond. The first tower PC takes six of them.
 shaped("tower_case", ["igi", "i i", "iri"], {"i": IRON, "g": PANE, "r": REDSTONE})
-shaped("motherboard", ["dbd", "wqw", "iii"], {"d": DIAMOND, "b": "chip_basic", "w": "copper_wire", "q": QUARTZ, "i": IRON})
+shaped("motherboard", ["dbd", "wqw", "iii"], {"d": DIAMOND, "b": "chip_basic", "w": "#c:wires/copper", "q": QUARTZ, "i": IRON})
 shaped("cpu_dual", ["qdq", "cbc", "qdq"], {"q": QUARTZ, "d": DIAMOND, "c": COPPER, "b": "chip_basic"})
-shaped("ram_4", ["bdb", "www"], {"b": "chip_basic", "d": DIAMOND, "w": "copper_wire"})
+shaped("ram_4", ["bdb", "www"], {"b": "chip_basic", "d": DIAMOND, "w": "#c:wires/copper"})
 shaped("hdd", ["iqi", "idi", "ibi"], {"i": IRON, "q": QUARTZ, "d": DIAMOND, "b": "chip_basic"})
 shaped("ssd_16", ["cqc", "bdb", "cqc"], {"c": COPPER, "q": QUARTZ, "d": DIAMOND, "b": "chip_basic"})
 

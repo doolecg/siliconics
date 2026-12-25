@@ -8,20 +8,20 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
-/** What a store of energy holds, what comes and goes, and what it holds together with those that touch it. */
+/** What a capacitor holds, what comes and goes, and what it holds together with the stores that touch it. */
 public final class StoreMenu extends SyncedMenu {
     private static final int COUNT_EVERY = 20;
-    private final @Nullable EnergyStore store;
+    private final @Nullable CapacitorEntity store;
     private int age;
 
     public long stored, capacity, in, out, allStored, allCapacity;
     public int units;
 
     public StoreMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
-        this(id, inventory, (EnergyStore) null);
+        this(id, inventory, (CapacitorEntity) null);
         extra.readBlockPos();
     }
-    StoreMenu(int id, Inventory inventory, @Nullable EnergyStore store) {
+    StoreMenu(int id, Inventory inventory, @Nullable CapacitorEntity store) {
         super(Energy.MENU.get(), id, inventory);
         this.store = store;
     }
@@ -30,7 +30,7 @@ public final class StoreMenu extends SyncedMenu {
     @Override public void broadcastChanges() {
         if (store != null && age++ % COUNT_EVERY == 0) {
             allStored = allCapacity = units = 0;
-            for (EnergyStore s : store.shared()) { units++; allStored += s.energy().stored(); allCapacity += s.energy().capacity(); }
+            for (EnergyStore s : store.shared()) { long[] stake = s.stake(); units++; allStored += stake[0]; allCapacity += stake[1]; }
         }
         super.broadcastChanges();
     }

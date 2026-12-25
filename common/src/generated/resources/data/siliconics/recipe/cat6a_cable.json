@@ -9,7 +9,7 @@
   "key": {
     "i": "siliconics:insulation",
     "g": "minecraft:gold_nugget",
-    "w": "siliconics:copper_wire"
+    "w": "#c:wires/copper"
   },
   "result": {
     "id": "siliconics:cat6a_cable",

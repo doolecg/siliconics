@@ -146,7 +146,7 @@ final class Routing {
         return Integer.compare(a.size(), b.size());
     }
 
-    private static int portVlan(NetGraph.Node node, Run run) {
+    static int portVlan(NetGraph.Node node, Run run) {
         long id = node.device.id();
         if (id == run.a().device()) return node.portVlans.getOrDefault(run.a().port(), 0);
         if (id == run.b().device()) return node.portVlans.getOrDefault(run.b().port(), 0);
@@ -155,17 +155,22 @@ final class Routing {
 
     private static void forEachVlan(State state, int exit, int entry, NetGraph.Node target,
                                     java.util.function.IntConsumer action) {
+        forEachVlan(state.node(), state.vlan(), exit, entry, target, action);
+    }
+
+    /** The VLANs in which traffic that is at {@code router} in {@code vlan} can arrive at {@code target}. */
+    static void forEachVlan(NetGraph.Node router, int vlan, int exit, int entry, NetGraph.Node target,
+                            java.util.function.IntConsumer action) {
         int required = meet(meet(exit, entry), target.vlan);
         if (required < 0) return;
-        int unchanged = meet(state.vlan(), required);
+        int unchanged = meet(vlan, required);
         if (unchanged >= 0) action.accept(unchanged);
-        var router = state.node();
-        if (router.device.role() != Role.ROUTER || !joins(router, state.vlan())) return;
+        if (router.device.role() != Role.ROUTER || !joins(router, vlan)) return;
         if (required != 0) {
             if (unchanged < 0 && joins(router, required)) action.accept(required);
         } else {
-            for (int vlan = 1; vlan <= 16; vlan++) {
-                if (vlan != unchanged && joins(router, vlan)) action.accept(vlan);
+            for (int to = 1; to <= 16; to++) {
+                if (to != unchanged && joins(router, to)) action.accept(to);
             }
         }
     }
@@ -174,7 +179,7 @@ final class Routing {
         return vlan == 0 || router.joins.isEmpty() || router.joins.contains(vlan);
     }
 
-    private static int meet(int vlan, int encountered) {
+    static int meet(int vlan, int encountered) {
         if (vlan == 0) return encountered;
         return encountered == 0 || encountered == vlan ? vlan : -1;
     }

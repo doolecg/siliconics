@@ -699,7 +699,25 @@ def computer(c):
                     c.px[x + 1 + i, 625 + j] = ink
         c.reg(name, x, 624, 9, 9)
 
+    speaker(c)
     programs(c)
+
+
+def speaker(c):
+    """The speaker in the title bar of every window: with waves while the mod makes sounds, and with a red cross while it is silent."""
+    CONE = [".....a......", "....aa......", "...aaa......", "ddaaaa......", "ddaaaa......", "ddaaaa......", "ddaaaa......", "...aaa......", "....aa......", ".....a......"]
+    WAVES = ["............", ".........b..", "..........b.", ".......b..b.", "........b..b", "........b..b", ".......b..b.", "..........b.", ".........b..", "............"]
+    CROSSED = ["............", "............", ".......x...x", "........x.x.", ".........x..", "........x.x.", ".......x...x", "............", "............", "............"]
+    at = (196, 560)
+    for name, mark, tones in (("speaker", WAVES, {"a": DIM, "d": rgba("#7d8591"), "b": O3}), ("speaker_hover", WAVES, {"a": rgba("#ffffff"), "d": DIM, "b": rgba("#ffcf94")}),
+                              ("speaker_off", CROSSED, {"a": N6, "d": N5, "x": RED}), ("speaker_off_hover", CROSSED, {"a": DIM, "d": rgba("#7d8591"), "x": RED_H})):
+        for rows in (CONE, mark):
+            for j, row in enumerate(rows):
+                for i, ch in enumerate(row):
+                    if ch != ".":
+                        c.px[at[0] + i, at[1] + j] = tones[ch]
+        c.reg(name, *at, 12, 10)
+        at = (at[0] + 14, at[1])
 
 
 def programs(c):

@@ -26,15 +26,15 @@ wait 5
 use 0 -60 0 south
 wait 20
 shot os_home
-click 100 65
-wait 20
-shot os_storage
-click 20 240
-wait 10
 click 40 115
 wait 20
+shot os_storage
+click 20 272
+wait 10
+click 100 115
+wait 20
 shot os_settings
-click 20 240
+click 20 272
 wait 10
 click 40 65
 wait 20
@@ -50,9 +50,9 @@ shot os_step
 click 66 69
 wait 10
 shot os_script
-click 28 240
-wait 5
-click 40 115
+click 20 272
+wait 10
+click 100 115
 wait 20
 shot os_settings_2
 click -10 40

@@ -5,31 +5,31 @@ category: crafting
 order: 2
 items: recipe_stick, recipe_file, pattern_terminal, pattern_wall_terminal
 ---
-A recipe file teaches your network how to make something, so that you can order it from a terminal. A pickaxe is a file called iron_pickaxe.rci.
+A recipe file teaches your network how to make something, so that you can order it.
 
 {scene:recipe_files}
 
-1. Lay out the recipe in a [Pattern Terminal](item:pattern_terminal), or use the plus button in JEI. The grid only holds samples and takes nothing from you.
-2. Choose where the file goes with the button under Save.
+1. Lay out the recipe in a [Pattern Terminal](item:pattern_terminal), or press the plus in JEI. It takes nothing from you.
+2. Choose below Save where the file goes.
 3. Press Save.
 
 | Saved to | What it is for |
 |---|---|
-| Stick | Install it with a [Memory Reader](page:fabricators), or fit it in a [machine card](page:machine_card) |
-| Drives | Every [Fabricator](page:fabricators) on the network can use it at once |
+| Stick | A [Memory Reader](page:fabricators) or a [machine card](page:machine_card) |
+| Drives | Every [Fabricator](page:fabricators) at once |
 | Both | A stick and a copy on the drives |
 
 {recipe:pattern_terminal}
 {recipe:recipe_stick}
 
-For a furnace or another machine, switch to Processing and type the machine group of its [machine card](page:machine_card). A file on the drives goes to the card with that group.
+## For machines
 
-In a processing recipe:
-- Right-click a slot with a filled bucket or tank to set its fluid rather than the container. The slot shows the amount.
-- Sneak and right-click an input that the machine gives back, such as a programmed circuit or a mould. A gold frame marks it, and a job needs only one, however often the recipe runs.
-- An output that comes only now and then is best left out. The card stores it anyway when it comes.
-- A recipe taken from JEI keeps the other items its tags allow, and its fluids.
+Switch to Processing and type the machine group of its [machine card](page:machine_card).
 
-The Recipes page of any terminal lists every file and where it is. A pattern terminal can open a file again to change it. Saving under the same name replaces the old file.
+- Right-click a slot with a full bucket for its fluid.
+- Sneak and right-click an input that comes back, such as a mould. It gets a gold frame, and a job needs only one.
+- Leave out results that only come now and then. They are stored anyway.
 
-Next, read [Fabricators](page:fabricators) to see who does the work.
+## Change one
+
+The Recipes page of any terminal lists every file. Open it in a pattern terminal, change it and save it under the same name.

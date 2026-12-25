@@ -3,6 +3,7 @@ package dev.siliconics.pocket;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Slots;
 import dev.siliconics.block.Upgrades;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.CableType;
@@ -54,7 +55,7 @@ import org.jspecify.annotations.Nullable;
  * back. With one of the other disks it works on the pad for as long as the disk lies in it. The sums for all of this are done by a quantum computer,
  * so one has to run on the same network.
  */
-public final class WorldLoader extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Overlay {
+public final class WorldLoader extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Overlay, Slots {
     static final int LOOK_EVERY = 20;
 
     /** What it does or waits for. The name is part of a translation key. */
@@ -329,16 +330,13 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getContainerSize() { return 1; }
     @Override public boolean isEmpty() { return disk().isEmpty(); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) { note = null; setChanged(); return ContainerHelper.removeItem(items, slot, count); }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); note = null; setChanged(); }
     @Override public int getMaxStackSize() { return 1; }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
-    @Override public void clearContent() { items.clear(); setChanged(); }
     // Disks go in and out by hand only, so that a hopper cannot take a world past the rights of its owner.
     @Override public int[] getSlotsForFace(Direction side) { return new int[0]; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }

@@ -86,6 +86,12 @@ public final class DriveItem extends HardwareItem {
     /** A blank drive stacks. One that has been used has its own id and does not. */
     public static @Nullable UUID id(ItemStack stack) { Label l = stack.get(Hardware.DRIVE_LABEL.get()); return l == null ? null : l.id; }
 
+    /** Whether nothing is lost with this item: it is no drive, or one without contents, jobs and array. */
+    public static boolean empty(ItemStack stack) {
+        Label l = stack.get(Hardware.DRIVE_LABEL.get());
+        return !stack.has(Hardware.OS_LABEL.get()) && (l == null || l.usedKb == 0 && l.array.isEmpty());
+    }
+
     /** A drive item that burns or blows up is gone for good, so what it held becomes something a backup can bring back. */
     @Override @SuppressWarnings("deprecation") public void onDestroyed(ItemEntity entity) {
         UUID id = id(entity.getItem());
@@ -114,7 +120,7 @@ public final class DriveItem extends HardwareItem {
         if (os != null) {
             lines.accept(Text.of("os.drive").copy().withStyle(ChatFormatting.GOLD));
             lines.accept(Text.of("os.address", os.address()).copy().withStyle(ChatFormatting.GRAY));
-            lines.accept(Text.of("os.jobs", os.jobs()).copy().withStyle(ChatFormatting.GRAY));
+            lines.accept(Text.of("os.holds", os.jobs(), os.mails()).copy().withStyle(ChatFormatting.GRAY));
             lines.accept(Text.of("os.not_storage").copy().withStyle(ChatFormatting.DARK_GRAY));
         } else if (l != null) {
             if (l.failed) lines.accept(Text.of("drive.failed").copy().withStyle(ChatFormatting.RED));

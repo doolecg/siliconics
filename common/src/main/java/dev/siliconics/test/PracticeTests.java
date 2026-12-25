@@ -1,26 +1,34 @@
 package dev.siliconics.test;
 
 import dev.siliconics.automation.CardSettings;
+import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.FabricatorMenu;
+import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.Crontab;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Sides;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.gear.Switch;
+import dev.siliconics.making.Lithography;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.practice.Builder;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Room;
+import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.PortMode;
 import dev.siliconics.pocket.WorldLoader;
 import dev.siliconics.pocket.WorldSocket;
 import dev.siliconics.quantum.CleanController;
 import dev.siliconics.quantum.Cryostat;
+import dev.siliconics.quantum.QuantumMenu;
 import dev.siliconics.rack.RackEntity;
+import dev.siliconics.sensor.QuantumSensor;
 import dev.siliconics.wifi.AccessPoint;
 import dev.siliconics.wifi.PortableTerminalItem;
 import dev.siliconics.wifi.Wifi;
@@ -60,6 +68,15 @@ final class PracticeTests {
         SharedGameTests.add("practiceTasks", 2_400, h -> play(h, "tasks", PracticeTests::tasks));
         SharedGameTests.add("practiceClean", 1_200, h -> play(h, "clean", PracticeTests::clean));
         SharedGameTests.add("practiceQuantum", 3_000, h -> play(h, "quantum", PracticeTests::quantum));
+        SharedGameTests.add("practiceMachines", 1_800, h -> play(h, "machines", PracticeTests::machines));
+        SharedGameTests.add("practiceQubits", 3_000, h -> play(h, "qubits", PracticeTests::qubits));
+        SharedGameTests.add("everyChapterIsInTheList", 20, h -> {
+            List<Integer> all = new ArrayList<>(Course.ORDER);
+            all.add(Course.STREET);
+            all.sort(null);
+            h.assertValueEqual(all, java.util.stream.IntStream.range(0, Course.CHAPTERS.size()).boxed().toList(), "chapters in the list");
+            h.succeed();
+        });
     }
 
     private static void everyStepHasItsWords(GameTestHelper h) {
@@ -170,7 +187,7 @@ final class PracticeTests {
     private static PortPlate plate(Play p) { return p.room.plateAt(p.at(12, 5)); }
 
     private static void crafting(Play p) {
-        BlockPos maker = p.at(7, 6);
+        BlockPos maker = p.at(7, 6), reader = p.at(10, 6);
         p.step("write", () -> p.learn("stick", 4, "oak_planks", 2))
                 .step("fabricator", () -> {
                     p.room.machine("fabricator", maker);
@@ -178,7 +195,61 @@ final class PracticeTests {
                 })
                 .step("order", () -> CardsTests.start(p.b, p.room.computerNetwork(), p.room.key("stick"), 4))
                 .step("chain", () -> p.learn("oak_planks", 4, "oak_log", 1))
-                .step("many", () -> CardsTests.start(p.b, p.room.computerNetwork(), p.room.key("stick"), 64));
+                .step("many", () -> CardsTests.start(p.b, p.room.computerNetwork(), p.room.key("stick"), 64))
+                .step("stick", () -> p.b.player.getInventory().setItem(3, p.room.stick("chest", 1, "", "oak_planks", 8)))
+                .step("quick", () -> {
+                    Fabricator f = (Fabricator) p.h.getLevel().getBlockEntity(maker);
+                    f.stick().setItem(0, p.b.player.getInventory().removeItem(3, 1));
+                    p.opens(f);
+                    Bench.press(p.b.player, FabricatorMenu.START, buf -> {});
+                })
+                .step("reader", () -> {
+                    p.room.machine("memory_reader", reader);
+                    p.cable(CableType.CAT5E, 1, Builder.side(reader, Direction.NORTH), Builder.side(p.at(7, 3), Direction.EAST));
+                })
+                .step("install", () -> {
+                    MemoryReader r = (MemoryReader) p.h.getLevel().getBlockEntity(reader);
+                    r.sticks().setItem(0, p.room.stick("chest", 1, "", "oak_planks", 8));
+                    p.b.same(r.install(), 1, "recipes installed");
+                });
+    }
+
+    private static void machines(Play p) {
+        Supplier<Lithography> machine = () -> (Lithography) p.h.getLevel().getBlockEntity(p.at(8, 4));
+        p.step("print", () -> {
+                    machine.get().setItem(Lithography.WAFER, Builder.stack("wafer", 16));
+                    machine.get().setItem(Lithography.EXTRA, Builder.stack("minecraft:redstone", 16));
+                    machine.get().setItem(Lithography.MASK, Builder.stack("mask_basic", 1));
+                })
+                .step("sides", () -> machine.get().sides().set(Sides.Face.RIGHT, Sides.Mode.OUT))
+                .step("speed", () -> machine.get().upgrades().setItem(0, Builder.stack("speed_module", 1)))
+                .step("saving", () -> machine.get().upgrades().setItem(1, Builder.stack("efficiency_module", 1)));
+    }
+
+    private static void qubits(Play p) {
+        BlockPos field = p.at(4, 6), near = p.at(4, 10), far = p.at(5, 10), sensor = p.at(5, 8);
+        ItemStack jump = Builder.stack("jump_disk", 1);
+        p.step("grow", () -> ((WorldLoader) p.h.getLevel().getBlockEntity(field)).setItem(0, Builder.stack("growth_disk", 1)))
+                .step("tune", () -> ((WorldLoader) p.h.getLevel().getBlockEntity(field)).getItem(0).set(Pockets.PAD_QUBITS.get(), 64))
+                .step("lead", () -> {
+                    p.room.use(jump, far, Direction.UP);
+                    p.b.player.getInventory().setItem(3, jump);
+                })
+                .step("jump", () -> {
+                    ((WorldLoader) p.h.getLevel().getBlockEntity(near)).setItem(0, jump);
+                    p.b.player.setPos(Vec3.atBottomCenterOf(p.at(2, 10)));
+                })
+                .step("scan", () -> p.b.check(((QuantumSensor) p.h.getLevel().getBlockEntity(sensor)).scan(), "it did not start to scan"))
+                .step("dig", () -> {
+                    BlockPos ore = p.room.spot(15, -2, 12);
+                    p.b.check(((QuantumSensor) p.h.getLevel().getBlockEntity(sensor)).survey().kinds().contains("c:ores/diamond"), "the map shows no diamond");
+                    p.b.check(p.h.getLevel().getBlockState(ore).is(net.minecraft.world.level.block.Blocks.DEEPSLATE_DIAMOND_ORE), "the ore is not where it was put");
+                    p.b.player.getInventory().add(Builder.stack("minecraft:diamond", 1));
+                })
+                .step("remote", () -> {
+                    p.opens((Cryostat) p.h.getLevel().getBlockEntity(p.room.spot(12, 1, 7)));
+                    Bench.press(p.b.player, QuantumMenu.REMOTE, buf -> {});
+                });
     }
 
     private static void storage(Play p) {

@@ -3,6 +3,8 @@ package dev.siliconics.test;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.Sides;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.DriveItem;
+import dev.siliconics.computer.Hardware;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.CableType;
 import dev.siliconics.making.Generator;
@@ -50,6 +52,7 @@ final class MakingTests {
         SharedGameTests.add("maskIsKept", 500, MakingTests::maskIsKept);
         SharedGameTests.add("machineWorksWithHoppers", 500, MakingTests::machineWorksWithHoppers);
         SharedGameTests.add("shortEnergyStopsLithography", 600, MakingTests::shortEnergyStopsLithography);
+        SharedGameTests.add("usedDriveIsNotPrintedOver", 40, MakingTests::usedDriveIsNotPrintedOver);
         SharedGameTests.add("fullOutputStopsLithography", 100, MakingTests::fullOutputStopsLithography);
         SharedGameTests.add("extraJobWaitsForCleanRoom", 200, MakingTests::extraJobWaitsForCleanRoom);
         SharedGameTests.add("powerCableFeedsLithography", 500, MakingTests::powerCableFeedsLithography);
@@ -111,6 +114,28 @@ final class MakingTests {
             holds(h, m, Lithography.EXTRA, "minecraft:redstone", 0, "the redstone was not used");
             b.same(stored(m), 6_000, "energy left after a basic chip");
             h.assertTrue(!h.getBlockState(A).getValue(BlockStateProperties.LIT), "an idle machine is lit");
+            h.succeed();
+        });
+    }
+
+    private static void usedDriveIsNotPrintedOver(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Lithography used = lithography(b, A), fresh = lithography(b, A.east(3));
+        ItemStack drive = Bench.stack("quantum_drive", 1);
+        drive.set(Hardware.DRIVE_LABEL.get(), new DriveItem.Label(java.util.UUID.randomUUID(), 5_000, 1, 1, false, "", List.of()));
+        b.check(!DriveItem.empty(drive) && DriveItem.empty(Bench.stack("quantum_drive", 1)), "which drives are empty");
+        h.runAfterDelay(2, () -> {
+            b.check(!used.canPlaceItem(Lithography.WAFER, drive) && fresh.canPlaceItem(Lithography.WAFER, Bench.stack("quantum_drive", 1)), "what the slot takes");
+            for (Lithography m : new Lithography[] {used, fresh}) {
+                load(m, "mask_quantum", 1, new ItemStack(Items.SHULKER_SHELL));
+                m.setItem(Lithography.WAFER, m == used ? drive : Bench.stack("quantum_drive", 1));
+                b.energy(m == used ? A : A.east(3));
+            }
+        });
+        h.runAfterDelay(25, () -> {
+            // Neither stands in a clean room, but only the empty drive gets as far as being told so.
+            b.check(used.state() != Lithography.State.NOT_CLEAN, "a drive with items on it would be used up");
+            b.check(fresh.state() == Lithography.State.NOT_CLEAN, "an empty drive was refused: " + fresh.state());
             h.succeed();
         });
     }

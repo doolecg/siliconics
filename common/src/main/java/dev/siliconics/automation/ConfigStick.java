@@ -25,14 +25,15 @@ import net.minecraft.world.level.Level;
 
 /** Copies the cards of a plate, or one card, and sets others up the same way from what the player carries. */
 public final class ConfigStick extends HandTool {
-    /** One card as the stick remembers it. */
-    public record Entry(int slot, Item card, CardSettings settings, List<Item> modules, List<Recipe> sticks) {
+    /** One card as the stick remembers it. {@code filters} is what is written on its filters, in the order of the modules. */
+    public record Entry(int slot, Item card, CardSettings settings, List<Item> modules, List<Recipe> sticks, List<Filter> filters) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("slot").forGetter(Entry::slot),
                 BuiltInRegistries.ITEM.byNameCodec().fieldOf("card").forGetter(Entry::card),
                 CardSettings.CODEC.fieldOf("settings").forGetter(Entry::settings),
                 Saves.list(BuiltInRegistries.ITEM.byNameCodec()).fieldOf("modules").forGetter(Entry::modules),
-                RecipeStick.CODEC.listOf().fieldOf("sticks").forGetter(Entry::sticks)).apply(i, Entry::new));
+                RecipeStick.CODEC.listOf().fieldOf("sticks").forGetter(Entry::sticks),
+                Filter.CODEC.listOf().optionalFieldOf("filters", List.of()).forGetter(Entry::filters)).apply(i, Entry::new));
     }
 
     /** What is on a stick: a whole plate, or a single card. */
@@ -77,7 +78,8 @@ public final class ConfigStick extends HandTool {
 
     private static Entry entry(int slot, ItemStack card) {
         return new Entry(slot, card.getItem(), CardItem.settings(card), CardItem.modules(card).stream().map(ItemStack::getItem).toList(),
-                CardItem.sticks(card).stream().map(RecipeStick::read).filter(r -> r != null).toList());
+                CardItem.sticks(card).stream().map(RecipeStick::read).filter(r -> r != null).toList(),
+                CardItem.modules(card).stream().filter(FilterItem::is).map(Filter::of).toList());
     }
 
     public static void copy(ServerPlayer player, ItemStack stick, PortPlate plate) {
@@ -129,10 +131,16 @@ public final class ConfigStick extends HandTool {
         CardItem.set(card, e.settings());
 
         List<ItemStack> had = new ArrayList<>(CardItem.modules(card)), modules = new ArrayList<>();
+        int filter = 0;
         for (Item wanted : e.modules()) {
             ItemStack found = had.stream().filter(s -> s.is(wanted)).findFirst().orElse(null);
             if (found != null) had.remove(found);
             else found = take(player, s -> s.is(wanted));
+            // The filters are written in the order of their modules. Only one that was found can be written on.
+            if (wanted instanceof FilterItem && filter < e.filters().size()) {
+                Filter to = e.filters().get(filter++);
+                if (!found.isEmpty()) to.write(found);
+            }
             if (found.isEmpty()) all = false;
             else modules.add(found);
         }

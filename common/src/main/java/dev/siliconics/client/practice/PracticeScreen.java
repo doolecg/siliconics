@@ -6,87 +6,80 @@ import dev.siliconics.menu.Layout;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Practice;
 import dev.siliconics.practice.Stations;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** The list of chapters, and help for a player who is stuck. Among the example stations it lists those first, and takes the player to one. */
+/** All of the guide world in one list: the chapters on the left, and both sides of the street of examples beside them. */
 final class PracticeScreen extends Screen {
-    private static final int WIDTH = 270, LEFT = Layout.MARGIN, WIDE = WIDTH - 2 * LEFT, ROW = Layout.BUTTON + Layout.SPLIT, START = 70;
+    private static final int ROW = Layout.BUTTON + Layout.SPLIT, LED = 6 + Layout.SPLIT, APART = Layout.WORDS;
+    /** The widths of the three columns, and where each begins, counted from the first. */
+    private static final int[] COLUMNS = {150, 112, 112}, AT = {0, COLUMNS[0] + APART, COLUMNS[0] + COLUMNS[1] + 2 * APART};
+    private static final int WIDE = AT[2] + COLUMNS[2] + 2 * Layout.PAD, WIDTH = WIDE + 2 * Layout.MARGIN, ITEMS = 112, SKIP = 84;
     /** The stops on the left of the street, which come first in the list. */
-    private static final int BUILD = Stations.STOPS.indexOf("jobs"), COLUMN = (WIDE - 2 * Layout.PAD - Layout.GAP) / 2;
-    private int left, top, tall, box;
-    private boolean stops;
+    private static final int BUILD = Stations.STOPS.indexOf("jobs"), ROWS = Math.max(Course.ORDER.size(), Math.max(BUILD, Stations.STOPS.size() - BUILD));
+    private static final int BOX = Layout.LINE + ROWS * ROW - Layout.SPLIT + 2 * Layout.PAD, TALL = Layout.TOP + BOX + Layout.MARGIN;
+    private int left, top;
 
-    PracticeScreen() {
-        super(PracticeClient.text("chapters"));
-        stops = tour();
-    }
+    PracticeScreen() { super(PracticeClient.text("guide")); }
 
-    /** Whether the example stations stand there to be visited. */
-    private static boolean tour() {
-        PracticeClient.State s = PracticeClient.state();
-        return s != null && s.course().id().equals(Course.TOUR) && s.phase() == Practice.Phase.DOING;
-    }
+    private static boolean street() { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == Course.STREET; }
+    /** Whether the examples are being built, and nothing else can be chosen. */
+    private static boolean busy() { return street() && PracticeClient.state().phase() == Practice.Phase.BUILDING; }
+    private static boolean current(int chapter) { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
+
+    private int column(int i) { return left + Layout.MARGIN + Layout.PAD + AT[i]; }
+    private int row(int i) { return top + Layout.TOP + Layout.PAD + Layout.LINE + i * ROW; }
 
     @Override protected void init() {
-        int rows = stops ? Math.max(BUILD, Stations.STOPS.size() - BUILD) : Course.CHAPTERS.size();
-        box = rows * ROW - Layout.SPLIT + 2 * Layout.PAD + (stops ? Layout.LINE : 0);
-        int foot = Layout.TOP + box + Layout.GAP;
-        tall = foot + Layout.BUTTON + Layout.MARGIN;
         left = (width - WIDTH) / 2;
-        top = (height - tall) / 2;
-        int y = top + foot;
-        if (stops) {
-            for (int i = 0; i < Stations.STOPS.size(); i++) {
-                int which = i, row = i < BUILD ? i : i - BUILD;
-                addRenderableWidget(new UiButton(column(i < BUILD ? 0 : 1), top + Layout.TOP + Layout.PAD + Layout.LINE + row * ROW, COLUMN, Layout.BUTTON, name(i, ""), () -> ask(Practice.VISIT, which)).tip(() -> List.of(name(which, ".sub"))));
-            }
-            addRenderableWidget(new UiButton(left + LEFT, y, WIDE, Layout.BUTTON, PracticeClient.text("chapters"), () -> show(false)));
-            return;
+        top = (height - TALL) / 2;
+        for (int i = 0; i < Course.ORDER.size(); i++) {
+            int which = Course.ORDER.get(i);
+            addRenderableWidget(new UiButton(column(0) + LED, row(i), COLUMNS[0] - LED, Layout.BUTTON, PracticeClient.title(which), () -> ask(Practice.START, which))
+                    .on(() -> current(which)).usable(() -> !busy()).tip(() -> List.of(PracticeClient.text(current(which) ? "restart" : "start"), PracticeClient.text("start.tip"))));
         }
-        for (int i = 0; i < Course.CHAPTERS.size(); i++) {
-            int which = i;
-            addRenderableWidget(new UiButton(left + LEFT + WIDE - Layout.PAD - START, top + Layout.TOP + Layout.PAD + i * ROW, START, Layout.BUTTON, PracticeClient.text("start"), () -> ask(Practice.START, which))
-                    .label(() -> PracticeClient.text(current(which) ? "restart" : "start")).tip(() -> List.of(PracticeClient.text("start.tip"))));
+        for (int i = 0; i < Stations.STOPS.size(); i++) {
+            int which = i, side = i < BUILD ? 0 : 1;
+            addRenderableWidget(new UiButton(column(1 + side), row(i - side * BUILD), COLUMNS[1 + side], Layout.BUTTON, stop(i, ""), () -> ask(Practice.VISIT, which)).usable(() -> !busy()).tip(() -> visit(which)));
         }
-        if (tour()) {
-            addRenderableWidget(new UiButton(left + LEFT, y, WIDE, Layout.BUTTON, PracticeClient.text("stations"), () -> show(true)));
-            return;
-        }
-        addRenderableWidget(new UiButton(left + LEFT, y, Layout.partWidth(0, 2, WIDE), Layout.BUTTON, PracticeClient.text("items"), () -> ask(Practice.ITEMS, 0)).tip(() -> List.of(PracticeClient.text("items.tip"))));
-        addRenderableWidget(new UiButton(left + LEFT + Layout.part(1, 2, WIDE), y, Layout.partWidth(1, 2, WIDE), Layout.BUTTON, PracticeClient.text("skip"), () -> ask(Practice.SKIP, 0)));
+        // Help for the step in hand, or a way to have the street again as it was.
+        int right = left + WIDTH - Layout.MARGIN, y = top + (Layout.TOP - Layout.BUTTON) / 2;
+        addRenderableWidget(new UiButton(right - SKIP, y, SKIP, Layout.BUTTON, PracticeClient.text("skip"), () -> ask(Practice.SKIP, 0)).shown(() -> !street()));
+        addRenderableWidget(new UiButton(right - SKIP - Layout.GAP - ITEMS, y, ITEMS, Layout.BUTTON, PracticeClient.text("items"), () -> ask(Practice.ITEMS, 0)).shown(() -> !street())
+                .tip(() -> List.of(PracticeClient.text("items.tip"))));
+        addRenderableWidget(new UiButton(right - ITEMS, y, ITEMS, Layout.BUTTON, PracticeClient.text("again"), () -> ask(Practice.START, Course.STREET)).shown(PracticeScreen::street).usable(() -> !busy())
+                .tip(() -> List.of(PracticeClient.text("again.tip"))));
+        refresh();
     }
-    private void show(boolean stops) {
-        this.stops = stops;
-        rebuildWidgets();
+    private void refresh() { for (var w : children()) if (w instanceof UiButton b) b.refresh(); }
+    @Override public void tick() { refresh(); }
+
+    private static Component stop(int stop, String part) { return Component.translatable("siliconics.tour.bay." + Stations.STOPS.get(stop) + part); }
+    private static List<Component> visit(int stop) {
+        List<Component> out = new ArrayList<>(List.of(stop(stop, ".sub")));
+        if (!street()) out.add(PracticeClient.text("visit.tip"));
+        return out;
     }
-    private int column(int i) { return left + LEFT + Layout.PAD + i * (COLUMN + Layout.GAP); }
-    private static Component name(int stop, String part) { return Component.translatable("siliconics.tour.bay." + Stations.STOPS.get(stop) + part); }
 
     private void ask(int what, int which) {
         PracticeClient.ask(what, which);
         onClose();
     }
 
-    private static boolean current(int chapter) { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
-
     @Override public void extractBackground(GuiGraphicsExtractor g) {
         super.extractBackground(g);
-        Theme.window(g, left, top, WIDTH, tall, false);
-        Theme.title(g, font, stops ? PracticeClient.text("stations") : title, left, top, WIDTH - 2 * Layout.WORDS);
-        Theme.draw(g, "inset", left + LEFT, top + Layout.TOP, WIDE, box);
-        PracticeClient.State s = PracticeClient.state();
-        if (s == null) return;
-        if (stops) {
-            for (int i = 0; i < 2; i++) Theme.text(g, font, Component.translatable("siliconics.tour.gate." + (i == 0 ? "left" : "right")), column(i), top + Layout.TOP + Layout.PAD, Theme.DIM);
-            return;
-        }
-        for (int i = 0; i < Course.CHAPTERS.size(); i++) {
-            int x = left + LEFT + Layout.PAD, y = top + Layout.TOP + Layout.PAD + 3 + i * ROW;
-            Theme.led(g, s.finished(i) ? Theme.Level.OK : current(i) ? Theme.Level.WARN : Theme.Level.OFF, x, y + 1);
-            Theme.text(g, font, PracticeClient.title(i), x + 6 + Layout.GAP, y, current(i) ? Theme.TEXT : Theme.DIM);
+        Theme.window(g, left, top, WIDTH, TALL, false);
+        Theme.title(g, font, title, left, top, WIDTH - 2 * Layout.WORDS - ITEMS - Layout.GAP - SKIP);
+        Theme.draw(g, "inset", left + Layout.MARGIN, top + Layout.TOP, WIDE, BOX);
+        Component[] heads = {PracticeClient.text("learn"), Component.translatable("siliconics.tour.gate.left"), Component.translatable("siliconics.tour.gate.right")};
+        for (int i = 0; i < heads.length; i++) Theme.text(g, font, heads[i], column(i), top + Layout.TOP + Layout.PAD, Theme.DIM);
+        if (!(PracticeClient.state() instanceof PracticeClient.State s)) return;
+        for (int i = 0; i < Course.ORDER.size(); i++) {
+            int which = Course.ORDER.get(i);
+            Theme.led(g, s.finished(which) ? Theme.Level.OK : current(which) ? Theme.Level.WARN : Theme.Level.OFF, column(0), row(i) + (Layout.BUTTON - 6) / 2);
         }
     }
 

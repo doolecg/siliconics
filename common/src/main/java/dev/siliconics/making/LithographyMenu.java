@@ -1,10 +1,7 @@
 package dev.siliconics.making;
 
-import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
-import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;

@@ -24,7 +24,8 @@ public final class Hardware {
     static {
         for (String id : new String[] {"motherboard", "motherboard_workstation", "motherboard_server", "cpu_dual", "cpu_octo", "cpu_server", "cooler", "cooler_liquid",
                 "psu", "psu_gold", "psu_server", "ram_4", "ram_16", "ram_64", "gpu", "gpu_server", "nic", "nic_10g", "nic_100g", "nic_800g"}) PARTS.put(id, Reg.item(id, HardwareItem::new));
-        for (String id : new String[] {"hdd", "hdd_16", "hdd_64", "hdd_archive", "ssd_16", "ssd", "nvme", "ssd_enterprise", "quantum_drive"}) PARTS.put(id, Reg.item(id, DriveItem::new));
+        for (String id : new String[] {"hdd", "hdd_16", "hdd_64", "hdd_archive", "ssd_16", "ssd", "nvme", "ssd_enterprise",
+                "quantum_drive", "quantum_drive_256", "quantum_drive_1p", "quantum_drive_4p", "quantum_drive_16p"}) PARTS.put(id, Reg.item(id, DriveItem::new));
     }
 
     private Hardware() {}

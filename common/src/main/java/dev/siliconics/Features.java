@@ -43,6 +43,7 @@ final class Features {
         RecipeStick.register();
         Making.register();
         dev.siliconics.far.Far.register();
+        dev.siliconics.comms.Comms.register();
         dev.siliconics.energy.Energy.register();
         dev.siliconics.tank.Tanks.register();
         NasFeature.register();

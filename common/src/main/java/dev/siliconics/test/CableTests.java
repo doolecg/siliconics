@@ -21,10 +21,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -32,6 +37,7 @@ final class CableTests {
     private CableTests() {}
 
     static void register() {
+        SharedGameTests.add("pipeModsDigRoundOurBlocks", 20, CableTests::pipeModsDigRoundOurBlocks);
         SharedGameTests.add("nineCablesOneBlock", 40, CableTests::nineCablesOneBlock);
         SharedGameTests.add("breakOneLeavesEight", 40, CableTests::breakOneLeavesEight);
         SharedGameTests.add("reloadKeepsCables", 40, CableTests::reloadKeepsCables);
@@ -319,6 +325,18 @@ final class CableTests {
         int run = b.bundle(new BlockPos(5, 1, 13)).strands().getFirst().run();
         b.networks().recolour(run, 14);
         for (int z = 11; z < 17; z++) b.same(b.bundle(new BlockPos(5, 1, z)).strand(run).colour(), 14, "colour");
+        h.succeed();
+    }
+
+    /** Every block of ours that a player places is in the tag Pipe Connector reads. Blocks of ruins may go. */
+    private static void pipeModsDigRoundOurBlocks(GameTestHelper h) {
+        var tag = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("pipe_connector", "unbreakable_blocks"));
+        List<String> ruins = List.of("ruined_rack", "ruined_casing", "cracked_screen");
+        List<String> missing = BuiltInRegistries.BLOCK.entrySet().stream()
+                .filter(e -> e.getKey().identifier().getNamespace().equals("siliconics") && !ruins.contains(e.getKey().identifier().getPath()))
+                .filter(e -> (e.getValue().asItem() != Items.AIR || e.getKey().identifier().getPath().equals("cable")) && !e.getValue().defaultBlockState().is(tag))
+                .map(e -> e.getKey().identifier().getPath()).sorted().toList();
+        h.assertTrue(missing.isEmpty(), "Pipe Connector may dig through " + missing);
         h.succeed();
     }
 }

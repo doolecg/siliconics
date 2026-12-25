@@ -4,9 +4,12 @@ icon: hdd
 category: storage
 order: 1
 ---
-Your items live on drives. Put drives into a computer or a NAS and they join your network. A drive in the OS bay is an [OS drive](page:os_drive) and holds no items.
+Put drives into a computer or a NAS, and they join your storage. The OS bay is for an [OS drive](page:os_drive).
 
-Each item takes 1 MB. An item with extra data, such as an enchantment or a custom name, takes 8 MB. A bucket of fluid takes 1 MB.
+| Thing | Takes |
+|---|---|
+| Item, or bucket of fluid | 1 MB |
+| Item with extra data, such as enchantments | 8 MB |
 
 | Drive | Items it holds |
 |---|---|
@@ -19,13 +22,18 @@ Each item takes 1 MB. An item with extra data, such as an enchantment or a custo
 | [1 TB Enterprise](item:ssd_enterprise) | 1,000,000 |
 | [4 TB Archive](item:hdd_archive) | 4,000,000 |
 | [64 TB Quantum](item:quantum_drive) | 64,000,000 |
+| [16 PB Quantum](item:quantum_drive_16p) | 16,000,000,000 |
 
-Hard drives hold much for their price and are slow. Solid state drives are quick. An Archive Drive is the place for what you have by the million and seldom touch.
+Hard drives are cheap and slow, solid state drives quick.
 
-Drives wear out. Hard drives wear with time switched on, about 100 hours for the smallest. Solid state drives wear as items are written to them. Quantum drives never wear.
+## Wear
 
-A failed drive keeps your items until you repair it, unless the server says otherwise. See [RAID](page:raid) and [Backups](page:backups) to be safe.
+Hard drives wear while switched on, the smallest in about 100 hours. Solid state drives wear with each item written. [Quantum drives](page:quantum_drives) never wear.
 
-Every computer, NAS and Store card has two numbers. The highest **Fill first** gets new items first, and the highest **Empty first** gives its items up first. Click the button to change between them.
+A failed drive keeps its items until you [repair it](page:recovery), unless the server says otherwise. [RAID](page:raid) and [Backups](page:backups) keep you safe.
+
+## Order
+
+**Fill first**: the highest number gets new items first. **Empty first**: the highest gives up its items first. Each computer, NAS and Store card has both.
 
 {recipe:hdd}

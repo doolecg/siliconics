@@ -7,7 +7,6 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.computer.Computer;
-import dev.siliconics.computer.Hardware;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;

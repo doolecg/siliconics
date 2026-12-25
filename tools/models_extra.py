@@ -10,7 +10,6 @@ def replicator(): return block("replicator_front")
 def recovery_bench(): return block("recovery_bench")
 def tape_library(): return block("tape_library", side="tape_library_side")
 
-def battery_bank(lit): return block(f"battery_bank_{lit}")
 def capacitor(lit):
     """A standing can on a steel foot, with two copper terminals on its lid and a gauge up its front."""
     g = f"capacitor_gauge_{lit}"; c = "capacitor_shell"

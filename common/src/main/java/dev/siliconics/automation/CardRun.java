@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -112,16 +113,19 @@ final class CardRun {
         }
         return GlobalPos.of(plate.level().dimension(), at);
     }
-    /** The only keys this card moves, or null if its filter lets more through than it names. */
-    @Nullable Set<ResKey> samples() {
-        CardSettings s = settings();
-        if (s.filter().isEmpty() || s.deny() || CardItem.fuzzy(card())) return null;
-        return new LinkedHashSet<>(s.filter().subList(0, Math.min(s.filter().size(), CardItem.samples(card()))));
+    private @Nullable CardRule rule;
+    private CardRule rule() {
+        ItemStack card = card();
+        if (rule == null || !rule.of(card)) rule = new CardRule(card);
+        return rule;
     }
+    /** The only keys this card moves, or null if its filter lets more through than it names. */
+    @Nullable Set<ResKey> samples() { return rule().names(); }
 
     void clear() {
         of = ItemStack.EMPTY;
         delay = 0;
+        quota = until = 0;
         credit = 0;
         signal = input = 0;
         store = null;
@@ -157,7 +161,7 @@ final class CardRun {
         CardKind kind = kind();
         if (kind == null) return;
         SimSettings sim = device().networks().sim();
-        boolean moved = false, busy = false;
+        boolean moved = false, busy = false, goesOn = false, rest = false;
         working = false;
         why = Why.NOTHING;
         if (!enabled()) { signal = input = 0; why = Why.PAUSED; }
@@ -172,8 +176,14 @@ final class CardRun {
                         if (!ownerMay(Right.TAKE) && !ownerMay(Right.INSERT)) why = Why.NO_RIGHT;
                     }
                     default -> {
-                        if (!spend(network)) busy = true;
-                        else moved = settings().mode() == Mode.IMPORT ? take(network) : settings().mode() == Mode.EXPORT ? give(network) : stock(network);
+                        goesOn = now < until && quota > 0;
+                        if (!goesOn && !spend(network)) busy = true;
+                        else {
+                            if (!goesOn) { quota = rate(); until = now + sim.cardBusyTicks(); }
+                            long holds = network.holds();
+                            moved = settings().mode() == Mode.IMPORT ? take(network) : settings().mode() == Mode.EXPORT ? give(network) : stock(network);
+                            rest = moved && quota > 0 && network.holds() != holds && now + 1 < until;
+                        }
                     }
                 }
             }
@@ -208,8 +218,10 @@ final class CardRun {
         // A stored block is only read again now and then, to catch what was changed by hand.
         if ((kind == CardKind.ITEM || kind == CardKind.FLUID) && settings().mode() == Mode.STORE) delay = sim.cardIdleTicks();
         else {
-            delay = CardClock.next(delay, moved || busy, sim);
-            if (moved || busy) delay = Math.max(1, delay - CardItem.count(card(), Automation.SPEED_MODULE.get()) * Automation.SPEED_TICKS.get());
+            delay = rest ? 1 : goesOn ? (int) (until - now) : CardClock.next(delay, moved || busy, sim);
+            // The limit of a power card is for each tick, and so are the limits of most blocks it works on.
+            if (kind == CardKind.POWER && (moved || busy)) delay = 1;
+            else if ((moved || busy) && kind != CardKind.ITEM && kind != CardKind.FLUID) delay = Math.max(1, delay - CardItem.count(card(), Automation.SPEED_MODULE.get()) * Automation.SPEED_TICKS.get());
         }
         due = now + delay;
         if (kind == CardKind.MACHINE && settings().machine().blocking() == Blocking.PULSE) {
@@ -230,23 +242,13 @@ final class CardRun {
     /** A link that was full in this tick is the likelier reason, as the network does not say which move it held back. */
     private Why stuck(Network network, Why otherwise) { return network.linkFull() ? Why.LINK_FULL : otherwise; }
 
-    private long stacked() {
-        long factor = 1;
-        for (int i = CardItem.count(card(), Automation.STACK_MODULE.get()); i > 0; i--) factor *= Automation.STACK_FACTOR.get();
-        return factor;
-    }
+    /**
+     * What the last run may still move, and the tick in which the next one begins. A slow drive or cable takes a large run in
+     * parts, one in each tick between.
+     */
+    private long quota, until;
     /** What one run may move: items, thousandths of a bucket or FE. */
-    private long rate() {
-        // Energy needs no link, and the packs that use a lot of it move far more than a stack of items a tick.
-        if (kind() == CardKind.POWER) return stacked() * Automation.FE.get();
-        long items = Math.min(Automation.ITEMS_MOST.get() * links(), stacked() * Automation.ITEMS.get());
-        return kind() == CardKind.FLUID ? items * Automation.FLUID.get() : items;
-    }
-    /** How many times the usual most a run may move, from the speed of the plate's fastest link. */
-    private long links() {
-        Network network = device().network();
-        return network == null ? 1 : Math.max(1, (long) (network.linkGb(device()) / Automation.GB_STEP.get()));
-    }
+    private long rate() { return kind() == CardKind.POWER ? CardItem.fePerTick(card()) : CardItem.perRun(card()); }
     private long unit() { return kind() == CardKind.FLUID ? 1_000 : 1; }
 
     // ------------------------------------------------------------------ items and fluids
@@ -254,7 +256,7 @@ final class CardRun {
     private ResKey.Kind resource() { return kind() == CardKind.FLUID ? ResKey.Kind.FLUID : ResKey.Kind.ITEM; }
     /** A world card moves blocks and the fluids that lie about in the world. */
     private boolean suits(ResKey key) { return key.kind() == resource() || kind() == CardKind.WORLD && key.kind() == ResKey.Kind.FLUID; }
-    private boolean passes(ResKey key) { return suits(key) && !RecipeFiles.is(key) && CardItem.passes(card(), key); }
+    private boolean passes(ResKey key) { return suits(key) && !RecipeFiles.is(key) && rule().passes(key); }
 
     private boolean meets(CardRun other) {
         int mine = settings().vlan(), theirs = other.settings().vlan();
@@ -315,7 +317,7 @@ final class CardRun {
     private boolean take(Network network) {
         ResourcePort mine = port(plate.neighbour(settings()));
         if (mine == null) { why = Why.NO_BLOCK; return false; }
-        long max = rate(), left = max, unit = unit();
+        long max = quota, left = max, unit = unit();
         int vlan = settings().vlan();
         Set<ResKey> here = new LinkedHashSet<>();
         boolean[] any = {false};
@@ -341,6 +343,7 @@ final class CardRun {
             left -= PlateStore.closed(plate, () -> mine.take(this::passes, room, (key, n, commit) -> network.insert(device(), port(), vlan, key, n, commit)));
         }
         network.worked((max - left + unit - 1) / unit);
+        quota = left;
         if (left == max && why == Why.NOTHING) why = stuck(network, Why.TARGET_FULL);
         return left < max;
     }
@@ -348,9 +351,9 @@ final class CardRun {
     /** The keys a card could move out of storage: its samples, or everything stored that its filter lets through. */
     private Set<ResKey> wanted(Network network) {
         Set<ResKey> out = new LinkedHashSet<>();
-        CardSettings s = settings();
-        if (!s.filter().isEmpty() && !s.deny() && !CardItem.fuzzy(card())) {
-            for (ResKey key : s.filter().stream().limit(CardItem.samples(card())).toList()) if (suits(key) && network.count(key) > 0) out.add(key);
+        Set<ResKey> samples = samples();
+        if (samples != null) {
+            for (ResKey key : samples) if (suits(key) && network.count(key) > 0) out.add(key);
         } else {
             network.index().each((key, n) -> { if (n > 0 && passes(key)) out.add(key); });
         }
@@ -365,7 +368,7 @@ final class CardRun {
     private boolean give(Network network) {
         ResourcePort mine = port(plate.neighbour(settings()));
         if (mine == null) { why = Why.NO_BLOCK; return false; }
-        long max = rate(), left = max, unit = unit();
+        long max = quota, left = max, unit = unit();
         boolean tried = false;
         if (samples() == null) left -= giveAny(network, mine, max);
         else for (ResKey key : turned(List.copyOf(wanted(network)), sent)) {
@@ -376,6 +379,7 @@ final class CardRun {
             left -= moved;
         }
         network.worked((max - left + unit - 1) / unit);
+        quota = left;
         if (left == max && !searching) {
             if (samples() == null) { if (why == Why.NOTHING && !network.kinds().isEmpty()) why = stuck(network, Why.TARGET_FULL); }
             else why = tried ? stuck(network, Why.TARGET_FULL) : Why.NOTHING;
@@ -421,36 +425,40 @@ final class CardRun {
         // Without samples there is nothing to keep an amount of.
         if (mine == null) { why = Why.NO_BLOCK; return false; }
         if (s.deny()) { why = Why.FILTER; return false; }
-        boolean fuzzy = CardItem.fuzzy(card());
-        long max = rate(), left = max, unit = unit();
+        CardRule rule = rule();
+        long max = quota, left = max, unit = unit();
         int vlan = s.vlan();
-        // A fuzzy card reads the whole index to find what matches, so that is done once for all its samples.
-        Set<ResKey> stored = null;
+        long[] have = new long[rule.wants()];
+        mine.each((key, n) -> {
+            int want = suits(key) ? rule.want(key) : -1;
+            if (want >= 0) have[want] += n;
+        });
+        // Most of what a tag or a fuzzy sample stands for is found by going through the whole index, so that is done once for all of them.
+        Map<Integer, List<ResKey>> stored = null;
         boolean tried = false;
-        for (ResKey sample : s.filter().stream().limit(CardItem.samples(card())).toList()) {
-            if (left <= 0) break;
-            if (sample.kind() != resource()) continue;
-            Predicate<ResKey> match = key -> CardItem.same(sample, key, fuzzy);
-            long[] have = {0};
-            mine.each((key, n) -> { if (match.test(key)) have[0] += n; });
-            if (have[0] < s.amount()) {
-                long missing = Math.min(left, s.amount() - have[0]);
-                if (stored == null) stored = wanted(network);
-                for (ResKey key : stored) {
+        for (int i = 0; i < have.length && left > 0; i++) {
+            int want = i;
+            if (have[i] < s.amount()) {
+                long missing = Math.min(left, s.amount() - have[i]);
+                if (stored == null) {
+                    stored = new HashMap<>();
+                    for (ResKey key : wanted(network)) stored.computeIfAbsent(rule.want(key), k -> new ArrayList<>()).add(key);
+                }
+                for (ResKey key : stored.getOrDefault(want, List.of())) {
                     if (missing <= 0) break;
-                    if (!match.test(key)) continue;
                     tried = true;
                     long moved = fill(network, mine, key, missing);
                     missing -= moved;
                     left -= moved;
                 }
-            } else if (have[0] > s.amount()) {
-                long over = Math.min(left, have[0] - s.amount());
+            } else if (have[i] > s.amount()) {
+                long over = Math.min(left, have[i] - s.amount());
                 tried = true;
-                left -= PlateStore.closed(plate, () -> mine.take(match, over, (key, n, commit) -> network.insert(device(), port(), vlan, key, n, commit)));
+                left -= PlateStore.closed(plate, () -> mine.take(key -> suits(key) && rule.want(key) == want, over, (key, n, commit) -> network.insert(device(), port(), vlan, key, n, commit)));
             }
         }
         network.worked((max - left + unit - 1) / unit);
+        quota = left;
         if (left == max) why = tried ? stuck(network, Why.TARGET_FULL) : Why.NOTHING;
         return left < max;
     }
@@ -475,7 +483,7 @@ final class CardRun {
         if (store == null || of != card()) {
             clear();
             of = card();
-            store = new PlateStore(plate, () -> port(plate.neighbour(settings())), Automation.ITEMS_MOST.get());
+            store = new PlateStore(this, plate, () -> port(plate.neighbour(settings())), Automation.ITEMS_MOST.get());
         }
         out.add(new Mount(plate.device(), store, settings().priority(), settings().take(), this::passes, settings().vlan(), port(), false));
     }
@@ -490,9 +498,16 @@ final class CardRun {
     // ------------------------------------------------------------------ access
     /** A pipe that goes through every slot of a chest of ten thousand kinds would hold up the tick. */
     private static final int OFFERED = 512;
-    /** What was moved in this tick and what is held for a pipe, which share the rate of the card. */
+    /** What was moved and what is held for a pipe, which share the rate of the card. {@code used} above the rate is paid off in later ticks. */
     private long usedAt = -1, used, held, offeredAt = -1;
     private List<ResKey> offered = List.of();
+    /**
+     * What may still be moved in this tick although the speed has been used since. A pipe asks with a simulated call and acts
+     * later: it may put into its target before it takes from the source, or ask about every slot before it moves any. What it
+     * was told must hold, or items are doubled. {@code back} is what moved one way and so may move the other, for pipes that
+     * take first and put back what did not go, so that nothing is lost.
+     */
+    private final Held told = new Held(), back = new Held();
 
     /** What pipes have been promised and not yet taken or put, for all cards of a network. */
     private static final class Held {
@@ -510,16 +525,23 @@ final class CardRun {
     }
 
     private long allowance(Network network) {
+        long each = (long) Math.ceil(rate() * network.speed());
         if (usedAt != network.now()) {
+            used = Math.max(0, used - each * (network.now() - usedAt));
             usedAt = network.now();
-            used = 0;
+            told.in.clear();
+            told.out.clear();
+            back.in.clear();
+            back.out.clear();
         }
-        return Math.max(0, (long) Math.ceil(rate() * network.speed()) - used - held);
+        return Math.max(0, each - used - held);
     }
 
-    List<ResKey> offered() {
+    /** @param ours for another mod's storage network, see {@link dev.siliconics.platform.Faces.Access#own} */
+    List<ResKey> offered(boolean ours) {
         Network network = serves(Right.TAKE);
         if (network == null) return List.of();
+        if (ours) return network.kinds().stream().filter(key -> passes(key) && network.ownCount(key) > 0).toList();
         if (offeredAt != network.now()) {
             offeredAt = network.now();
             Set<ResKey> samples = samples();
@@ -529,19 +551,49 @@ final class CardRun {
         return offered;
     }
 
-    long stored(ResKey key) {
+    long stored(ResKey key, boolean ours) {
         Network network = serves(Right.TAKE);
-        return network == null || !passes(key) ? 0 : Math.max(0, network.count(key) - held(network).out.getOrDefault(key, 0L));
+        return network == null || !passes(key) ? 0 : Math.max(0, (ours ? network.ownCount(key) : network.count(key)) - held(network).out.getOrDefault(key, 0L));
     }
 
-    long can(ResKey key, long amount, boolean in) {
+    @Nullable Object state() {
+        Network network = serves(Right.TAKE);
+        return network == null ? List.of() : held(network).out.isEmpty() ? List.of(network, network.index().revision(), rule()) : null;
+    }
+
+    void each(boolean ours, BiConsumer<ResKey, Long> seen) {
+        Network network = serves(Right.TAKE);
+        if (network == null) return;
+        // Looked up once and not for each of ten thousand kinds.
+        Map<ResKey, Long> promised = held(network).out;
+        List<Mount> left = ours ? network.foreign() : List.of();
+        ResKey.Kind kind = resource();
+        CardRule rule = rule();
+        network.index().each((key, all) -> {
+            if (key.kind() != kind || RecipeFiles.is(key) || !rule.passes(key)) return;
+            long n = all - promised.getOrDefault(key, 0L);
+            for (Mount m : left) n -= m.store().count(key);
+            if (n > 0) seen.accept(key, n);
+        });
+    }
+
+    long can(ResKey key, long amount, boolean in, boolean ours) {
         Network network = serves(in ? Right.INSERT : Right.TAKE);
         if (network == null || amount <= 0 || !passes(key)) return 0;
         long promised = held(network).of(in).getOrDefault(key, 0L);
         int vlan = settings().vlan();
-        long can = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false)
-                : network.extract(device(), port(), vlan, key, promised + amount, false));
-        return Math.max(0, Math.min(Math.min(amount, can - promised), allowance(network)));
+        long can = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false, ours)
+                : network.extract(device(), port(), vlan, key, promised + amount, false, ours));
+        long free = Math.max(0, Math.min(Math.min(amount, can - promised), allowance(network)));
+        long sure = Math.min(amount, told.of(in).getOrDefault(key, 0L) + back.of(in).getOrDefault(key, 0L) - promised);
+        if (sure > free) {
+            // Neither the links nor the speed of the drives count here, only what there is and what there is room for.
+            long there = PlateStore.closed(plate, () -> in ? network.insert(null, 0, vlan, key, promised + sure, false, ours)
+                    : network.extract(null, 0, vlan, key, promised + sure, false, ours));
+            free = Math.max(free, Math.min(sure, there - promised));
+        }
+        if (free > 0) told.of(in).merge(key, free, Math::max);
+        return free;
     }
 
     void hold(ResKey key, long amount, boolean in) {
@@ -553,7 +605,7 @@ final class CardRun {
         });
     }
 
-    void move(ResKey key, long amount, boolean in) {
+    void move(ResKey key, long amount, boolean in, boolean ours) {
         hold(key, -amount, in);
         Network network = device().network();
         if (network == null) {
@@ -562,19 +614,35 @@ final class CardRun {
         }
         allowance(network);
         used += amount;
+        long returned = Math.min(amount, back.of(in).getOrDefault(key, 0L));
+        back.of(in).merge(key, -returned, Long::sum);
+        told.of(in).computeIfPresent(key, (k, n) -> Math.max(0, n - (amount - returned)));
+        back.of(!in).merge(key, amount, Long::sum);
         int vlan = settings().vlan();
-        long done = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true)
-                : network.extract(device(), port(), vlan, key, amount, true));
+        long done = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true, ours)
+                : network.extract(device(), port(), vlan, key, amount, true, ours));
         // The pipe has acted on the promise, so the rest moves whatever the links carry: it was counted when it was held.
         if (done < amount) {
             long rest = amount - done;
-            done += PlateStore.closed(plate, () -> in ? network.insert(null, 0, vlan, key, rest, true) : network.extract(null, 0, vlan, key, rest, true));
+            done += PlateStore.closed(plate, () -> in ? network.insert(null, 0, vlan, key, rest, true, ours) : network.extract(null, 0, vlan, key, rest, true, ours));
         }
         if (in && done < amount) plate.keep(key, amount - done);
         network.worked((done + unit() - 1) / unit());
     }
 
     // ------------------------------------------------------------------ power
+    private long chargedAt = -1, charged;
+    /** FE this card may still move in this tick, whether another card or a power cable asks for it. */
+    long charge() {
+        long now = device().networks().now();
+        if (chargedAt != now) {
+            chargedAt = now;
+            charged = 0;
+        }
+        return Math.max(0, rate() - charged);
+    }
+    void charge(long moved) { charged += moved; }
+
     private boolean energy(Network network) {
         EnergyPort mine = plate.neighbour(settings()).energy();
         if (mine == null) { why = Why.NO_BLOCK; return false; }
@@ -584,7 +652,7 @@ final class CardRun {
     }
 
     private boolean energyMoved(Network network, EnergyPort mine) {
-        long max = rate();
+        long max = charge();
         if (settings().mode() == Mode.EXPORT) return pull(network, mine, max) > 0;
         long have = mine.stored(), amount = settings().amount();
         if (have < amount) return pull(network, mine, Math.min(max, amount - have)) > 0;
@@ -602,16 +670,22 @@ final class CardRun {
         });
     }
 
-    /** A thousand FE takes as much of a link as one item. */
+    /** FE that take as much of a link as one item. Plates take nothing faster than Cat6a, which this lets carry all the best card moves and some items beside it. */
+    private static final long FE_PER_ITEM = 20_000;
     private long send(Network network, EnergyPort from, EnergyPort to, CardRun other, long max) {
         int vlan = settings().vlan();
-        long can = Math.min(max, network.allow(device(), port(), other.device(), other.port(), vlan, (max + 999) / 1_000) * 1_000);
+        max = Math.min(max, other.charge());
+        long can = Math.min(max, network.allow(device(), port(), other.device(), other.port(), vlan, items(max)) * FE_PER_ITEM);
         if (can <= 0) return 0;
         long moved = EnergyPort.move(from, to, can);
-        network.use(device(), port(), other.device(), other.port(), vlan, (moved + 999) / 1_000);
-        network.worked((moved + 999) / 1_000);
+        charge(moved);
+        other.charge(moved);
+        network.use(device(), port(), other.device(), other.port(), vlan, items(moved));
+        // One move to the CPU, however much it is. Only the cable has to carry all of it.
+        network.worked(1);
         return moved;
     }
+    private static long items(long fe) { return (fe + FE_PER_ITEM - 1) / FE_PER_ITEM; }
 
     // ------------------------------------------------------------------ redstone
     private void redstone(Network network) {
@@ -690,7 +764,7 @@ final class CardRun {
         if (key == null || !passes(key)) return false;
         int vlan = settings().vlan();
         if (endless(level, at, fluid)) {
-            long in = network.insert(device(), port(), vlan, key, BUCKET * stacked(), true);
+            long in = network.insert(device(), port(), vlan, key, BUCKET * rate(), true);
             network.worked((in + BUCKET - 1) / BUCKET);
             return in > 0;
         }
@@ -719,7 +793,7 @@ final class CardRun {
         UUID owner = plate.cable.owner();
         // Placing needs samples: a card must not build with whatever the network happens to hold.
         if (owner == null) { why = Why.NO_RIGHT; return false; }
-        if (settings().filter().isEmpty() || settings().deny()) { why = Why.FILTER; return false; }
+        if (rule().broad()) { why = Why.FILTER; return false; }
         if (!level.isLoaded(at) || !level.getBlockState(at).canBeReplaced()) { why = Why.TARGET_FULL; return false; }
         Keys keys = Keys.in(level.registryAccess());
         int vlan = settings().vlan();
@@ -759,7 +833,8 @@ final class CardRun {
         UUID owner = plate.cable.owner();
         if (owner == null) { why = Why.NO_RIGHT; return false; }
         if (settings().deny() || !level.isLoaded(at) || level.getBlockState(at).isAir() || level.getBlockState(at).getBlock() instanceof CableBlock) { why = Why.NO_BLOCK; return false; }
-        if (settings().filter().isEmpty()) return click(network, ItemStack.EMPTY, owner);
+        if (rule().open()) return click(network, ItemStack.EMPTY, owner);
+        if (rule().broad()) { why = Why.FILTER; return false; }
         Keys keys = Keys.in(level.registryAccess());
         for (ResKey key : wanted(network)) {
             if (key.kind() != ResKey.Kind.ITEM || network.extract(device(), port(), settings().vlan(), key, 1, true) < 1) continue;
@@ -818,7 +893,7 @@ final class CardRun {
     }
     /** Whether the filter lets this block through, by the item it is or the fluid it is made of. */
     private boolean matches(BlockState state) {
-        if (settings().filter().isEmpty()) return true;
+        if (rule().open()) return true;
         Keys keys = Keys.in(plate.level().registryAccess());
         ResKey key = state.liquid() ? keys.of(state.getFluidState().getType(), DataComponentPatch.EMPTY) : keys.of(new ItemStack(state.getBlock()));
         return key != null && passes(key);

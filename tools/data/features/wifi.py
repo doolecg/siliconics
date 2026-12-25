@@ -19,10 +19,10 @@ item("portable_terminal", "Portable Terminal", hint="Use on an access point or a
 
 # Datacentre tier for everything that uses the air, workshop tier for the display.
 IRON, SCRAP = "minecraft:iron_ingot", "minecraft:netherite_scrap"
-shaped("wifi_ap", [" w ", "ene", "ixi"], {"w": "copper_wire", "e": "chip_elite", "n": "network_chip", "i": IRON, "x": SCRAP})
-shaped("range_module", [" a ", "cec", " x "], {"a": "minecraft:amethyst_shard", "c": "copper_wire", "e": "chip_elite", "x": SCRAP})
+shaped("wifi_ap", [" w ", "ene", "ixi"], {"w": "#c:wires/copper", "e": "chip_elite", "n": "network_chip", "i": IRON, "x": SCRAP})
+shaped("range_module", [" a ", "cec", " x "], {"a": "minecraft:amethyst_shard", "c": "#c:wires/copper", "e": "chip_elite", "x": SCRAP})
 shaped("portable_terminal", ["iei", "ntn", "ixi"], {"i": IRON, "e": "chip_elite", "n": "network_chip", "t": "crafting_terminal", "x": SCRAP})
-shaped("item_display", ["ggg", "qwq", "iii"], {"g": "minecraft:glass_pane", "q": "minecraft:quartz", "w": "copper_wire", "i": IRON})
+shaped("item_display", ["ggg", "qwq", "iii"], {"g": "minecraft:glass_pane", "q": "minecraft:quartz", "w": "#c:wires/copper", "i": IRON})
 
 for key, value in {
     "device.wifi_ap": "Wi-Fi access point", "device.item_display": "Item display",

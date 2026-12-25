@@ -1,0 +1,77 @@
+# A frame in a wall that cables go through: bare, as stone and as glass. The dish and the entangled link stand beside it.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd fill -8 -61 -10 16 -61 12 smooth_stone
+cmd fill -4 -60 0 10 -57 0 stone_bricks
+cmd setblock -2 -59 0 air
+cmd setblock 2 -59 0 air
+cmd setblock 6 -59 0 air
+hold cable_cover 3
+use -2 -60 0 up
+use 2 -60 0 up
+use 6 -60 0 up
+wait 5
+hold minecraft:stone_bricks 1
+use 2 -59 0 south
+wait 5
+hold minecraft:glass 1
+use 6 -59 0 south
+wait 5
+place -2 -60 4 south switch_24
+place 2 -60 4 south switch_24
+place 6 -60 4 south switch_24
+place -2 -60 -4 north switch_24
+place 2 -60 -4 north switch_24
+place 6 -60 -4 north switch_24
+lay cat6a 9 -2 -60 4 up -2 -60 -4 up
+lay cat6a 14 -2 -60 4 up -2 -60 -4 up
+lay cat6a 9 2 -60 4 up 2 -60 -4 up
+lay cat6a 14 2 -60 4 up 2 -60 -4 up
+lay power -1 2 -60 4 up 2 -60 -4 up
+lay cat6a 1 6 -60 4 up 6 -60 -4 up
+wait 40
+hold minecraft:air
+hud off
+look 2.5 -58.2 7.5 180 12
+wait 10
+shot wall_all
+look 3.6 -58.6 2.6 158 8
+wait 10
+shot wall_stone
+look 0.5 -58.6 -3.4 -30 8
+wait 10
+shot wall_back
+look 7 -58.8 2.6 165 5
+wait 10
+shot wall_glass
+hud on
+hold minecraft:oak_leaves 1
+use 6 -59 0 south
+cmd setblock 5 -56 0 oak_leaves[persistent=true]
+wait 10
+hold minecraft:air
+hud off
+look 7 -58.8 2.6 165 5
+wait 10
+shot wall_leaves
+cmd fill 12 -60 -6 13 -58 6 air
+hold dish 1
+use 13 -61 1 up
+hold entangled_link 1
+use 11 -61 3 up
+place 15 -60 3 south quantum_sensor
+place 9 -60 3 south generator
+wait 20
+hold minecraft:air
+look 12.5 -58.5 7.5 180 12
+wait 10
+shot wall_far
+look 12.5 -57.8 -2.5 0 15
+wait 10
+shot wall_far_back
+look 11.5 -59.3 5.4 180 20
+wait 10
+shot wall_link
+hud on

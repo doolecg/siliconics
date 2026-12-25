@@ -3,6 +3,7 @@ package dev.siliconics.quantum;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.block.Slots;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
@@ -62,7 +63,7 @@ import org.jspecify.annotations.Nullable;
  * whole {@link Frame} stands round it. It cools only with power and water inside a clean room. The QPU works while all of that
  * holds, the drives are online while it is cold, and once the capacitor has started it, it runs worlds from disks.
  */
-public final class Cryostat extends MachineEntity implements MenuProvider, Faces.Energy, WorldlyContainer, Audible, Pockets.Keeper {
+public final class Cryostat extends MachineEntity implements MenuProvider, Faces.Energy, WorldlyContainer, Audible, Pockets.Keeper, Slots {
     public static final int QPU = 0, DRIVES = 1, WORLDS = 5, SLOTS = WORLDS + WorldBay.SLOTS;
     private static final double JOIN_GB = 100;
     /** Ticks between two looks at the shell when nothing near it has changed. */
@@ -448,9 +449,6 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         refit();
     }
 
-    @Override public int getContainerSize() { return SLOTS; }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
     @Override public ItemStack removeItem(int slot, int count) {
         label();
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
@@ -460,6 +458,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public ItemStack removeItemNoUpdate(int slot) { label(); return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); changedContents(); }
     @Override public int getMaxStackSize() { return 1; }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot == QPU) return stack.is(Quantum.QPU.get());

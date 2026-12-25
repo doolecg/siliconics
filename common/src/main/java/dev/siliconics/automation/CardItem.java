@@ -64,19 +64,37 @@ public final class CardItem extends Item {
         return n;
     }
 
+    /** Parts in 96 of its most that a card moves with no module, one, two and so on. These are the steps players know from AE2. */
+    private static final int[] STEPS = {1, 8, 32, 64, 96};
+    private static long part(long most, int modules) { return Math.max(1, most * STEPS[Math.min(modules, STEPS.length - 1)] / 96); }
+    /** Modules that let the card move more. A world card and a machine card run more often with speed modules instead. */
+    private int strength(ItemStack card) {
+        int stacks = count(card, Automation.STACK_MODULE.get());
+        return kind == CardKind.WORLD || kind == CardKind.MACHINE ? stacks : stacks + count(card, Automation.SPEED_MODULE.get());
+    }
+    /** What one run of this card may move: things, or thousandths of a bucket for a fluid card. */
+    public static long perRun(ItemStack card) {
+        if (!(card.getItem() instanceof CardItem c)) return 0;
+        return part((c.kind == CardKind.FLUID ? Automation.FLUID_MOST : Automation.ITEMS_MOST).get(), c.strength(card));
+    }
+    /** FE a power card moves each tick at most, in a plate or a world port. */
+    public static long fePerTick(ItemStack card) {
+        long most = (card.is(Automation.ADVANCED_POWER_CARD.get()) ? Automation.ADVANCED_POWER_MOST : Automation.POWER_MOST).get();
+        return card.getItem() instanceof CardItem c ? part(most, c.strength(card)) : 0;
+    }
+    /** What the best card of all moves, whichever that is on this server. */
+    public static long mostFePerTick() { return Math.max(Automation.POWER_MOST.get(), Automation.ADVANCED_POWER_MOST.get()); }
+    public static boolean isPower(ItemStack stack) { return stack.getItem() instanceof CardItem c && c.kind == CardKind.POWER; }
+
     /** How many samples of its filter a card reads, or how many sticks a machine card holds. */
     public static int samples(ItemStack card) { return CardSettings.SAMPLES * (1 + count(card, Automation.EXTRA_FILTER_MODULE.get())); }
 
     /** Whether the card ignores the extra data of things. */
     static boolean fuzzy(ItemStack card) { return settings(card).kindOnly() && count(card, Automation.FUZZY_MODULE.get()) > 0; }
 
-    /** Whether the filter of a card lets this through. */
+    /** Whether the filter of a card lets this through. A card in a plate remembers its {@link CardRule} instead. */
     public static boolean passes(ItemStack card, ResKey key) {
-        CardSettings s = settings(card);
-        if (s.filter().isEmpty()) return true;
-        boolean fuzzy = fuzzy(card);
-        boolean found = s.filter().stream().limit(samples(card)).anyMatch(sample -> same(sample, key, fuzzy));
-        return found != s.deny();
+        return new CardRule(card).passes(key);
     }
     static boolean same(ResKey sample, ResKey key, boolean kindOnly) {
         return kindOnly ? sample.kind() == key.kind() && sample.id().equals(key.id()) : sample.equals(key);
@@ -94,6 +112,7 @@ public final class CardItem extends Item {
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
+        if (kind == CardKind.POWER) lines.accept(Text.of("card.power", Text.count(fePerTick(stack))).copy().withStyle(ChatFormatting.GRAY));
         lines.accept(Text.of("card.configure").copy().withStyle(ChatFormatting.DARK_GRAY));
         if (!stack.has(Automation.SETTINGS.get())) return;
         CardSettings s = settings(stack);

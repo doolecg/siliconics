@@ -31,9 +31,9 @@ item("view_filter_card", "View Filter Card")
 item("unknown_item", "Unknown Item")
 
 # Desktop tier for the terminal, workstation tier for crafting and jobs. The wall and block forms change into each other.
-shaped("terminal", ["igi", "dcd", "iwi"], {"i": "minecraft:iron_ingot", "g": "minecraft:glass_pane", "d": "minecraft:diamond", "c": "chip_basic", "w": "copper_wire"})
-shaped("crafting_terminal", ["gbg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "b": "minecraft:crafting_table", "a": "chip_advanced", "t": "terminal", "w": "copper_wire"})
-shaped("pattern_terminal", ["grg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "r": "recipe_stick", "a": "chip_advanced", "t": "terminal", "w": "copper_wire"})
+shaped("terminal", ["igi", "dcd", "iwi"], {"i": "minecraft:iron_ingot", "g": "minecraft:glass_pane", "d": "minecraft:diamond", "c": "chip_basic", "w": "#c:wires/copper"})
+shaped("crafting_terminal", ["gbg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "b": "minecraft:crafting_table", "a": "chip_advanced", "t": "terminal", "w": "#c:wires/copper"})
+shaped("pattern_terminal", ["grg", "ata", "gwg"], {"g": "minecraft:gold_ingot", "r": "recipe_stick", "a": "chip_advanced", "t": "terminal", "w": "#c:wires/copper"})
 shaped("warning_monitor", ["ppp", "rar", " i "], {"p": "minecraft:glass_pane", "r": "minecraft:redstone_lamp", "a": "chip_basic", "i": "minecraft:iron_ingot"})
 shaped("job_monitor", ["ppp", "gag", " i "], {"p": "minecraft:glass_pane", "g": "minecraft:gold_ingot", "a": "chip_advanced", "i": "minecraft:iron_ingot"})
 for block_form, wall_form in (("terminal", "wall_terminal"), ("crafting_terminal", "crafting_wall_terminal"), ("pattern_terminal", "pattern_wall_terminal")):

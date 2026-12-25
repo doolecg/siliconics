@@ -27,8 +27,10 @@ public abstract class CablePart {
 
     /** Must use {@code side.ordinal()} as its slot. */
     public abstract NetDevice device();
-    /** The look, drawn as if the part were on the north side. The first box is the mounting plate. */
+    /** The look, drawn as if the part were on the north side. */
     public abstract List<ModelBox> boxes();
+    /** The space that cables have to keep clear of, drawn as {@link #boxes} is. The first box sets how deep a plug goes. */
+    protected List<ModelBox> room() { return boxes(); }
 
     /** A click with or without an item. Runs on the server. Return false to let the item act. */
     public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) { return false; }

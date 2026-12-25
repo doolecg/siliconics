@@ -45,9 +45,9 @@ item("world_disk", "World Disk")
 item("ore_disk", "Ore Disk", hint="Use it on an ore to favour that ore. Sneak and use it in the air to clear it")
 item("fluid_disk", "Fluid Disk")
 # These three wear the picture of the ore disk until they have their own.
-item("growth_disk", "Growth Disk", "ore_disk")
-item("jump_disk", "Jump Disk", "ore_disk", hint="Use it on the World Loader of the pad to go to. Sneak and use it in the air to clear it")
-item("mob_disk", "Mob Disk", "ore_disk")
+item("growth_disk", "Growth Disk")
+item("jump_disk", "Jump Disk", hint="Use it on the World Loader of the pad to go to. Sneak and use it in the air to clear it")
+item("mob_disk", "Mob Disk")
 
 tag("block", "not_storable", "minecraft:moving_piston", "minecraft:nether_portal", "minecraft:end_portal", "minecraft:end_gateway")
 tag("fluid", "pad_fluids", "minecraft:water", "minecraft:lava")

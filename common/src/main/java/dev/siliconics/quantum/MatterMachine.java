@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.block.Slots;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
@@ -35,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * A machine with slots, a store of energy and an output. Pipes and hoppers may put what a slot accepts into any side, and
  * take only from the output. What it has taken into itself is given back when it is broken or a player asks for it.
  */
-public abstract class MatterMachine extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Faces.Items, Audible {
+public abstract class MatterMachine extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Faces.Items, Audible, Slots {
     /** What a machine is doing or waiting for. The name is part of a translation key. */
     public enum Status { IDLE, WORKING, NO_POWER, NO_PELLETS, FULL, NOT_CLEAN, NO_CHIP, REFUSED }
 
@@ -148,18 +149,8 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items.get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); setChanged(); }
+    @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(this, player); }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     @Override public int[] getSlotsForFace(Direction side) { return java.util.stream.IntStream.range(0, items.size()).toArray(); }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return sides.opensIn(side) && canPlaceItem(slot, stack); }

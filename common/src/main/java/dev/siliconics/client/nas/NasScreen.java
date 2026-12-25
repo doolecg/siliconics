@@ -3,7 +3,6 @@ package dev.siliconics.client.nas;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
-import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.menu.Layout;

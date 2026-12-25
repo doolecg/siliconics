@@ -20,6 +20,8 @@ example rack
 wait 5
 example relay
 wait 5
+example messages
+wait 5
 example quantum
 wait 5
 example worlds

@@ -9,9 +9,11 @@ import dev.siliconics.automation.Mode;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.LayState;
+import dev.siliconics.comms.CommsData;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.comms.Mail;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.far.DishEntity;
 import dev.siliconics.far.Dishes;
@@ -38,6 +40,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
@@ -64,6 +67,7 @@ public final class Stations extends Builder {
             bay("base", true, -17, 21, false, s -> { s.base(); s.automation(); }),
             bay("rack", true, 20, 33, false, Stations::rack),
             bay("relay", true, 50, 62, false, Stations::relay),
+            bay("messages", true, 0, 17, false, Stations::messages),
             bay("quantum", true, 32, 50, true, Stations::quantum),
             bay("worlds", true, 78, 131, true, s -> { s.worlds(); s.pads(); }),
             bay("jobs", false, 0, 12, false, s -> s.uses.jobs()),
@@ -90,7 +94,7 @@ public final class Stations extends Builder {
     /** What the list of the practice world takes its player to. */
     public static final List<String> STOPS = PLACES.stream().map(Stop::id).toList();
     /** Goes up with each change to the stations, so that worlds with older ones build them again. */
-    static final int VERSION = 6;
+    static final int VERSION = 10;
 
     /** Where the street begins and how far its middle is from the kerb. The front of a bay is at 3 in its own places. */
     private static final int GATE = -60, KERB = 5, FRONT = 3, WALL_AT = -3, DEEP_AT = -13, LINTEL = Y + 4, ROOF = Y + 8, PIER = 1, BEAM = GATE - 4;
@@ -246,7 +250,7 @@ public final class Stations extends Builder {
         sign(-24, "fuel_generator", 4);
         sign(-22, "tower_case", 4);
         sign(-20, "terminal", 4);
-        book(-26, "your_first_computer_book", 4);
+        book(-26, "your_first_computer_book", 2);
     }
 
     // ------------------------------------------------------------------ a base that lasts
@@ -301,7 +305,7 @@ public final class Stations extends Builder {
         high(B + 17, "warning_monitor", 4);
         sign(B + 16, "job_monitor", 3);
         sign(5, "on_the_cable", 4);
-        book(B - 2, "the_best_base_book", 7);
+        book(B - 2, "the_best_base_book", 5);
     }
 
     // ------------------------------------------------------------------ cards and crafting
@@ -341,7 +345,7 @@ public final class Stations extends Builder {
         sign(16, "furnace", 4);
         sign(18, "stock_chest", 4);
         sign(20, "store_barrel", 4);
-        book(21, "automation_book", 5);
+        book(21, "automation_book", 4);
     }
 
     // ------------------------------------------------------------------ the same in a rack
@@ -418,7 +422,7 @@ public final class Stations extends Builder {
         post(x + 12, "clean_suit", 3);
         post(x + 1, "clean_room", 4);
         post(x - 2, "crafting_terminal_3", 4);
-        book(x + 6, "quantum_book", 5);
+        book(x + 6, "quantum_book", 4);
     }
 
     /** A row of generators behind a station, on one cable to the backs of what they feed. */
@@ -488,7 +492,7 @@ public final class Stations extends Builder {
         post(97, "world_loader", 4);
         post(100, "furnace_world", 4);
         post(107, "ore_pad", 4);
-        book(95, "worlds_book", 6);
+        book(95, "worlds_book", 4);
     }
     // ------------------------------------------------------------------ what else pads and qubits do
     private static final BlockPos FIELD = new BlockPos(115, Y, -6), LEAP = new BlockPos(122, Y, -6), GROW = FIELD.offset(-1, 0, 1), JUMP = LEAP.offset(-1, 0, 1), SENSOR = new BlockPos(128, Y, -4);
@@ -499,7 +503,6 @@ public final class Stations extends Builder {
         for (BlockPos pad : List.of(FIELD, LEAP)) fill(block("quantum_plate"), pad.below(), pad.offset(PAD - 1, -1, PAD - 1));
         fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), FIELD, FIELD.offset(PAD - 1, 0, PAD - 1));
         fill(Blocks.WATER, FIELD.offset(1, 0, 1), FIELD.offset(1, 0, 1));
-        for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Blocks.WHEAT, FIELD.offset(x, 1, z), FIELD.offset(x, 1, z));
         machine("battery_bank", bank);
         charge(bank);
         for (BlockPos loader : List.of(GROW, JUMP)) {
@@ -525,11 +528,13 @@ public final class Stations extends Builder {
         post(116, "growth_pad", 4);
         post(123, "jump_pad", 4);
         post(128, "sensor", 4);
-        book(119, "pads_book", 5);
+        book(119, "pads_book", 4);
     }
     private static BlockPos along(BlockPos at, int x) { return new BlockPos(x, at.getY(), at.getZ()); }
-    /** Puts the disks into the pads and lets the sensor look. */
+    /** Plants the field, puts the disks into the pads and lets the sensor look. */
     private void work() {
+        // Wheat falls out where it is dark, and the light of the lamps takes a while to reach a new bay.
+        for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Blocks.WHEAT, FIELD.offset(x, 1, z), FIELD.offset(x, 1, z));
         ItemStack grow = stack("growth_disk", 1), jump = stack("jump_disk", 1);
         grow.set(Pockets.PAD_QUBITS.get(), FIELD_QUBITS);
         jump.set(Pockets.JUMP.get(), GlobalPos.of(level.dimension(), ARRIVALS));
@@ -585,7 +590,52 @@ public final class Stations extends Builder {
         sign(54, "relay_computer", 4);
         sign(57, "dish", 4);
         sign(60, "terminal_2", 3);
-        book(51, "far_bases_book", 2);
+        book(51, "far_bases_book", 1);
+    }
+
+    // ------------------------------------------------------------------ two bases that share nothing and write to each other
+    private static final BlockPos WORKSHOP = at(2), BAKERY = at(15), ASKS = at(7), ANSWERS = at(11);
+    private Computer writer(BlockPos tower, BlockPos generator, BlockPos dish, String name) {
+        fuel(generator);
+        machine("tower_case", tower);
+        parts(tower, "motherboard_workstation", "cpu_octo", "cooler", "psu", "ram_16", "hdd");
+        put(tower, Computer.OS, "hdd", 1);
+        put(tower, Computer.PCIE, "radio_card_basic", 1);
+        put(tower, Computer.PCIE + 1, "nic_10g", 1);
+        use(stack("dish", 1), dish.below(), Direction.UP);
+        data(CableType.CAT6A, 4, side(tower, Direction.NORTH), side(dish, Direction.NORTH));
+        Computer computer = (Computer) device(tower);
+        computer.rename(name);
+        return computer;
+    }
+    private void messages() {
+        BlockPos button = at(4), lamp = at(5), chest = at(13);
+        stand(Blocks.IRON_BLOCK, button);
+        stand(Blocks.STONE_BUTTON, button.south());
+        stand(Blocks.REDSTONE_LAMP, lamp);
+        chest(chest);
+        Computer workshop = writer(WORKSHOP, at(1), ASKS, "Workshop"), bakery = writer(BAKERY, at(16), ANSWERS, "Bakery");
+        data(CableType.CAT6A, 5, side(WORKSHOP, Direction.UP), side(button, Direction.UP));
+        data(CableType.CAT6A, 1, side(WORKSHOP, Direction.UP), side(lamp, Direction.UP));
+        data(CableType.CAT6A, 13, side(BAKERY, Direction.UP), side(chest, Direction.UP));
+        plate(button).device().rename("button1");
+        plate(lamp).device().rename("lamp1");
+        plate(chest).device().rename("chest1");
+        workshop.os().mail().contacts().put("bakery", bakery.address());
+        bakery.os().mail().contacts().put("workshop", workshop.address());
+        workshop.tasks().write(0, "# Ask for bread\nwhen signal button1 do\n  send bakery bread\n  if failed then\n    warn The bakery does not answer\n  end\nend");
+        workshop.tasks().write(1, "# Bread is ready\nwhen message ready do\n  signal lamp1 on\nend");
+        workshop.tasks().write(2, "# Lamp off\nevery 30 seconds do\n  signal lamp1 off\nend");
+        bakery.tasks().write(0, "# Bread was asked for\nwhen message bread do\n  move 16 bread from store to chest1\n  if failed then\n    mail workshop There is no bread left\n  else\n    send workshop ready\n    mail workshop 16 bread are in the chest\n  end\nend");
+        bakery.tasks().write(1, "# Clear the chest\nevery 90 seconds do\n  move all bread from chest1 to store\nend");
+        // Something to read before the button was pressed.
+        workshop.os().mail().add(new Mail(0, p.getUUID(), p.getScoreboardName(), "Bakery", bakery.address(), 1, workshop.tasks().clock(), "Press the button beside your computer, and I will put 16 bread in the chest.", false), p.getUUID(), 1);
+        sign(2, "messages_workshop", 4);
+        high(4, "messages_button", 4);
+        sign(9, "messages_dishes", 4);
+        sign(13, "messages_chest", 3);
+        high(15, "messages_bakery", 4);
+        book(0, "messages_book", 4);
     }
 
     // ------------------------------------------------------------------ what needs the networks to have settled
@@ -604,6 +654,8 @@ public final class Stations extends Builder {
         cool(LAB);
         into("relay");
         fine(Dishes.pair(p, dish(NEAR.east(3)), dish(AWAY.east(3)).id()));
+        into("messages");
+        CommsData.of(level.getServer()).add(new CommsData.MessageLink(networks.newRunId(), true, dish(ASKS).id(), dish(ANSWERS).id()));
     }
     private void cool(BlockPos room) {
         Cryostat core = (Cryostat) entity(core(room));
@@ -625,6 +677,8 @@ public final class Stations extends Builder {
         fine(((NasEntity) entity(at(B + 8))).nas().snapshot());
         into("relay");
         into(device(NEAR).network(), "oak_log", 100, "diamond", 12, "gold_ingot", 200, "netherrack", 1_500);
+        into("messages");
+        into(device(BAKERY).network(), "bread", 200);
         into("rack");
         into(((RackEntity) entity(at(28))).covering(0).device().network(), "deepslate", 5_000, "lapis_lazuli", 600, "amethyst_shard", 300, "blaze_rod", 120, "slime_ball", 64);
         into("worlds");
@@ -666,6 +720,18 @@ public final class Stations extends Builder {
     public List<String> atWork() {
         into("worlds");
         return List.of(((WorldLoader) entity(GROW)).status().name(), ((WorldLoader) entity(JUMP)).status().name(), ((QuantumSensor) entity(SENSOR)).status().name());
+    }
+
+    /** Presses the button of the bay with the messages, for tests. */
+    public void askForBread() {
+        into("messages");
+        BlockPos button = on(at(4).south());
+        ((ButtonBlock) Blocks.STONE_BUTTON).press(level.getBlockState(button), level, button, p);
+    }
+    /** What the inbox beside that button holds, for tests. */
+    public List<String> letters() {
+        into("messages");
+        return ((Computer) device(WORKSHOP)).os().mail().mails().stream().map(Mail::text).toList();
     }
 
     /** The chest at a place of a bay, for tests. */

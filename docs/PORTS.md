@@ -38,6 +38,10 @@ About **29 of 352** common files touched. Source: NeoForge 26.4 primer **[checke
 | `MenuType` public constructor | NeoForge `IMenuTypeExtension` (already used) | none |
 | `SerializableArgument` for command arguments | Brigadier `ArgumentType` | no custom argument types found; 3 imports of vanilla arguments to check |
 | Data: `block_sound_set`, `dispense_behavior`, optional sounds | not present | none generated today |
+| `BlockState#getSounds(level)` with optional sounds | `getSoundType()`, `getPlaceSound()` | `CableWall` |
+| `CommandPermissionLevels`, `IntegerArgument`, `StringArgument` | `Commands.LEVEL_*`, Brigadier `IntegerArgumentType`, `StringArgumentType` | `CommsCommands` |
+| `Fluid#getBucket` returns a key | returns the item | `Suggest`, `AdvancedFilterScreen` |
+| `RegisterEvent` for the registry of block state model types | `RegisterBlockStateModels` | `power_bank`, `boxes`, `connected` |
 
 ### 2.2 26.3 to 26.2: medium
 
@@ -47,6 +51,8 @@ About **31 more** files. Source: NeoForge 26.3 primer **[checked, first half onl
 |---|---|---|
 | SDL input: `KeyEvent#key` is a physical scancode, `keycode` the logical key; `InputConstants.KEY_*` hold SDL values | GLFW: `key` is the logical key, `scancode` physical; `InputConstants` hold GLFW values | `KeyEvent` 16 / 8, key fields 68 / 31, `InputConstants` 21 / 8. Easy to get subtly wrong: shortcuts work on one keyboard layout and not another |
 | Text fields call `Minecraft#onTextInputFocusChange` | not needed | 3 / 1 |
+| Title menu starts at `height / 4 + 48` | at `height / 4 + 32`, in 26.1.2 and 1.21.1 too | the guide button in `PracticeClient` |
+| Loot table pools have one `condition` with a `type` | a list of `conditions`, each named by `condition`; a copied table is wrong and no test notices | run the data generator of each line, never copy |
 | `com.mojang.renderpearl.api.*` | `com.mojang.blaze3d.*` | 13 / 11 blaze3d imports to check |
 | `PoseStack#rotate` | `mulPose` | 5 / 4 |
 | `submitModel` and `submitItem` take `UvMapping` and `ItemQuads` | take `TextureAtlasSprite` and quad lists | 6 / 2 |
@@ -54,6 +60,10 @@ About **31 more** files. Source: NeoForge 26.3 primer **[checked, first half onl
 | Recipes, loot tables and advancements are reloadable registries | `RecipeManager`, loot data | 14 / 7, 12 / 4; data generator output path may differ |
 | `BakedQuad` shade is a nullable `Direction` | boolean | neoforge 16 / 2 (`ConnectedModel`, `BoxStateModel`) |
 | Trim palettes, `armor_trims` atlas removed | atlas present | clean suit equipment asset: check once |
+| `TransmuteResult` | `ItemStackTemplate` | `UpgradeRecipe` |
+| `Prediction` on `placeItemBackInInventory` | no such argument | `CableWall` |
+| `Material#withSuffix` | on the sprite name only | `BankModel` |
+| A block state in saved data is `{id, properties}`, or a plain name when it is the default one | `{Name, Properties}` | `BankTests`, `WallTests` |
 
 ### 2.3 26.2 to 26.1.2: medium
 
@@ -69,6 +79,7 @@ Source: NeoForge 26.2 primer **[checked, about 80% read]**. This step reverses t
 | `BlockIds`, `ItemIds`, `EntityTypes` holder classes | keys on `Blocks`, `Items`, `EntityType` | 2 / 1 |
 | `OrderedSubmitNodeCollector` signatures (name tags, model parts) | older signatures | 8 / 3 |
 | `DimensionType#infiniburn` is a block set | a tag | 1 generated file |
+| `advancements.predicates.MinMaxBounds` | `advancements.criterion.MinMaxBounds` | `UpgradeRecipe` |
 
 Upper bound for this step is 70 files, but that count includes every file that names `ChatFormatting` or `Font`; the real figure is likely 20 to 30.
 
@@ -100,9 +111,22 @@ About **203 of 352** common files (58%) name at least one API that does not exis
 | Game tests registered as `FunctionGameTestInstance` with `TestData` and an environment | `@GameTest` methods or `TestFunction` through `RegisterGameTestsEvent` | 1.21.5 | registration in one place; 431 / 25 helper calls mostly survive |
 | `KeyMapping.Category` | category is a string | 1.21.9 | 12 / 4 |
 | Game rules registry, `Permission` objects | `GameRules.Key`, integer levels | 1.21.11 | 4 / 2, 3 / 2 |
+| Game rules in commands: `advance_time`, `advance_weather`, `spawn_mobs`, `keep_inventory`, `send_command_feedback`, `random_tick_speed` | `doDaylightCycle`, `doWeatherCycle`, `doMobSpawning`, `keepInventory`, `sendCommandFeedback`, `randomTickSpeed`; a wrong name fails without a word | 1.21.11 | guide world, picture scripts |
+| Text in block entity data (signs, books, text displays) is plain NBT | a JSON string | 1.21.5 | `Builder` of the guide world |
+| Test world: random ticks on, no roof in the way of the height map | random ticks off, a roof of barriers over each test | 1.21.5 | set where the tests are registered |
+| Item definitions choose a model by component | a model override with a predicate per component | 1.21.4 | `ClientReg.MARKS` |
 | `dimension_type` and worldgen JSON with environment attributes | older fields | 1.21.11 | 14 files |
 | NeoForge `ResourceHandler<T>`, `EnergyHandler`, `Transaction`, `ItemResource`, `FluidResource` | `IItemHandler`, `IFluidHandler`, `IEnergyStorage` with a simulate flag | NeoForge 21.9 | neoforge 29 + 21 + 36 + 40 lines in 8 files, about 560 lines rewritten |
 | `ClientPacketDistributor` | `PacketDistributor.sendToServer` | NeoForge 21.5 | 1 file |
+| `MultiLineEditBox.builder()` with colours and no frame | a constructor, always framed; `mc/PlainTextBox` leaves the frame out | 1.21.6 | `CommsApp` |
+| Colours of a block that looks like another: `IClientBlockExtensions#collectDynamicTintValues` | `RegisterColorHandlersEvent.Block` | NeoForge 26.1 | client setup |
+| Each quad knows its layer | a model names its layers, so a cover and the cables in it are drawn layer by layer | 1.21.5 | `BoxStateModel` |
+| `TransmuteRecipe` | none; `UpgradeRecipe` is a crafting recipe of its own | 1.21.2 | 1 file |
+| `getLightDampening(state)`, `getAnalogOutputSignal` with a side | `getLightBlock(state, level, pos)`, no side | 1.21.2, 1.21.9 | `CableBlock`, `BankBlock` |
+| Saved data is written when `saveAndJoin` returns | written in the background; tests call `Platform#waitForSaves` | NeoForge 21.1 | `CommsTests` |
+| `GuiGraphics#nextStratum` puts what follows on a layer of its own | none; a lift in z, and each lift adds up until things leave the view | 1.21.6 | `TerminalScreen`: one lift per frame, slots only on the storage page |
+| Glow and shading of a model face: `light_emission`, `shade_direction_override` | `neoforge_data` with `block_light` and `sky_light`, and `shade` | 1.21.4 | `tools/data/lib.py` converts; models that are copied by hand need it too |
+| `NetworkRegistry.configureMockConnection` gives test players NeoForge's settings channel, which 26.x then expects them to have used | harmless | NeoForge 26 | the channel is taken out in `SiliconicsNeoForge` on 26.x |
 | Same in both: data components (142 / 43), `Codec` and `StreamCodec` (274 / 54), `CustomPacketPayload`, `ModConfigSpec`, `BlockCapabilityCache`, `neoforge.mods.toml` | | | check component names only |
 
 Two things make 1.21.1 harder than its line count suggests:
@@ -172,7 +196,14 @@ Expected override counts after the shims: 26.3 about 10 files, 26.2 about 15 mor
 | JEI `mezz.jei:jei-<mc>-neoforge-api` | 32.5.0.18 (`jei-26.4.1-*`) | 31.25.0.136 | 30.48.0.244 | 29.54.0.123 | 19.76.1.484 |
 | Jade (Modrinth id) | 26.4.3 `TGzBmrcQ` | 26.3.5 `dVB8U7Td` | 26.2.10 `GBES6etT` | 26.1.12 `Pr1h4azo` | 15.11.0 `j3kLnyzH` (beta) |
 | Curios `top.theillusivec4.curios:curios-neoforge` | 18.0.0-beta.2+26.4 | 17.0.2+26.3 | 16.0.1+26.2 | 15.0.1+26.1.2 | 9.6.1+1.21.1 |
-| AE2 (version numbers from CurseForge listings) | 26.4.1-alpha | 26.3.3-alpha | 26.2.1-alpha | 26.1.16-beta | 19.2.20 |
+| AE2 (`maven.modrinth:ae2`, needs GuideME) | 26.4.1-alpha | 26.3.3-alpha | 26.2.1-alpha | 26.1.16-beta | 19.2.20 |
+| Refined Storage (Modrinth id, as the number alone gives the Fabric file) | none | none | none | 3.3.2 `11KN9jq1` | 2.0.11 `xk1Tyx25` |
+| Mekanism | none | none | none | none | 10.7.20.86 |
+| FramedBlocks | none | none | none | 11.4.1 | 10.6.3 |
+| Ender IO | none | none | none | 9.0.8-alpha | 8.2.15-beta |
+| Create, Copycats+ | none | none | none | none | 6.0.10, 3.0.11 |
+| Nodeworks (needs Kotlin for Forge) | none | none | none | 0.11.3 `lF8FKeTo` | none |
+| Pipe Connector | none | none | none | 0.6.12 `jFZX7416` | 0.5.29 `nhdka1R6` |
 | CC: Tweaked `cc.tweaked:cc-tweaked-<mc>-forge-api` | none yet | 1.122.0 | 1.120.2 | 1.120.0 | 1.122.0 |
 | KubeJS `dev.latvian.mods:kubejs-neoforge` | none | none | none | 26.1.2-8.0.9 (beta) | 2101.7.2-build.382 |
 | FTB Quests `dev.ftb.mods:ftb-quests-neoforge` | none | none | none | 26.1.2.10 | 2101.1.42 |
@@ -220,10 +251,20 @@ Rules: methods that change the world run on the main thread; the peripheral acts
 
 **Curios** (all lines). One class, 16 lines, plus one data file in `data/siliconics/curios`. Version change only; check the slot data format on 1.21.1.
 
-**AE2** (all lines). No compat code exists today **[checked]**; `docs/BUILD_PLAN.md` only plans a play test beside AE2. In order of value:
-1. *No code:* game tests that an ME storage bus, import and export bus and pattern provider work against Siliconics ports and intakes through the ordinary item, fluid and energy capabilities, and that Siliconics cards work against an ME interface. This also tests the transfer rewrite on 1.21.1.
-2. *Optional bridge:* offer the network to AE2 as one `MEStorage` (`appeng.api.storage.MEStorage`, capability in `appeng.api.AECapabilities` **[memory]**) so a storage bus reads the index in one call with full 64-bit counts, where slot scanning would be slow and capped. The reverse direction, a Siliconics card reading an ME network, uses the same capability on an ME interface.
-The AE2 maven coordinates could not be confirmed: the two paths tried on `modmaven.dev` were missing or stale. Until checked, use the Modrinth or Curse maven for a compile-only dependency.
+**AE2** (all lines), **Refined Storage** (26.1.2, 1.21.1). Each network is storage to the other. `Ae2Network` and `RefinedStoragePort` let a store card use the whole network behind an interface with nothing set in it; `Ae2Plate` and `SiliconicsRefinedStorage` show ours on an Access plate with full 64-bit counts. Moves of both go through `NetworkPort`. Neither orders crafting from the other.
+
+**Mekanism** (1.21.1). Chemicals live in our Fluid Tank and never on a drive. `SiliconicsMekanism` holds everything that names the mod; `common` knows only `Chemicals`.
+
+**Covers** (`cover_with_data`). `FramedCover`, `EnderIOCover` and `CopycatCover` put the item into a block entity that is never in the world, and `CoverView` lets the model of the other mod ask it. On lines without these mods the shared part is there and is tested with a beehive.
+
+**Pipe Connector** (26.1.2, 1.21.1). It reads its own tag `unbreakable_blocks` the wrong way round, so `PipeConnectorMixin` answers for our blocks. Take the mixin out once that is mended there: `PipeConnectorTests` will still pass.
+
+### 4.4 Testing a line
+
+- One group of tests runs alone on 26.x only. 1.21.1 has no `--tests`: Gradle says `BUILD SUCCESSFUL` and has run nothing. Only `All N required tests passed` counts.
+- 1.21.1 is tested with CC: Tweaked 1.122.0 and with 1.113.1, the one ATM10 ships. The older one has no `BlockPeripheral`. Override only the names that begin with `cc-tweaked`.
+- Picture scripts for 26.2 and older use GLFW key numbers, and 1.21.1 the older names of the game rules.
+- Gradle shares its background process between folders. If the session that started it ends, a test run in another folder dies with it: use `--no-daemon`.
 
 ## 5. Order of work
 
@@ -261,7 +302,7 @@ Steps 4, 6 and 7 must run in that order because the layers build on each other. 
 
 - The last 20% of the 26.2 primer, the second half of the 26.3 primer and the last third of the 26.4 primer and its change list were not read in full. Sections on recipes, menus, saved data and game tests in those steps are unconfirmed; the tables above may be missing rows.
 - Resource and data pack format numbers per line. Only seen: data pack 121.0 at 26.3 pre-release 3.
-- AE2 maven coordinates for any line; the EMI maven listing (blocked); the exact CC: Tweaked capability class name; whether KubeJS 2101 reads recipe schema JSON as the 26.1 branch does; FTB Quests task registration API.
+- The EMI maven listing (blocked); the exact CC: Tweaked capability class name; whether KubeJS 2101 reads recipe schema JSON as the 26.1 branch does; FTB Quests task registration API.
 - Whether NeoForm for 1.21.1 works with ModDevGradle 2.0.151 in a vanilla-only `common` as it does on 26.4.1 (expected, not tested), and the NeoForm version string to use.
 - Whether any Java 22 to 25 language feature is used in `common` beyond what grep can see. Nothing was compiled.
 

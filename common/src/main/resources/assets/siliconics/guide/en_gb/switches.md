@@ -5,7 +5,7 @@ category: network
 order: 1
 items: switch_8, switch_24, switch_48, power_injector, repeater
 ---
-A switch lets many cables meet. Every port gets its full speed.
+A switch lets many cables meet, each at full speed.
 
 {scene:switching}
 
@@ -15,7 +15,9 @@ A switch lets many cables meet. Every port gets its full speed.
 | [24-port](item:switch_24) | 24 at 10 Gb and 2 fibre |
 | [48-port](item:switch_48) | 48 at 10 Gb and 6 fibre, rack only |
 
-A run goes as fast as its slowest part: the cable or either port. Two runs between the same devices add their speeds. Spare loops are safe, and the slower path takes over if one is cut.
+- A run is as fast as its slowest part.
+- Two runs between the same devices add up.
+- Loops are safe. If one path is cut, the other takes over.
 
 {recipe:switch_8}
 

@@ -5,11 +5,11 @@ category: quantum
 order: 9
 items: quantum_sensor
 ---
-A [Quantum Sensor](item:quantum_sensor) maps what lies in the ground round it: ores, open space and ruins.
+A [Quantum Sensor](item:quantum_sensor) maps ores, open space and ruins in the ground.
 
-- Run a power cable to it, and a data cable to the network of a running [quantum computer](page:quantum_computer).
-- Choose a range from 1 to 8 chunks.
-- Press Scan. Click a thing in the list to see it on the map.
+1. Run a power cable to it, and a data cable to the network of a running [quantum computer](page:quantum_computer).
+2. Choose a range from 1 to 8 chunks.
+3. Press Scan, and click a thing in the list to see it on the map.
 
 | Range | Qubits | Area |
 |---|---|---|
@@ -17,12 +17,12 @@ A [Quantum Sensor](item:quantum_sensor) maps what lies in the ground round it: o
 | 4 | 64 | 144 × 144 blocks |
 | 8 | 128 | 272 × 272 blocks |
 
-It holds the qubits only while it scans. Each chunk costs 40,000 FE, and the widest scan takes a few minutes. If qubits or power run short it waits and goes on from the same place.
+Each chunk costs 40,000 FE. If qubits or power run short, it waits and goes on.
 
-The map is seen from above, with north at the top, in squares of 4 × 4 blocks. Stronger colour means more. Point at a square for the number and the place of the highest one. The cross is the sensor.
+## The map
 
-A sensor reads only land that is loaded, and never loads any itself. Hatched parts of the map were not loaded. Have somebody walk there, or scan a shorter range.
+North is at the top, and the cross is the sensor. Stronger colour means more. Point at a square for the number and the place of the highest one.
 
-The map stays until the next scan.
+Hatched parts were not loaded. Walk there, or scan a shorter range.
 
 {recipe:quantum_sensor}

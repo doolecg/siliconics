@@ -1,5 +1,6 @@
 package dev.siliconics.core.os;
 
+import dev.siliconics.core.comms.Address;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,7 +14,7 @@ import java.util.function.LongSupplier;
 /** Every OS disk of a world, and which device each of them is fitted in. */
 public final class OsDisks {
     private final Map<UUID, OsDisk> disks = new LinkedHashMap<>();
-    private final Map<Long, OsDisk> fitted = new HashMap<>();
+    private final Map<Long, OsDisk> fitted = new HashMap<>(), numbered = new HashMap<>();
 
     /**
      * The disk with this id, or a blank one.
@@ -24,7 +25,7 @@ public final class OsDisks {
         OsDisk known = disks.get(id);
         if (known != null) return known;
         OsDisk made = new OsDisk(id, number.getAsLong(), 0, List.of());
-        disks.put(id, made);
+        put(made);
         return made;
     }
 
@@ -32,6 +33,11 @@ public final class OsDisks {
     public OsDisk disk(UUID id) { return disks.get(id); }
     /** The disk fitted in a device, or null. */
     public OsDisk at(long host) { return fitted.get(host); }
+    /** The disk with this address, or null. */
+    public OsDisk at(String address) {
+        long number = Address.number(address);
+        return number < 0 ? null : numbered.get(number);
+    }
     public Collection<OsDisk> all() { return Collections.unmodifiableCollection(disks.values()); }
 
     /**
@@ -58,15 +64,18 @@ public final class OsDisks {
 
     public void remove(UUID id) {
         OsDisk disk = disks.remove(id);
-        if (disk != null) fitted.remove(disk.host, disk);
+        if (disk == null) return;
+        fitted.remove(disk.host, disk);
+        numbered.remove(Address.number(address(disk.number())), disk);
     }
 
     /** Adds a disk that was saved. */
     public void put(OsDisk saved) {
         disks.put(saved.id(), saved);
+        numbered.put(Address.number(address(saved.number())), saved);
         if (saved.host != 0) fitted.put(saved.host, saved);
     }
 
     /** The address people and scripts use. */
-    public static String address(long number) { return "10." + (number >> 16 & 255) + "." + (number >> 8 & 255) + "." + (number & 255); }
+    public static String address(long number) { return Address.text(number); }
 }

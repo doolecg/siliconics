@@ -20,6 +20,8 @@ example automation
 example rack
 example quantum
 example relay
+wait 5
+example messages
 example worlds
 wait 60
 example fill

@@ -80,11 +80,11 @@ public final class Theme {
     }
 
     private static final Identifier WALLPAPER = Siliconics.id("textures/gui/wallpaper.png");
-    /** How large the picture is. It has the shape of the largest screen of a computer. */
+    /** How large the picture is. */
     private static final int PAPER_W = 400, PAPER_H = 225;
-    /** The picture behind the programs of a computer. A smaller screen shows the middle of it. */
+    /** The picture behind the programs of a computer. It has nothing in it that suffers from being stretched. */
     public static void wallpaper(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        g.blit(GuiPipeline.TEXTURED, WALLPAPER, x, y, (PAPER_W - w) / 2f, (PAPER_H - h) / 2f, w, h, w, h, PAPER_W, PAPER_H);
+        g.blit(GuiPipeline.TEXTURED, WALLPAPER, x, y, 0, 0, w, h, PAPER_W, PAPER_H, PAPER_W, PAPER_H);
     }
 
     private static final int[] DYES = {0xFFE9ECEC, 0xFFF07613, 0xFFBD44B3, 0xFF3AAFD9, 0xFFF8C627, 0xFF70B919, 0xFFED8DAC, 0xFF5A6166,

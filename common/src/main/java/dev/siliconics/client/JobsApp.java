@@ -44,10 +44,12 @@ final class JobsApp extends App {
             "# Stock the workshop\nevery day at 6:30 do\n  move 64 iron_ingot from store to chest1\n  if failed then\n    warn Out of iron\n  end\nend",
             "# Empty the chest\nevery 10 seconds do\n  move all * from chest1 to store\nend",
             "# Coal for the furnace\nevery 5 seconds do\n  if coal in furnace1 < 8 then\n    move 16 coal from store to furnace1\n  else\n    echo Enough coal\n  end\nend",
-            "# Lamp by lever\nwhen signal lever1 do\n  signal lamp1 on\nend"};
-    /** A new node of each kind. %s becomes a host of the network. */
+            "# Lamp by lever\nwhen signal lever1 do\n  signal lamp1 on\nend",
+            "# Ask for iron\nevery 300 seconds do\n  if iron_ingot in store < 64 then\n    send ironfarm restock\n  end\nend",
+            "# Iron was asked for\nwhen message restock do\n  signal lever1 on\nend"};
+    /** A new node of each kind. %s becomes a host of the network, or a contact. */
     private static final String[][] KINDS = {{"move", "move 64 iron_ingot from store to %s"}, {"craft", "craft 16 torch"}, {"keep", "keep 64 torch in %s"},
-            {"if", "if iron_ingot in store < 64 then"}, {"signal", "signal %s on"}, {"say", "echo Done"}, {"note", "# Note"}};
+            {"if", "if iron_ingot in store < 64 then"}, {"signal", "signal %s on"}, {"say", "echo Done"}, {"send", "send %s restock"}, {"note", "# Note"}};
 
     /** One job as it stands on this screen. */
     private static final class Draft {
@@ -169,11 +171,15 @@ final class JobsApp extends App {
 
     /** A button for each kind of step, which gives its line of the script. */
     private void kinds(Consumer<String> press) {
-        int wide = viewW + 2;
+        // Each as wide as its word, with what is left shared among them, so that the long words are not cut.
+        int left = viewX - 1, words = 0;
+        for (String[] kind : KINDS) words += font.width(Text.of("tasks.kind." + kind[0]));
+        int spare = viewW + 2 - words - Layout.SPLIT * (KINDS.length - 1);
         for (int i = 0; i < KINDS.length; i++) {
             String[] kind = KINDS[i];
-            os.put(viewX - 1 + Layout.part(i, KINDS.length, wide), formY + WORDS, Layout.partWidth(i, KINDS.length, wide), Layout.BUTTON, Text.of("tasks.kind." + kind[0]), () -> press.accept(kind[1]))
-                    .tip(() -> List.of(Text.of("tasks.kind." + kind[0] + ".tip")));
+            int wide = font.width(Text.of("tasks.kind." + kind[0])) + spare * (i + 1) / KINDS.length - spare * i / KINDS.length;
+            os.put(left, formY + WORDS, wide, Layout.BUTTON, Text.of("tasks.kind." + kind[0]), () -> press.accept(kind[1])).tip(() -> List.of(Text.of("tasks.kind." + kind[0] + ".tip")));
+            left += wide + Layout.SPLIT;
         }
     }
 
@@ -315,7 +321,7 @@ final class JobsApp extends App {
     private void add(String line) {
         List<Integer> path = at;
         try {
-            if (put(Edit.insert(job().task.orElseThrow(), path, Task.step(line.formatted(host()))))) {
+            if (put(Edit.insert(job().task.orElseThrow(), path, Task.step(filled(line))))) {
                 choose(path, false);
                 show(path);
             }
@@ -326,7 +332,7 @@ final class JobsApp extends App {
     /** Writes a step below the cursor of the script. */
     private void type(String line) {
         boolean empty = job().text.isBlank();
-        Typing.Edited to = Typing.insert(empty ? FIRST : box.text(), empty ? 0 : box.cursor(), line.formatted(host()));
+        Typing.Edited to = Typing.insert(empty ? FIRST : box.text(), empty ? 0 : box.cursor(), filled(line));
         if (to.text().length() > Crontab.LENGTH) return;
         change(to.text());
         box.set(to);
@@ -343,6 +349,8 @@ final class JobsApp extends App {
 
     /** The first host of the network, to write in new steps. */
     private String host() { return menu.hosts.isEmpty() ? "chest1" : menu.hosts.getFirst(); }
+
+    private String filled(String line) { return line.formatted(!line.startsWith("send") ? host() : menu.contacts.isEmpty() ? "base2" : menu.contacts.keySet().iterator().next()); }
 
     private int free() {
         for (int i = 0; i < jobs.length; i++) if (jobs[(chosen + i) % jobs.length].text.isBlank()) return (chosen + i) % jobs.length;
@@ -405,6 +413,7 @@ final class JobsApp extends App {
         Typing.Next next = switch (hint) {
             case THING -> fluid ? new Typing.Next(Typing.Slot.FLUID, List.of(), typed.substring(6)) : new Typing.Next(Typing.Slot.ITEM, List.of("fluid"), typed);
             case PLACE -> new Typing.Next(Typing.Slot.PLACE, List.of(), typed);
+            case CONTACT -> new Typing.Next(Typing.Slot.CONTACT, List.of(), typed);
             default -> new Typing.Next(Typing.Slot.HOST, List.of(), typed);
         };
         suggest = suggest(next, field.getX(), field.getY() - 1, field.getBottom() + 1, word -> {
@@ -414,7 +423,7 @@ final class JobsApp extends App {
         });
     }
     private @Nullable Suggest suggest(Typing.Next next, int x, int top, int bottom, Consumer<String> take) {
-        return Suggest.of(next, menu.hosts, take, font, x, top, bottom, os.width - 2, os.height - 2);
+        return Suggest.of(next, menu.hosts, menu.contacts.keySet(), take, font, x, top, bottom, os.width - 2, os.height - 2);
     }
 
     // ------------------------------------------------------------------ keys and mouse

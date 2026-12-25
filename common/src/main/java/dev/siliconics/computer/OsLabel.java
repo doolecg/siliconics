@@ -16,13 +16,14 @@ import org.jspecify.annotations.Nullable;
  * Marks a drive item as an OS drive and says which, with what its tooltip shows. Its id is not the one the drive has as
  * storage, which stays on the item too, so that erasing it gives back the same drive with the same wear.
  */
-public record OsLabel(UUID id, String address, int jobs) {
+public record OsLabel(UUID id, String address, int jobs, int mails) {
     static final Codec<OsLabel> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(OsLabel::id),
-            Codec.STRING.optionalFieldOf("address", "").forGetter(OsLabel::address), Codec.INT.optionalFieldOf("jobs", 0).forGetter(OsLabel::jobs)).apply(i, OsLabel::new));
+            Codec.STRING.optionalFieldOf("address", "").forGetter(OsLabel::address), Codec.INT.optionalFieldOf("jobs", 0).forGetter(OsLabel::jobs),
+            Codec.INT.optionalFieldOf("mails", 0).forGetter(OsLabel::mails)).apply(i, OsLabel::new));
     static final StreamCodec<RegistryFriendlyByteBuf, OsLabel> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, OsLabel::id,
-            ByteBufCodecs.STRING_UTF8, OsLabel::address, ByteBufCodecs.VAR_INT, OsLabel::jobs, OsLabel::new);
+            ByteBufCodecs.STRING_UTF8, OsLabel::address, ByteBufCodecs.VAR_INT, OsLabel::jobs, ByteBufCodecs.VAR_INT, OsLabel::mails, OsLabel::new);
 
-    public static OsLabel of(OsDisk disk) { return new OsLabel(disk.id(), OsDisks.address(disk.number()), disk.written()); }
+    public static OsLabel of(OsDisk disk) { return new OsLabel(disk.id(), OsDisks.address(disk.number()), disk.written(), disk.mail().mails().size()); }
 
     /** Which OS drive an item is, or null if it is not one. */
     public static @Nullable UUID id(ItemStack stack) { OsLabel l = stack.get(Hardware.OS_LABEL.get()); return l == null ? null : l.id; }

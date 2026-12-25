@@ -1,6 +1,5 @@
 package dev.siliconics.automation;
 
-import dev.siliconics.Keys;
 import dev.siliconics.Packets;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
