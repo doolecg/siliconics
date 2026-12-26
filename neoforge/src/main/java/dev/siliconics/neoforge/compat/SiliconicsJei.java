@@ -16,7 +16,10 @@ import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.handlers.IGuiClickableArea;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
@@ -24,6 +27,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** JEI finds this class by its annotation, so without JEI nothing ever loads it. */
 @JeiPlugin
@@ -64,6 +68,27 @@ public final class SiliconicsJei implements IModPlugin {
                 return List.of();
             }
         });
+        // JEI asks this one for every subclass of the screen as well.
+        registration.addGhostIngredientHandler(SyncedScreen.class, new IGhostIngredientHandler<SyncedScreen>() {
+            @Override public <I> List<Target<I>> getTargetsTyped(SyncedScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {
+                ItemStack stack = stack(ingredient);
+                if (stack.isEmpty()) return List.of();
+                // Through the raw type the list would lose what it holds.
+                SyncedScreen<?> known = screen;
+                return known.drops().stream().<Target<I>>map(drop -> new Target<I>() {
+                    @Override public Rect2i getArea() { return drop.area(); }
+                    @Override public void accept(I dropped) { drop.take().accept(stack); }
+                }).toList();
+            }
+            @Override public void onComplete() {}
+        });
+    }
+
+    /** What a filter slot is given for a thing out of the list: for a fluid its bucket, which the server reads the fluid from. Empty for anything else. */
+    private static ItemStack stack(ITypedIngredient<?> ingredient) {
+        return ingredient.getItemStack()
+                .or(() -> ingredient.getIngredient(NeoForgeTypes.FLUID_STACK).map(fluid -> new ItemStack(fluid.getFluid().getBucket())))
+                .orElse(ItemStack.EMPTY);
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {

@@ -192,6 +192,11 @@ public final class Shots {
                 String problem = ((dev.siliconics.rack.RackEntity) p.level().getBlockEntity(pos(a, 1))).lead(p, Integer.parseInt(a[4]), Integer.parseInt(a[5]), CableType.CAT6A);
                 if (problem != null) throw new IllegalStateException(problem);
             });
+            // loud: the game is heard, without its music, for a run that is recorded
+            case "loud" -> {
+                mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(1.0);
+                mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(0.0);
+            }
             // option <path> <true or false>: a setting, for this run only
             case "option" -> dev.siliconics.Config.all().stream().filter(o -> o.path.equals(a[1])).forEach(o -> set(o, Boolean.parseBoolean(a[2])));
             // stranger <x> <y> <z>: the network of this machine belongs to someone else
@@ -253,6 +258,14 @@ public final class Shots {
                 mc.gui.screen().mouseClicked(event, false);
                 if (mc.gui.screen() != null) mc.gui.screen().mouseReleased(event);
             }
+            // press <x> <y>, release <x> <y>: the left button, as the window would, so that other mods hear it too; a hover between them drags
+            case "press", "release" -> {
+                pointer(a);
+                mc.mouseHandler.onButton(mc.getWindow().handle(), new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0),
+                        a[0].equals("press") ? com.mojang.blaze3d.platform.InputConstants.PRESS : com.mojang.blaze3d.platform.InputConstants.RELEASE);
+            }
+            // search <words>: what the recipe viewer's list is narrowed to
+            case "search" -> dev.siliconics.client.terminal.RecipeViewer.Slot.current.search(line.substring(7));
             // type <text>
             case "type" -> line.substring(5).codePoints().forEach(c -> mc.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent(c)));
             // example <stage>: a part of the example world
@@ -277,10 +290,11 @@ public final class Shots {
                 if (!plate.fit(card)) throw new IllegalStateException("no fit on: " + line);
             });
             // listen: from now on keep every sound of the mod that starts
-            case "listen" -> mc.getSoundManager().addListener((sound, set, range) -> { if (sound.getIdentifier().getNamespace().equals("siliconics")) heard.add(sound); });
+            // A loop is announced again and again while it plays, for the subtitles.
+            case "listen" -> mc.getSoundManager().addListener((sound, set, range) -> { if (sound.getIdentifier().getNamespace().equals("siliconics") && !heard.contains(sound)) heard.add(sound); });
             // sounds <words>: write down which of them play now, and how many started since the last time
             case "sounds" -> {
-                System.out.println("SOUNDS " + line.substring(7) + ": " + (heard.size() - told) + " started, playing " + heard.stream().filter(mc.getSoundManager()::isActive)
+                System.out.println("SOUNDS " + line.substring(7) + ": " + (heard.size() - told) + " started " + heard.subList(told, heard.size()).stream().map(o -> o.getIdentifier().getPath()).toList() + ", playing " + heard.stream().filter(mc.getSoundManager()::isActive)
                         .map(o -> o.getIdentifier().getPath() + String.format(java.util.Locale.ROOT, "@%.1f vol %.2f", o.getX(), o.getVolume())).toList());
                 told = heard.size();
             }

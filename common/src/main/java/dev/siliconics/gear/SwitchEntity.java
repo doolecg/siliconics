@@ -29,13 +29,7 @@ public final class SwitchEntity extends MachineEntity implements MenuProvider, A
     private void light() {
         if (MachineBlock.lit(this, unit.on())) Sounds.switched(level, getBlockPos(), unit.on(), false, false);
     }
-    /** The big switches have fans. The small one and the router make no sound. */
-    @Override public void hum(Audible.Voices out) {
-        if (!getBlockState().getValue(MachineBlock.LIT)) return;
-        Switch.Model model = unit.model();
-        if (model == Switch.Model.SWITCH_24) out.add(Sounds.FAN_LOOP, 0.25);
-        else if (model == Switch.Model.SWITCH_48) out.add(Sounds.SERVER_LOOP, 0.5);
-    }
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.SWITCH_LOOP, Sounds.AS_MADE); }
     public Switch unit() { return unit; }
     @Override protected NetDevice device() { return unit; }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, unit); }

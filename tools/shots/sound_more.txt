@@ -1,0 +1,79 @@
+# The street of examples with everything running, walked along both rows of stations: what hums at each stop, and the small sounds that start.
+practice
+listen
+wait 200
+chapter 9
+wait 1500
+hud off
+look 0.5 -57 -6.5 -90 5
+wait 60
+sounds street at 0 -6
+look 12.5 -57 -6.5 -90 5
+wait 60
+sounds street at 12 -6
+look 24.5 -57 -6.5 -90 5
+wait 60
+sounds street at 24 -6
+look 36.5 -57 -6.5 -90 5
+wait 60
+sounds street at 36 -6
+look 48.5 -57 -6.5 -90 5
+wait 60
+sounds street at 48 -6
+look 60.5 -57 -6.5 -90 5
+wait 60
+sounds street at 60 -6
+look 72.5 -57 -6.5 -90 5
+wait 60
+sounds street at 72 -6
+look 84.5 -57 -6.5 -90 5
+wait 60
+sounds street at 84 -6
+look 96.5 -57 -6.5 -90 5
+wait 60
+sounds street at 96 -6
+look 108.5 -57 -6.5 -90 5
+wait 60
+sounds street at 108 -6
+look 120.5 -57 -6.5 -90 5
+wait 60
+sounds street at 120 -6
+look 132.5 -57 -6.5 -90 5
+wait 60
+sounds street at 132 -6
+look 0.5 -57 6.5 -90 5
+wait 60
+sounds street at 0 6
+look 12.5 -57 6.5 -90 5
+wait 60
+sounds street at 12 6
+look 24.5 -57 6.5 -90 5
+wait 60
+sounds street at 24 6
+look 36.5 -57 6.5 -90 5
+wait 60
+sounds street at 36 6
+look 48.5 -57 6.5 -90 5
+wait 60
+sounds street at 48 6
+look 60.5 -57 6.5 -90 5
+wait 60
+sounds street at 60 6
+look 72.5 -57 6.5 -90 5
+wait 60
+sounds street at 72 6
+look 84.5 -57 6.5 -90 5
+wait 60
+sounds street at 84 6
+look 96.5 -57 6.5 -90 5
+wait 60
+sounds street at 96 6
+look 108.5 -57 6.5 -90 5
+wait 60
+sounds street at 108 6
+look 120.5 -57 6.5 -90 5
+wait 60
+sounds street at 120 6
+look 132.5 -57 6.5 -90 5
+wait 60
+sounds street at 132 6

@@ -14,6 +14,8 @@ public final class LinkBlock extends MachineBlock {
     public enum State implements StringRepresentable {
         IDLE, JOIN_WAITING, JOINED, STAND_WAITING, STANDING;
 
+        /** Whether both ends are there. */
+        public boolean works() { return this == JOINED || this == STANDING; }
         public boolean standsIn() { return this == STAND_WAITING || this == STANDING; }
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }

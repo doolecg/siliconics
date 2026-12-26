@@ -11,7 +11,11 @@ import dev.siliconics.computer.Computer;
 import dev.siliconics.making.Lithography;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.sound.Sounds;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -129,12 +133,14 @@ final class FabricatorTests {
         Bench b = new Bench(h);
         Computer c = computer(b, "ssd");
         Fabricator f = fabricator(b, B);
+        Map<Sounds.Cue, List<Long>> orders = new HashMap<>();
         h.runAfterDelay(5, () -> {
             b.network(c).insert(null, 0, b.key(PLANKS), 3, true);
             FabricatorMenu menu = open(b, f, FabricatorMenu.class);
             b.check(!menu.getSlot(0).mayPlace(CardsTests.stick(b, "minecraft:charcoal", 1, false, "Furnace", List.of(), "minecraft:oak_log", 1)), "the slot takes a recipe for a machine");
             b.check(menu.getSlot(0).mayPlace(sticks(b)), "the slot refuses a crafting recipe");
             menu.getSlot(0).set(sticks(b));
+            for (var cue : List.of(Sounds.BOOP, Sounds.BEEP, Sounds.CHIME)) b.listen(cue, b.player.blockPosition(), orders.computeIfAbsent(cue, k -> new ArrayList<>()));
             press(b, FabricatorMenu.AMOUNT, buf -> buf.writeVarLong(8));
             press(b, FabricatorMenu.START, buf -> {});
         });
@@ -145,6 +151,7 @@ final class FabricatorTests {
             b.same(menu.missing.size(), 1, "kinds missing");
             b.check(menu.missing.getFirst().key().equals(b.key(PLANKS)) && menu.missing.getFirst().amount() == 1, "missing " + menu.missing);
             b.check(b.network(c).jobs().jobs().isEmpty(), "it began an order it cannot finish");
+            b.check(orders.get(Sounds.BOOP).size() == 1 && orders.get(Sounds.BEEP).isEmpty(), "a refused order did not boop");
             press(b, FabricatorMenu.AMOUNT, buf -> buf.writeVarLong(4));
             press(b, FabricatorMenu.START, buf -> {});
         });
@@ -154,6 +161,8 @@ final class FabricatorTests {
             b.same(n.count(b.key(STICK)), 4, "sticks made from its own stick");
             b.same(n.count(b.key(PLANKS)), 1, "planks left");
             b.check(RecipeFiles.of(n).isEmpty(), "the recipe went on the drives");
+            b.check(orders.get(Sounds.BEEP).size() == 1 && orders.get(Sounds.BOOP).size() == 1, "an accepted order did not beep");
+            b.check(orders.get(Sounds.CHIME).size() == 1, "a finished order did not chime");
             b.check(f.stick().getItem(0).is(sticks(b).getItem()), "the stick is gone");
             b.player.containerMenu = b.player.inventoryMenu;
             h.succeed();

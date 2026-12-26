@@ -26,12 +26,14 @@ import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.platform.ResourcePort;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.UnaryOperator;
@@ -68,6 +70,13 @@ public final class PortPlate extends CablePart implements MenuProvider {
     }
 
     public enum Light { OK, WAITING, CUT }
+
+    /** Ticks between two sounds of one plate, and of all plates of a level, so that a wall of them is heard only now and then. */
+    private static final int HEARD_EVERY = 40, HEARD_GAP = 10;
+    /** When each level may hear the next plate. */
+    private static final Map<ServerLevel, Long> LEVEL_QUIET = new WeakHashMap<>();
+    /** When this plate may be heard again. */
+    private long quiet;
 
     private final SimpleContainer cards = new SimpleContainer(SLOTS) {
         @Override public int getMaxStackSize() { return 1; }
@@ -185,6 +194,15 @@ public final class PortPlate extends CablePart implements MenuProvider {
         r.due = device.networks().now() + NetDevice.RETRY;
     }
     boolean stopped(CardRun r) { return (broken & 1L << r.slot) != 0; }
+
+    /** A card has just moved something, which is heard as a short soft tone. */
+    void heard() {
+        long now = level().getGameTime();
+        if (now < quiet || now < LEVEL_QUIET.getOrDefault(level(), 0L)) return;
+        quiet = now + HEARD_EVERY;
+        LEVEL_QUIET.put(level(), now + HEARD_GAP);
+        Sounds.play(level(), cable.getBlockPos(), Sounds.PLATE_DATA);
+    }
 
     Platform.Neighbour neighbour(CardSettings settings) { return neighbour(settings.side().orElse(direction().getOpposite())); }
 
@@ -602,6 +620,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
         @Override public long send(Network network, Recipe recipe, long count) {
             long sent = 0;
             for (CardRun r : runs) if (sent < count) sent += r.send(recipe, count - sent);
+            if (sent > 0) heard();
             return sent;
         }
         @Override public long collect(ResKey key, long max) {
