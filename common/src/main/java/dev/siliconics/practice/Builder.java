@@ -86,7 +86,7 @@ public class Builder {
 
     public static BlockPos at(int x) { return new BlockPos(x, Y, 0); }
     public void run(String command) {
-        level.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), command);
+        level.getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withSuppressedOutput().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), command);
     }
     public static void fine(String problem) { if (problem != null) throw new IllegalStateException(problem); }
 
