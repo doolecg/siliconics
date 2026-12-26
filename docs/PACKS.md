@@ -284,6 +284,8 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `terminal.sort` | Sort order | Client | `0` | Terminal sort order: 0 name, 1 count, 2 mod. |
 | `terminal.view` | Items shown | Client | `0` | Terminal view: 0 all, 1 stored, 2 craftable. |
 | `terminal.watts` | Terminal power | Server | `5.0` | Watts that a terminal or a job monitor draws. |
+| `updates.check` | Tell me about updates | Client | `true` | Ask CurseForge for a newer version when the game starts, and say so in chat when you join a world. |
+| `updates.server` | Server update check | Server | `true` | Ask CurseForge for a newer version when a dedicated server starts, and say so in its log. |
 | `wifi.modules` | Range modules | Server | `4` | Range modules that one access point takes. |
 | `wifi.range` | Access point range | Server | `16` | Blocks an access point reaches in every direction. |
 | `wifi.rangePerModule` | Range per module | Server | `8` | Blocks of range that each range module adds. |
