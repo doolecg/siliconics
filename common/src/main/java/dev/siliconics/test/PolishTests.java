@@ -7,10 +7,12 @@ import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
+import dev.siliconics.block.MachineBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.making.LithographyRecipe;
@@ -19,6 +21,7 @@ import dev.siliconics.nas.RecoveryRecipe;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.overlay.Overlays;
 import dev.siliconics.security.AccessMenu;
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
@@ -45,6 +48,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -102,6 +106,7 @@ public final class PolishTests {
         SharedGameTests.add("everyBlockDropsItself", 40, PolishTests::everyBlockDropsItself);
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
+        SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
     }
@@ -517,8 +522,39 @@ public final class PolishTests {
             dev.siliconics.cable.CableBlock.breakPiece(h.getLevel(), cable, new CableEntity.Target(cable.strands().getFirst(), null, 0, cable.shape()), b.player, false);
             b.check(heardAt(h, heard, Sounds.UNPLUG, A.south()), "no sound when the cable was pulled out");
             Sounds.HEARD.remove(ear);
+            b.check(!Bench.hums(atLoad(h, C, 1)).contains(Sounds.COMPUTE_LOOP), "a computer at a quarter load is heard to calculate");
+            b.check(Bench.hums(atLoad(h, C, 2)).contains(Sounds.COMPUTE_LOOP), "a computer at half load is silent");
             h.succeed();
         });
+    }
+
+    /** Each machine at work has a sound that no other machine has, and says nothing at rest. */
+    private static void everyMachineHasItsOwnHum(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Map<Sounds.Cue, String> heard = new java.util.HashMap<>();
+        for (String name : List.of("lithography", "scanner", "replicator", "matter_condenser", "fabricator", "memory_reader", "recovery_bench", "world_loader",
+                "quantum_sensor", "dish", "tape_library", "switch_24", "nas_4", "generator", "clean_controller")) {
+            Block block = BuiltInRegistries.BLOCK.get(Siliconics.id(name));
+            BlockEntity be = ((net.minecraft.world.level.block.EntityBlock) block).newBlockEntity(h.absolutePos(A), block.defaultBlockState());
+            b.check(be instanceof Audible, name + " has no sound");
+            b.check(Bench.hums((Audible) be).isEmpty(), name + " is heard at rest");
+            be.setBlockState(block.defaultBlockState().setValue(MachineBlock.LIT, true));
+            List<Sounds.Cue> hums = Bench.hums((Audible) be);
+            b.check(!hums.isEmpty(), name + " is silent at work");
+            String other = heard.put(hums.getFirst(), name);
+            b.check(other == null, name + " sounds like " + other);
+        }
+        h.succeed();
+    }
+
+    /** The computer as a client has it that was told this load step. */
+    private static TowerCase atLoad(GameTestHelper h, BlockPos pos, int step) {
+        TowerCase tower = (TowerCase) h.getBlockEntity(pos);
+        var registries = h.getLevel().registryAccess();
+        CompoundTag tag = tower.saveCustomOnly(registries);
+        tag.putInt("hum", step);
+        tower.loadCustomOnly(tag, registries);
+        return tower;
     }
 
     private static boolean heardAt(GameTestHelper h, List<Sounds.Played> heard, Sounds.Cue cue, BlockPos pos) {

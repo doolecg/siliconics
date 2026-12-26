@@ -7,6 +7,7 @@ import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Planner;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.craft.Worker;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,9 +18,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -127,7 +133,11 @@ public final class CraftRunner {
     public static void holds(Network n, Maker m) { n.memo(Holders.class, x -> new Holders(new LinkedHashSet<>())).all.add(m); }
     public static void holdsNothing(Network n, Maker m) { n.memo(Holders.class, x -> new Holders(new LinkedHashSet<>())).all.remove(m); }
 
+    /** Who ordered a job, and where. Not saved: after a restart a job ends without a word. */
+    private record Orderer(UUID player, ServerLevel level, BlockPos pos) {}
+
     private final Networks networks;
+    private final Map<Job, Orderer> ordered = new WeakHashMap<>();
 
     CraftRunner(Networks networks) { this.networks = networks; }
 
@@ -215,6 +225,16 @@ public final class CraftRunner {
         return job;
     }
 
+    /** Call for a job that a player ordered, who is then told when it is done. */
+    public void ordered(Job job, ServerPlayer by, ServerLevel level, BlockPos pos) { ordered.put(job, new Orderer(by.getUUID(), level, pos.immutable())); }
+
+    /** An orderer who has left the game is not there to be told, so the place of the order sounds. */
+    private void finished(Orderer order) {
+        ServerPlayer player = order.level.getServer().getPlayerList().getPlayer(order.player);
+        if (player != null) Sounds.tell(player, Sounds.CHIME);
+        else Sounds.play(order.level, order.pos, Sounds.CHIME);
+    }
+
     public void cancel(Network n, Job job) {
         job.cancel(host(n));
         networks.setDirty();
@@ -222,10 +242,16 @@ public final class CraftRunner {
 
     void advance(Network n) {
         List<Job> before = dev.siliconics.api.Fire.jobsBefore(n);
+        List<Job> awaited = ordered.isEmpty() ? List.of() : n.jobs().jobs().stream().filter(ordered::containsKey).toList();
         n.jobs().advance(n.craftOperations(), n.batch(), host(n));
         for (Job job : n.jobs().jobs()) for (Job.Batch batch : job.batches()) if (batch.worker() instanceof Bench b) b.making(job, batch);
         networks.setDirty();
         dev.siliconics.api.Fire.jobsAfter(n, before);
+        for (Job job : awaited) {
+            if (!job.isDone()) continue;
+            Orderer order = ordered.remove(job);
+            if (!job.isCancelled()) finished(order);
+        }
     }
 
     private Job.Host host(Network n) {

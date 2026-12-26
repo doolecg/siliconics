@@ -1,0 +1,100 @@
+# Things dragged out of the recipe list (EMI's here, which hides JEI's) onto filter slots: in both filter windows and on the cards of a port plate, with
+# its frames round the slots while the button is held. For 1920 x 1080 at GUI scale 3.
+cmd gamerule sendCommandFeedback false
+cmd time set day
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd fill -8 -61 -8 12 -61 12 smooth_stone
+# A toast from joining pushes the list down; let it leave first.
+wait 200
+# A list filter: onto the first sample slot, and onto one in the second row.
+hold list_filter 1
+useair
+wait 20
+search stone
+wait 20
+press 199 -61
+wait 5
+hover 16 33
+wait 10
+shot drag_list_held
+release 16 33
+wait 10
+press 217 -61
+wait 5
+hover 88 51
+wait 5
+release 88 51
+wait 10
+hover -60 100
+wait 10
+shot drag_list_done
+close
+# An advanced filter: onto the example slot.
+hold advanced_filter 1
+useair
+wait 20
+press 278 -36
+wait 5
+hover 16 33
+wait 10
+shot drag_advanced_held
+release 16 33
+wait 10
+hover -60 100
+wait 10
+shot drag_advanced_done
+close
+# A port plate with an item card and a fluid card.
+place 3 -60 0 south switch_24
+place 6 -60 0 south nas_4
+place 9 -60 0 south minecraft:chest
+put 6 -60 0 0 ssd
+feed 3 -60 0
+feed 6 -60 0
+lay cat6a 3 3 -60 0 up 6 -60 0 up
+lay cat6a 9 3 -60 0 up 9 -60 0 up
+wait 40
+card 9 -60 0 up item IMPORT
+card 9 -60 0 up fluid IMPORT
+wait 10
+hold minecraft:air
+look 9.5 -57 2.5 180 50
+wait 10
+use 9 -59 0 up
+wait 30
+# The third slot, so that a slot counted wrongly would show.
+press 273 -23
+wait 5
+hover 88 91
+wait 10
+shot drag_item_card_held
+release 88 91
+wait 10
+hover 52 91
+wait 5
+press 273 -23
+wait 5
+hover 52 91
+wait 5
+release 52 91
+wait 10
+hover -60 100
+wait 10
+shot drag_item_card_done
+# The second card, and water itself out of the list, not its bucket.
+click 111 51
+wait 10
+search water
+wait 20
+press 343 12
+wait 5
+hover 52 91
+wait 10
+shot drag_fluid_card_held
+release 52 91
+wait 10
+hover -60 100
+wait 10
+shot drag_fluid_card_done
+close

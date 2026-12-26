@@ -365,6 +365,19 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         return -1;
     }
 
+    @Override public List<Drop> drops() {
+        if (!filtering()) return List.of();
+        List<Drop> out = new ArrayList<>();
+        for (int i = 0; i < CardSettings.SAMPLES; i++) {
+            int at = menu.page * CardSettings.SAMPLES + i;
+            out.add(new Drop(new Rect2i(leftPos + FILTER_X + i * 18 + 1, topPos + y(PlateMenu.STICK_Y) + 1, 16, 16), stack -> menu.send(PlateMenu.SAMPLE, buf -> {
+                buf.writeVarInt(at);
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack.copyWithCount(1));
+            })));
+        }
+        return out;
+    }
+
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // The jacket of each cable, under the number of its tab.
         for (int i = 0; onPlate() && i < menu.tabs.size(); i++) {

@@ -1,6 +1,7 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.core.quantum.Cost;
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,6 +37,7 @@ public final class Replicator extends MatterMachine {
     }
     @Override protected ItemStack inside() { return pellets <= 0 ? ItemStack.EMPTY : new ItemStack(Quantum.PELLET.get(), (int) Math.min(pellets, Integer.MAX_VALUE)); }
     @Override protected void emptied() { pellets = 0; paid = 0; }
+    @Override protected Sounds.Cue voice() { return Sounds.REPLICATOR_LOOP; }
     @Override public double progress() {
         Cost cost = cost();
         return cost == null ? 0 : Math.min(1, (double) paid / cost.fe());

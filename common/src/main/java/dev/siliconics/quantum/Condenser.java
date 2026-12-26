@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,6 +24,7 @@ public final class Condenser extends MatterMachine {
 
     /** Items counted towards the next pellet. */
     public long crushed() { return crushed; }
+    @Override protected Sounds.Cue voice() { return Sounds.CONDENSER_LOOP; }
     @Override public double progress() { return Math.min(1, (double) crushed / Quantum.PER_PELLET.get()); }
     @Override protected int outputSlot() { return OUTPUT; }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == INPUT && MatterCost.makeable(stack); }

@@ -45,7 +45,21 @@ public final class Sounds {
             DRIVE_LOOP = cue("drive_loop", Volume.DRIVES, 8),
             CRYOSTAT_LOOP = cue("cryostat_loop", Volume.MACHINES, 16),
             GENERATOR_LOOP = cue("generator_loop", Volume.MACHINES, 8),
-            MATTER_LOOP = cue("matter_loop", Volume.MACHINES, 16),
+            SWITCH_LOOP = cue("switch_loop", Volume.FANS, 8),
+            NAS_LOOP = cue("nas_loop", Volume.DRIVES, 8),
+            LIBRARY_LOOP = cue("library_loop", Volume.DRIVES, 8),
+            CAPACITOR_LOOP = cue("capacitor_loop", Volume.MACHINES, 8),
+            LASER_LOOP = cue("laser_loop", Volume.MACHINES, 8),
+            SCANNER_LOOP = cue("scanner_loop", Volume.MACHINES, 8),
+            REPLICATOR_LOOP = cue("replicator_loop", Volume.MACHINES, 8),
+            CONDENSER_LOOP = cue("condenser_loop", Volume.MACHINES, 8),
+            FABRICATOR_LOOP = cue("fabricator_loop", Volume.MACHINES, 8),
+            READER_LOOP = cue("reader_loop", Volume.MACHINES, 8),
+            BENCH_LOOP = cue("bench_loop", Volume.MACHINES, 8),
+            LOADER_LOOP = cue("loader_loop", Volume.MACHINES, 16),
+            SENSOR_LOOP = cue("sensor_loop", Volume.MACHINES, 16),
+            LINK_LOOP = cue("link_loop", Volume.MACHINES, 8),
+            ANTENNA_LOOP = cue("antenna_loop", Volume.MACHINES, 8),
             DRIVE_SEEK = cue("drive_seek", Volume.DRIVES, 8),
             DRIVE_FAIL = cue("drive_fail", Volume.DRIVES, 8),
             DRIVE_SPIN_UP = cue("drive_spin_up", Volume.DRIVES, 8),
@@ -66,14 +80,33 @@ public final class Sounds {
             QUANTUM_LINK = cue("quantum_link", Volume.MACHINES, 16),
             DETAIL_DRIVE = cue("detail_drive", Volume.DRIVES, 8),
             DETAIL_RELAY = cue("detail_relay", Volume.FANS, 8),
-            DETAIL_COIL = cue("detail_coil", Volume.MACHINES, 8);
+            DETAIL_COIL = cue("detail_coil", Volume.MACHINES, 8),
+            QUANTUM_LOOP = cue("quantum_loop", Volume.MACHINES, 16),
+            /** A computer that works hard. */
+            COMPUTE_LOOP = cue("compute_loop", Volume.MACHINES, 8),
+            /** A quantum computer that calculates. */
+            QUBIT_LOOP = cue("qubit_loop", Volume.MACHINES, 16),
+            /** Energy going into or out of a store. */
+            POWER_LOOP = cue("power_loop", Volume.MACHINES, 8),
+            PLATE_DATA = cue("plate_data", Volume.MACHINES, 8),
+            /** A card, module or stick going into or out of its slot. */
+            SEAT = cue("seat", Volume.INTERFACE, 8),
+            /** An order for crafting was accepted. */
+            BEEP = cue("beep", Volume.INTERFACE, 8),
+            /** An order was refused, or could not be planned. */
+            BOOP = cue("boop", Volume.INTERFACE, 8),
+            /** An order is finished. */
+            CHIME = cue("chime", Volume.INTERFACE, 8);
+
+    /** The load at which a loop keeps the pitch it was made with, for a machine that only works or rests. */
+    public static final double AS_MADE = 0.4;
 
     private static final Config.Option<Double> FANS = volumeOption("fans", "Volume of fans and air filters."),
             DRIVES = volumeOption("drives", "Volume of hard drives."),
             MACHINES = volumeOption("machines", "Volume of machines, switches and plugs."),
             ALERTS = volumeOption("alerts", "Volume of warning beeps."),
             INTERFACE = volumeOption("interface", "Volume of the key clicks in the screens of this mod.");
-    public static final Config.Option<Integer> LOOPS = Config.clientCount("sound.loops", 6, 0, 64, "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.");
+    public static final Config.Option<Integer> LOOPS = Config.clientCount("sound.loops", 8, 0, 64, "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.");
     /** Set with the speaker in the title bar of our windows, or with its key. */
     public static final Config.Option<Boolean> SILENT = Config.clientFlag("sound.silent", false, "Play none of the sounds of this mod.");
 
@@ -92,8 +125,10 @@ public final class Sounds {
     public static @Nullable Cue detail(Cue loop) {
         if (loop == DRIVE_LOOP) return DETAIL_DRIVE;
         if (loop == FAN_LOOP || loop == SERVER_LOOP) return DETAIL_RELAY;
-        return loop == MATTER_LOOP ? DETAIL_COIL : null;
+        return steady(loop) ? DETAIL_COIL : null;
     }
+    /** Whether this hum keeps its pitch however hard the block works, as anything that hangs on the mains does. */
+    public static boolean steady(Cue loop) { return loop == POWER_LOOP || loop == CAPACITOR_LOOP; }
     public static Cue byName(String name) {
         for (Cue c : ALL) if (c.name().equals(name)) return c;
         return null;

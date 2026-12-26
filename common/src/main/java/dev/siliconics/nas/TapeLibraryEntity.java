@@ -1,6 +1,7 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.block.Slots;
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
@@ -29,7 +30,7 @@ import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** A tape library: slots for backup tapes, and the device that writes them. */
-public final class TapeLibraryEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy {
+public final class TapeLibraryEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy, Audible {
     public static final int TAPES = 8;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(TAPES, ItemStack.EMPTY);
@@ -40,6 +41,8 @@ public final class TapeLibraryEntity extends MachineEntity implements Slots, Men
     };
 
     public TapeLibraryEntity(BlockPos pos, BlockState state) { super(NasFeature.LIBRARY.entity().get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.LIBRARY_LOOP, Sounds.AS_MADE); }
 
     private void show() {
         boolean on = library.on();

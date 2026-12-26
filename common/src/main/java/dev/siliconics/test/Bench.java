@@ -13,7 +13,10 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,6 +57,19 @@ final class Bench {
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
         player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
+    }
+
+    /** The loops a block says it sounds like now. */
+    static List<Sounds.Cue> hums(Audible block) {
+        List<Sounds.Cue> out = new ArrayList<>();
+        block.hum((loop, load) -> out.add(loop));
+        return out;
+    }
+    /** Writes down the game time of every sound of this kind at this place, until the test ends it. */
+    Consumer<Sounds.Played> listen(Sounds.Cue cue, BlockPos absolute, List<Long> heard) {
+        Consumer<Sounds.Played> ear = p -> { if (p.cue() == cue && p.pos().equals(absolute)) heard.add(h.getLevel().getGameTime()); };
+        Sounds.HEARD.add(ear);
+        return ear;
     }
 
     /** Fails unless the player was last told this, given by the end of its translation key. */

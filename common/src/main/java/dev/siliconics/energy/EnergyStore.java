@@ -2,6 +2,7 @@ package dev.siliconics.energy;
 
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.CableType;
+import dev.siliconics.core.sound.Hums;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.Faces;
@@ -67,6 +68,13 @@ public abstract class EnergyStore extends MachineEntity implements MenuProvider,
         ArrayDeque<EnergyStore> todo = new ArrayDeque<>(found);
         while (!todo.isEmpty() && found.size() < MOST_SHARED) for (EnergyStore s : todo.remove().beside()) if (found.add(s)) todo.add(s);
         return found;
+    }
+
+    /** The load step of the hum of a store that moves this much of the most it can, from what came in and went out. */
+    static int humStep(int sent, long[] rates, long most) {
+        long moving = rates[0] + rates[1];
+        // A trickle is heard too.
+        return Hums.step(sent, moving == 0 ? 0 : Math.max(0.25, (double) moving / most));
     }
 
     @Override public Component getDisplayName() { return device().name(); }

@@ -17,6 +17,7 @@ import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.quantum.Lending;
 import dev.siliconics.quantum.PowerFeed;
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -40,7 +41,7 @@ import org.jspecify.annotations.Nullable;
  * Maps the ground round it, one slice of a chunk after another, with qubits of a quantum computer on its network. It reads only
  * land that is loaded, so it never makes the server load or create any.
  */
-public final class QuantumSensor extends MachineEntity implements MenuProvider, Faces.Energy, Overlay {
+public final class QuantumSensor extends MachineEntity implements MenuProvider, Faces.Energy, Overlay, Audible {
     private static final long STORE = 2_000_000, RATE = 40_000;
 
     /** What it does or waits for. The name is part of a translation key. */
@@ -67,6 +68,8 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     private int grace;
 
     public QuantumSensor(BlockPos pos, BlockState state) { super(Sensing.SENSOR.entity().get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.SENSOR_LOOP, Sounds.AS_MADE); }
 
     public Buffer energy() { return energy; }
     public Status status() { return Sensing.MOST_CHUNKS.get() == 0 ? Status.SWITCHED_OFF : status; }

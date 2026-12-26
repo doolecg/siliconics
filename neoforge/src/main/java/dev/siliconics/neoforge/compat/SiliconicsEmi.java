@@ -1,6 +1,7 @@
 package dev.siliconics.neoforge.compat;
 
 import dev.emi.emi.api.EmiApi;
+import dev.emi.emi.api.EmiDragDropHandler;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -35,6 +36,8 @@ import dev.siliconics.terminal.Terminals;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.Rect2i;
@@ -77,11 +80,33 @@ public final class SiliconicsEmi implements EmiPlugin {
             if (screen instanceof SyncedScreen<?> synced) for (Rect2i r : synced.covered()) out.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()));
         });
         registry.addRecipeHandler(Terminals.MENU.get(), new TerminalHandler());
+        // Generic, so that every subclass of the screen is asked.
+        registry.addGenericDragDropHandler(new EmiDragDropHandler.BoundsBased<Screen>((screen, out) -> {
+            if (screen instanceof SyncedScreen<?> synced) for (SyncedScreen.Drop drop : synced.drops()) {
+                Rect2i r = drop.area();
+                out.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()), dragged -> {
+                    ItemStack stack = stack(dragged);
+                    if (!stack.isEmpty()) drop.take().accept(stack);
+                });
+            }
+        }) {
+            // No frames for a thing that no slot takes.
+            @Override public void render(Screen screen, EmiIngredient dragged, GuiGraphics gui, int mouseX, int mouseY, float delta) {
+                if (!stack(dragged).isEmpty()) super.render(screen, dragged, gui, mouseX, mouseY, delta);
+            }
+        });
 
         RecipeViewer.Slot.current = new RecipeViewer() {
             @Override public String search() { return EmiApi.getSearchText(); }
             @Override public void search(String text) { EmiApi.setSearchText(text); }
         };
+    }
+
+    /** What a filter slot is given for a thing out of the list: for a fluid its bucket, which the server reads the fluid from. Empty for anything else. */
+    private static ItemStack stack(EmiIngredient dragged) {
+        List<EmiStack> stacks = dragged.getEmiStacks();
+        if (stacks.isEmpty()) return ItemStack.EMPTY;
+        return stacks.getFirst().getKey() instanceof Fluid fluid ? new ItemStack(fluid.getBucket()) : stacks.getFirst().getItemStack();
     }
 
     /** Named with the same text as the JEI pages, so both viewers read alike. */

@@ -50,6 +50,8 @@ public final class TowerCase extends MachineEntity implements MenuProvider, Face
     @Override public void hum(Audible.Voices out) {
         if (!getBlockState().getValue(MachineBlock.LIT)) return;
         out.add(Sounds.FAN_LOOP, Hums.load(hum));
+        // From half load on it is heard to calculate.
+        if (hum >= 2) out.add(Sounds.COMPUTE_LOOP, Hums.load(hum));
         if (disks) out.add(Sounds.DRIVE_LOOP, 0);
     }
 

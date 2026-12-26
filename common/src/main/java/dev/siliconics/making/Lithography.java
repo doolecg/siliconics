@@ -1,5 +1,6 @@
 package dev.siliconics.making;
 
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.Sides;
@@ -25,7 +26,7 @@ import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** The lithography machine. It turns wafers into chips, and does the extra jobs other features add to {@link #JOBS}. */
-public final class Lithography extends PoweredMachine {
+public final class Lithography extends PoweredMachine implements Audible {
     public static final int WAFER = 0, EXTRA = 1, MASK = 2, OUTPUT = 3, SLOTS = 4;
 
     /** Work that no recipe file can describe, such as mending something with its data kept. */
@@ -80,6 +81,8 @@ public final class Lithography extends PoweredMachine {
     };
 
     public Lithography(BlockPos pos, BlockState state) { super(Making.LITHOGRAPHY.entity().get(), pos, state, SLOTS, Making.LITHOGRAPHY_BUFFER.get()); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.LASER_LOOP, Sounds.AS_MADE); }
 
     @Override protected NetDevice device() { return device; }
     @Override public Upgrades upgrades() { return modules; }

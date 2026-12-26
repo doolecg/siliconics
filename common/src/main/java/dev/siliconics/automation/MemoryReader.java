@@ -8,6 +8,8 @@ import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /** Copies the recipes of up to nine sticks to the drives of its network. The sticks stay in it, with what is on them. */
-public final class MemoryReader extends MachineEntity implements MenuProvider {
+public final class MemoryReader extends MachineEntity implements MenuProvider, Audible {
     public static final int STICKS = 9;
     /** Ticks the reading bar stays lit after an installation, and between two looks at whether a recipe is still on the drives. */
     private static final int READING = 30, LOOK_EVERY = 40;
@@ -47,6 +49,8 @@ public final class MemoryReader extends MachineEntity implements MenuProvider {
         super(Automation.MEMORY_READER.entity().get(), pos, state);
         java.util.Arrays.fill(shown, Slot.EMPTY);
     }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.READER_LOOP, Sounds.AS_MADE); }
 
     public SimpleContainer sticks() { return sticks; }
     /** What the light of a slot shows, on either side of the game. */

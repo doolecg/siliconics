@@ -18,6 +18,7 @@ import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.quantum.Lending;
 import dev.siliconics.quantum.PowerFeed;
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +56,7 @@ import org.jspecify.annotations.Nullable;
  * back. With one of the other disks it works on the pad for as long as the disk lies in it. The sums for all of this are done by a quantum computer,
  * so one has to run on the same network.
  */
-public final class WorldLoader extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Overlay, Slots {
+public final class WorldLoader extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Overlay, Slots, Audible {
     static final int LOOK_EVERY = 20;
 
     /** What it does or waits for. The name is part of a translation key. */
@@ -89,6 +90,8 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     private Pad.Found pad = new Pad.Found(null, "no_pad");
 
     public WorldLoader(BlockPos pos, BlockState state) { super(Pockets.LOADER.entity().get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.LOADER_LOOP, Sounds.AS_MADE); }
 
     public Buffer energy() { return energy; }
     int height() { return Math.min(height, Pockets.MAX_HEIGHT.get()); }

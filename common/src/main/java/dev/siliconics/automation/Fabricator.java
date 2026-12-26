@@ -17,6 +17,8 @@ import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +42,7 @@ import org.jspecify.annotations.Nullable;
  * Crafts for the jobs of its network, one batch at a time, from the recipes on the drives. The job keeps the items, so there is
  * never anything in the block but what players put there: speed modules, and a stick for an order of its own.
  */
-public final class Fabricator extends MachineEntity implements MenuProvider {
+public final class Fabricator extends MachineEntity implements MenuProvider, Audible {
     /** Sticks that a fabricator held before memory readers. */
     private static final int OLD_STICKS = 9;
     /** Ticks without work before the arm goes home, so that it does not jump at every pause between two crafts. */
@@ -69,6 +71,8 @@ public final class Fabricator extends MachineEntity implements MenuProvider {
     private long since;
 
     public Fabricator(BlockPos pos, BlockState state) { super(Automation.FABRICATOR.entity().get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.FABRICATOR_LOOP, Sounds.AS_MADE); }
 
     /** Whether this is a stick for the slot in a fabricator: one with a crafting recipe. */
     static boolean isOwn(ItemStack stack) {

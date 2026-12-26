@@ -5,7 +5,10 @@ import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Sides;
 import dev.siliconics.block.Upgrades;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.sound.Sounds;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +16,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -51,6 +55,24 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
             if (action == TURN_SIDE || action == RESET_SIDES) menu.side(player, action, buf);
             else menu.action(player, action, buf);
         });
+    }
+
+    /** Whether what goes into or out of this slot is heard to click into place. */
+    protected boolean seats(int slot) { return upgrades != null && slot >= firstUpgrade && slot < firstUpgrade + Upgrades.SLOTS; }
+    private List<ItemStack> seated() {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < slots.size(); i++) if (seats(i)) out.add(slots.get(i).getItem().copy());
+        return out;
+    }
+    // Compared around the whole click, so that a swap, a shift-click and a drag are each heard once.
+    @Override public void clicked(int slot, int button, ClickType input, Player who) {
+        if (!(who instanceof ServerPlayer to)) {
+            super.clicked(slot, button, input, who);
+            return;
+        }
+        List<ItemStack> before = seated();
+        super.clicked(slot, button, input, who);
+        if (!ItemStack.listMatches(before, seated())) Sounds.tell(to, Sounds.SEAT);
     }
 
     /** Server side: everything the screen shows that is not a slot. */

@@ -9,6 +9,7 @@ import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
+import dev.siliconics.sound.Sounds;
 import dev.siliconics.network.Network;
 import dev.siliconics.terminal.TerminalWire;
 import dev.siliconics.terminal.Terminals;
@@ -107,20 +108,33 @@ public final class FabricatorMenu extends SyncedMenu {
         Plan plan = failed ? null : pending.join();
         pending = null;
         Network n = network();
-        if (failed || n == null || plan.gaveUp()) { order = Order.FAILED; return; }
+        ServerPlayer by = (ServerPlayer) player;
+        if (failed || n == null || plan.gaveUp()) {
+            order = Order.FAILED;
+            Sounds.tell(by, Sounds.BOOP);
+            return;
+        }
         if (!plan.canStart()) {
             order = Order.MISSING;
             missingKinds = plan.missing().size();
             missing = plan.missing().entrySet().stream().limit(MOST_MISSING).map(e -> new ResAmount(e.getKey(), e.getValue())).toList();
+            Sounds.tell(by, Sounds.BOOP);
             return;
         }
         Job job = n.networks.craft().start(n, plan);
-        if (job != null) job.home(fabricator.device().id());
+        if (job != null) {
+            job.home(fabricator.device().id());
+            n.networks.craft().ordered(job, by, fabricator.device().level(), fabricator.device().pos());
+        }
+        Sounds.tell(by, job == null ? Sounds.BOOP : Sounds.BEEP);
         order = job == null ? Order.CHANGED : Order.NONE;
     }
 
     @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
-        if (!may(Right.CRAFT)) return;
+        if (!may(Right.CRAFT)) {
+            if (action == START) Sounds.tell(player, Sounds.BOOP);
+            return;
+        }
         switch (action) {
             case AMOUNT -> {
                 long to = Math.clamp(buf.readVarLong(), 1, Terminals.MAX_CRAFT.get());

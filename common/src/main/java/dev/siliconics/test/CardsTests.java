@@ -27,8 +27,9 @@ import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.network.Network;
-import dev.siliconics.platform.Platform;
 import dev.siliconics.network.Networks;
+import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -40,6 +41,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -113,6 +115,7 @@ final class CardsTests {
         SharedGameTests.add("unpoweredStorageKeepsChest", 200, CardsTests::unpoweredStorageKeepsChest);
         SharedGameTests.add("unloadedPlatePausesSafely", 200, CardsTests::unloadedPlatePausesSafely);
         SharedGameTests.add("filterModulesWidenAndLoosen", 20, CardsTests::filterModulesWidenAndLoosen);
+        SharedGameTests.add("plateAtWorkTicks", 120, CardsTests::plateAtWorkTicks);
     }
 
     /** The computer, or the first of two chests, and the block seven south of it that a cable reaches. */
@@ -271,6 +274,32 @@ final class CardsTests {
         h.succeedWhen(() -> {
             b.same(held(l.chest, Items.STONE), 100, "stone in the chest");
             b.same(held(l.chest, Items.DIRT), 0, "dirt in the chest");
+        });
+    }
+
+    /** A card going into its slot clicks, and a plate that goes on moving things is heard now and then. */
+    private static void plateAtWorkTicks(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Line l = line(b);
+        ResKey stone = b.key("minecraft:stone");
+        List<Long> ticks = new ArrayList<>(), seats = new ArrayList<>();
+        var plate = b.listen(Sounds.PLATE_DATA, h.absolutePos(B.north()), ticks);
+        var seat = b.listen(Sounds.SEAT, b.player.blockPosition(), seats);
+        PlateMenu menu = new PlateMenu(1, b.player.getInventory(), l.plate);
+        menu.setCarried(card("item_card", mode(Mode.EXPORT).withFilter(List.of(stone))));
+        menu.clicked(0, 0, ClickType.PICKUP, b.player);
+        b.check(!l.plate.card(0).isEmpty() && seats.size() == 1, "no click as the card went in");
+        menu.clicked(0, 0, ClickType.PICKUP, b.player);
+        b.check(l.plate.card(0).isEmpty() && seats.size() == 2, "no click as the card came out");
+        menu.clicked(0, 0, ClickType.PICKUP, b.player);
+        h.runAfterDelay(5, () -> b.network(l.computer).insert(null, 0, stone, 1_000, true));
+        h.runAfterDelay(100, () -> {
+            Sounds.HEARD.remove(plate);
+            Sounds.HEARD.remove(seat);
+            b.check(held(l.chest, Items.STONE) > 0, "nothing moved");
+            b.check(ticks.size() >= 2, "the plate at work was heard " + ticks.size() + " times");
+            for (int i = 1; i < ticks.size(); i++) b.check(ticks.get(i) - ticks.get(i - 1) >= 40, "heard too often, at " + ticks);
+            h.succeed();
         });
     }
 

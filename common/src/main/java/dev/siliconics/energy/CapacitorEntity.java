@@ -1,5 +1,6 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.core.sound.Hums;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
@@ -8,6 +9,8 @@ import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.quantum.Frame;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -22,9 +25,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /** A store that gives all it holds at once. A quantum computer needs one to start. */
-public final class CapacitorEntity extends EnergyStore {
+public final class CapacitorEntity extends EnergyStore implements Audible {
     private final Buffer energy = new Buffer(Energy.CAPACITOR_FE.get(), this::filled);
     private final Flow flow = new Flow();
+    /** The load step of its hum, which clients are told. */
+    private int hum;
     private final EnergyPort port = new EnergyPort() {
         @Override public long stored() { return energy.stored(); }
         @Override public long capacity() { return energy.capacity(); }
@@ -88,6 +93,17 @@ public final class CapacitorEntity extends EnergyStore {
         int next = bars >= shown + 1 || bars < shown - 0.05 ? (int) Math.min(4, bars) : shown;
         if (next != shown) level.setBlock(getBlockPos(), state.setValue(StoreBlock.CHARGE, next), 2);
     }
+
+    @Override public void serverTick(ServerLevel level) {
+        if (level.getGameTime() % 20 != 0) return;
+        int step = humStep(hum, flow(), Energy.CAPACITOR_RATE.get());
+        if (step == hum) return;
+        hum = step;
+        sync();
+    }
+    @Override public void hum(Audible.Voices out) { if (hum > 0) out.add(Sounds.CAPACITOR_LOOP, Hums.load(hum)); }
+    @Override protected void saveLook(ValueOutput out) { out.putInt("hum", hum); }
+    @Override protected void loadLook(ValueInput in) { hum = in.getIntOr("hum", 0); }
 
     @Override protected void broken(ServerLevel level, BlockPos pos) { Frame.changed(level, pos); }
     @Override protected void save(ValueOutput out) { energy.save(out); }

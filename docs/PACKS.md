@@ -264,7 +264,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `sound.drives` | Drive volume | Client | `1.0` | Volume of hard drives and tapes. |
 | `sound.fans` | Fan volume | Client | `1.0` | Volume of fans in computers, switches and storage. |
 | `sound.interface` | Interface volume | Client | `1.0` | Volume of buttons and keys in screens. |
-| `sound.loops` | Hums heard at once | Client | `6` | Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them. |
+| `sound.loops` | Hums heard at once | Client | `8` | Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them. |
 | `sound.machines` | Machine volume | Client | `1.0` | Volume of generators, factory machines and dishes. |
 | `sound.silent` | Silence | Client | `false` | Play none of the sounds of this mod. |
 | `storage.driveFailure` | Drive failure | Server | `RECOVERABLE` | OFF: drives never fail. RECOVERABLE: a failed drive keeps its items until it is repaired. PERMANENT: the items are lost, apart from a part the recovery bench can save. |
