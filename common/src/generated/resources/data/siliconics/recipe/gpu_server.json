@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "gcg",
+    "ddd"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "n": "minecraft:netherite_scrap",
+    "g": "minecraft:gold_ingot",
+    "c": "siliconics:gpu",
+    "d": "minecraft:diamond"
+  },
+  "result": {
+    "id": "siliconics:gpu_server"
+  }
+}

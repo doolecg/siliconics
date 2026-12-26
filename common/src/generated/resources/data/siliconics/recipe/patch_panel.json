@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ppp",
+    "ixi"
+  ],
+  "key": {
+    "p": "siliconics:rj45_plug",
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:patch_panel"
+  }
+}

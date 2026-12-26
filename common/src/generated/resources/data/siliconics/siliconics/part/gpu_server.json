@@ -1,0 +1,9 @@
+{
+  "type": "gpu",
+  "tier": 3,
+  "stats": {
+    "units": 16.0,
+    "watts": 300.0,
+    "cooling": 260.0
+  }
+}

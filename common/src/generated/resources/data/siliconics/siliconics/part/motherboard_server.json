@@ -1,0 +1,16 @@
+{
+  "type": "board",
+  "tier": 3,
+  "stats": {
+    "watts": 40.0,
+    "slots.cpu": 1.0,
+    "slots.cooler": 1.0,
+    "slots.psu": 1.0,
+    "slots.ram": 4.0,
+    "slots.gpu": 3.0,
+    "slots.nic": 3.0,
+    "slots.radio": 3.0,
+    "slots.drive": 4.0,
+    "slots.m2": 2.0
+  }
+}

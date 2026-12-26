@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "isi",
+    "cec",
+    "isi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "s": "minecraft:netherite_scrap",
+    "c": "minecraft:popped_chorus_fruit",
+    "e": "siliconics:chip_elite"
+  },
+  "result": {
+    "id": "siliconics:quantum_casing",
+    "count": 8
+  }
+}

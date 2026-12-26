@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ccc",
+    "ixi"
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:power_strip"
+  }
+}

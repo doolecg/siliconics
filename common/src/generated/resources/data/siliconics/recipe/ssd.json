@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gqg",
+    "aqa",
+    "gqg"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "q": "minecraft:quartz",
+    "a": "siliconics:chip_advanced"
+  },
+  "result": {
+    "id": "siliconics:ssd"
+  }
+}

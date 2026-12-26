@@ -1,0 +1,340 @@
+{
+ "title": "siliconics.scene.quantum.title",
+ "camera": {
+  "yaw": 25,
+  "pitch": 30,
+  "zoom": 1.1
+ },
+ "blocks": [
+  {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    6,
+    0,
+    4
+   ],
+   "state": "siliconics:clean_wall"
+  },
+  {
+   "at": [
+    3,
+    1,
+    1
+   ],
+   "to": [
+    5,
+    1,
+    3
+   ],
+   "state": "siliconics:quantum_casing"
+  },
+  {
+   "at": [
+    4,
+    2,
+    2
+   ],
+   "state": "siliconics:cryostat"
+  },
+  {
+   "id": "capacitor",
+   "at": [
+    4,
+    4,
+    2
+   ],
+   "state": "siliconics:capacitor",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    3,
+    2,
+    3
+   ],
+   "to": [
+    5,
+    5,
+    3
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    3,
+    2,
+    2
+   ],
+   "to": [
+    3,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    5,
+    2,
+    2
+   ],
+   "to": [
+    5,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    4,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    3,
+    2,
+    1
+   ],
+   "state": "siliconics:quantum_port[facing=north,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    3,
+    3,
+    1
+   ],
+   "to": [
+    3,
+    5,
+    1
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    5,
+    2,
+    1
+   ],
+   "to": [
+    5,
+    5,
+    1
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    4,
+    2,
+    1
+   ],
+   "to": [
+    4,
+    3,
+    1
+   ],
+   "state": "siliconics:quantum_glass[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "shell",
+   "at": [
+    4,
+    4,
+    1
+   ],
+   "to": [
+    4,
+    5,
+    1
+   ],
+   "state": "siliconics:quantum_casing[formed=true]",
+   "hidden": true
+  },
+  {
+   "at": [
+    0,
+    2,
+    3
+   ],
+   "state": "siliconics:battery_bank"
+  },
+  {
+   "at": [
+    0,
+    2,
+    1
+   ],
+   "state": "siliconics:tower_case[facing=north]"
+  },
+  {
+   "at": [
+    0,
+    1,
+    1
+   ],
+   "to": [
+    0,
+    1,
+    3
+   ],
+   "state": "siliconics:clean_wall"
+  }
+ ],
+ "cables": [
+  {
+   "id": "run",
+   "type": "cat6a",
+   "cells": [
+    [
+     1,
+     2,
+     1
+    ],
+    [
+     2,
+     2,
+     1
+    ]
+   ],
+   "plugs": [
+    {
+     "at": [
+      1,
+      2,
+      1
+     ],
+     "side": "west"
+    },
+    {
+     "at": [
+      2,
+      2,
+      1
+     ],
+     "side": "east"
+    }
+   ],
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "ticks": 60,
+   "caption": "siliconics.scene.quantum.1",
+   "at": [
+    4,
+    2,
+    2
+   ]
+  },
+  {
+   "ticks": 60,
+   "caption": "siliconics.scene.quantum.2",
+   "show": [
+    "capacitor"
+   ],
+   "at": [
+    4,
+    4,
+    2
+   ]
+  },
+  {
+   "ticks": 80,
+   "caption": "siliconics.scene.quantum.3",
+   "show": [
+    "shell"
+   ],
+   "at": [
+    4,
+    3,
+    1
+   ]
+  },
+  {
+   "ticks": 60,
+   "caption": "siliconics.scene.quantum.4",
+   "move": {
+    "item": "siliconics:qpu",
+    "path": [
+     [
+      4.5,
+      4.5,
+      -1.0
+     ],
+     [
+      4.5,
+      3.5,
+      1.0
+     ]
+    ]
+   },
+   "at": [
+    4,
+    3,
+    1
+   ]
+  },
+  {
+   "ticks": 80,
+   "caption": "siliconics.scene.quantum.5",
+   "show": [
+    "run"
+   ],
+   "move": {
+    "item": "minecraft:water_bucket",
+    "path": [
+     [
+      4.5,
+      4.5,
+      -1.0
+     ],
+     [
+      4.5,
+      3.5,
+      1.0
+     ]
+    ]
+   },
+   "at": [
+    3,
+    2,
+    1
+   ]
+  },
+  {
+   "ticks": 60,
+   "caption": "siliconics.scene.quantum.6",
+   "at": [
+    4,
+    3,
+    1
+   ]
+  }
+ ]
+}

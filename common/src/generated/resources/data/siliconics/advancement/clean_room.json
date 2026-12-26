@@ -1,0 +1,22 @@
+{
+  "parent": "siliconics:elite_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:clean_controller"
+    },
+    "title": {
+      "translate": "advancements.siliconics.clean_room.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.clean_room.description"
+    }
+  },
+  "criteria": {
+    "clean": {
+      "trigger": "siliconics:event",
+      "conditions": {
+        "id": "clean_room"
+      }
+    }
+  }
+}

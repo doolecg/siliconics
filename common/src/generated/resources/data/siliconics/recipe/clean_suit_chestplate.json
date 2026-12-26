@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "w w",
+    "wsw",
+    "www"
+  ],
+  "key": {
+    "w": "#minecraft:wool",
+    "s": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:clean_suit_chestplate"
+  }
+}

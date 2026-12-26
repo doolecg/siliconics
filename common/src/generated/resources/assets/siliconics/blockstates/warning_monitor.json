@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "alarm=none,facing=north,lit=true": {
+      "model": "siliconics:block/warning_monitor_none"
+    },
+    "alarm=none,facing=north,lit=false": {
+      "model": "siliconics:block/warning_monitor"
+    },
+    "alarm=none,facing=east,lit=true": {
+      "model": "siliconics:block/warning_monitor_none",
+      "y": 90
+    },
+    "alarm=none,facing=east,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 90
+    },
+    "alarm=none,facing=south,lit=true": {
+      "model": "siliconics:block/warning_monitor_none",
+      "y": 180
+    },
+    "alarm=none,facing=south,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 180
+    },
+    "alarm=none,facing=west,lit=true": {
+      "model": "siliconics:block/warning_monitor_none",
+      "y": 270
+    },
+    "alarm=none,facing=west,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 270
+    },
+    "alarm=warning,facing=north,lit=true": {
+      "model": "siliconics:block/warning_monitor_warning"
+    },
+    "alarm=warning,facing=north,lit=false": {
+      "model": "siliconics:block/warning_monitor"
+    },
+    "alarm=warning,facing=east,lit=true": {
+      "model": "siliconics:block/warning_monitor_warning",
+      "y": 90
+    },
+    "alarm=warning,facing=east,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 90
+    },
+    "alarm=warning,facing=south,lit=true": {
+      "model": "siliconics:block/warning_monitor_warning",
+      "y": 180
+    },
+    "alarm=warning,facing=south,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 180
+    },
+    "alarm=warning,facing=west,lit=true": {
+      "model": "siliconics:block/warning_monitor_warning",
+      "y": 270
+    },
+    "alarm=warning,facing=west,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 270
+    },
+    "alarm=fault,facing=north,lit=true": {
+      "model": "siliconics:block/warning_monitor_fault"
+    },
+    "alarm=fault,facing=north,lit=false": {
+      "model": "siliconics:block/warning_monitor"
+    },
+    "alarm=fault,facing=east,lit=true": {
+      "model": "siliconics:block/warning_monitor_fault",
+      "y": 90
+    },
+    "alarm=fault,facing=east,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 90
+    },
+    "alarm=fault,facing=south,lit=true": {
+      "model": "siliconics:block/warning_monitor_fault",
+      "y": 180
+    },
+    "alarm=fault,facing=south,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 180
+    },
+    "alarm=fault,facing=west,lit=true": {
+      "model": "siliconics:block/warning_monitor_fault",
+      "y": 270
+    },
+    "alarm=fault,facing=west,lit=false": {
+      "model": "siliconics:block/warning_monitor",
+      "y": 270
+    }
+  }
+}

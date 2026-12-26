@@ -1,0 +1,8 @@
+{"title": "siliconics.scene.recovery.title","camera": {"yaw": 20, "pitch": 28, "zoom": 1.4},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [2, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [1, 1, 1], "state": "siliconics:recovery_bench[facing=north]"}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.recovery.1", "at": [1, 1, 1], "move": {"item": "siliconics:broken_drive", "path": [[1.5, 2.9, -0.4], [1.5, 1.8, 1.2]]}},
+  {"ticks": 60, "caption": "siliconics.scene.recovery.2", "at": [1, 1, 1], "highlight": {"from": [1, 1, 1], "to": [1, 1, 1]}},
+  {"ticks": 60, "caption": "siliconics.scene.recovery.3", "at": [1, 1, 1], "move": {"item": "siliconics:hdd", "path": [[1.5, 1.8, 1.2], [1.5, 2.9, -0.4]]}}]}

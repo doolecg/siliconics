@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ppp",
+    "sxs",
+    "ppp"
+  ],
+  "key": {
+    "p": "siliconics:rj45_plug",
+    "s": "siliconics:switch_24",
+    "x": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "siliconics:switch_48"
+  }
+}

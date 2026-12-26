@@ -1,0 +1,22 @@
+{
+  "parent": "siliconics:elite_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:entangled_link"
+    },
+    "title": {
+      "translate": "advancements.siliconics.entangled_link.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.entangled_link.description"
+    }
+  },
+  "criteria": {
+    "bound": {
+      "trigger": "siliconics:event",
+      "conditions": {
+        "id": "entangled_link"
+      }
+    }
+  }
+}

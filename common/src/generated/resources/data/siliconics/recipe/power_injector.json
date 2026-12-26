@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iri",
+    "pxp",
+    "ccc"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "r": "minecraft:redstone_block",
+    "p": "siliconics:rj45_plug",
+    "x": "minecraft:netherite_scrap",
+    "c": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "siliconics:power_injector"
+  }
+}

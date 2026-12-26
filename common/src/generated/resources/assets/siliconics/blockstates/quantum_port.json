@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "siliconics:block/quantum_port"
+    },
+    "facing=north,lit=true": {
+      "model": "siliconics:block/quantum_port_on"
+    },
+    "facing=east,lit=false": {
+      "model": "siliconics:block/quantum_port",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "siliconics:block/quantum_port_on",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "siliconics:block/quantum_port",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "siliconics:block/quantum_port_on",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "siliconics:block/quantum_port",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "siliconics:block/quantum_port_on",
+      "y": 270
+    }
+  }
+}

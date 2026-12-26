@@ -1,0 +1,16 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:chip_quantum"
+  },
+  "second": {
+    "item": "minecraft:end_crystal"
+  },
+  "mask": "siliconics:mask_quantum",
+  "energy": 256000,
+  "ticks": 6400,
+  "clean": true,
+  "result": {
+    "id": "siliconics:qpu"
+  }
+}

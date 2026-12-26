@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:ancient_city",
+    "minecraft:mineshaft",
+    "minecraft:mineshaft_mesa",
+    "minecraft:stronghold",
+    "minecraft:trail_ruins",
+    "minecraft:trial_chambers",
+    "siliconics:buried_data_centre",
+    "siliconics:office",
+    "siliconics:radio_hut",
+    "siliconics:server_room"
+  ]
+}

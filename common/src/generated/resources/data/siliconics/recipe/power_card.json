@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "siliconics:blank_card",
+    "minecraft:redstone_block",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "siliconics:power_card"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cpc",
+    "sqs",
+    "ccc"
+  ],
+  "key": {
+    "c": "siliconics:quantum_casing",
+    "p": "minecraft:popped_chorus_fruit",
+    "s": "minecraft:amethyst_shard",
+    "q": "siliconics:chip_elite"
+  },
+  "result": {
+    "id": "siliconics:quantum_plate",
+    "count": 4
+  }
+}

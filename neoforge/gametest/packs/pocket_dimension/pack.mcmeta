@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "The game test server takes its dimensions from this preset and not from mods. Used by tests only, never shipped.",
+    "min_format": 129,
+    "max_format": 129
+  }
+}

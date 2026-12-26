@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": {
+      "type": "siliconics:connected",
+      "texture": "siliconics:block/clean_wall",
+      "relief": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  }
+}

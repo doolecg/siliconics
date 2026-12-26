@@ -1,0 +1,236 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 3,
+        "max": 6
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_cpu",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_ram",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_board",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_psu",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_drive",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 8,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:redstone",
+          "weight": 8,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 3,
+              "max": 8
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:quartz",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 3,
+              "max": 8
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 2,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:raw_silicon",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:silicon",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:wafer",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:chip_basic",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:glass_fibre",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 6
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:motherboard",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:cpu_dual",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:ram_4",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:hdd",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:psu",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:cooler",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:nic",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:ssd",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:ram_16",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:cpu_octo"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.35
+      }
+    }
+  ]
+}

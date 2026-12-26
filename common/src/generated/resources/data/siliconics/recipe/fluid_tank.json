@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cgc",
+    "gbg",
+    "cgc"
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "g": "minecraft:glass",
+    "b": "minecraft:bucket"
+  },
+  "result": {
+    "id": "siliconics:fluid_tank"
+  }
+}

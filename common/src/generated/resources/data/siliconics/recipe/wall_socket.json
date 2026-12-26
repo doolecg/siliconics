@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sps",
+    "sxs",
+    "sps"
+  ],
+  "key": {
+    "s": "minecraft:smooth_stone",
+    "p": "siliconics:rj45_plug",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:wall_socket",
+    "count": 4
+  }
+}

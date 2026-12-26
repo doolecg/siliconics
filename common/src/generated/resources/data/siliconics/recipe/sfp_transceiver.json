@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ixi",
+    "geg"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_scrap",
+    "g": "siliconics:glass_fibre",
+    "e": "siliconics:chip_elite"
+  },
+  "result": {
+    "id": "siliconics:sfp_transceiver",
+    "count": 4
+  }
+}

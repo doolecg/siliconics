@@ -1,0 +1,291 @@
+{
+ "title": "siliconics.scene.stored_world.title",
+ "items": [
+  "siliconics:world_loader",
+  "siliconics:quantum_plate",
+  "siliconics:world_disk",
+  "siliconics:world_socket"
+ ],
+ "camera": {
+  "yaw": 25,
+  "pitch": 30,
+  "zoom": 1.1
+ },
+ "blocks": [
+  {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    2,
+    0,
+    2
+   ],
+   "state": "siliconics:quantum_plate"
+  },
+  {
+   "at": [
+    3,
+    0,
+    0
+   ],
+   "to": [
+    6,
+    0,
+    2
+   ],
+   "state": "minecraft:smooth_stone"
+  },
+  {
+   "id": "loader",
+   "at": [
+    3,
+    1,
+    1
+   ],
+   "state": "siliconics:world_loader[facing=north,lit=false]"
+  },
+  {
+   "id": "furnace",
+   "at": [
+    1,
+    1,
+    1
+   ],
+   "state": "minecraft:furnace[facing=north]",
+   "hidden": true
+  },
+  {
+   "id": "in",
+   "at": [
+    1,
+    2,
+    1
+   ],
+   "state": "siliconics:cable",
+   "parts": {
+    "down": "world_socket"
+   },
+   "data": {
+    "part_down": {
+     "mode": 1
+    }
+   },
+   "hidden": true
+  },
+  {
+   "id": "out",
+   "at": [
+    0,
+    1,
+    1
+   ],
+   "state": "siliconics:cable",
+   "parts": {
+    "east": "world_socket"
+   },
+   "data": {
+    "part_east": {
+     "mode": 2
+    }
+   },
+   "hidden": true
+  },
+  {
+   "id": "core",
+   "at": [
+    6,
+    1,
+    1
+   ],
+   "state": "siliconics:quantum_port[facing=north,lit=true]"
+  },
+  {
+   "at": [
+    6,
+    2,
+    1
+   ],
+   "to": [
+    6,
+    3,
+    1
+   ],
+   "state": "siliconics:quantum_casing[formed=true]"
+  }
+ ],
+ "cables": [
+  {
+   "type": "cat6a",
+   "colour": "lime",
+   "cells": [
+    [
+     4,
+     1,
+     1
+    ],
+    [
+     5,
+     1,
+     1
+    ]
+   ],
+   "plugs": [
+    {
+     "at": [
+      4,
+      1,
+      1
+     ],
+     "side": "west"
+    },
+    {
+     "at": [
+      5,
+      1,
+      1
+     ],
+     "side": "east"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.1",
+   "at": [
+    3,
+    1,
+    1
+   ],
+   "highlight": {
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "to": [
+     2,
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.2",
+   "at": [
+    4,
+    1,
+    1
+   ]
+  },
+  {
+   "ticks": 60,
+   "caption": "siliconics.scene.stored_world.3",
+   "at": [
+    1,
+    1,
+    1
+   ],
+   "show": [
+    "furnace"
+   ]
+  },
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.4",
+   "at": [
+    1,
+    2,
+    1
+   ],
+   "show": [
+    "in"
+   ]
+  },
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.5",
+   "at": [
+    0,
+    1,
+    1
+   ],
+   "show": [
+    "out"
+   ]
+  },
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.6",
+   "at": [
+    3,
+    1,
+    1
+   ],
+   "hide": [
+    "furnace",
+    "in",
+    "out"
+   ],
+   "change": [
+    {
+     "id": "loader",
+     "state": "siliconics:world_loader[facing=north,lit=true]"
+    }
+   ]
+  },
+  {
+   "ticks": 70,
+   "caption": "siliconics.scene.stored_world.7",
+   "at": [
+    6,
+    1,
+    1
+   ],
+   "move": {
+    "item": "siliconics:world_disk",
+    "path": [
+     [
+      3.5,
+      2.4,
+      1.5
+     ],
+     [
+      6.5,
+      4.6,
+      1.5
+     ]
+    ]
+   }
+  },
+  {
+   "ticks": 80,
+   "caption": "siliconics.scene.stored_world.8",
+   "at": [
+    6,
+    2,
+    1
+   ],
+   "move": {
+    "item": "minecraft:iron_ingot",
+    "path": [
+     [
+      6.5,
+      1.5,
+      -0.2
+     ],
+     [
+      4.5,
+      1.5,
+      -0.2
+     ]
+    ]
+   }
+  }
+ ]
+}
