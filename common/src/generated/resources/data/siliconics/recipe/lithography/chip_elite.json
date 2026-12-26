@@ -1,0 +1,16 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:wafer"
+  },
+  "second": {
+    "item": "minecraft:netherite_scrap"
+  },
+  "mask": "siliconics:mask_elite",
+  "energy": 24000,
+  "ticks": 800,
+  "result": {
+    "id": "siliconics:chip_elite",
+    "count": 4
+  }
+}

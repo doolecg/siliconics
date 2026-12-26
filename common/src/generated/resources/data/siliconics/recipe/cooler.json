@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "iri",
+    "ccc"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "r": "minecraft:redstone",
+    "c": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "siliconics:cooler"
+  }
+}

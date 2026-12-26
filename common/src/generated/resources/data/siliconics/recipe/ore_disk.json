@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "dwd",
+    "ili"
+  ],
+  "key": {
+    "i": "minecraft:iron_block",
+    "g": "minecraft:gold_block",
+    "d": "minecraft:diamond",
+    "w": "siliconics:world_disk",
+    "l": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "siliconics:ore_disk"
+  }
+}

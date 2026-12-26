@@ -1,0 +1,45 @@
+{
+  "type": "siliconics:recovery",
+  "input": "siliconics:broken_drive",
+  "materials": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 3
+    }
+  ],
+  "ticks": 200,
+  "results": [
+    {
+      "item": "siliconics:hdd",
+      "weight": 40
+    },
+    {
+      "item": "siliconics:hdd_16",
+      "weight": 24
+    },
+    {
+      "item": "siliconics:ssd_16",
+      "weight": 16
+    },
+    {
+      "item": "siliconics:ssd",
+      "weight": 10
+    },
+    {
+      "item": "siliconics:hdd_64",
+      "weight": 5
+    },
+    {
+      "item": "siliconics:nvme",
+      "weight": 4
+    },
+    {
+      "item": "siliconics:ssd_enterprise",
+      "weight": 1
+    }
+  ]
+}

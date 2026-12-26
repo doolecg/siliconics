@@ -1,0 +1,247 @@
+package dev.siliconics.wifi;
+
+import dev.siliconics.Keys;
+import dev.siliconics.Text;
+import dev.siliconics.block.HandTool;
+import dev.siliconics.block.ModelBox;
+import dev.siliconics.cable.CableEntity;
+import dev.siliconics.cable.CablePart;
+import dev.siliconics.cable.PartKind;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.core.Side;
+import dev.siliconics.core.security.Right;
+import dev.siliconics.core.storage.StorageIndex;
+import dev.siliconics.network.NetDevice;
+import dev.siliconics.network.Network;
+import dev.siliconics.platform.Platform;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A small screen on a cable block that shows one item or fluid and how much of it the network holds. An empty hand takes a
+ * stack, sneaking takes one, the item shown is stored, a double click stores all of it, and anything else is shown instead.
+ */
+public final class DisplayPart extends CablePart {
+    /** Ticks between two changes of the number on the screen, so that it changes at most twice a second. */
+    private static final int SHOW_EVERY = 10, DOUBLE_CLICK = 10;
+
+    private final class Screen extends NetDevice {
+        private @Nullable Network watched;
+        private final Consumer<StorageIndex.Changes> watcher = changes -> {
+            ResKey key = shown();
+            if (key != null && changes.counts().containsKey(key)) wake(1);
+        };
+
+        Screen() { super(cable, side.ordinal()); }
+
+        @Override public String kind() { return "siliconics.device.item_display"; }
+        @Override public boolean on() { return lit || wants() <= 0; }
+        @Override public double wants() { return Wifi.DISPLAY_WATTS.get(); }
+        @Override public void powered(double watts) {
+            boolean now = watts > 0;
+            if (now == lit) return;
+            lit = now;
+            changed();
+            sync();
+        }
+        @Override public void joined(Network network) {
+            if (watched != network) {
+                watched = network;
+                network.watch(watcher);
+            }
+            wake(1);
+        }
+        @Override public int work(Network network, long now) {
+            long early = counted + SHOW_EVERY - now;
+            if (early > 0 && early <= SHOW_EVERY) return (int) early;
+            ResKey key = shown();
+            long held = key == null ? 0 : network.count(key);
+            if (held != count) {
+                count = held;
+                counted = now;
+                sync();
+            }
+            return SLEEP;
+        }
+    }
+
+    private final Screen device = new Screen();
+    /** The item shown, one of it, or empty while a fluid or nothing is shown. */
+    private ItemStack item = ItemStack.EMPTY;
+    private @Nullable Fluid fluid;
+    private DataComponentPatch patch = DataComponentPatch.EMPTY;
+    private long count, counted;
+    private boolean lit;
+    private @Nullable UUID insertedBy;
+    private long insertedAt;
+
+    DisplayPart(CableEntity cable, Side side, PartKind kind) { super(cable, side, kind); }
+
+    /** The item shown, or an empty stack. */
+    public ItemStack item() { return item; }
+    /** The fluid shown, or null. */
+    public @Nullable Fluid fluid() { return fluid; }
+    /** The number on the screen: items, or thousandths of a bucket. */
+    public long count() { return count; }
+    /** Whether the screen has power. */
+    public boolean lit() { return lit; }
+
+    private @Nullable ResKey shown() {
+        if (cable.getLevel() == null) return null;
+        Keys keys = Keys.in(cable.getLevel().registryAccess());
+        return fluid != null ? keys.of(fluid, patch) : keys.of(item);
+    }
+
+    @Override public NetDevice device() { return device; }
+
+    @Override public List<ModelBox> boxes() {
+        ModelBox.Face screen = new ModelBox.Face("block/part/display_front", null, 0, lit);
+        return List.of(ModelBox.of(2, 2, 0, 14, 14, 2, "block/part/plate2").with(Side.NORTH, screen));
+    }
+
+    // ------------------------------------------------------------------ clicks
+    @Override public boolean wants(Player player, ItemStack held) {
+        return !(held.getItem() instanceof HandTool) && (!held.isEmpty() || player.getMainHandItem().isEmpty());
+    }
+
+    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
+        // A tool that let the click pass must reach its own use, and not count as an empty hand.
+        if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getMainHandItem().isEmpty()) return false;
+        Network network = device.network();
+        if (network == null) {
+            player.sendOverlayMessage(Text.of("display.off"));
+            return true;
+        }
+        ResKey key = shown();
+        if (key == null) {
+            if (held.isEmpty()) player.sendOverlayMessage(Text.of("display.blank"));
+            else set(player, network, held);
+        } else if (fluid != null) {
+            useFluid(player, network, key, held);
+        } else {
+            long now = player.level().getGameTime();
+            boolean same = !held.isEmpty() && key.equals(Keys.in(player.registryAccess()).of(held));
+            // The first of the two clicks has often emptied the hand. Anything else in it is not a second click.
+            boolean twice = (held.isEmpty() || same) && player.getUUID().equals(insertedBy) && now - insertedAt <= DOUBLE_CLICK;
+            if (twice) insertAll(player, network, key);
+            else if (held.isEmpty()) take(player, network, key, player.isSecondaryUseActive());
+            else if (same) insert(player, network, key, held, now);
+            else set(player, network, held);
+        }
+        return true;
+    }
+
+    private boolean permits(ServerPlayer player, Right right) {
+        if (device.networks().allows(player, device.id(), right)) return true;
+        player.sendOverlayMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)));
+        return false;
+    }
+
+    private void set(ServerPlayer player, Network network, ItemStack held) {
+        if (!permits(player, Right.REWIRE)) return;
+        var liquid = Platform.GET.drain(held.copyWithCount(1));
+        Keys keys = Keys.in(player.registryAccess());
+        ResKey key = liquid != null ? keys.of(liquid.fluid(), liquid.patch()) : keys.of(held);
+        // Data that cannot be written cannot be counted either.
+        if (key == null) return;
+        item = liquid != null ? ItemStack.EMPTY : held.copyWithCount(1);
+        fluid = liquid != null ? liquid.fluid() : null;
+        patch = liquid != null ? liquid.patch() : DataComponentPatch.EMPTY;
+        insertedBy = null;
+        count = network.count(key);
+        counted = device.networks().now();
+        sync();
+    }
+
+    private void take(ServerPlayer player, Network network, ResKey key, boolean one) {
+        if (!permits(player, Right.TAKE)) return;
+        int want = (int) Math.min(network.count(key), one ? 1 : item.getMaxStackSize());
+        int got = want <= 0 ? 0 : (int) network.extract(null, 0, key, want, true);
+        if (got > 0) player.setItemInHand(InteractionHand.MAIN_HAND, item.copyWithCount(got));
+    }
+
+    private void insert(ServerPlayer player, Network network, ResKey key, ItemStack held, long now) {
+        if (!permits(player, Right.INSERT)) return;
+        held.shrink((int) network.insert(null, 0, key, held.getCount(), true));
+        insertedBy = player.getUUID();
+        insertedAt = now;
+    }
+
+    private void insertAll(ServerPlayer player, Network network, ResKey key) {
+        insertedBy = null;
+        if (!permits(player, Right.INSERT)) return;
+        Keys keys = Keys.in(player.registryAccess());
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (key.equals(keys.of(stack))) stack.shrink((int) network.insert(null, 0, key, stack.getCount(), true));
+        }
+    }
+
+    /** Empties one held container of the fluid shown into the network, or fills one from it. Others change what is shown. */
+    private void useFluid(ServerPlayer player, Network network, ResKey key, ItemStack held) {
+        if (held.isEmpty()) {
+            player.sendOverlayMessage(Text.of("display.fluid"));
+            return;
+        }
+        ItemStack one = held.copyWithCount(1);
+        var inside = Platform.GET.drain(one);
+        if (inside != null) {
+            if (!key.equals(Keys.in(player.registryAccess()).of(inside.fluid(), inside.patch()))) set(player, network, held);
+            // Only all of what one container holds is taken, so none of it is lost.
+            else if (permits(player, Right.INSERT) && network.insertWhole(key, inside.amount())) swap(player, held, inside.left());
+            return;
+        }
+        var filled = Platform.GET.fill(one, fluid, patch, Integer.MAX_VALUE);
+        if (filled == null) {
+            set(player, network, held);
+            return;
+        }
+        if (!permits(player, Right.TAKE) || network.extract(null, 0, key, filled.amount(), false) < filled.amount()) return;
+        network.extract(null, 0, key, filled.amount(), true);
+        swap(player, held, filled.result());
+    }
+
+    /** One of the held containers becomes {@code into}. */
+    private static void swap(ServerPlayer player, ItemStack held, ItemStack into) {
+        InteractionHand hand = held == player.getOffhandItem() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        held.shrink(1);
+        if (held.isEmpty()) player.setItemInHand(hand, into);
+        else player.getInventory().placeItemBackInInventory(into, Prediction.SERVER_ONLY);
+    }
+
+    // ------------------------------------------------------------------ look
+    @Override public void saveLook(ValueOutput out) {
+        if (!item.isEmpty()) out.store("item", ItemStack.CODEC, item);
+        if (fluid != null) {
+            out.store("fluid", BuiltInRegistries.FLUID.byNameCodec(), fluid);
+            out.store("patch", DataComponentPatch.CODEC, patch);
+        }
+        out.putLong("count", count);
+        if (lit) out.putBoolean("lit", true);
+    }
+
+    @Override public void loadLook(ValueInput in) {
+        item = in.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        fluid = in.read("fluid", BuiltInRegistries.FLUID.byNameCodec()).orElse(null);
+        patch = in.read("patch", DataComponentPatch.CODEC).orElse(DataComponentPatch.EMPTY);
+        count = in.getLongOr("count", 0);
+        lit = in.getBooleanOr("lit", false);
+    }
+}

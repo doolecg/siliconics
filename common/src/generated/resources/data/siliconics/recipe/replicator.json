@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nen",
+    "qsq",
+    "nen"
+  ],
+  "key": {
+    "n": "minecraft:netherite_ingot",
+    "e": "minecraft:end_crystal",
+    "q": "siliconics:chip_quantum",
+    "s": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "siliconics:replicator"
+  }
+}

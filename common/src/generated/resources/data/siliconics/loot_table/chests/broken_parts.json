@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_cpu"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_ram"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_board"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_psu"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "siliconics:broken_drive"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.5
+      }
+    }
+  ]
+}

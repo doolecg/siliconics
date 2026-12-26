@@ -1,0 +1,30 @@
+{
+  "parent": "siliconics:first_cable",
+  "display": {
+    "icon": {
+      "id": "siliconics:terminal"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_terminal.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_terminal.description"
+    }
+  },
+  "criteria": {
+    "terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliconics:terminal",
+              "siliconics:crafting_terminal",
+              "siliconics:pattern_terminal"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

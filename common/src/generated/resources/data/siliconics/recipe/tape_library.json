@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "SHS",
+    "INI"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "C": "siliconics:chip_elite",
+    "S": "minecraft:netherite_scrap",
+    "H": "minecraft:chest",
+    "N": "siliconics:network_chip"
+  },
+  "result": {
+    "id": "siliconics:tape_library"
+  }
+}

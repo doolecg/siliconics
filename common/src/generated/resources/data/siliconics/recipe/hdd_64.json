@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iai",
+    "hdh",
+    "iii"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "a": "siliconics:chip_advanced",
+    "h": "siliconics:hdd_16",
+    "d": "minecraft:diamond"
+  },
+  "result": {
+    "id": "siliconics:hdd_64"
+  }
+}

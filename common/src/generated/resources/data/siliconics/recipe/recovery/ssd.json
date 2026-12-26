@@ -1,0 +1,15 @@
+{
+  "type": "siliconics:recovery",
+  "input": "siliconics:ssd",
+  "materials": [
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 4
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    }
+  ],
+  "ticks": 200
+}

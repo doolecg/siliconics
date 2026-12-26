@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iei",
+    "ntn",
+    "ixi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "e": "siliconics:chip_elite",
+    "n": "siliconics:network_chip",
+    "t": "siliconics:crafting_terminal",
+    "x": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "siliconics:portable_terminal"
+  }
+}

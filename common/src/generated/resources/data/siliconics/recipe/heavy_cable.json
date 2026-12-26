@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "ccc",
+    "iii"
+  ],
+  "key": {
+    "i": "siliconics:insulation",
+    "c": "minecraft:copper_block"
+  },
+  "result": {
+    "id": "siliconics:heavy_cable",
+    "count": 8
+  }
+}

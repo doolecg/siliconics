@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ese",
+    "rrr"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "s": "minecraft:netherite_scrap",
+    "r": "siliconics:ram_16"
+  },
+  "result": {
+    "id": "siliconics:ram_64"
+  }
+}

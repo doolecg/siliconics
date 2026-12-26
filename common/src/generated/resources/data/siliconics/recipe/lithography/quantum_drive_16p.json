@@ -1,0 +1,16 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": "siliconics:quantum_drive_4p"
+  },
+  "second": {
+    "item": "minecraft:nether_star"
+  },
+  "mask": "siliconics:mask_quantum",
+  "energy": 768000,
+  "ticks": 19200,
+  "clean": true,
+  "result": {
+    "id": "siliconics:quantum_drive_16p"
+  }
+}
