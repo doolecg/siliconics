@@ -1,0 +1,12 @@
+{"title": "siliconics.scene.first_computer.title", "items": ["siliconics:tower_case", "siliconics:motherboard", "siliconics:motherboard_workstation", "siliconics:motherboard_server", "siliconics:cpu_dual", "siliconics:cpu_octo", "siliconics:cpu_server", "siliconics:cooler", "siliconics:cooler_liquid", "siliconics:ram_4", "siliconics:ram_16", "siliconics:ram_64", "siliconics:gpu", "siliconics:gpu_server"], "camera": {"yaw": 25, "pitch": 30, "zoom": 1.1},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [2, 0, 2], "state": "minecraft:smooth_stone"},
+  {"id": "case", "at": [1, 1, 1], "state": "siliconics:tower_case"},
+  {"id": "generator", "at": [2, 1, 1], "state": "siliconics:generator", "hidden": true}],
+ "steps": [
+  {"ticks": 40, "caption": "siliconics.scene.first_computer.1", "at": [1, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.first_computer.2", "move": {"item": "siliconics:motherboard", "path": [[1.5, 3.5, -0.5], [1.5, 1.5, 1.5]]}, "at": [1, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.first_computer.3", "move": {"item": "siliconics:cpu_dual", "path": [[1.5, 3.5, -0.5], [1.5, 1.5, 1.5]]}, "at": [1, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.first_computer.4", "move": {"item": "siliconics:ram_4", "path": [[1.5, 3.5, -0.5], [1.5, 1.5, 1.5]]}, "at": [1, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.first_computer.5", "move": {"item": "siliconics:hdd", "path": [[1.5, 3.5, -0.5], [1.5, 1.5, 1.5]]}, "at": [1, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.first_computer.6", "show": ["generator"], "at": [2, 1, 1], "highlight": {"from": [2, 1, 1], "to": [2, 1, 1]}}]}

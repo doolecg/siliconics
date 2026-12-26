@@ -1,0 +1,21 @@
+{
+  "type": "siliconics:recovery",
+  "input": {
+    "item": "siliconics:nvme"
+  },
+  "materials": [
+    {
+      "item": {
+        "item": "minecraft:gold_ingot"
+      },
+      "count": 2
+    },
+    {
+      "item": {
+        "item": "minecraft:redstone"
+      },
+      "count": 6
+    }
+  ],
+  "ticks": 200
+}

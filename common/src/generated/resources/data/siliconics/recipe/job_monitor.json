@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ppp",
+    "gag",
+    " i "
+  ],
+  "key": {
+    "p": {
+      "item": "minecraft:glass_pane"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "siliconics:job_monitor"
+  }
+}

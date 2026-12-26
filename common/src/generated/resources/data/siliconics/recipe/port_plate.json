@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iwi",
+    " r "
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "w": {
+      "tag": "c:wires/copper"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    }
+  },
+  "result": {
+    "id": "siliconics:port_plate",
+    "count": 4
+  }
+}

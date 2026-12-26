@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gsg",
+    "cqc",
+    "nhn"
+  ],
+  "key": {
+    "g": {
+      "item": "siliconics:quantum_glass"
+    },
+    "s": {
+      "item": "minecraft:sculk_sensor"
+    },
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    }
+  },
+  "result": {
+    "id": "siliconics:quantum_sensor"
+  }
+}

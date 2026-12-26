@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ww",
+    "wg",
+    "ww"
+  ],
+  "key": {
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "g": {
+      "item": "siliconics:clean_glass"
+    }
+  },
+  "result": {
+    "id": "siliconics:clean_door"
+  }
+}

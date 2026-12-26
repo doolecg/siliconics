@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pep",
+    "ewe",
+    "plp"
+  ],
+  "key": {
+    "p": {
+      "item": "minecraft:ender_pearl"
+    },
+    "e": {
+      "item": "minecraft:ender_eye"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    },
+    "l": {
+      "item": "siliconics:entangled_link"
+    }
+  },
+  "result": {
+    "id": "siliconics:jump_disk"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siliconics:block/clean_filter_connected"
+    }
+  }
+}

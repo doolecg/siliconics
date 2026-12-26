@@ -1,0 +1,35 @@
+{
+  "type": "siliconics:recovery",
+  "input": {
+    "item": "siliconics:broken_ram"
+  },
+  "materials": [
+    {
+      "item": {
+        "item": "minecraft:gold_ingot"
+      },
+      "count": 1
+    },
+    {
+      "item": {
+        "item": "minecraft:redstone"
+      },
+      "count": 2
+    }
+  ],
+  "ticks": 200,
+  "results": [
+    {
+      "item": "siliconics:ram_4",
+      "weight": 6
+    },
+    {
+      "item": "siliconics:ram_16",
+      "weight": 3
+    },
+    {
+      "item": "siliconics:ram_64",
+      "weight": 1
+    }
+  ]
+}

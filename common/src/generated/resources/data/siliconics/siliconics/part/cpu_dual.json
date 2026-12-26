@@ -1,0 +1,9 @@
+{
+  "type": "cpu",
+  "tier": 1,
+  "stats": {
+    "cores": 2.0,
+    "ghz": 2.0,
+    "watts": 35.0
+  }
+}

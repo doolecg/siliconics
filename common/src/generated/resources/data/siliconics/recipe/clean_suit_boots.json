@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "w w",
+    "s s"
+  ],
+  "key": {
+    "w": {
+      "tag": "minecraft:wool"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "id": "siliconics:clean_suit_boots"
+  }
+}

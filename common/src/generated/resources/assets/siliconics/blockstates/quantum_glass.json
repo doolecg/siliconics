@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "siliconics:block/quantum_glass_connected"
+    },
+    "formed=true": {
+      "model": "siliconics:block/quantum_glass_connected_1"
+    }
+  }
+}

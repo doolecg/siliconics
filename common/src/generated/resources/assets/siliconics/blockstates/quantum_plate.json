@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siliconics:block/quantum_plate_connected"
+    }
+  }
+}

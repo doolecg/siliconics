@@ -1,0 +1,18 @@
+{"title": "siliconics.scene.vlan.title", "camera": {"yaw": 20, "pitch": 55},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [6, 0, 4], "state": "minecraft:smooth_stone"},
+  {"at": [3, 1, 2], "state": "siliconics:switch_24"},
+  {"at": [0, 1, 2], "state": "minecraft:barrel[facing=up]"},
+  {"at": [6, 1, 2], "state": "minecraft:barrel[facing=up]"},
+  {"at": [3, 1, 0], "state": "siliconics:terminal"},
+  {"at": [3, 1, 4], "state": "siliconics:terminal[facing=south]"}],
+ "cables": [
+  {"type": "cat5e", "colour": "red", "cells": [[1, 1, 2], [2, 1, 2]], "plugs": [{"at": [1, 1, 2], "side": "west"}, {"at": [2, 1, 2], "side": "east"}]},
+  {"type": "cat5e", "colour": "red", "cells": [[4, 1, 2], [5, 1, 2]], "plugs": [{"at": [4, 1, 2], "side": "west"}, {"at": [5, 1, 2], "side": "east"}]},
+  {"type": "cat5e", "colour": "blue", "cells": [[3, 1, 1]], "plugs": [{"at": [3, 1, 1], "side": "north"}, {"at": [3, 1, 1], "side": "south"}]},
+  {"type": "cat5e", "colour": "blue", "cells": [[3, 1, 3]], "plugs": [{"at": [3, 1, 3], "side": "north"}, {"at": [3, 1, 3], "side": "south"}]}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.vlan.1", "at": [3, 1, 2], "highlight": {"from": [3, 1, 2], "to": [3, 1, 2]}},
+  {"ticks": 60, "caption": "siliconics.scene.vlan.2", "at": [3, 1, 2], "move": {"item": "minecraft:wheat", "path": [[0.5, 1.8, 2.5], [6.5, 1.8, 2.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.vlan.3", "at": [3, 1, 0], "move": {"item": "minecraft:diamond", "path": [[3.5, 1.8, 0.5], [3.5, 1.8, 4.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.vlan.4", "at": [3, 1, 2]}]}

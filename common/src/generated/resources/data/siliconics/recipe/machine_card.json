@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:crafting_table"
+    },
+    {
+      "item": "siliconics:chip_advanced"
+    }
+  ],
+  "result": {
+    "id": "siliconics:machine_card"
+  }
+}

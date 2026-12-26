@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "r g",
+    "cbc"
+  ],
+  "key": {
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "tag": "c:wires/copper"
+    },
+    "b": {
+      "item": "siliconics:blank_card"
+    }
+  },
+  "result": {
+    "id": "siliconics:radio_card_basic"
+  }
+}

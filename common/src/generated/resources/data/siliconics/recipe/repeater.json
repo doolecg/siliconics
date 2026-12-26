@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "pnp",
+    "ixi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "x": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "id": "siliconics:repeater"
+  }
+}

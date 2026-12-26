@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siliconics:block/server_rack_boxes"
+    }
+  }
+}

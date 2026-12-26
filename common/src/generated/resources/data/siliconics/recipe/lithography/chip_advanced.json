@@ -1,0 +1,19 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": {
+      "item": "siliconics:wafer"
+    }
+  },
+  "second": {
+    "item": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "mask": "siliconics:mask_advanced",
+  "energy": 8000,
+  "ticks": 400,
+  "result": {
+    "id": "siliconics:chip_advanced"
+  }
+}

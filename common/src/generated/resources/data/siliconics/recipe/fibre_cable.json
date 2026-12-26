@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "fff",
+    "iii"
+  ],
+  "key": {
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "f": {
+      "item": "siliconics:glass_fibre"
+    }
+  },
+  "result": {
+    "id": "siliconics:fibre_cable",
+    "count": 16
+  }
+}

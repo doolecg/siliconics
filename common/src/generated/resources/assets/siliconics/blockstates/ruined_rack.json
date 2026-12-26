@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/ruined_rack"
+    },
+    "facing=east": {
+      "model": "siliconics:block/ruined_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/ruined_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/ruined_rack",
+      "y": 270
+    }
+  }
+}

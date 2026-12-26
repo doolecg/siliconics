@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iqi",
+    "qsq",
+    "iqi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "s": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "id": "siliconics:clean_wall",
+    "count": 16
+  }
+}

@@ -1,0 +1,15 @@
+{"title": "siliconics.scene.cards.title","items": ["siliconics:item_card", "siliconics:fluid_card", "siliconics:power_card", "siliconics:redstone_card", "siliconics:world_card", "siliconics:machine_card", "siliconics:blank_card", "siliconics:config_stick", "siliconics:speed_module", "siliconics:stack_module", "siliconics:fuzzy_module", "siliconics:extra_filter_module"],"camera": {"yaw": 25, "pitch": 35, "zoom": 1.2},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [4, 0, 2], "state": "minecraft:smooth_stone"},
+  {"id": "chest", "at": [0, 1, 1], "state": "minecraft:barrel[facing=up]"},
+  {"at": [4, 1, 1], "state": "siliconics:tower_case[facing=north]"},
+  {"at": [1, 1, 1], "state": "siliconics:cable", "parts": {"west": "port_plate"}}],
+ "cables": [
+  {"type": "cat6a", "colour": "lime", "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [3, 1, 1], "side": "east"}]}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.cards.1", "at": [1, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.cards.2", "at": [1, 1, 1], "move": {"item": "siliconics:item_card", "path": [[1.5, 2.8, -0.4], [1.5, 1.5, 1.4]]}},
+  {"ticks": 60, "caption": "siliconics.scene.cards.3", "at": [2, 1, 1], "move": {"item": "minecraft:cobblestone", "path": [[0.5, 1.8, 1.5], [4.5, 1.8, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.cards.4", "at": [0, 1, 1], "move": {"item": "minecraft:torch", "path": [[4.5, 1.8, 1.5], [0.5, 1.8, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.cards.5", "at": [0, 1, 1], "highlight": {"from": [0, 1, 1], "to": [0, 1, 1]}},
+  {"ticks": 70, "caption": "siliconics.scene.cards.6", "at": [1, 1, 1]}]}

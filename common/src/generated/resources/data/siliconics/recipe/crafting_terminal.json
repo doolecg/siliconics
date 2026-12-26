@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gbg",
+    "ata",
+    "gwg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "b": {
+      "item": "minecraft:crafting_table"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "siliconics:terminal"
+    },
+    "w": {
+      "tag": "c:wires/copper"
+    }
+  },
+  "result": {
+    "id": "siliconics:crafting_terminal"
+  }
+}

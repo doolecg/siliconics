@@ -1,0 +1,9 @@
+{
+  "type": "nic",
+  "tier": 3,
+  "stats": {
+    "gbps": 800.0,
+    "ports": 2.0,
+    "watts": 45.0
+  }
+}

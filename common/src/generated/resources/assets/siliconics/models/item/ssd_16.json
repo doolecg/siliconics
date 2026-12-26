@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "siliconics:item/ssd_16"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "siliconics:os": 1
+      },
+      "model": "siliconics:item/ssd_16_os"
+    }
+  ]
+}

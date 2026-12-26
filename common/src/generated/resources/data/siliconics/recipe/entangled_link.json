@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gpg",
+    "cec",
+    "gpg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "p": {
+      "item": "minecraft:ender_pearl"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "e": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "id": "siliconics:entangled_link"
+  }
+}

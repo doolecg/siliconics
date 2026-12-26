@@ -1,0 +1,25 @@
+{
+  "parent": "siliconics:first_chip",
+  "display": {
+    "icon": {
+      "id": "siliconics:tower_case"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_computer.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_computer.description"
+    }
+  },
+  "criteria": {
+    "tower": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "siliconics:tower_case"
+        }
+      }
+    }
+  }
+}

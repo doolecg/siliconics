@@ -1,0 +1,12 @@
+{
+  "type": "siliconics:upgrade",
+  "category": "misc",
+  "input": {
+    "item": "siliconics:battery_bank"
+  },
+  "material": {
+    "item": "siliconics:chip_elite"
+  },
+  "material_count": 4,
+  "result": "siliconics:advanced_battery_bank"
+}

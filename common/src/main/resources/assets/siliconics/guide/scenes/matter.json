@@ -1,0 +1,11 @@
+{"title": "siliconics.scene.matter.title","camera": {"yaw": 20, "pitch": 30, "zoom": 1.15},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [6, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [0, 1, 1], "state": "siliconics:matter_condenser[facing=north]"},
+  {"at": [3, 1, 1], "state": "siliconics:scanner[facing=north]"},
+  {"at": [6, 1, 1], "state": "siliconics:replicator[facing=north]"}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.matter.1", "at": [0, 1, 1], "move": {"item": "minecraft:cobblestone", "path": [[0.5, 2.9, -0.4], [0.5, 1.6, 1.2]]}},
+  {"ticks": 60, "caption": "siliconics.scene.matter.2", "at": [3, 1, 1], "move": {"item": "minecraft:diamond", "path": [[3.5, 2.9, -0.4], [3.5, 1.6, 1.2]]}},
+  {"ticks": 60, "caption": "siliconics.scene.matter.3", "at": [6, 1, 1], "move": {"item": "siliconics:scan_chip", "path": [[3.5, 1.8, 1.4], [3.5, 2.9, 1.4], [6.5, 2.9, 1.4], [6.5, 1.8, 1.4]]}},
+  {"ticks": 60, "caption": "siliconics.scene.matter.4", "at": [6, 1, 1], "move": {"item": "minecraft:diamond", "path": [[6.5, 1.6, 1.2], [6.5, 2.9, -0.4]]}}]}

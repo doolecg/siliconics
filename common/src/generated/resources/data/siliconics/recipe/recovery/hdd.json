@@ -1,0 +1,21 @@
+{
+  "type": "siliconics:recovery",
+  "input": {
+    "item": "siliconics:hdd"
+  },
+  "materials": [
+    {
+      "item": {
+        "item": "minecraft:iron_ingot"
+      },
+      "count": 2
+    },
+    {
+      "item": {
+        "item": "minecraft:redstone"
+      },
+      "count": 2
+    }
+  ],
+  "ticks": 200
+}

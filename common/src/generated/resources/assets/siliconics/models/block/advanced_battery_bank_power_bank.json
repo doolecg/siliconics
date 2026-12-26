@@ -1,0 +1,11 @@
+{
+  "loader": "siliconics:power_bank",
+  "side": "siliconics:block/adv_bank_side",
+  "vent": "siliconics:block/adv_bank_side_vent",
+  "lid": "siliconics:block/adv_bank_top",
+  "frame": "siliconics:block/adv_bank_window_frame",
+  "recess": "siliconics:block/bank_recess",
+  "back": "siliconics:block/bank_back",
+  "glass": "siliconics:block/bank_glass",
+  "render_type": "minecraft:cutout"
+}

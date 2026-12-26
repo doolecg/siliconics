@@ -1,0 +1,14 @@
+{"title": "siliconics.scene.bundle.title", "items": ["siliconics:crimper", "siliconics:cable_cover", "siliconics:cable_tester"], "camera": {"yaw": 35, "pitch": 35, "zoom": 1.2},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [5, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [0, 1, 1], "state": "minecraft:barrel[facing=up]"},
+  {"at": [5, 1, 1], "state": "minecraft:barrel[facing=up]"}],
+ "cables": [
+  {"type": "cat5e", "colour": "red", "place": 1, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [4, 1, 1], "side": "east"}]},
+  {"id": "blue", "type": "cat5e", "colour": "blue", "place": 3, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [4, 1, 1], "side": "east"}], "hidden": true},
+  {"id": "power", "type": "power", "place": 7, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [4, 1, 1], "side": "east"}], "hidden": true}],
+ "steps": [
+  {"ticks": 50, "caption": "siliconics.scene.bundle.1", "at": [2, 1, 1]},
+  {"ticks": 50, "caption": "siliconics.scene.bundle.2", "show": ["blue", "power"], "at": [2, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.bundle.3", "highlight": {"from": [1, 1, 1], "to": [4, 1, 1]}, "at": [2, 1, 1], "camera": {"yaw": 60, "pitch": 25, "zoom": 1.5}},
+  {"ticks": 60, "caption": "siliconics.scene.bundle.4", "hide": ["blue"], "at": [2, 1, 1]}]}

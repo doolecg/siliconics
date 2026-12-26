@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cec",
+    "sqs",
+    "cec"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    "e": {
+      "item": "minecraft:ender_eye"
+    },
+    "s": {
+      "item": "minecraft:shulker_shell"
+    },
+    "q": {
+      "item": "siliconics:ssd_enterprise"
+    }
+  },
+  "result": {
+    "id": "siliconics:world_disk"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "siliconics:lithography",
+  "input": {
+    "item": {
+      "item": "siliconics:quantum_drive_1p"
+    }
+  },
+  "second": {
+    "item": {
+      "item": "minecraft:echo_shard"
+    }
+  },
+  "mask": "siliconics:mask_quantum",
+  "energy": 512000,
+  "ticks": 12800,
+  "clean": true,
+  "result": {
+    "id": "siliconics:quantum_drive_4p"
+  }
+}

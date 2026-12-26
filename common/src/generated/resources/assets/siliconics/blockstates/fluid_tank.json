@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "siliconics:block/fluid_tank_connected"
+    }
+  }
+}

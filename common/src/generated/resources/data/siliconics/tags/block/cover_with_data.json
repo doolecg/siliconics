@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "framedblocks:framed_cube",
+      "required": false
+    },
+    {
+      "id": "enderio:painted_glowstone",
+      "required": false
+    },
+    {
+      "id": "enderio:painted_redstone_block",
+      "required": false
+    },
+    {
+      "id": "enderio:painted_crafting_table",
+      "required": false
+    },
+    {
+      "id": "enderio:painted_sand",
+      "required": false
+    },
+    {
+      "id": "copycats:copycat_block",
+      "required": false
+    }
+  ]
+}

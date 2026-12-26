@@ -1,0 +1,12 @@
+{"title": "siliconics.scene.first_cable.title", "items": ["siliconics:cat5e_cable", "siliconics:cat6a_cable", "siliconics:fibre_cable", "siliconics:link_tool"], "camera": {"yaw": -35, "pitch": 35},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [4, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [4, 1, 1], "state": "siliconics:tower_case"},
+  {"at": [0, 1, 1], "state": "siliconics:terminal[facing=west]"}],
+ "cables": [{"id": "run", "type": "cat5e", "cells": [[3, 1, 1], [2, 1, 1], [1, 1, 1]], "plugs": [{"at": [3, 1, 1], "side": "east"}, {"at": [1, 1, 1], "side": "west"}], "hidden": true}],
+ "steps": [
+  {"ticks": 60, "caption": "siliconics.scene.first_cable.1", "at": [2, 1, 1]},
+  {"ticks": 40, "caption": "siliconics.scene.first_cable.2", "at": [4, 1, 1], "highlight": {"from": [4, 1, 1], "to": [4, 1, 1]}},
+  {"ticks": 40, "caption": "siliconics.scene.first_cable.3", "at": [0, 1, 1], "highlight": {"from": [0, 1, 1], "to": [0, 1, 1]}},
+  {"ticks": 60, "caption": "siliconics.scene.first_cable.4", "show": ["run"], "at": [2, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.first_cable.5", "move": {"item": "minecraft:iron_ingot", "path": [[0.5, 1.5, 1.5], [4.5, 1.5, 1.5]]}, "at": [2, 1, 1]}]}

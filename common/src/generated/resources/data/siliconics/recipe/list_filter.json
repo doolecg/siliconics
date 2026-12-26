@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pqp",
+    "qeq",
+    "pqp"
+  ],
+  "key": {
+    "p": {
+      "item": "minecraft:paper"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "e": {
+      "item": "siliconics:extra_filter_module"
+    }
+  },
+  "result": {
+    "id": "siliconics:list_filter"
+  }
+}
