@@ -60,6 +60,8 @@ public interface Platform {
     boolean loadChunk(ServerLevel level, BlockPos owner, ChunkPos chunk, boolean on);
 
     boolean modLoaded(String id);
+    /** The version of a loaded mod, or of the game itself as {@code minecraft}. */
+    String version(String id);
 
     boolean holdsResources(Level level, BlockEntity entity);
     BlockState applyCoverItem(Level level, BlockEntity entity, ItemStack stack);
