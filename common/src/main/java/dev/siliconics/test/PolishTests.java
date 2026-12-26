@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
+import dev.siliconics.Updates;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
@@ -107,6 +108,7 @@ public final class PolishTests {
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
+        SharedGameTests.add("updatesAreReadFromCurseForge", 20, PolishTests::updatesAreReadFromCurseForge);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
     }
@@ -526,6 +528,24 @@ public final class PolishTests {
             b.check(Bench.hums(atLoad(h, C, 2)).contains(Sounds.COMPUTE_LOOP), "a computer at half load is silent");
             h.succeed();
         });
+    }
+
+    /** Only a release for this Minecraft version counts, and the highest of them wins whatever their order. */
+    private static void updatesAreReadFromCurseForge(GameTestHelper h) {
+        Bench b = new Bench(h);
+        String files = """
+                {"data":[
+                {"id":1,"fileName":"siliconics-neoforge-26.3-9.0.0.jar","releaseType":1,"gameVersions":["Client","NeoForge","26.3"]},
+                {"id":2,"fileName":"siliconics-neoforge-26.4.1-8.0.0.jar","releaseType":2,"gameVersions":["NeoForge","26.4.1"]},
+                {"id":3,"fileName":"siliconics-neoforge-26.4.1-1.9.0.jar","releaseType":1,"gameVersions":["NeoForge","26.4.1"]},
+                {"id":4,"fileName":"siliconics-neoforge-26.4.1-1.10.0.jar","releaseType":1,"gameVersions":["NeoForge","26.4.1"]},
+                {"id":5,"fileName":"notes.zip","releaseType":1,"gameVersions":["NeoForge","26.4.1"]}]}""";
+        Updates.Update update = Updates.newer(files, "26.4.1", "1.0.0");
+        b.check(update != null && update.version().equals("1.10.0") && update.page().endsWith("/files/4"), "wrong update: " + update);
+        b.check(Updates.newer(files, "26.4.1", "1.10") == null, "the same version is taken for an update");
+        b.check(Updates.newer(files, "26.4.1", "2.0.0") == null, "an older version is taken for an update");
+        b.check(Updates.newer("{\"data\":[],\"pagination\":{}}", "26.4.1", "1.0.0") == null, "an empty list gives an update");
+        h.succeed();
     }
 
     /** Each machine at work has a sound that no other machine has, and says nothing at rest. */

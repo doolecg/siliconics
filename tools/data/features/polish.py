@@ -231,6 +231,11 @@ option("sound.interface", "Interface volume", "Volume of buttons and keys in scr
 option("sound.loops", "Hums heard at once", "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.")
 option("sound.silent", "Silence", "Play none of the sounds of this mod.")
 text("key.siliconics.silence", "Silence the machines")
+
+option("updates.check", "Tell me about updates", "Ask CurseForge for a newer version when the game starts, and say so in chat when you join a world.")
+option("updates.server", "Server update check", "Ask CurseForge for a newer version when a dedicated server starts, and say so in its log.")
+text(f"{MOD}.update.out", "Siliconics %s is out. You have %s.")
+text(f"{MOD}.update.get", "Get it on CurseForge")
 for key, words in {"sound": "Sound", "sound.on": "Machine sounds are on", "sound.off": "Machine sounds are off", "sound.tip": "Click to switch. Other players hear no change"}.items():
     text(f"{MOD}.{key}", words)
 

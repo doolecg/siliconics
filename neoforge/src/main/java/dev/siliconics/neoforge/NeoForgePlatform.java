@@ -133,6 +133,7 @@ public final class NeoForgePlatform implements Platform {
     }
     @Override public void trust(MinecraftServer server) { if (server.getWorldData() instanceof PrimaryLevelData data) data.withConfirmedWarning(true); }
     @Override public boolean modLoaded(String id) { return ModList.get().isLoaded(id); }
+    @Override public String version(String id) { return ModList.get().getModContainerById(id).orElseThrow().getModInfo().getVersion().toString(); }
     /** The class that names Curios is only loaded when Curios is there. */
     @Override public List<ItemStack> worn(Player player) { return modLoaded("curios") ? CuriosWorn.by(player) : List.of(); }
 

@@ -138,6 +138,8 @@ tasks.processResources {
 tasks.jar {
     from(coreMain.output, commonMain.output)
     from(rootProject.file("LICENSE")) { rename { "LICENSE_$modId" } }
+    // The game tests are only for this project.
+    exclude("dev/siliconics/test/**")
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

@@ -35,6 +35,7 @@ final class Features {
         Reg.add(Registries.CREATIVE_MODE_TAB, "main", () -> Platform.GET.tab(Component.translatable("itemGroup.siliconics"), Features::icon, Reg::fillTab));
         SyncedMenu.register();
         dev.siliconics.sound.Sounds.register();
+        Updates.register();
         Networks.register();
         UnknownItem.register();
         ChemicalItem.register();
