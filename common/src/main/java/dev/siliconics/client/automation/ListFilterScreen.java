@@ -23,6 +23,8 @@ final class ListFilterScreen extends SyncedScreen<FilterMenu> {
         FilterScreens.wayBack(menu, () -> tab(0, Text.of("plate.back"), () -> menu.send(FilterMenu.BACK)));
     }
 
+    @Override public List<Drop> drops() { return FilterScreens.drops(menu, window()); }
+
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {}
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (menu.filter.isEmpty() && over(Layout.MARGIN, Layout.TOP, Layout.NINE, 3 * Layout.SLOT)) tip(g, List.of(Text.of("plate.filter.tip")));

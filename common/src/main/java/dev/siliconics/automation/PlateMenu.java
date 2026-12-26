@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PlateMenu extends SyncedMenu {
     public static final int SELECT = 0, MODE = 1, DENY = 2, KIND_ONLY = 3, AMOUNT = 4, PRIORITY = 5, SIDE = 6,
-            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18, SET_FILTER = 19;
+            REDSTONE = 7, VLAN = 8, FILTER = 9, BLOCKING = 10, MAKER = 11, TAB = 12, USE = 13, PUSH = 14, PULL = 15, NAME = 16, ORDER = 17, TAKE = 18, SET_FILTER = 19, SAMPLE = 20;
     /** Where the rows of slots start in the window. */
     /** Wide enough for a row with the six modes of an item card. */
     public static final int WIDTH = 248, LEFT = Layout.MARGIN, STICK_X = Layout.playerX(WIDTH) - 1;
@@ -190,6 +190,9 @@ public final class PlateMenu extends SyncedMenu {
     private int capacity() { return server ? CardItem.samples(card()) : capacity; }
     private boolean allows(Right right) { return player instanceof ServerPlayer p && (plate == null || plate.allows(p, right)); }
     private boolean mayChange() { return plate == null || allows(Right.MANAGE); }
+
+    // Cards, modules and sticks, which come before the slots of a card holder.
+    @Override protected boolean seats(int slot) { return slot < HOLDER_AT; }
 
     /** Shift-click takes things from the card holder to the plate, and puts those of the plate in the holder before anywhere else. */
     @Override public ItemStack quickMoveStack(Player who, int index) {
@@ -382,7 +385,13 @@ public final class PlateMenu extends SyncedMenu {
                 yield rule >= 0 && rule < CardSettings.Redstone.values().length ? s.withRedstone(CardSettings.Redstone.values()[rule]) : s;
             }
             case VLAN -> s.withVlan(buf.readVarInt());
-            case FILTER -> filtered(card, item.kind, s, buf.readVarInt());
+            case FILTER -> filtered(card, item.kind, s, buf.readVarInt(), getCarried());
+            case SAMPLE -> {
+                int index = buf.readVarInt();
+                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                // Something dragged onto a slot never takes a sample out.
+                yield sent.isEmpty() ? s : filtered(card, item.kind, s, index, sent);
+            }
             case BLOCKING -> s.withMachine(s.machine().nextBlocking());
             case PUSH -> s.withMachine(s.machine().withPush(!s.machine().push()));
             case PULL -> s.withMachine(s.machine().nextPull());
@@ -420,16 +429,16 @@ public final class PlateMenu extends SyncedMenu {
                 }));
     }
 
-    /** A click on one filter slot: with something held it becomes the sample, with an empty hand the sample goes. */
-    private CardSettings filtered(ItemStack card, CardKind kind, CardSettings s, int index) {
+    /** What a filter slot is given becomes the sample. An empty stack, as from a click with an empty hand, takes the sample out. */
+    private CardSettings filtered(ItemStack card, CardKind kind, CardSettings s, int index, ItemStack given) {
         if (!kind.filtered() || index < 0 || index >= CardItem.samples(card)) return s;
         List<ResKey> samples = new ArrayList<>(s.filter());
-        if (getCarried().isEmpty()) {
+        if (given.isEmpty()) {
             if (index < samples.size()) samples.remove(index);
         } else {
-            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), getCarried());
+            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), given);
             // For a world card a bucket stands for what is in it, unless it clicks with it.
-            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(getCarried());
+            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
             if (key == null || samples.contains(key)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);

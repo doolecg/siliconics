@@ -226,6 +226,8 @@ final class BankPool {
             level = next;
             for (BankEntity b : blocks) b.show(plan.panes().getOrDefault(b.at(), Map.of()), Windows.lit(plan, level, b.getBlockPos().getY()));
         }
+        int sound = EnergyStore.humStep(blocks.getFirst().humming(), flow.rates(world.getGameTime()), most());
+        for (BankEntity b : blocks) b.humming(sound);
         int power = signal();
         if (power == comparator) return;
         comparator = power;

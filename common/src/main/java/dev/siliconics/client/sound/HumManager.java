@@ -97,7 +97,7 @@ final class HumManager {
                         Key key = new Key(pos, cue);
                         // The drift belongs to the hum, so that it does not jump when another block comes nearer.
                         long seed = cue.name().hashCode();
-                        voices.put(key, new Voice(volume * Hums.swell(seed, age), Hums.pitch(load) * Hums.wobble(seed, age)));
+                        voices.put(key, new Voice(volume * Hums.swell(seed, age), (Sounds.steady(cue) ? 1 : Hums.pitch(load)) * Hums.wobble(seed, age)));
                         wishes.add(new Hums.Wish<>(key, distance, cue.range()));
                     });
                 }

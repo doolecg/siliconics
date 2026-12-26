@@ -1,0 +1,264 @@
+# Every machine by itself, at work, far enough from the next to be heard alone. "sounds" names what plays.
+cmd gamerule send_command_feedback false
+cmd time set day
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd kill @e[type=slime]
+listen
+cmd title @s times 0 200 0
+look 336.5 -57 6.5 180 10
+wait 10
+cmd fill 331 -61 -5 341 -61 6 smooth_stone
+wait 40
+cmd tick freeze
+look 0.5 -57 6.5 180 10
+wait 6
+cmd fill -5 -61 -5 5 -61 6 smooth_stone
+cmd fill -5 -60 -4 5 -56 -4 siliconics:clean_wall
+cmd setblock 0 -60 0 siliconics:battery_bank
+cmd data merge block 0 -60 0 {hum:4}
+look 24.5 -57 6.5 180 10
+wait 6
+cmd fill 19 -61 -5 29 -61 6 smooth_stone
+cmd fill 19 -60 -4 29 -56 -4 siliconics:clean_wall
+cmd setblock 24 -60 0 siliconics:capacitor
+cmd data merge block 24 -60 0 {hum:4}
+look 48.5 -57 6.5 180 10
+wait 6
+cmd fill 43 -61 -5 53 -61 6 smooth_stone
+cmd fill 43 -60 -4 53 -56 -4 siliconics:clean_wall
+cmd setblock 48 -60 0 siliconics:lithography[facing=south,lit=true]
+look 72.5 -57 6.5 180 10
+wait 6
+cmd fill 67 -61 -5 77 -61 6 smooth_stone
+cmd fill 67 -60 -4 77 -56 -4 siliconics:clean_wall
+cmd setblock 72 -60 0 siliconics:scanner[facing=south,lit=true]
+look 96.5 -57 6.5 180 10
+wait 6
+cmd fill 91 -61 -5 101 -61 6 smooth_stone
+cmd fill 91 -60 -4 101 -56 -4 siliconics:clean_wall
+cmd setblock 96 -60 0 siliconics:replicator[facing=south,lit=true]
+look 120.5 -57 6.5 180 10
+wait 6
+cmd fill 115 -61 -5 125 -61 6 smooth_stone
+cmd fill 115 -60 -4 125 -56 -4 siliconics:clean_wall
+cmd setblock 120 -60 0 siliconics:matter_condenser[facing=south,lit=true]
+look 144.5 -57 6.5 180 10
+wait 6
+cmd fill 139 -61 -5 149 -61 6 smooth_stone
+cmd fill 139 -60 -4 149 -56 -4 siliconics:clean_wall
+cmd setblock 144 -60 0 siliconics:fabricator[facing=south,lit=true]
+look 168.5 -57 6.5 180 10
+wait 6
+cmd fill 163 -61 -5 173 -61 6 smooth_stone
+cmd fill 163 -60 -4 173 -56 -4 siliconics:clean_wall
+cmd setblock 168 -60 0 siliconics:memory_reader[facing=south,lit=true]
+look 192.5 -57 6.5 180 10
+wait 6
+cmd fill 187 -61 -5 197 -61 6 smooth_stone
+cmd fill 187 -60 -4 197 -56 -4 siliconics:clean_wall
+cmd setblock 192 -60 0 siliconics:recovery_bench[facing=south,lit=true]
+look 216.5 -57 6.5 180 10
+wait 6
+cmd fill 211 -61 -5 221 -61 6 smooth_stone
+cmd fill 211 -60 -4 221 -56 -4 siliconics:clean_wall
+cmd setblock 216 -60 0 siliconics:world_loader[facing=south,lit=true]
+look 240.5 -57 6.5 180 10
+wait 6
+cmd fill 235 -61 -5 245 -61 6 smooth_stone
+cmd fill 235 -60 -4 245 -56 -4 siliconics:clean_wall
+cmd setblock 240 -60 0 siliconics:quantum_sensor[facing=south,lit=true]
+look 264.5 -57 6.5 180 10
+wait 6
+cmd fill 259 -61 -5 269 -61 6 smooth_stone
+cmd fill 259 -60 -4 269 -56 -4 siliconics:clean_wall
+cmd setblock 264 -60 0 siliconics:entangled_link[state=joined]
+look 288.5 -57 6.5 180 10
+wait 6
+cmd fill 283 -61 -5 293 -61 6 smooth_stone
+cmd fill 283 -60 -4 293 -56 -4 siliconics:clean_wall
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+cmd setblock 288 -59 0 siliconics:dish[half=upper,lit=true]
+look 312.5 -57 6.5 180 10
+wait 6
+cmd fill 307 -61 -5 317 -61 6 smooth_stone
+cmd fill 307 -60 -4 317 -56 -4 siliconics:clean_wall
+cmd setblock 312 -60 0 siliconics:tape_library[facing=south,lit=true]
+look 336.5 -57 6.5 180 10
+wait 6
+cmd fill 331 -61 -5 341 -61 6 smooth_stone
+cmd fill 331 -60 -4 341 -56 -4 siliconics:clean_wall
+look 360.5 -57 6.5 180 10
+wait 6
+cmd fill 355 -61 -5 365 -61 6 smooth_stone
+cmd fill 355 -60 -4 365 -56 -4 siliconics:clean_wall
+cmd setblock 360 -60 0 siliconics:nas_4[facing=south,lit=true]
+hold minecraft:air
+look 0.5 -58.6 3.4 180 15
+loud
+wait 30
+sounds film start
+look 0.5 -58.6 3.4 180 15
+cmd title @s subtitle "Battery bank: mains hum"
+cmd title @s title ""
+wait 105
+sounds battery_bank
+look 24.5 -58.6 3.4 180 15
+cmd title @s subtitle "Capacitor: charging whine"
+cmd title @s title ""
+wait 105
+sounds capacitor
+look 48.5 -58.6 3.4 180 15
+cmd title @s subtitle "Lithography: laser flashes"
+cmd title @s title ""
+wait 105
+sounds lithography
+look 72.5 -58.6 3.4 180 15
+cmd title @s subtitle "Scanner: sweeps"
+cmd title @s title ""
+wait 105
+sounds scanner
+look 96.5 -58.6 3.4 180 15
+cmd title @s subtitle "Replicator: laser welding"
+cmd title @s title ""
+wait 105
+sounds replicator
+look 120.5 -58.6 3.4 180 15
+cmd title @s subtitle "Matter condenser: heavy press"
+cmd title @s title ""
+wait 105
+sounds matter_condenser
+look 144.5 -58.6 3.4 180 15
+cmd title @s subtitle "Fabricator: robot arms"
+cmd title @s title ""
+wait 105
+sounds fabricator
+look 168.5 -58.6 3.4 180 15
+cmd title @s subtitle "Memory reader: data"
+cmd title @s title ""
+wait 105
+sounds memory_reader
+look 192.5 -58.6 3.4 180 15
+cmd title @s subtitle "Recovery bench: test tones, soldering"
+cmd title @s title ""
+wait 105
+sounds recovery_bench
+look 216.5 -58.6 3.4 180 15
+cmd title @s subtitle "World loader: opening"
+cmd title @s title ""
+wait 105
+sounds world_loader
+look 240.5 -58.6 3.4 180 15
+cmd title @s subtitle "Quantum sensor: sonar"
+cmd title @s title ""
+wait 105
+sounds quantum_sensor
+look 264.5 -58.6 3.4 180 15
+cmd title @s subtitle "Entangled link: shimmer"
+cmd title @s title ""
+wait 105
+sounds entangled_link
+look 288.5 -58.6 3.4 180 15
+cmd title @s subtitle "Dish antenna: radio"
+cmd title @s title ""
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+cmd setblock 288 -60 0 siliconics:dish[half=lower,lit=true]
+wait 5
+sounds dish
+look 312.5 -58.6 3.4 180 15
+cmd title @s subtitle "Tape library: reels"
+cmd title @s title ""
+wait 105
+sounds tape_library
+look 336.5 -58.6 3.4 180 15
+cmd title @s subtitle "Switch: a bleep now and then"
+cmd title @s title ""
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+cmd setblock 336 -60 0 siliconics:switch_24[facing=south,lit=true]
+wait 5
+sounds switch_24
+look 360.5 -58.6 3.4 180 15
+cmd title @s subtitle "NAS: disks"
+cmd title @s title ""
+wait 105
+sounds nas_4
+sounds film end
+wait 10

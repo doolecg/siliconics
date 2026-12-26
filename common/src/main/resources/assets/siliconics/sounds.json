@@ -59,13 +59,80 @@
       }
     ]
   },
-  "matter_loop": {
-    "subtitle": "siliconics.subtitle.matter_loop",
+  "quantum_loop": {
+    "subtitle": "siliconics.subtitle.quantum_loop",
     "sounds": [
       {
-        "name": "siliconics:matter_loop",
+        "name": "siliconics:quantum_loop",
         "stream": false,
-        "attenuation_distance": 16
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "power_loop": {
+    "subtitle": "siliconics.subtitle.power_loop",
+    "sounds": [
+      {
+        "name": "siliconics:power_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "library_loop": {
+    "subtitle": "siliconics.subtitle.library_loop",
+    "sounds": [
+      {
+        "name": "siliconics:library_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "compute_loop": {
+    "subtitle": "siliconics.subtitle.compute_loop",
+    "sounds": [
+      {
+        "name": "siliconics:compute_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "replicator_loop": {
+    "subtitle": "siliconics.subtitle.replicator_loop",
+    "sounds": [
+      {
+        "name": "siliconics:replicator_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "condenser_loop": {
+    "subtitle": "siliconics.subtitle.condenser_loop",
+    "sounds": [
+      {
+        "name": "siliconics:condenser_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "sensor_loop": {
+    "subtitle": "siliconics.subtitle.sensor_loop",
+    "sounds": [
+      {
+        "name": "siliconics:sensor_loop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
       }
     ]
   },
@@ -366,6 +433,215 @@
         "name": "siliconics:detail_coil_3",
         "stream": false,
         "attenuation_distance": 8
+      }
+    ]
+  },
+  "seat": {
+    "subtitle": "siliconics.subtitle.seat",
+    "sounds": [
+      {
+        "name": "siliconics:seat_1",
+        "stream": false,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "siliconics:seat_2",
+        "stream": false,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "qubit_loop": {
+    "subtitle": "siliconics.subtitle.qubit_loop",
+    "sounds": [
+      {
+        "name": "siliconics:qubit_loop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "capacitor_loop": {
+    "subtitle": "siliconics.subtitle.capacitor_loop",
+    "sounds": [
+      {
+        "name": "siliconics:capacitor_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "laser_loop": {
+    "subtitle": "siliconics.subtitle.laser_loop",
+    "sounds": [
+      {
+        "name": "siliconics:laser_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "scanner_loop": {
+    "subtitle": "siliconics.subtitle.scanner_loop",
+    "sounds": [
+      {
+        "name": "siliconics:scanner_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "fabricator_loop": {
+    "subtitle": "siliconics.subtitle.fabricator_loop",
+    "sounds": [
+      {
+        "name": "siliconics:fabricator_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "reader_loop": {
+    "subtitle": "siliconics.subtitle.reader_loop",
+    "sounds": [
+      {
+        "name": "siliconics:reader_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "bench_loop": {
+    "subtitle": "siliconics.subtitle.bench_loop",
+    "sounds": [
+      {
+        "name": "siliconics:bench_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "loader_loop": {
+    "subtitle": "siliconics.subtitle.loader_loop",
+    "sounds": [
+      {
+        "name": "siliconics:loader_loop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "link_loop": {
+    "subtitle": "siliconics.subtitle.link_loop",
+    "sounds": [
+      {
+        "name": "siliconics:link_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "antenna_loop": {
+    "subtitle": "siliconics.subtitle.antenna_loop",
+    "sounds": [
+      {
+        "name": "siliconics:antenna_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "switch_loop": {
+    "subtitle": "siliconics.subtitle.switch_loop",
+    "sounds": [
+      {
+        "name": "siliconics:switch_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "nas_loop": {
+    "subtitle": "siliconics.subtitle.nas_loop",
+    "sounds": [
+      {
+        "name": "siliconics:nas_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "plate_data": {
+    "subtitle": "siliconics.subtitle.plate_data",
+    "sounds": [
+      {
+        "name": "siliconics:plate_data_1",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      },
+      {
+        "name": "siliconics:plate_data_2",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      },
+      {
+        "name": "siliconics:plate_data_3",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      },
+      {
+        "name": "siliconics:plate_data_4",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "beep": {
+    "subtitle": "siliconics.subtitle.beep",
+    "sounds": [
+      {
+        "name": "siliconics:beep",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "boop": {
+    "subtitle": "siliconics.subtitle.boop",
+    "sounds": [
+      {
+        "name": "siliconics:boop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "chime": {
+    "subtitle": "siliconics.subtitle.chime",
+    "sounds": [
+      {
+        "name": "siliconics:chime",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
       }
     ]
   }

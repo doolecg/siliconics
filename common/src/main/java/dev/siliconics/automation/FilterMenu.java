@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Sets up a filter in a hand or in a card. Samples are copies, so nothing is used up. */
 public final class FilterMenu extends SyncedMenu {
-    public static final int DENY = 0, KIND_ONLY = 1, NOT = 2, REMOVE = 3, ADD = 4, ADD_EXAMPLE = 5, BACK = 6;
+    public static final int DENY = 0, KIND_ONLY = 1, NOT = 2, REMOVE = 3, ADD = 4, ADD_EXAMPLE = 5, BACK = 6, SAMPLE = 7;
 
     /** The window of a list filter from the top: the samples, the two rules, the inventory. */
     public static final int LIST_WIDTH = 176, LIST_RULE_Y = Layout.TOP + Filter.SAMPLES / 9 * Layout.SLOT + Layout.GAP;
@@ -122,8 +122,7 @@ public final class FilterMenu extends SyncedMenu {
         if (slot >= 0 && slot < shown.getContainerSize()) {
             if (source == null || input != ContainerInput.PICKUP && input != ContainerInput.QUICK_MOVE || !stillValid(who)) return;
             ItemStack held = input == ContainerInput.PICKUP ? getCarried() : ItemStack.EMPTY;
-            if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
-            else sample(slot, held);
+            give(slot, held);
             return;
         }
         // The filter being set up stays where it is.
@@ -133,6 +132,12 @@ public final class FilterMenu extends SyncedMenu {
             if (input == ContainerInput.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == mine) return;
         }
         super.clicked(slot, button, input, who);
+    }
+
+    /** What a filter slot does with what it is given. */
+    private void give(int slot, ItemStack held) {
+        if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
+        else sample(slot, held);
     }
 
     /** With something held it becomes the sample, with an empty hand the sample goes. */
@@ -188,6 +193,12 @@ public final class FilterMenu extends SyncedMenu {
             case ADD_EXAMPLE -> {
                 ResKey key = Keys.in(player.registryAccess()).of(example());
                 add(lines, key == null ? null : Filter.Line.of(key));
+            }
+            case SAMPLE -> {
+                int slot = buf.readVarInt();
+                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                // Something dragged onto a slot never takes a sample out.
+                if (slot >= 0 && slot < shown.getContainerSize() && !sent.isEmpty()) give(slot, sent);
             }
             default -> {}
         }

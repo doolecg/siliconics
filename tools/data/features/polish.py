@@ -5,13 +5,20 @@ from lib import MOD, text
 SUBTITLES = {
     "fan_loop": "Fan whirrs", "server_loop": "Server fans roar", "drive_loop": "Hard drive spins",
     "cleanroom_loop": "Air filters hum", "cryostat_loop": "Cryostat pumps", "generator_loop": "Generator runs",
-    "matter_loop": "Matter machine hums", "drive_seek": "Hard drive ticks", "drive_fail": "Hard drive fails",
+    "drive_seek": "Hard drive ticks", "drive_fail": "Hard drive fails",
     "drive_spin_up": "Hard drive spins up", "drive_spin_down": "Hard drive spins down", "tape": "Tape winds",
     "lithography": "Lithography machine steps", "power_on": "Power button clicks", "power_off": "Machine powers down",
     "boot": "Computer beeps and boots", "alert": "Alarm sounds", "plug": "Cable plugs in", "unplug": "Cable comes loose",
     "crimp": "Crimper squeezes", "type": "Key clicks", "door": "Clean door seals", "dish": "Dish motor turns",
     "quantum_link": "Entangled link connects", "detail_drive": "Hard drive clicks softly",
-    "detail_relay": "Relay ticks", "detail_coil": "Coil hums",
+    "detail_relay": "Relay ticks", "detail_coil": "Coil hums", "quantum_loop": "Quantum computer hums",
+    "compute_loop": "Computer murmurs", "qubit_loop": "Qubits chime softly", "power_loop": "Battery bank hums",
+    "plate_data": "Port plate sends", "seat": "Part clicks into place", "beep": "Order accepted", "boop": "Order refused",
+    "chime": "Order finished", "capacitor_loop": "Capacitor whines", "laser_loop": "Laser flashes", "scanner_loop": "Scanner sweeps",
+    "replicator_loop": "Laser welds", "condenser_loop": "Condenser presses", "fabricator_loop": "Robot arms turn",
+    "reader_loop": "Memory reader reads", "bench_loop": "Recovery bench tests", "loader_loop": "World loader resounds",
+    "sensor_loop": "Quantum sensor pings", "link_loop": "Entangled link shimmers", "antenna_loop": "Dish antenna receives",
+    "library_loop": "Tape reels turn", "switch_loop": "Switch bleeps", "nas_loop": "NAS hums",
 }
 for name, words in SUBTITLES.items():
     text(f"{MOD}.subtitle.{name}", words)

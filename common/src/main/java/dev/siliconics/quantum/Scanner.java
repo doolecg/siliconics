@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,6 +28,7 @@ public final class Scanner extends MatterMachine {
     public ItemStack held() { return held <= 0 || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, (int) Math.min(held, Integer.MAX_VALUE)); }
     @Override protected ItemStack inside() { return held(); }
     @Override protected void emptied() { item = Items.AIR; held = 0; paid = 0; }
+    @Override protected Sounds.Cue voice() { return Sounds.SCANNER_LOOP; }
     @Override public double progress() {
         long fe = Quantum.SCAN_FE.get();
         double items = Math.min(1, (double) held / Quantum.SCAN_ITEMS.get());
