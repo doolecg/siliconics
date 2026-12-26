@@ -1,0 +1,31 @@
+[versions]
+minecraft = "26.2"
+neoform = "26.2-2"
+neoforge = "26.2.0.95"
+moddev = "2.0.151"
+junit = "5.13.4"
+jei = "30.48.0.244"
+jade = "GBES6etT"
+curios = "ocDAvbe8"
+ae2 = "26.2.1-alpha"
+guideme = "26.2.2-alpha"
+cc-tweaked = "1.120.2"
+
+[libraries]
+cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.2-forge-api", version.ref = "cc-tweaked" }
+cc-tweaked-runtime = { module = "cc.tweaked:cc-tweaked-26.2-forge", version.ref = "cc-tweaked" }
+# The release JEI 30.48.0.244 asks for.
+jei-config = { module = "net.mezzdev.config:mezz_config-26.2-neoforge", version = "0.6.6" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jei-common-api = { module = "mezz.jei:jei-26.2-common-api", version.ref = "jei" }
+jei-neoforge-api = { module = "mezz.jei:jei-26.2-neoforge-api", version.ref = "jei" }
+jei-neoforge = { module = "mezz.jei:jei-26.2-neoforge", version.ref = "jei" }
+jade = { module = "maven.modrinth:jade", version.ref = "jade" }
+curios = { module = "maven.modrinth:curios", version.ref = "curios" }
+ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
+guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
+
+[plugins]
+moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ipi",
+    "pep",
+    "ipi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "p": "minecraft:paper",
+    "e": "siliconics:chip_elite"
+  },
+  "result": {
+    "id": "siliconics:clean_filter",
+    "count": 4
+  }
+}

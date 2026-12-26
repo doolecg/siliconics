@@ -1,0 +1,16 @@
+{"title": "siliconics.scene.cable_tabs.title","items": ["siliconics:port_plate"],"camera": {"yaw": 30, "pitch": 40, "zoom": 1.25},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [4, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [0, 1, 1], "state": "minecraft:barrel[facing=up]"},
+  {"at": [4, 1, 1], "state": "siliconics:switch_8[facing=north]"},
+  {"at": [1, 1, 1], "state": "siliconics:cable", "parts": {"west": "port_plate"}}],
+ "cables": [
+  {"type": "cat6a", "colour": "red", "place": 1, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [3, 1, 1], "side": "east"}]},
+  {"id": "blue", "type": "cat6a", "colour": "blue", "place": 4, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [3, 1, 1], "side": "east"}], "hidden": true},
+  {"id": "green", "type": "cat6a", "colour": "lime", "place": 7, "cells": [[1, 1, 1], [2, 1, 1], [3, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "west"}, {"at": [3, 1, 1], "side": "east"}], "hidden": true}],
+ "steps": [
+  {"ticks": 50, "caption": "siliconics.scene.cable_tabs.1", "at": [1, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.cable_tabs.2", "at": [2, 1, 1], "show": ["blue", "green"]},
+  {"ticks": 70, "caption": "siliconics.scene.cable_tabs.3", "at": [1, 1, 1], "camera": {"yaw": 60, "pitch": 35, "zoom": 1.5}, "highlight": {"from": [1, 1, 1], "to": [1, 1, 1]}},
+  {"ticks": 60, "caption": "siliconics.scene.cable_tabs.4", "at": [2, 1, 1], "move": {"item": "minecraft:cobblestone", "path": [[0.5, 1.8, 1.5], [4.5, 1.8, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.cable_tabs.5", "at": [2, 1, 1], "move": {"item": "minecraft:bread", "path": [[4.5, 1.8, 1.5], [0.5, 1.8, 1.5]]}}]}

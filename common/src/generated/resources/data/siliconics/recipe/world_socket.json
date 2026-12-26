@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cdc",
+    "dqd",
+    "chc"
+  ],
+  "key": {
+    "c": "siliconics:quantum_casing",
+    "d": "siliconics:cat6a_cable",
+    "q": "siliconics:chip_elite",
+    "h": "siliconics:heavy_cable"
+  },
+  "result": {
+    "id": "siliconics:world_socket",
+    "count": 4
+  }
+}

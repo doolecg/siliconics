@@ -1,0 +1,7 @@
+{
+  "type": "psu",
+  "tier": 2,
+  "stats": {
+    "watts": 850.0
+  }
+}

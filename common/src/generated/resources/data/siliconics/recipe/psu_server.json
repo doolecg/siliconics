@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "pgp",
+    "iii"
+  ],
+  "key": {
+    "e": "siliconics:chip_elite",
+    "n": "minecraft:netherite_scrap",
+    "p": "siliconics:psu_gold",
+    "g": "minecraft:gold_ingot",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "siliconics:psu_server"
+  }
+}

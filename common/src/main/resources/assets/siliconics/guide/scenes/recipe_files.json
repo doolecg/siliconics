@@ -1,0 +1,17 @@
+{"title": "siliconics.scene.recipe_files.title","camera": {"yaw": 20, "pitch": 32, "zoom": 1.15},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [6, 0, 2], "state": "minecraft:smooth_stone"},
+  {"at": [1, 1, 0], "state": "siliconics:pattern_terminal[facing=north,lit=true]"},
+  {"at": [3, 1, 1], "state": "siliconics:switch_8[facing=north]"},
+  {"id": "fab", "at": [5, 1, 1], "state": "siliconics:fabricator[facing=north]", "hidden": true},
+  {"id": "none", "at": [3, 1, 0], "state": "minecraft:air"}],
+ "cables": [
+  {"type": "cat6a", "colour": "yellow", "cells": [[1, 1, 1], [2, 1, 1]], "plugs": [{"at": [1, 1, 1], "side": "north"}, {"at": [2, 1, 1], "side": "east"}]},
+  {"id": "fabrun", "type": "cat6a", "colour": "blue", "cells": [[4, 1, 1]], "plugs": [{"at": [4, 1, 1], "side": "west"}, {"at": [4, 1, 1], "side": "east"}], "hidden": true}],
+ "steps": [
+  {"ticks": 70, "caption": "siliconics.scene.recipe_files.1", "at": [1, 1, 0]},
+  {"ticks": 60, "caption": "siliconics.scene.recipe_files.2", "at": [1, 1, 0], "move": {"item": "siliconics:recipe_stick", "path": [[1.5, 1.5, 0.2], [1.5, 2.6, -0.4]]}},
+  {"ticks": 60, "caption": "siliconics.scene.recipe_files.3", "at": [3, 1, 1], "move": {"item": "siliconics:recipe_file", "path": [[1.5, 1.6, 0.5], [1.5, 1.6, 1.5], [3.5, 1.6, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.recipe_files.4", "at": [5, 1, 1], "show": ["fab", "fabrun"]},
+  {"ticks": 70, "caption": "siliconics.scene.recipe_files.5", "at": [5, 1, 1], "move": {"item": "minecraft:iron_ingot", "path": [[3.5, 1.8, 1.5], [5.5, 1.8, 1.5]]}},
+  {"ticks": 60, "caption": "siliconics.scene.recipe_files.6", "at": [3, 1, 1], "move": {"item": "minecraft:iron_pickaxe", "path": [[5.5, 1.8, 1.5], [3.5, 1.8, 1.5]]}}]}

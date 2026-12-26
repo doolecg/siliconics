@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "lil",
+    "lbl",
+    "lll"
+  ],
+  "key": {
+    "l": "minecraft:leather",
+    "i": "minecraft:iron_ingot",
+    "b": "siliconics:blank_card"
+  },
+  "result": {
+    "id": "siliconics:card_holder"
+  }
+}

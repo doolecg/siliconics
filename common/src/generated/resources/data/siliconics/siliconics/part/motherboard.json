@@ -1,0 +1,15 @@
+{
+  "type": "board",
+  "tier": 1,
+  "stats": {
+    "watts": 15.0,
+    "slots.cpu": 1.0,
+    "slots.cooler": 1.0,
+    "slots.psu": 1.0,
+    "slots.ram": 2.0,
+    "slots.gpu": 1.0,
+    "slots.nic": 1.0,
+    "slots.radio": 1.0,
+    "slots.drive": 2.0
+  }
+}

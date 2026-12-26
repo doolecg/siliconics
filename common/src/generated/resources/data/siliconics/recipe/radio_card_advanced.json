@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ene",
+    "cbc"
+  ],
+  "key": {
+    "e": "minecraft:ender_pearl",
+    "n": "minecraft:netherite_scrap",
+    "c": "siliconics:chip_advanced",
+    "b": "siliconics:radio_card_basic"
+  },
+  "result": {
+    "id": "siliconics:radio_card_advanced"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "siliconics:recovery",
+  "input": "siliconics:broken_psu",
+  "materials": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 3
+    }
+  ],
+  "ticks": 200,
+  "results": [
+    {
+      "item": "siliconics:psu",
+      "weight": 6
+    },
+    {
+      "item": "siliconics:psu_gold",
+      "weight": 3
+    },
+    {
+      "item": "siliconics:psu_server",
+      "weight": 1
+    }
+  ]
+}

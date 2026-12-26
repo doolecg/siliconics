@@ -1,0 +1,17 @@
+{"title": "siliconics.scene.rack.title","camera": {"yaw": 20, "pitch": 15, "zoom": 1.15},
+ "blocks": [
+  {"at": [0, 0, 0], "to": [2, 0, 2], "state": "minecraft:smooth_stone"},
+  {"id": "a", "at": [1, 1, 1], "state": "siliconics:server_rack[facing=north,half=lower]", "data": {"units": []}},
+  {"id": "a", "at": [1, 2, 1], "state": "siliconics:server_rack[facing=north,half=upper]", "data": {"units": []}},
+  {"id": "b", "at": [1, 1, 1], "state": "siliconics:server_rack[facing=north,half=lower]", "data": {"units": [{"type": "POWER_STRIP", "at": 11, "light": 1}]}, "hidden": true},
+  {"id": "b", "at": [1, 2, 1], "state": "siliconics:server_rack[facing=north,half=upper]", "data": {"units": [{"type": "POWER_STRIP", "at": 11, "light": 1}]}, "hidden": true},
+  {"id": "c", "at": [1, 1, 1], "state": "siliconics:server_rack[facing=north,half=lower]", "data": {"units": [{"type": "SERVER", "at": 0, "light": 0}, {"type": "NAS_8", "at": 3, "light": 0, "bays": ["HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY"]}, {"type": "SWITCH_24", "at": 6, "light": 0}, {"type": "BATTERY", "at": 9, "light": 0, "bars": 3}, {"type": "POWER_STRIP", "at": 11, "light": 0}]}, "hidden": true},
+  {"id": "c", "at": [1, 2, 1], "state": "siliconics:server_rack[facing=north,half=upper]", "data": {"units": [{"type": "SERVER", "at": 0, "light": 0}, {"type": "NAS_8", "at": 3, "light": 0, "bays": ["HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY"]}, {"type": "SWITCH_24", "at": 6, "light": 0}, {"type": "BATTERY", "at": 9, "light": 0, "bars": 3}, {"type": "POWER_STRIP", "at": 11, "light": 0}]}, "hidden": true},
+  {"id": "d", "at": [1, 1, 1], "state": "siliconics:server_rack[facing=north,half=lower]", "data": {"units": [{"type": "SERVER", "at": 0, "light": 1, "ports": 2}, {"type": "NAS_8", "at": 3, "light": 1, "ports": 2, "bays": ["HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY"]}, {"type": "SWITCH_24", "at": 6, "light": 1, "ports": 8}, {"type": "BATTERY", "at": 9, "light": 1, "bars": 3}, {"type": "POWER_STRIP", "at": 11, "light": 1}], "leads": [{"from": 0, "to": 6}, {"from": 3, "to": 6, "to_port": 1}, {"from": 6, "from_port": 2, "to": 12}]}, "hidden": true},
+  {"id": "d", "at": [1, 2, 1], "state": "siliconics:server_rack[facing=north,half=upper]", "data": {"units": [{"type": "SERVER", "at": 0, "light": 1, "ports": 2}, {"type": "NAS_8", "at": 3, "light": 1, "ports": 2, "bays": ["HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY", "HEALTHY"]}, {"type": "SWITCH_24", "at": 6, "light": 1, "ports": 8}, {"type": "BATTERY", "at": 9, "light": 1, "bars": 3}, {"type": "POWER_STRIP", "at": 11, "light": 1}], "leads": [{"from": 0, "to": 6}, {"from": 3, "to": 6, "to_port": 1}, {"from": 6, "from_port": 2, "to": 12}]}, "hidden": true}],
+ "steps": [
+  {"ticks": 50, "caption": "siliconics.scene.rack.1", "at": [1, 2, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.rack.2", "at": [1, 1, 1], "show": ["b"], "hide": ["a"], "move": {"item": "siliconics:power_strip", "path": [[1.5, 1.4, -1.2], [1.5, 1.2, 1]]}},
+  {"ticks": 70, "caption": "siliconics.scene.rack.3", "at": [1, 2, 1], "show": ["c"], "hide": ["b"], "move": {"item": "siliconics:rack_server", "path": [[1.5, 2.8, -1.2], [1.5, 2.7, 1]]}},
+  {"ticks": 60, "caption": "siliconics.scene.rack.4", "at": [1, 2, 1], "show": ["d"], "hide": ["c"]},
+  {"ticks": 70, "caption": "siliconics.scene.rack.5", "at": [1, 1, 1], "camera": {"yaw": 200, "pitch": 20, "zoom": 1.15}}]}
