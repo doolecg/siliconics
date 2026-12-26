@@ -71,8 +71,10 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     public Status status() { return status; }
 
     @Override public void hum(Audible.Voices out) {
-        if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.MATTER_LOOP, 1);
+        if (getBlockState().getValue(MachineBlock.LIT)) out.add(voice(), Sounds.AS_MADE);
     }
+    /** What it sounds like at work. */
+    protected abstract Sounds.Cue voice();
 
     @Override public void serverTick(ServerLevel level) {
         status = work(level);

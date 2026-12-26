@@ -58,7 +58,7 @@ public final class NasEntity extends MachineEntity implements MenuProvider, Face
 
     @Override public void hum(Audible.Voices out) {
         if (!getBlockState().getValue(MachineBlock.LIT)) return;
-        out.add(nas.bays() > 8 ? Sounds.SERVER_LOOP : Sounds.FAN_LOOP, rebuilding ? 1 : 0.25);
+        out.add(nas.bays() > 8 ? Sounds.SERVER_LOOP : Sounds.NAS_LOOP, rebuilding ? 1 : 0.25);
         if (disks) out.add(Sounds.DRIVE_LOOP, 0);
     }
 

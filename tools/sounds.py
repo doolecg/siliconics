@@ -1,4 +1,7 @@
-"""Rebuild the game sounds, sounds.json and docs/SOUND_CREDITS.md from CC0 recordings.
+"""Rebuild the game sounds, sounds.json and docs/SOUND_CREDITS.md. Each sound is cut from CC0 recordings, or made by this script.
+
+Run with no names to write every file, or name files (without .ogg) to write only those. sounds.json and the credits always
+cover all of them, so the other files must be there already.
 
 Needs soundfile, numpy and imageio-ffmpeg. Originals are cached outside the project,
 in <temp>/siliconics_sounds/originals or $SILICONICS_SOUND_CACHE, and downloaded when absent.
@@ -6,6 +9,7 @@ in <temp>/siliconics_sounds/originals or $SILICONICS_SOUND_CACHE, and downloaded
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -24,11 +28,29 @@ RATE = 44100
 # How loud each group is to the ear, see heard_db. Every sound of a group is equally loud: what runs all day lies lowest,
 # then the small sounds beside it, then what answers something the player did.
 LOOP_DB = -44.0
+# The machines of a server room stand everywhere, so what they say lies under everything else.
+BACK_DB = -47.0
+BLEEP_DB = -44.0
 DETAIL_DB = -38.0
 SHOT_DB = -29.0
+# Loops that are mostly silence, with blips or tones between, are levelled by their loudest eighth of a second.
+COMPUTE_DB = -43.0
+QUBIT_DB = -42.0
+# A machine at work does one thing after another, such as a sweep or a weld, and is levelled the same way.
+WORK_DB = -41.0
+# What a port plate says is the smallest sound of all, as many of them may work side by side.
+PLATE_DB = -40.0
+# The made answers to an order are under the other answers, as a tone carries further than a click.
+NOTE_DB = SHOT_DB - 6
 # How far a finished file may lie from its group.
 SPREAD_DB = 1.0
 PEAK = 10 ** (-1.5 / 20)
+# What the script makes is stored this much louder, and sounds.json has the game turn it down again. An encoder drops what it
+# takes to be too soft to hear, and in a file as quiet as these that is most of the detail.
+LIFT = 4
+# Cut loops that lie elsewhere than LOOP_DB, and those that are mostly gaps and are levelled by their loudest eighth of a second.
+STEADY = {"library_loop": BACK_DB}
+BURSTS = {"compute_loop": COMPUTE_DB, "replicator_loop": WORK_DB, "condenser_loop": WORK_DB, "sensor_loop": WORK_DB}
 # Past this much limiting a click loses its snap, so it is left quieter instead.
 MAX_LIMIT_DB = 9.0
 CROSSFADE = 1.0
@@ -62,7 +84,16 @@ SOURCES = {
     349140: (2792951, "Yoyodaman234", "Tilt Train Door Open 2B"),
     723999: (15639698, "D31V228", "Servo motor working"),
     262509: (3719168, "OBXJohn", "Gym Lights Powering Up"),
+    715176: (11084783, "Suhuy", "Spaceship Interior Midflight Engine Pumping Background"),
+    677736: (14767014, "logant547", "Transformer buzz"),
+    264827: (1038806, "unfa", "MIG Welding"),
+    729390: (14953219, "Funky_Audio", "SCICmpt_Retro Scifi Computer Room_Funky Audio_Sonic Spices"),
+    493162: (9159316, "Breviceps", "Submarine Sonar"),
+    734566: (14078153, "horraceradishh", "Soft Mechanical Whirring from Tape Player Motor"),
+    866648: (17409132, "Andriejus", "Hydraulic press working and shut down"),
 }
+# When the licence of a page was read, where it was after the others.
+CHECKED_ON = dict.fromkeys((715176, 677736, 264827, 729390, 493162, 734566, 866648), "2026-12-26")
 
 # (event, file, source, start s, end s, high-pass Hz)
 # Each loop is the longest steady stretch of its recording, so that nothing in it marks the repeat.
@@ -74,7 +105,13 @@ LOOPS = [
     ("cleanroom_loop", "cleanroom_loop", 584035, 0.2, 10.0, 40),
     ("cryostat_loop", "cryostat_loop", 477409, 225.0, 255.41, 30),
     ("generator_loop", "generator_loop", 516759, 129.5, 160.5, 30),
-    ("matter_loop", "matter_loop", 453445, 0.3, 28.5, 30),
+    ("quantum_loop", "quantum_loop", 715176, 4.0, 29.0, 34),
+    ("power_loop", "power_loop", 677736, 4.0, 29.0, 40),
+    ("library_loop", "library_loop", 734566, 3.0, 15.5, 30),
+    ("compute_loop", "compute_loop", 729390, 40.0, 73.0, 80),
+    ("replicator_loop", "replicator_loop", 264827, 1.0, 10.2, 110),
+    ("condenser_loop", "condenser_loop", 866648, 1.0, 14.4, 30),
+    ("sensor_loop", "sensor_loop", 493162, 0.0, 9.4, 200),
 ]
 SHOTS = [
     ("drive_seek", "drive_seek_1", 182366, 4.15, 4.95, 200),
@@ -118,7 +155,12 @@ SHOTS = [
     ("detail_coil", "detail_coil_1", 453445, 3.00, 3.70, 80),
     ("detail_coil", "detail_coil_2", 453445, 14.40, 14.95, 80),
     ("detail_coil", "detail_coil_3", 453445, 22.10, 22.90, 80),
+    # A card or module going into a slot.
+    ("seat", "seat_1", 159696, 4.182, 4.206, 150),
+    ("seat", "seat_2", 466344, 0.876, 0.912, 150),
 ]
+# Small one-shots that answer nothing a player does, or so little that they must lie under what does.
+QUIET = {"detail_drive", "detail_relay", "detail_coil", "seat"}
 
 # Seconds of fade-out for cuts taken from a sound that carries on, so they die away
 # instead of stopping dead.
@@ -128,15 +170,21 @@ RELEASE = {"drive_spin_up": 0.3, "drive_spin_down": 1.2, "quantum_link": 0.8,
 ATTACK = {"detail_coil_1": 0.2, "detail_coil_2": 0.15, "detail_coil_3": 0.25}
 
 # Where a loop is dulled, in Hz. A scroll pump squeals at every stroke, and only the throb under it may be heard all day.
-DULL = {"cryostat_loop": 400}
+DULL = {"cryostat_loop": 400, "power_loop": 700, "library_loop": 900, "compute_loop": 1100, "replicator_loop": 2200, "condenser_loop": 900}
+# How many times slower than recorded a loop runs, which lowers it as much.
+SLOW = {"sensor_loop": 1.6}
 
 # Blocks of audible range; drives and desktop fans stay local, big plant carries.
 ATTENUATION = {
     "fan_loop": 8, "server_loop": 16, "drive_loop": 8, "cleanroom_loop": 16, "cryostat_loop": 16,
-    "generator_loop": 8, "matter_loop": 16, "drive_seek": 8, "drive_fail": 8, "drive_spin_up": 8,
+    "generator_loop": 8, "drive_seek": 8, "drive_fail": 8, "drive_spin_up": 8,
     "drive_spin_down": 8, "tape": 8, "lithography": 8, "power_on": 8, "power_off": 8, "boot": 8,
     "alert": 16, "plug": 8, "unplug": 8, "crimp": 8, "type": 8, "door": 16, "dish": 16,
-    "quantum_link": 16, "detail_drive": 8, "detail_relay": 8, "detail_coil": 8,
+    "quantum_link": 16, "detail_drive": 8, "detail_relay": 8, "detail_coil": 8, "quantum_loop": 16, "compute_loop": 8,
+    "qubit_loop": 16, "power_loop": 8, "plate_data": 8, "seat": 8, "beep": 8, "boop": 8, "chime": 8,
+    "capacitor_loop": 8, "laser_loop": 8, "scanner_loop": 8, "replicator_loop": 8, "condenser_loop": 8, "fabricator_loop": 8,
+    "reader_loop": 8, "bench_loop": 8, "loader_loop": 16, "sensor_loop": 16, "link_loop": 8, "antenna_loop": 8, "library_loop": 8,
+    "switch_loop": 8, "nas_loop": 8,
 }
 
 
@@ -239,9 +287,11 @@ def make_shot(source, start, end, target, hz, release=0.0, attack=0.0):
     return level(x, target, False)
 
 
-def make_loop(source, start, end, target, hz, dull=None):
+def make_loop(source, start, end, target, hz, dull=None, slow=1.0, whole=True, over=None):
     """Blend the last second into the first, so the file's end runs on into its beginning."""
     x = cut(source, start, end, hz)
+    if slow != 1:
+        x = np.interp(np.arange(int(len(x) * slow)) / slow, np.arange(len(x)), x)
     if dull:
         x = lowpass(x, dull)
     n = int(CROSSFADE * RATE)
@@ -253,11 +303,358 @@ def make_loop(source, start, end, target, hz, dull=None):
     norm = np.sqrt(up ** 2 + down ** 2 + 2 * r * up * down)
     y = x[n:].copy()
     y[-n:] = (tail * down + head * up) / norm
-    return level(y, target, True)
+    return level(over(y) if over else y, target, whole)
 
 
-def write_ogg(path, x):
-    with sf.SoundFile(path, "w", RATE, 1, format="OGG", subtype="VORBIS", compression_level=0.6) as f:
+def shaped_noise(n, rng, lo, hi, slope, knee=None, steep=0.0):
+    """Noise that repeats exactly after n samples, because it is built from whole cycles."""
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    mag = np.zeros_like(f)
+    band = (f >= lo) & (f <= hi)
+    mag[band] = f[band] ** -slope
+    if knee:
+        over = band & (f > knee)
+        mag[over] *= (knee / f[over]) ** steep
+    spec = mag * rng.rayleigh(1.0, len(f)) * np.exp(2j * np.pi * rng.random(len(f)))
+    x = np.fft.irfft(spec, n)
+    return x / np.sqrt(np.mean(x ** 2))
+
+
+def swell(t):
+    return 1 + 0.06 * np.sin(2 * np.pi * 0.05 * t) + 0.04 * np.sin(2 * np.pi * 0.2 * t + 1.0)
+
+
+def room(x, seconds, decay, mix, cutoff, rng):
+    """A room around a loop, wrapped over the loop point so that the tail of the last sound runs into the start."""
+    n = len(x)
+    tail = np.arange(int(seconds * RATE)) / RATE
+    echo = np.zeros(n)
+    echo[:len(tail)] = rng.standard_normal(len(tail)) * np.exp(-tail / decay)
+    echo /= np.sqrt(np.sum(echo ** 2))
+    wet = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(echo), n)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x + mix * wet) / np.sqrt(1 + (f / cutoff) ** 8), n)
+
+
+def put(x, at, piece, gain=1.0):
+    """Adds a piece at a time in seconds. What runs past the end goes on at the start."""
+    x[(int(at * RATE) + np.arange(len(piece))) % len(x)] += gain * piece
+
+
+def ping(freq, decay=0.9):
+    """A soft ping, as from an instrument in the next room."""
+    seconds = 3.2 * decay
+    t = np.arange(int(seconds * RATE)) / RATE
+    x = sum(a * np.sin(2 * np.pi * freq * k * t) * np.exp(-t * (1 + 0.8 * i) / decay) for i, (k, a) in enumerate([(1, 1.0), (2, 0.22), (3.01, 0.06)]))
+    return x * rise(seconds, 0.015, 0.4)
+
+
+def telemetry(rng, base, count, gap):
+    """A line of readings: even beeps on two or three pitches, each one rounded."""
+    scale = base * 2 ** (rng.permutation([0, 3, 5, 7, 10])[:3] / 12)
+    x = np.zeros(int((count * gap + 0.3) * RATE))
+    for i in range(count):
+        length = 0.6 * gap
+        put(x, i * gap, glide([scale[rng.integers(0, 3)]] * 2, length, (1.0, 0.12)) * rise(length, 0.25 * length, 0.6 * length), rng.uniform(0.6, 1.0))
+    return x
+
+
+def chirp(base, steps, length=0.085, gap=0.1):
+    """A panel that answers a touch: a few clean notes, each leaning up a little into its pitch."""
+    x = np.zeros(int((len(steps) * gap + 0.2) * RATE))
+    for i, step in enumerate(steps):
+        f = base * 2 ** (step / 12)
+        put(x, i * gap, glide([f * 0.96, f, f], length, (1.0, 0.18, 0.04)) * rise(length, 0.012, 0.05), 1.0 if i == 0 else 0.8)
+    return x
+
+
+def murmur(seconds, rng, low, high, rate):
+    """An old computer that thinks: low tones that step about at random, each sliding into the next."""
+    n = int(seconds * RATE)
+    steps = np.exp(rng.uniform(np.log(low), np.log(high), int(seconds * rate) + 2))
+    at = np.arange(n) / RATE * rate
+    k = at.astype(int)
+    way = np.clip((at - k) / 0.3, 0, 1)
+    freq = steps[k] + (steps[k + 1] - steps[k]) * (0.5 - 0.5 * np.cos(np.pi * way))
+    phase = 2 * np.pi * np.cumsum(freq) / RATE
+    pulse = 0.55 + 0.45 * np.sin(np.pi * (at - k)) ** 2
+    return (np.sin(phase) + 0.3 * np.sin(2 * phase) + 0.1 * np.sin(3 * phase)) * pulse * rise(seconds, 0.2, 0.35)
+
+
+def echoes(x, rng, seconds=2.6, decay=0.6, mix=0.7, cutoff=1800):
+    return room(x, seconds, decay, mix, cutoff, rng)
+
+
+def glass(freq, seconds):
+    t = np.arange(int(seconds * RATE)) / RATE
+    env = np.minimum(t / 0.08, 1) * np.exp(-np.maximum(t - 0.08, 0) / 0.5) * np.minimum((seconds - t) / 0.1, 1)
+    # A vibrato of 5 Hz that moves the pitch by 0.4 %, written as the phase it adds up to.
+    phase = 2 * np.pi * freq * (t - 0.004 * np.cos(2 * np.pi * 5 * t) / (2 * np.pi * 5))
+    return env * (np.sin(phase) + 0.15 * np.sin(2 * phase))
+
+
+def qubits(seconds=28, seed=5):
+    """A quantum computer that calculates: slow glassy tones in a long room."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(seconds * RATE)
+    at = 0.5
+    # The last tone starts early enough that the gap over the loop point is no longer than the others.
+    while at < seconds - 1.5:
+        step = rng.choice([0, 3, 5, 7, 10, 12, 15])
+        length = rng.uniform(0.6, 1.4)
+        gain = rng.uniform(0.6, 1.0)
+        put(x, at, glass(220 * 2 ** (step / 12), length), gain)
+        if rng.random() < 0.2:
+            put(x, at, glass(220 * 2 ** ((step + 7) / 12), length), gain * 0.7)
+        at += rng.uniform(1.5, 4.0)
+    return room(x, 1.2, 0.35, 0.5, 3000, rng)
+
+
+def hum(seconds, tones, rng):
+    """Steady tones, each moved to the nearest pitch that fits the loop a whole number of times."""
+    t = np.arange(seconds * RATE) / RATE
+    return sum(a * np.sin(2 * np.pi * round(f * seconds) / seconds * t + rng.random() * 2 * np.pi) for f, a in tones)
+
+
+def rise(seconds, attack, release):
+    """The outline of a sound that comes and goes softly, so that nothing in it clicks."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    return np.sin(np.pi / 2 * np.clip(t / attack, 0, 1)) ** 2 * np.sin(np.pi / 2 * np.clip((seconds - t) / release, 0, 1)) ** 2
+
+
+def glide(freqs, seconds, partials=(1.0,)):
+    """A tone that slides through these pitches, evenly in time."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    freq = np.exp(np.interp(t, np.linspace(0, seconds, len(freqs)), np.log(freqs)))
+    phase = 2 * np.pi * np.cumsum(freq) / RATE
+    return sum(a * np.sin((i + 1) * phase) for i, a in enumerate(partials))
+
+
+def breath(seconds, rng, lo, hi, slope=0.5):
+    return shaped_noise(int(seconds * RATE), rng, lo, hi, slope)
+
+
+def sizzle(seconds, rng, lo=1200, hi=5000):
+    """An arc or a hot iron: bright noise that the mains chops a hundred times a second and that flickers."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    flicker = np.clip(1 + 0.5 * shaped_noise(n, rng, 2, 25, 0.3), 0.1, 2.2)
+    return breath(seconds, rng, lo, hi) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 50 * t))) * flicker
+
+
+def warble(seconds, rng, low, high, rate):
+    """Data as a tone that jumps between two pitches, rounded off so that the jumps do not click."""
+    n = int(seconds * RATE)
+    bits = rng.integers(0, 2, int(seconds * rate) + 1)
+    steps = bits[np.minimum((np.arange(n) / RATE * rate).astype(int), len(bits) - 1)].astype(float)
+    k = RATE // 300
+    steps = np.convolve(np.pad(steps, k, mode="edge"), np.ones(k) / k, mode="same")[k:-k]
+    return np.sin(2 * np.pi * np.cumsum(low + (high - low) * steps) / RATE)
+
+
+def charge(seconds=20, seed=21):
+    """A capacitor: a higher hum, and the whine of a charge that climbs."""
+    rng = np.random.default_rng(seed)
+    x = hum(seconds, [(200, 0.8), (400, 0.6), (400.2, 0.3), (800, 0.25), (1200, 0.08)], rng)
+    for at in (1.0, 11.0):
+        put(x, at, glide([300, 520, 800, 1000], 7.5, (1.0, 0.2)) * rise(7.5, 3.0, 2.5), 0.45)
+    return x
+
+
+def laser(seconds=16, seed=22):
+    """Lithography: rows of laser flashes, with the table sliding to the next row between them."""
+    rng = np.random.default_rng(seed)
+    x = 0.12 * hum(seconds, [(150, 1.0), (300, 0.5)], rng)
+    t = np.arange(int(0.2 * RATE)) / RATE
+    for row in range(4):
+        for i in range(8):
+            beam = glide([1500, 1050], 0.2, (1.0, 0.35, 0.15)) * (0.6 + 0.4 * np.sin(2 * np.pi * 90 * t))
+            put(x, 4 * row + 0.3 + 0.31 * i, beam * rise(0.2, 0.02, 0.12), 0.8)
+        put(x, 4 * row + 2.9, glide([170, 330, 330, 190], 0.85, (1.0, 0.5, 0.3, 0.15)) * rise(0.85, 0.12, 0.2), 0.5)
+    return room(x, 0.3, 0.07, 0.3, 4500, rng)
+
+
+def sweep(seconds=16, seed=23):
+    """The scanner: a beam that goes up over the thing and down again."""
+    rng = np.random.default_rng(seed)
+    x = 0.15 * hum(seconds, [(110, 1.0), (220, 0.6)], rng)
+    for i in range(4):
+        put(x, 4 * i + 0.2, glide([420, 1250], 1.6, (1.0, 0.25)) * rise(1.6, 0.25, 0.3), 0.7)
+        put(x, 4 * i + 1.9, glide([1250, 420], 1.6, (1.0, 0.25)) * rise(1.6, 0.25, 0.3), 0.7)
+        put(x, 4 * i + 0.2, breath(3.3, rng, 900, 3500) * rise(3.3, 1.4, 1.4), 0.1)
+    return room(x, 0.6, 0.15, 0.4, 4000, rng)
+
+
+def arms(seconds=24, seed=26):
+    """The fabricator: robot arms that turn, set a part down and now and then fix it with a short weld."""
+    rng = np.random.default_rng(seed)
+    x = 0.1 * hum(seconds, [(120, 1.0), (240, 0.5)], rng)
+    at = 0.3
+    while at < seconds - 2.2:
+        for _ in range(rng.integers(1, 4)):
+            low, high, length = rng.uniform(170, 240), rng.uniform(320, 520), rng.uniform(0.25, 0.6)
+            put(x, at, glide([low, high, high, low], length, (1.0, 0.45, 0.3, 0.12)) * rise(length, 0.06, 0.1), 0.55)
+            at += length + 0.08
+        put(x, at, glide([330, 220], 0.12) * rise(0.12, 0.012, 0.1), 0.7)
+        at += 0.25
+        if rng.random() < 0.45:
+            put(x, at, sizzle(0.45, rng) * rise(0.45, 0.04, 0.2), 0.28)
+            at += 0.5
+        at += rng.uniform(0.4, 1.1)
+    return room(x, 0.3, 0.07, 0.3, 4000, rng)
+
+
+def reading(seconds=16, seed=27):
+    """The memory reader: bursts of data, as an old modem heard through a wall."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(seconds * RATE)
+    at = 0.2
+    while at < seconds - 1.4:
+        length = rng.uniform(0.5, 1.2)
+        low = rng.choice([233, 277, 330])
+        put(x, at, warble(length, rng, low, low * 1.5, rng.choice([14, 20, 28])) * rise(length, 0.05, 0.12), 0.6)
+        at += length + rng.uniform(0.25, 0.8)
+    return echoes(x, rng, 1.2, 0.25, 0.45, 1500)
+
+
+def probe(seconds=20, seed=28):
+    """The recovery bench: a row of test tones, then the soldering iron."""
+    rng = np.random.default_rng(seed)
+    x = 0.1 * hum(seconds, [(100, 1.0), (200, 0.5)], rng)
+    for i in range(4):
+        for k, note in enumerate(rng.permutation([392.0, 440.0, 523.25, 587.33, 659.25])[:4]):
+            put(x, 5 * i + 0.3 + 0.42 * k, glide([note, note], 0.32, (1.0, 0.2)) * rise(0.32, 0.03, 0.2), 0.55)
+        put(x, 5 * i + 2.4, sizzle(1.7, rng, 1500, 4500) * rise(1.7, 0.25, 0.8), 0.28)
+    return room(x, 0.4, 0.1, 0.3, 4000, rng)
+
+
+def rift(seconds=24, seed=29):
+    """The world loader: an opening to elsewhere, a chord whose notes come and go in slow turns."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(seconds * RATE) / RATE
+    x = np.zeros(len(t))
+    for i, (f, a) in enumerate([(73.4, 1.0), (110, 0.9), (146.8, 0.7), (220, 0.5), (293.7, 0.35), (440, 0.22), (587.3, 0.12)]):
+        turn = 0.55 + 0.45 * np.sin(2 * np.pi * (1 + i % 4) / seconds * t + i * 1.9)
+        x += hum(seconds, [(f, a), (f + 0.3, a * 0.6)], rng) * turn
+    wind = shaped_noise(len(t), rng, 200, 1400, 1.0) * (0.5 + 0.5 * np.sin(2 * np.pi * 3 / seconds * t)) ** 2
+    return x + 0.35 * wind
+
+
+def shimmer(seconds=24, seed=31):
+    """An entangled link: high, thin tones that swell in pairs."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(seconds * RATE) / RATE
+    x = np.zeros(len(t))
+    for i, f in enumerate([523.3, 659.3, 784, 987.8, 1174.7, 1568]):
+        turn = np.clip(np.sin(2 * np.pi * (2 + i % 3) / seconds * t + i * 2.4), 0, 1) ** 2
+        x += hum(seconds, [(f, 1.0), (f + 0.7, 0.9)], rng) * turn / (1 + 0.5 * i)
+    return x + 0.25 * hum(seconds, [(130.8, 1.0), (196, 0.6)], rng)
+
+
+def radio(seconds=32, seed=32):
+    """The antenna: a dark static that breathes, and readings from very far away."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(seconds * RATE) / RATE
+    static = shaped_noise(len(t), rng, 60, 1500, 0.9, knee=500, steep=1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 / seconds * t))
+    far = np.zeros(len(t))
+    for at in (2.0, 11.5, 17.0, 25.5):
+        put(far, at, telemetry(rng, 440.0, int(rng.integers(6, 11)), 0.16), 0.6)
+    put(far, 7.5, ping(494.0, 1.2), 0.5)
+    put(far, 22.0, ping(440.0, 1.2), 0.5)
+    return 0.55 * static + 0.8 * echoes(far, rng, 3.5, 0.9, 1.1, 1300)
+
+
+def engine(pump, seed=41):
+    """An engine room around the recording of a pump, which is too deep for small speakers to play: a hum and the air of the
+    hull, both of which rise with the pump's own strokes. The recording must last whole seconds."""
+    rng = np.random.default_rng(seed)
+    n = len(pump)
+    seconds = n // RATE
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    stroke = np.fft.irfft(np.fft.rfft(np.abs(pump)) * np.exp(-(f / 2.2) ** 2), n)
+    low, high = np.percentile(stroke, (5, 95))
+    stroke = np.clip((stroke - low) / (high - low), 0, 1.15)
+    drone = hum(seconds, [(55, 1.0), (55.17, 0.7), (82.5, 0.6), (110, 0.8), (110.25, 0.6), (165, 0.4), (220, 0.25), (220.5, 0.18), (330, 0.08)], rng)
+    core = hum(seconds, [(73.4, 0.8), (110, 0.8), (146.8, 0.8), (220, 0.45), (293.7, 0.25), (440, 0.07)], rng)
+    hull = shaped_noise(n, rng, 40, 600, 1.2, knee=180, steep=1.2)
+    y = 0.45 * drone + 0.6 * core * stroke + 0.4 * hull * (0.5 + 0.6 * stroke)
+    return 0.6 * pump / np.std(pump) + room(y / np.std(y), 1.4, 0.35, 0.4, 700, rng)
+
+
+def bleeps(seconds=40, seed=34):
+    """A switch: silence, and a small bleep now and again."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(seconds * RATE)
+    for at, base, steps, gain in ((1.5, 523.25, (0, 5), 0.9), (8.0, 440.0, (7,), 0.7), (13.5, 440.0, (7, 3, 7), 0.8), (20.0, 523.25, (0, 0), 0.75),
+                                  (26.5, 392.0, (9, 5), 0.9), (31.0, 523.25, (5,), 0.6), (36.0, 440.0, (0, 5, 9), 0.8)):
+        put(x, at, chirp(base, steps), gain)
+    return echoes(x, rng, 1.0, 0.2, 0.3, 2400)
+
+
+def platters(seconds=24, seed=35):
+    """A NAS: many disks at 7200 turns a minute behind steel, each a little off the others, so that they beat."""
+    rng = np.random.default_rng(seed)
+    x = hum(seconds, [(60, 0.7), (120, 1.0), (120.35, 0.8), (119.8, 0.7), (240, 0.4), (240.5, 0.3), (360, 0.1)], rng)
+    x += 0.4 * shaped_noise(seconds * RATE, rng, 30, 700, 1.1, knee=250, steep=1.0)
+    for at in (4.0, 11.0, 17.5):
+        put(x, at, murmur(1.8, rng, 110, 200, 7), 0.35)
+    return x
+
+
+def plate_data(low):
+    """A port plate has moved something: a short soft word of data, with nothing hard in it."""
+    return lambda: glide([low, low * 1.5], 0.09, (1.0, 0.1)) * rise(0.09, 0.03, 0.055)
+
+
+def notes(freqs, seconds, gap, decay):
+    """Notes of an old instrument panel: round, low and with a little of the room around them."""
+    x = np.zeros(int(((len(freqs) - 1) * gap + seconds + 0.5) * RATE))
+    for i, f in enumerate(freqs):
+        put(x, i * gap, ping(f, decay)[:int(seconds * RATE)] * rise(seconds, 0.01, 0.5 * seconds))
+    return echoes(x, np.random.default_rng(3), 0.4, 0.1, 0.35, 2600)
+
+
+def beep():
+    return notes([523.25, 783.99], 0.16, 0.09, 0.12)
+
+
+def boop():
+    return notes([329.63, 246.94], 0.2, 0.12, 0.14)
+
+
+def chime():
+    return notes([440.0, 554.37, 659.26], 1.2, 0.13, 0.4)
+
+
+# What the script lays over a cut loop.
+OVER = {"quantum_loop": engine}
+
+# (event, file, maker, loudness, whether it is measured as a whole, whether it loops)
+MADE = [
+    ("qubit_loop", "qubit_loop", qubits, QUBIT_DB, False, True),
+    ("capacitor_loop", "capacitor_loop", charge, LOOP_DB, True, True),
+    ("laser_loop", "laser_loop", laser, WORK_DB, False, True),
+    ("scanner_loop", "scanner_loop", sweep, WORK_DB, False, True),
+    ("fabricator_loop", "fabricator_loop", arms, WORK_DB, False, True),
+    ("reader_loop", "reader_loop", reading, WORK_DB, False, True),
+    ("bench_loop", "bench_loop", probe, WORK_DB, False, True),
+    ("loader_loop", "loader_loop", rift, LOOP_DB, True, True),
+    ("link_loop", "link_loop", shimmer, LOOP_DB, True, True),
+    ("antenna_loop", "antenna_loop", radio, BACK_DB, True, True),
+    ("switch_loop", "switch_loop", bleeps, BLEEP_DB, False, True),
+    ("nas_loop", "nas_loop", platters, BACK_DB, True, True),
+    ("plate_data", "plate_data_1", plate_data(440), PLATE_DB, False, False),
+    ("plate_data", "plate_data_2", plate_data(494), PLATE_DB, False, False),
+    ("plate_data", "plate_data_3", plate_data(587), PLATE_DB, False, False),
+    ("plate_data", "plate_data_4", plate_data(659), PLATE_DB, False, False),
+    ("beep", "beep", beep, NOTE_DB, False, False),
+    ("boop", "boop", boop, NOTE_DB, False, False),
+    ("chime", "chime", chime, NOTE_DB, False, False),
+]
+
+
+def write_ogg(path, x, squeeze=0.6):
+    with sf.SoundFile(path, "w", RATE, 1, format="OGG", subtype="VORBIS", compression_level=squeeze) as f:
         # libsndfile's Vorbis encoder can overflow its stack on one large write.
         for i in range(0, len(x), 4096):
             f.write(x[i:i + 4096])
@@ -277,22 +674,39 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     CREDITS.parent.mkdir(parents=True, exist_ok=True)
     cache, events, rows, failures = {}, {}, [], []
-    jobs = [(make_loop, True, row) for row in LOOPS] + [(make_shot, False, row) for row in SHOTS]
-    for make, looped, (event, name, sid, start, end, hz) in jobs:
-        target = LOOP_DB if looped else DETAIL_DB if event.startswith("detail") else SHOT_DB
-        if sid not in cache:
-            cache[sid] = load(sid)
+    cuts = [(event, name, BURSTS.get(name, STEADY.get(name, LOOP_DB)), name not in BURSTS, True, (make_loop, sid, start, end, hz))
+            for event, name, sid, start, end, hz in LOOPS]
+    cuts += [(event, name, DETAIL_DB if event in QUIET else SHOT_DB, False, False, (make_shot, sid, start, end, hz))
+             for event, name, sid, start, end, hz in SHOTS]
+    made = [(event, name, target, whole, looped, (make,)) for event, name, make, target, whole, looped in MADE]
+    wanted = set(sys.argv[1:])
+    unknown = wanted - {job[1] for job in cuts + made}
+    if unknown:
+        raise SystemExit("no such sound: " + ", ".join(sorted(unknown)))
+    for event, name, target, whole, looped, (make, *source) in cuts + made:
         path = out / f"{name}.ogg"
-        options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK), ("dull", DULL)) if name in table}
-        write_ogg(path, make(cache[sid], start, end, target, hz, **options))
+        sid = source[0] if source else None
+        lift = LIFT if sid is None or sid in CHECKED_ON else 1
+        if not wanted or name in wanted:
+            if sid is None:
+                write_ogg(path, level(make(), target + 20 * np.log10(LIFT), whole), 0.35)
+            else:
+                if sid not in cache:
+                    cache[sid] = load(sid)
+                options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK), ("dull", DULL), ("slow", SLOW), ("over", OVER)) if name in table}
+                if name in BURSTS:
+                    options["whole"] = False
+                write_ogg(path, make(cache[sid], *source[1:3], target + 20 * np.log10(lift), source[3], **options), 0.6 if lift == 1 else 0.35)
         y, rate = sf.read(path)
-        line = (f"{name:18s} {len(y) / rate:5.2f} s {path.stat().st_size / 1024:6.1f} KB  "
-                f"heard {heard_db(y, looped):6.1f} dB  "
-                f"peak {20 * np.log10(np.abs(y).max()):5.1f} dB")
         if np.abs(y).max() >= 0.999:
             failures.append(f"{name} clips")
-        if abs(heard_db(y, looped) - target) > SPREAD_DB:
-            failures.append(f"{name} is {heard_db(y, looped) - target:+.1f} dB from its group")
+        # From here on as the game plays it.
+        y = y / lift
+        line = (f"{name:18s} {len(y) / rate:5.2f} s {path.stat().st_size / 1024:6.1f} KB  "
+                f"heard {heard_db(y, whole):6.1f} dB  "
+                f"peak {20 * np.log10(np.abs(y).max()):5.1f} dB")
+        if abs(heard_db(y, whole) - target) > SPREAD_DB:
+            failures.append(f"{name} is {heard_db(y, whole) - target:+.1f} dB from its group")
         if looped:
             step, typical = seam(y)
             line += f"  seam {step:.5f} <= {typical:.5f}"
@@ -300,18 +714,20 @@ def main():
                 failures.append(f"{name} seam {step:.5f} above {typical:.5f}")
         print(line)
         events.setdefault(event, []).append(
-            {"name": f"siliconics:{name}", "stream": False, "attenuation_distance": ATTENUATION[event]})
-        rows.append(f"| `{name}` | {SOURCES[sid][2]} | {SOURCES[sid][1]} | {page_url(sid)} "
-                    f"| Creative Commons 0 | {CHECKED} |")
+            {"name": f"siliconics:{name}", "stream": False, "attenuation_distance": ATTENUATION[event]} | ({"volume": 1 / lift} if lift > 1 else {}))
+        rows.append(f"| `{name}` | made by the script | | | | |" if sid is None else
+                    f"| `{name}` | {SOURCES[sid][2]} | {SOURCES[sid][1]} | {page_url(sid)} | Creative Commons 0 | {CHECKED_ON.get(sid, CHECKED)} |")
 
     write_text(ASSETS / "sounds.json", json.dumps(
         {event: {"subtitle": f"siliconics.subtitle.{event}", "sounds": sounds}
          for event, sounds in events.items()}, indent=2) + "\n")
     write_text(CREDITS, "\n".join([
         "# Sound credits", "",
-        "Every sound is cut from a recording published on freesound.org under Creative Commons 0",
-        "(https://creativecommons.org/publicdomain/zero/1.0/). The files were made from the public",
-        "HQ previews, which are the same work under the same licence. Generated by `tools/sounds.py`.", "",
+        "Every sound is cut from CC0 recordings, or made by `tools/sounds.py`, which also wrote this file.",
+        "The recordings are published on freesound.org under Creative Commons 0",
+        "(https://creativecommons.org/publicdomain/zero/1.0/). The cuts were made from the public HQ previews,",
+        "which are the same work under the same licence. A sound made by the script is computed from nothing but",
+        "its code and uses no recording.", "",
         "| id | title | author | page | licence | checked |",
         "|---|---|---|---|---|---|", *rows, ""]))
     total = sum(p.stat().st_size for p in out.glob("*.ogg"))

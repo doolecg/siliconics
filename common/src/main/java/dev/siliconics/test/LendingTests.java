@@ -5,6 +5,7 @@ import dev.siliconics.pocket.WorldBay;
 import dev.siliconics.pocket.WorldLoader;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.quantum.Qpus;
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,7 @@ final class LendingTests {
         SharedGameTests.add("lentQubitsCountAsWork", 600, h -> faultWith(h, 255, 115));
         SharedGameTests.add("idleComputerIsNotDamaged", 600, h -> faultWith(h, 0, 128));
         SharedGameTests.add("notStartedLendsNothing", 200, LendingTests::notStartedLendsNothing);
+        SharedGameTests.add("lentQubitsAreHeard", 300, LendingTests::lentQubitsAreHeard);
     }
 
     static boolean lend(Cryostat c, Object holder, int qubits) { return c.lend(holder, Component.literal("test"), qubits); }
@@ -33,6 +35,25 @@ final class LendingTests {
             h.runAfterDelay(2, () -> {
                 b.same(c.qubits(), 1, "qubits left");
                 h.succeed();
+            });
+        });
+    }
+
+    /** A running computer hums, and one that lends qubits is heard to calculate as well. */
+    private static void lentQubitsAreHeard(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Cryostat c = PocketTests.computer(b);
+        h.runAfterDelay(PocketTests.START, () -> {
+            b.check(Bench.hums(c).contains(Sounds.QUANTUM_LOOP), "a running computer does not hum: " + Bench.hums(c));
+            b.check(!Bench.hums(c).contains(Sounds.QUBIT_LOOP), "an idle computer calculates");
+            b.check(lend(c, "a", 100), "it lent nothing");
+            h.runAfterDelay(25, () -> {
+                b.check(Bench.hums(c).contains(Sounds.QUBIT_LOOP), "it lends without a sound: " + Bench.hums(c));
+                // The loan runs out after two seconds, and the computer looks once a second.
+                h.runAfterDelay(50, () -> {
+                    b.check(!Bench.hums(c).contains(Sounds.QUBIT_LOOP), "it calculates after the loan");
+                    h.succeed();
+                });
             });
         });
     }

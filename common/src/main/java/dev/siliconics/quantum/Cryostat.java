@@ -15,6 +15,7 @@ import dev.siliconics.core.quantum.Qpu;
 import dev.siliconics.core.quantum.QubitLoans;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
+import dev.siliconics.core.sound.Hums;
 import dev.siliconics.far.Bridges;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
@@ -96,6 +97,8 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private boolean cold, powered, clean;
     /** Whether the pump runs, which clients are told for its sound. */
     private boolean pumping;
+    /** How much of it is calculating, as a load step that clients are told for its sound. */
+    private int calculating;
     private int offering, age;
 
     public Cryostat(BlockPos pos, BlockState state) { super(Quantum.CRYOSTAT.get(), pos, state); }
@@ -264,7 +267,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         if (frame != null) free(frame);
         frame = null;
         started = powered = clean = pumping = false;
-        total = offering = 0;
+        total = offering = calculating = 0;
         loans.clear();
         worlds.stop(level);
         keep(level, false);
@@ -304,11 +307,37 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     public boolean clean() { return clean; }
 
     @Override public void hum(Audible.Voices out) {
+        boolean running = getBlockState().getValue(MachineBlock.LIT);
         // The pump works hard while it cools down and eases once the cold is reached.
-        if (pumping) out.add(Sounds.CRYOSTAT_LOOP, getBlockState().getValue(MachineBlock.LIT) ? 0.3 : 1);
+        if (pumping) out.add(Sounds.CRYOSTAT_LOOP, running ? 0.3 : 1);
+        if (!running) return;
+        out.add(Sounds.QUANTUM_LOOP, Sounds.AS_MADE);
+        if (calculating > 0) out.add(Sounds.QUBIT_LOOP, Hums.load(calculating));
     }
-    @Override protected void saveLook(ValueOutput out) { out.putBoolean("pumping", pumping); }
-    @Override protected void loadLook(ValueInput in) { pumping = in.getBooleanOr("pumping", false); }
+    @Override protected void saveLook(ValueOutput out) {
+        out.putBoolean("pumping", pumping);
+        out.putInt("calculating", calculating);
+    }
+    @Override protected void loadLook(ValueInput in) {
+        pumping = in.getBooleanOr("pumping", false);
+        calculating = in.getIntOr("calculating", 0);
+    }
+
+    /** Tells clients how much of it calculates: all of it while the network has a job, otherwise the share that worlds and loans take. */
+    private void calculate() {
+        double load = 0;
+        Network n = link.network();
+        if (total > 0) {
+            int taken = worlds.qubits() + loans.lent();
+            if (n != null && !n.jobs().jobs().isEmpty()) load = 1;
+            // Even a small loan is heard.
+            else if (taken > 0) load = Math.max(0.25, (double) taken / total);
+        }
+        int step = Hums.step(calculating, load);
+        if (step == calculating) return;
+        calculating = step;
+        sync();
+    }
 
     private boolean holding() { return items.subList(QPU, WORLDS).stream().anyMatch(s -> !s.isEmpty()); }
 
@@ -370,6 +399,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
             link.changed();
         }
         MachineBlock.lit(this, held);
+        if (level.getGameTime() % 20 == 0) calculate();
     }
 
     /** Whether a fault now would damage the QPU. */

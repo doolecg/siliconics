@@ -42,6 +42,9 @@ final class FilterTests {
         SharedGameTests.add("filterListIsSetUpByHand", 20, FilterTests::filterListIsSetUpByHand);
         SharedGameTests.add("filterLinesAreSetUpByHand", 20, FilterTests::filterLinesAreSetUpByHand);
         SharedGameTests.add("filterInAPlateIsSetUp", 60, FilterTests::filterInAPlateIsSetUp);
+        SharedGameTests.add("filterTakesADroppedSample", 20, FilterTests::filterTakesADroppedSample);
+        SharedGameTests.add("cardInHandTakesADroppedSample", 20, FilterTests::cardInHandTakesADroppedSample);
+        SharedGameTests.add("plateRefusesAStrangersSample", 60, FilterTests::plateRefusesAStrangersSample);
         SharedGameTests.add("filterIsCopiedByAConfigStick", 60, FilterTests::filterIsCopiedByAConfigStick);
     }
 
@@ -211,6 +214,72 @@ final class FilterTests {
         b.check(!m.stillValid(b.player), "a filter that is gone can still be set up");
         b.player.containerMenu = b.player.inventoryMenu;
         h.succeed();
+    }
+
+    /** Sends what a recipe viewer's drag onto a sample slot sends. */
+    private static void drop(Bench who, int action, int slot, ItemStack stack) {
+        Bench.press(who.player, action, buf -> {
+            buf.writeVarInt(slot);
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
+        });
+    }
+
+    private static void filterTakesADroppedSample(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ItemStack list = Bench.stack("list_filter", 1);
+        FilterMenu m = open(b, list);
+        drop(b, FilterMenu.SAMPLE, 4, new ItemStack(Items.STONE));
+        b.check(Filter.of(list).lines().size() == 1 && Filter.of(list).passes(b.key("minecraft:stone")), "a dropped item did not become a sample");
+        for (int wrong : new int[] {-1, Filter.SAMPLES, 1_000}) drop(b, FilterMenu.SAMPLE, wrong, new ItemStack(Items.DIRT));
+        drop(b, FilterMenu.SAMPLE, 0, ItemStack.EMPTY);
+        b.check(Filter.of(list).lines().size() == 1 && Filter.of(list).passes(b.key("minecraft:stone")), "a wrong slot or nothing changed the samples: " + Filter.of(list).lines());
+
+        ItemStack advanced = Bench.stack("advanced_filter", 1);
+        m = open(b, advanced);
+        drop(b, FilterMenu.SAMPLE, 1, new ItemStack(Items.DIRT));
+        b.check(m.example().isEmpty(), "a slot beside the example took a drop");
+        drop(b, FilterMenu.SAMPLE, 0, new ItemStack(Items.OAK_LOG, 3));
+        drop(b, FilterMenu.SAMPLE, 0, ItemStack.EMPTY);
+        b.check(m.example().is(Items.OAK_LOG) && m.example().getCount() == 1, "the example is " + m.example());
+        b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
+
+    private static void cardInHandTakesADroppedSample(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ResKey water = Keys.in(h.getLevel().registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY);
+        for (String name : List.of("item_card", "fluid_card")) {
+            ItemStack card = Bench.stack(name, 1);
+            b.player.setItemInHand(InteractionHand.MAIN_HAND, card);
+            b.player.containerMenu = new PlateMenu(1, b.player.getInventory(), InteractionHand.MAIN_HAND);
+            drop(b, PlateMenu.SAMPLE, 0, new ItemStack(Items.WATER_BUCKET));
+            drop(b, PlateMenu.SAMPLE, 0, ItemStack.EMPTY);
+            drop(b, PlateMenu.SAMPLE, -1, new ItemStack(Items.STONE));
+            drop(b, PlateMenu.SAMPLE, 1_000, new ItemStack(Items.STONE));
+            List<ResKey> want = List.of(name.equals("item_card") ? b.key("minecraft:water_bucket") : water);
+            b.check(CardItem.settings(card).filter().equals(want), name + " samples " + CardItem.settings(card).filter());
+        }
+        b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
+
+    private static void plateRefusesAStrangersSample(GameTestHelper h) {
+        Bench b = new Bench(h);
+        var l = line(b);
+        fit(b, l.plate(), card("item_card", mode(Mode.IMPORT)));
+        h.runAfterDelay(5, () -> {
+            b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(l.plate().cable.getBlockPos()));
+            Bench stranger = new Bench(h);
+            stranger.player.setGameMode(GameType.SURVIVAL);
+            stranger.player.setPos(b.player.position());
+            for (Bench who : List.of(stranger, b)) {
+                who.player.containerMenu = new PlateMenu(1, who.player.getInventory(), l.plate());
+                drop(who, PlateMenu.SAMPLE, 0, new ItemStack(Items.STONE));
+                b.same(CardItem.settings(l.plate().card(0)).filter().size(), who == b ? 1 : 0, "samples set by " + (who == b ? "the owner" : "a stranger"));
+                who.player.containerMenu = who.player.inventoryMenu;
+            }
+            h.succeed();
+        });
     }
 
     private static void filterInAPlateIsSetUp(GameTestHelper h) {

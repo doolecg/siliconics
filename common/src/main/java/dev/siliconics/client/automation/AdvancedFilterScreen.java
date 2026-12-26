@@ -112,6 +112,8 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         suggest = Suggest.example(offered, holds == null ? null : Keys.fluid(holds), this::add, font, name.getX(), name.getY() - 1, name.getBottom() + 1, width - 2, height - 2);
     }
 
+    @Override public List<Drop> drops() { return FilterScreens.drops(menu, window()); }
+
     // ------------------------------------------------------------------ input
     @Override public boolean keyPressed(KeyEvent event) {
         if (suggest != null) {

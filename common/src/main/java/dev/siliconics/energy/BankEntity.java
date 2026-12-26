@@ -4,11 +4,14 @@ import dev.siliconics.core.Cell;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.bank.Windows;
 import dev.siliconics.core.bank.Windows.Pane;
+import dev.siliconics.core.sound.Hums;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.PowerGrid;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -28,7 +31,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** One block of a power bank. What it holds is its share of a {@link BankPool}, and only up to date while it is in none or that has settled. */
-public final class BankEntity extends EnergyStore {
+public final class BankEntity extends EnergyStore implements Audible {
     /** Pixels that the frame of a window is wide. */
     public static final int RING = 1;
     private static final int PANE = 4;
@@ -45,6 +48,8 @@ public final class BankEntity extends EnergyStore {
     /** The windows on its sides. Chunks are drawn on other threads, so the map is replaced as a whole. */
     private volatile Map<Side, Pane> panes = Map.of();
     private int lit;
+    /** The load step of the hum of its bank, which clients are told. */
+    private int hum;
 
     private final long[] gave = new long[6];
     private final Platform.@Nullable Neighbour[] around = new Platform.Neighbour[6];
@@ -165,8 +170,18 @@ public final class BankEntity extends EnergyStore {
         sync();
     }
 
+    // ------------------------------------------------------------------ the sound
+    int humming() { return hum; }
+    void humming(int step) {
+        if (step == hum) return;
+        hum = step;
+        sync();
+    }
+    @Override public void hum(Audible.Voices out) { if (hum > 0) out.add(Sounds.POWER_LOOP, Hums.load(hum)); }
+
     // ------------------------------------------------------------------ saving
     @Override protected void saveLook(ValueOutput out) {
+        out.putInt("hum", hum);
         if (panes.isEmpty()) return;
         int[] all = new int[Windows.SIDES.size() * PANE];
         // An empty area stands for a side without a window.
@@ -190,6 +205,7 @@ public final class BankEntity extends EnergyStore {
         boolean other = !read.equals(panes);
         panes = Map.copyOf(read);
         lit = in.getIntOr("lit", 0);
+        hum = in.getIntOr("hum", 0);
         // The windows are part of the chunk. The level is not, so a change to it alone rebuilds nothing.
         if (other && level != null && level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 8);
     }
