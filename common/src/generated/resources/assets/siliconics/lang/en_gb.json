@@ -916,6 +916,8 @@
   "siliconics.configuration.terminal": "Terminals",
   "siliconics.configuration.terminal.tooltip": "Power use, crafting limits and how the grid looks.",
   "siliconics.configuration.title": "Siliconics settings",
+  "siliconics.configuration.updates": "Updates",
+  "siliconics.configuration.updates.tooltip": "Whether the mod asks CurseForge for newer versions.",
   "siliconics.configuration.wifi": "Wi-Fi",
   "siliconics.configuration.wifi.tooltip": "Access point range and power use.",
   "siliconics.cover.taken": "Take the conduit off this cable first",

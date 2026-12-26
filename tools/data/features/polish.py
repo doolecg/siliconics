@@ -89,6 +89,7 @@ SECTIONS = {
     "sound": ("Sound", "Volumes of the machines, beside the game's own block volume."),
     "storage": ("Drives", "Drive wear and failure."),
     "terminal": ("Terminals", "Power use, crafting limits and how the grid looks."),
+    "updates": ("Updates", "Whether the mod asks CurseForge for newer versions."),
     "wifi": ("Wi-Fi", "Access point range and power use."),
 }
 for section, (title, about) in SECTIONS.items():
