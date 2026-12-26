@@ -214,6 +214,8 @@ final class CardRun {
             }
         }
         working |= moved || busy;
+        // Reading a stored block again moves nothing, and power flows all the time, which would never be still.
+        if (moved && kind != CardKind.POWER && settings().mode() != Mode.STORE) plate.heard();
         if (moved || working && why == Why.NOTHING) why = Why.WORKED;
         // A stored block is only read again now and then, to catch what was changed by hand.
         if ((kind == CardKind.ITEM || kind == CardKind.FLUID) && settings().mode() == Mode.STORE) delay = sim.cardIdleTicks();

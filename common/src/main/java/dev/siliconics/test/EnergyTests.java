@@ -4,6 +4,8 @@ import dev.siliconics.core.CableType;
 import dev.siliconics.energy.Energy;
 import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.making.Generator;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,11 +23,27 @@ final class EnergyTests {
         SharedGameTests.add("bankGivesNoFasterThanItsRate", 100, EnergyTests::bankGivesNoFasterThanItsRate);
         SharedGameTests.add("storeKeepsChargeAsItem", 100, EnergyTests::storeKeepsChargeAsItem);
         SharedGameTests.add("heavyCableOnlyWhereItFits", 100, EnergyTests::heavyCableOnlyWhereItFits);
+        SharedGameTests.add("storesHumWhileEnergyMoves", 200, EnergyTests::storesHumWhileEnergyMoves);
     }
 
     private static final BlockPos A = new BlockPos(4, 2, 4), B = new BlockPos(8, 2, 4), C = new BlockPos(12, 2, 4);
 
     private static EnergyStore store(Bench b, String kind, BlockPos at) { return (EnergyStore) b.machine(kind, at, Direction.NORTH); }
+
+    private static void storesHumWhileEnergyMoves(GameTestHelper h) {
+        Bench b = new Bench(h);
+        var stores = java.util.List.of(store(b, "battery_bank", A), store(b, "capacitor", C));
+        boolean[] feeding = {true};
+        h.onEachTick(() -> { if (feeding[0]) stores.forEach(s -> s.energyAt(null).insert(1_000, true)); });
+        h.runAfterDelay(70, () -> {
+            for (EnergyStore s : stores) b.check(Bench.hums((Audible) s).equals(java.util.List.of(s instanceof dev.siliconics.energy.CapacitorEntity ? Sounds.CAPACITOR_LOOP : Sounds.POWER_LOOP)), "no hum while energy goes in: " + s);
+            feeding[0] = false;
+            h.runAfterDelay(90, () -> {
+                for (EnergyStore s : stores) b.check(Bench.hums((Audible) s).isEmpty(), "it hums with nothing moving: " + s);
+                h.succeed();
+            });
+        });
+    }
 
     private static void storesFillFromSpareOnly(GameTestHelper h) {
         Bench b = new Bench(h);

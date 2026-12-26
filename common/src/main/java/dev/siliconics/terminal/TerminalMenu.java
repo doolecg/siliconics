@@ -9,6 +9,7 @@ import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.automation.RecipeStick;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.security.Right;
@@ -21,6 +22,7 @@ import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -281,7 +283,7 @@ public final class TerminalMenu extends SyncedMenu {
         if (age++ % SEND_EVERY == 0) send(to, reset);
         if (pattern()) openStick();
         if (kind != TerminalKind.PLAIN) preview(to);
-        finishPlanning();
+        finishPlanning(to);
         status = TerminalStatus.of(n);
         down = n != null ? "" : access.network() == null ? "no_network" : "no_computer";
         mayCraft = allows(Right.CRAFT);
@@ -729,7 +731,11 @@ public final class TerminalMenu extends SyncedMenu {
     // ------------------------------------------------------------------ craft requests
     private void ask(ResKey key, long amount) {
         Network n = network();
-        if (n == null || amount <= 0 || !allows(Right.CRAFT) || !n.networks.craft().book(n).containsKey(key)) return;
+        if (n == null || amount <= 0) return;
+        if (!allows(Right.CRAFT) || !n.networks.craft().book(n).containsKey(key)) {
+            if (player instanceof ServerPlayer p) Sounds.tell(p, Sounds.BOOP);
+            return;
+        }
         asked = key;
         askedAmount = Math.min(amount, Terminals.MAX_CRAFT.get());
         stockChanged = false;
@@ -743,22 +749,33 @@ public final class TerminalMenu extends SyncedMenu {
         pending = n.networks.craft().plan(n, asked, askedAmount);
     }
 
-    private void finishPlanning() {
+    private void finishPlanning(ServerPlayer to) {
         if (pending == null || !pending.isDone()) return;
         // The runner has logged a failed plan; the screen is told, so that it does not wait for ever.
         planFailed = pending.isCompletedExceptionally() || pending.isCancelled();
         plan = planFailed ? null : pending.join();
         pending = null;
+        // A plan made again after a refused order has had its answer.
+        if (!stockChanged && (plan == null || !plan.canStart())) Sounds.tell(to, Sounds.BOOP);
         syncSoon();
     }
 
-    private void start() {
+    private void start(ServerPlayer p) {
         Network n = network();
-        if (n == null || plan == null || !plan.canStart() || !allows(Right.CRAFT)) return;
-        if (n.networks.craft().start(n, plan) == null) {
+        if (n == null || plan == null) return;
+        if (!plan.canStart() || !allows(Right.CRAFT)) {
+            Sounds.tell(p, Sounds.BOOP);
+            return;
+        }
+        Job job = n.networks.craft().start(n, plan);
+        if (job == null) {
+            Sounds.tell(p, Sounds.BOOP);
             stockChanged = true;
             replan(n);
         } else {
+            Sounds.tell(p, Sounds.BEEP);
+            NetDevice at = access.device();
+            if (at != null) n.networks.craft().ordered(job, p, at.level(), at.pos());
             plan = null;
             stockChanged = false;
         }
@@ -786,7 +803,7 @@ public final class TerminalMenu extends SyncedMenu {
                 long amount = buf.readVarLong();
                 if (key != null) ask(key, amount);
             }
-            case START -> start();
+            case START -> start(p);
             case CANCEL_PLAN -> cancelPlan();
             case SHOW_JOBS -> showJobs = buf.readBoolean();
             case CANCEL_JOB -> {

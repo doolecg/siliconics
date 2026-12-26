@@ -15,6 +15,8 @@ import dev.siliconics.network.PowerGrid;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +39,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** Repairs failed drives and broken parts for materials. It starts by itself when all it needs is there. */
-public final class RecoveryBenchEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy {
+public final class RecoveryBenchEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy, Audible {
     public static final int INPUT = 0, MATERIALS = 3, OUTPUT = 4, SLOTS = 5;
 
     /** What the bench is doing, or why it is not working. */
@@ -66,6 +68,8 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
     };
 
     public RecoveryBenchEntity(BlockPos pos, BlockState state) { super(NasFeature.BENCH.entity().get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.BENCH_LOOP, Sounds.AS_MADE); }
 
     public Idle idle() { return idle; }
     /** 0 to 1. */

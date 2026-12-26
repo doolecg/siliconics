@@ -1,5 +1,6 @@
 package dev.siliconics.far;
 
+import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
@@ -17,10 +18,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** The lower block of a dish antenna. */
-public final class DishEntity extends MachineEntity implements MenuProvider {
+public final class DishEntity extends MachineEntity implements MenuProvider, Audible {
     private final Dish dish = new Dish(this);
 
     public DishEntity(BlockPos pos, BlockState state) { super(Far.dishEntity.get(), pos, state); }
+
+    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.ANTENNA_LOOP, Sounds.AS_MADE); }
 
     public Dish dish() { return dish; }
     @Override protected NetDevice device() { return dish; }

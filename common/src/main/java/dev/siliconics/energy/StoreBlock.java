@@ -16,7 +16,7 @@ public final class StoreBlock extends MachineBlock {
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 4);
 
     StoreBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type, @Nullable VoxelShape shape) {
-        super(properties, type, false, shape);
+        super(properties, type, true, shape);
         registerDefaultState(defaultBlockState().setValue(CHARGE, 0));
     }
 

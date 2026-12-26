@@ -30,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -178,6 +179,10 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         return out;
     }
     public Rect2i window() { return new Rect2i(leftPos, topPos, imageWidth, imageHeight); }
+    /** A place on the screen that takes a thing dragged there, and what to do with it. */
+    public record Drop(Rect2i area, Consumer<ItemStack> take) {}
+    /** The places a recipe viewer may drop something on, in screen coordinates. */
+    public List<Drop> drops() { return List.of(); }
 
     private static int cellX(Sides.Face face) { return 2 - MAP_W + Layout.MARGIN + CELL_STEP * switch (face) { case LEFT -> 0; case RIGHT -> 2; case BACK -> 3; default -> 1; }; }
     private int cellY(Sides.Face face) { return sidesY + Layout.MARGIN + Layout.LINE + CELL_STEP * switch (face) { case TOP -> 0; case BOTTOM -> 2; default -> 1; }; }
