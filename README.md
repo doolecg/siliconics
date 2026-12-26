@@ -173,6 +173,6 @@ Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 
 Copyright © 2026. All rights reserved. You can read the code here, but it is not open source: apart from [use in modpacks](#modpacks-and-servers), nothing may be copied, changed or shared again without written permission. The full text is in [LICENSE](LICENSE).
 
-The sounds are cut from Creative Commons 0 recordings, listed in [Sound credits](docs/SOUND_CREDITS.md).
+The sounds are made by a script in this project or from Creative Commons 0 recordings, listed in [Sound credits](docs/SOUND_CREDITS.md).
 
 Siliconics is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft.
