@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "i i",
+    "iri"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "g": "minecraft:glass_pane",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "siliconics:tower_case"
+  }
+}

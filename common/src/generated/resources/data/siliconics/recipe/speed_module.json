@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "rsr",
+    " c "
+  ],
+  "key": {
+    "r": "minecraft:redstone",
+    "s": "minecraft:sugar",
+    "c": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:speed_module"
+  }
+}

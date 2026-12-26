@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ixi",
+    "i i",
+    "ixi"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "x": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "siliconics:server_rack"
+  }
+}

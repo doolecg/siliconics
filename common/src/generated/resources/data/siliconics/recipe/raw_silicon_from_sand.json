@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "q",
+    "s"
+  ],
+  "key": {
+    "q": "minecraft:quartz",
+    "s": "#minecraft:sand"
+  },
+  "result": {
+    "id": "siliconics:raw_silicon"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "siliconics:block/cryostat"
+    },
+    "facing=north,half=upper": {
+      "model": "siliconics:block/cryostat_upper"
+    },
+    "facing=east,half=lower": {
+      "model": "siliconics:block/cryostat",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "siliconics:block/cryostat_upper",
+      "y": 90
+    },
+    "facing=south,half=lower": {
+      "model": "siliconics:block/cryostat",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "siliconics:block/cryostat_upper",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "siliconics:block/cryostat",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "siliconics:block/cryostat_upper",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# Siliconics expert preset, for large packs such as All the Mods or GregTech packs.
+#
+# Copy this file to config/siliconics-synced.toml in the pack or on the server, before the game
+# starts. The server sends these values to every player who joins. Only the changed options are
+# listed: the game fills in every other option with its default the first time it loads the file.
+#
+# It raises what the top tier costs to run, not how fast it moves things. Link speeds, card limits
+# and crafting speed stay as they are, so a finished quantum network still keeps up with a big pack.
+# Recipes are data: change them with a data pack or KubeJS as for any other mod.
+
+[generator]
+	# Packs bring their own power. The starter generator makes half as much.
+	output = 20
+
+[cryostat]
+	# A QPU in its cryostat draws four times the power.
+	watts = 8000.0
+
+[quantum]
+	# Starting the quantum computer takes a full capacitor, twice the usual charge. Raise
+	# energy.capacitorFe as well before going higher, or the computer can never start.
+	startFe = 4000000
+	# Ten times the water to stay cold.
+	coolantPerSecond = 10.0
+
+[pocket]
+	# Pocket worlds take four times the memory, so big worlds need a full rack of RAM.
+	ramMbPerBlock = 16.0
+
+[qpu]
+	# Repairing a QPU costs four times the power.
+	repairFe = 256000

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "qdq",
+    "cbc",
+    "qdq"
+  ],
+  "key": {
+    "q": "minecraft:quartz",
+    "d": "minecraft:diamond",
+    "c": "minecraft:copper_ingot",
+    "b": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:cpu_dual"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:dried_kelp"
+  },
+  "result": {
+    "id": "siliconics:insulation",
+    "count": 6
+  }
+}

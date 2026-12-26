@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cqc",
+    "bdb",
+    "cqc"
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "q": "minecraft:quartz",
+    "d": "minecraft:diamond",
+    "b": "siliconics:chip_basic"
+  },
+  "result": {
+    "id": "siliconics:ssd_16"
+  }
+}

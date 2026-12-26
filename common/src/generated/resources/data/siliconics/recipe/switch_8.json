@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "pnp",
+    "ccc"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "p": "siliconics:rj45_plug",
+    "n": "siliconics:network_chip",
+    "c": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "siliconics:switch_8"
+  }
+}

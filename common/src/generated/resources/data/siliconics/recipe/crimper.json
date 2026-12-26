@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "i i",
+    " r ",
+    "s s"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "r": "minecraft:redstone",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "siliconics:crimper"
+  }
+}

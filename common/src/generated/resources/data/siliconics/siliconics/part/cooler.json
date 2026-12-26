@@ -1,0 +1,8 @@
+{
+  "type": "cooler",
+  "tier": 1,
+  "stats": {
+    "cooling": 120.0,
+    "watts": 3.0
+  }
+}

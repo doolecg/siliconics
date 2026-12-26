@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliconics:block/cable_cover_block",
+    "t0": "siliconics:block/cable_cover_block"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t0",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#t0",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#t0",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#t0",
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#t0",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#t0",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliconics:block/tape_library"
+    },
+    "facing=east": {
+      "model": "siliconics:block/tape_library",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliconics:block/tape_library",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliconics:block/tape_library",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,106 @@
+package dev.siliconics.gear;
+
+import dev.siliconics.Text;
+import dev.siliconics.block.HandTool;
+import dev.siliconics.cable.CableEntity;
+import dev.siliconics.cable.Strand;
+import dev.siliconics.core.net.Hop;
+import dev.siliconics.core.net.NetGraph;
+import dev.siliconics.core.net.NetMap;
+import dev.siliconics.core.net.Path;
+import dev.siliconics.core.net.Run;
+import dev.siliconics.core.security.Right;
+import dev.siliconics.network.DeviceHost;
+import dev.siliconics.network.NetDevice;
+import dev.siliconics.network.Networks;
+import dev.siliconics.network.RunInfo;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import org.jspecify.annotations.Nullable;
+
+/** Reads the cable pointed at. While sneaking it opens the network map instead. */
+public final class CableTester extends HandTool {
+    /**
+     * @param gb      speed of the cable in Gb, after the limits of its ports
+     * @param load    share of it in use, 0 to 1
+     * @param slowest the slowest hop on the way from the nearest computer, or null if nothing can use the cable now
+     */
+    public record Reading(double gb, double load, @Nullable Hop slowest) {}
+
+    public CableTester(Properties properties) { super(properties); }
+
+    /** What the tester shows for one run, or empty if it carries no data. */
+    public static Optional<Reading> read(Networks networks, int run) {
+        NetGraph graph = networks.graph();
+        Run r = graph.run(run);
+        if (r == null || !r.type().carriesData()) return Optional.empty();
+        // From the nearest computer to the far end of the cable, so that the way there includes it.
+        Path way = null;
+        for (long id : graph.networkOf(r.a().device())) {
+            NetDevice d = networks.device(id);
+            if (d == null || d.compute().operations() <= 0) continue;
+            Path far = null;
+            for (long end : new long[] {r.a().device(), r.b().device()}) {
+                Path p = graph.path(id, end).orElse(null);
+                if (p != null && (far == null || p.hops().size() > far.hops().size())) far = p;
+            }
+            if (far != null && !far.hops().isEmpty() && (way == null || far.hops().size() < way.hops().size())) way = far;
+        }
+        if (way == null) way = graph.path(r.a().device(), r.b().device()).orElse(new Path(List.of(), 0));
+        NetMap.CableReading reading = NetMap.testCable(graph, networks.meter(), run, way, networks.now()).orElseThrow();
+        return Optional.of(new Reading(reading.link().gb(), reading.link().load(), reading.slowestHop().orElse(null)));
+    }
+
+    @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null) return InteractionResult.PASS;
+        var be = context.getLevel().getBlockEntity(context.getClickedPos());
+        boolean map = player.isSecondaryUseActive();
+        if (!(be instanceof CableEntity) && !(map && be instanceof DeviceHost)) return InteractionResult.PASS;
+        if (!(context.getLevel() instanceof ServerLevel level) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+        Networks networks = Networks.of(level.getServer());
+        if (be instanceof CableEntity c) {
+            CableEntity.Target target = c.target(player);
+            Strand strand = target != null && target.strand() != null ? target.strand()
+                    : c.strands().stream().filter(s -> s.type().carriesData()).findFirst().orElse(c.strands().isEmpty() ? null : c.strands().getFirst());
+            if (!map) report(p, networks, strand);
+            else {
+                RunInfo info = strand == null ? null : networks.run(strand.run());
+                NetDevice d = target != null && target.part() != null ? target.part().device()
+                        : info == null ? null : info.plugs().stream().map(plug -> networks.device(plug.device())).filter(Objects::nonNull).findFirst().orElse(null);
+                if (d != null) MapMenu.open(p, d);
+            }
+        } else {
+            NetDevice d = ((DeviceHost) be).deviceAt(context.getClickedFace(), context.getClickLocation().y - context.getClickedPos().getY());
+            if (d != null) MapMenu.open(p, d);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void report(ServerPlayer player, Networks networks, @Nullable Strand strand) {
+        RunInfo info = strand == null ? null : networks.run(strand.run());
+        if (info == null) { player.sendOverlayMessage(Text.of("tester.empty")); return; }
+        if (!networks.allows(player, info.plugs().getFirst().device(), Right.VIEW)) {
+            player.sendOverlayMessage(Component.translatable("siliconics.refused.view"));
+            return;
+        }
+        Reading reading = read(networks, info.id()).orElse(null);
+        if (reading == null) player.sendOverlayMessage(Text.of("tester.power"));
+        else if (reading.slowest() == null) player.sendOverlayMessage(Text.of("tester.idle", Text.number(reading.gb())));
+        else player.sendOverlayMessage(Text.of("tester.reading", Text.number(reading.gb()), Text.percent(reading.load()),
+                name(networks, reading.slowest().from()), name(networks, reading.slowest().to()), Text.number(reading.slowest().gb())));
+    }
+
+    private static Component name(Networks networks, long device) {
+        Networks.Entry e = networks.entry(device);
+        return e == null ? Text.of("map.unknown") : Gear.name(e.name(), e.kind());
+    }
+}

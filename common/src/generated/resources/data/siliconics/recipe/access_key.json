@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " iq",
+    " i ",
+    "w  "
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "q": "minecraft:quartz",
+    "w": "#c:wires/copper"
+  },
+  "result": {
+    "id": "siliconics:access_key"
+  }
+}

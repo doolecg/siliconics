@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " s ",
+    "cmc",
+    " s "
+  ],
+  "key": {
+    "s": "minecraft:shulker_shell",
+    "c": "minecraft:popped_chorus_fruit",
+    "m": "siliconics:mask_elite"
+  },
+  "result": {
+    "id": "siliconics:mask_quantum"
+  }
+}
