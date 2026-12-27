@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +48,7 @@ final class PadTests {
         SharedGameTests.add("growPadGrowsATree", 1_400, PadTests::growPadGrowsATree);
         SharedGameTests.add("growPadWaitsForEnergy", 300, PadTests::growPadWaitsForEnergy);
         SharedGameTests.add("jumpMovesAPlayer", 300, PadTests::jumpMovesAPlayer);
+        SharedGameTests.add("jumpNeedsGlass", 400, PadTests::jumpNeedsGlass);
         SharedGameTests.add("jumpDoesNotBounce", 600, PadTests::jumpDoesNotBounce);
         SharedGameTests.add("jumpIsCancelledByLeaving", 300, PadTests::jumpIsCancelledByLeaving);
         SharedGameTests.add("jumpFindsAFreePlace", 400, PadTests::jumpFindsAFreePlace);
@@ -76,6 +78,7 @@ final class PadTests {
     }
     private static WorldLoader loader(Bench b, ItemStack disk) {
         WorldLoader l = PocketTests.loader(b, "world_disk");
+        if (disk.is(Pockets.JUMP_DISK.get())) glaze(b, PAD, PocketTests.WIDE, PocketTests.DEEP);
         l.setItem(0, disk);
         return l;
     }
@@ -175,11 +178,19 @@ final class PadTests {
     private static final BlockPos FAR_PAD = new BlockPos(18, 3, 20), FAR_LOADER = new BlockPos(17, 2, 20);
     private static final int FAR_WIDE = 3;
 
+    /** Jump glass round a pad, where nothing else stands. */
+    private static void glaze(Bench b, BlockPos pad, int wide, int deep) {
+        for (BlockPos at : BlockPos.betweenClosed(pad.offset(-1, -1, -1), pad.offset(wide, -1, deep))) if (b.h.getBlockState(at).isAir()) b.h.setBlock(at, Pockets.JUMP_GLASS.get());
+    }
+    private static long lit(Bench b, BlockPos pad, int wide, int deep) {
+        return BlockPos.betweenClosedStream(pad.offset(-1, -1, -1), pad.offset(wide, -1, deep)).map(b.h::getBlockState).filter(s -> s.is(Pockets.JUMP_GLASS.get()) && s.getValue(BlockStateProperties.LIT)).count();
+    }
     /** A pad of 3 × 3 plates and its loader, on no network. */
     private static WorldLoader far(Bench b, BlockPos pad, BlockPos loader) {
         for (int x = 0; x < FAR_WIDE; x++) for (int z = 0; z < FAR_WIDE; z++) b.h.setBlock(pad.offset(x, -1, z), Pockets.PLATE.get());
         WorldLoader l = (WorldLoader) b.machine("world_loader", loader, Direction.WEST);
         b.energy(loader);
+        glaze(b, pad, FAR_WIDE, FAR_WIDE);
         return l;
     }
     private static ItemStack to(Bench b, BlockPos loader) {
@@ -212,6 +223,45 @@ final class PadTests {
                 b.same(c.qubits(), 240, "free qubits");
                 h.succeed();
             });
+        });
+    }
+
+    private static void jumpNeedsGlass(GameTestHelper h) {
+        Bench b = new Bench(h);
+        PocketTests.served(b);
+        far(b, FAR_PAD, FAR_LOADER);
+        WorldLoader l = loader(b, to(b, FAR_LOADER));
+        // The loader takes one place of the ring.
+        int all = 2 * (PocketTests.WIDE + PocketTests.DEEP) + 3;
+        BlockPos corner = PAD.offset(PocketTests.WIDE, -1, PocketTests.DEEP);
+        h.setBlock(corner, Blocks.GLASS);
+        long[] most = {0};
+        boolean[] part = {false};
+        h.onEachTick(() -> {
+            long n = lit(b, PAD, PocketTests.WIDE, PocketTests.DEEP);
+            if (n > 0 && n < all && at(b.player, on(b, PAD))) part[0] = true;
+            most[0] = Math.max(most[0], n);
+        });
+        // All steps are set at the start, because the game does not bear several new ones from within a step.
+        h.runAfterDelay(READY, () -> {
+            status(b, l, Status.PAD);
+            b.check(l.said().equals("jump_no_glass"), "the loader says " + l.said());
+            b.player.setPos(on(b, PAD));
+        });
+        int whole = READY + WAIT;
+        h.runAfterDelay(whole, () -> {
+            b.check(at(b.player, on(b, PAD)), "the player jumped without a whole ring");
+            b.same(most[0], 0L, "lit pieces of a ring with a gap");
+            h.setBlock(corner, Pockets.JUMP_GLASS.get());
+        });
+        h.runAfterDelay(whole + WAIT + 25, () -> {
+            b.check(at(b.player, on(b, FAR_PAD)), "the player did not jump: " + l.said());
+            b.check(part[0], "the ring did not light up piece by piece");
+            b.same(most[0], (long) all, "lit pieces of the ring");
+        });
+        h.runAfterDelay(whole + WAIT + 60, () -> {
+            b.same(lit(b, PAD, PocketTests.WIDE, PocketTests.DEEP) + lit(b, FAR_PAD, FAR_WIDE, FAR_WIDE), 0L, "pieces that stayed lit");
+            h.succeed();
         });
     }
 
@@ -578,6 +628,7 @@ final class PadTests {
         long full = l.energy().stored();
         h.runAfterDelay(READY, () -> {
             b.same(full - l.energy().stored(), l.upgrades().cost(20_000), "FE for a cow");
+            glaze(b, PAD, PocketTests.WIDE, PocketTests.DEEP);
             l.setItem(0, to(b, FAR_LOADER));
             long before = l.energy().stored();
             h.runAfterDelay(21, () -> b.player.setPos(on(b, PAD)));

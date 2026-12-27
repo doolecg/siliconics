@@ -136,6 +136,39 @@
       }
     ]
   },
+  "laser_loop": {
+    "subtitle": "siliconics.subtitle.laser_loop",
+    "sounds": [
+      {
+        "name": "siliconics:laser_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "fabricator_loop": {
+    "subtitle": "siliconics.subtitle.fabricator_loop",
+    "sounds": [
+      {
+        "name": "siliconics:fabricator_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
+  "bench_loop": {
+    "subtitle": "siliconics.subtitle.bench_loop",
+    "sounds": [
+      {
+        "name": "siliconics:bench_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
   "drive_seek": {
     "subtitle": "siliconics.subtitle.drive_seek",
     "sounds": [
@@ -473,17 +506,6 @@
       }
     ]
   },
-  "laser_loop": {
-    "subtitle": "siliconics.subtitle.laser_loop",
-    "sounds": [
-      {
-        "name": "siliconics:laser_loop",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      }
-    ]
-  },
   "scanner_loop": {
     "subtitle": "siliconics.subtitle.scanner_loop",
     "sounds": [
@@ -495,33 +517,11 @@
       }
     ]
   },
-  "fabricator_loop": {
-    "subtitle": "siliconics.subtitle.fabricator_loop",
-    "sounds": [
-      {
-        "name": "siliconics:fabricator_loop",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      }
-    ]
-  },
   "reader_loop": {
     "subtitle": "siliconics.subtitle.reader_loop",
     "sounds": [
       {
         "name": "siliconics:reader_loop",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      }
-    ]
-  },
-  "bench_loop": {
-    "subtitle": "siliconics.subtitle.bench_loop",
-    "sounds": [
-      {
-        "name": "siliconics:bench_loop",
         "stream": false,
         "attenuation_distance": 8,
         "volume": 0.25
@@ -561,6 +561,17 @@
       }
     ]
   },
+  "radio_loop": {
+    "subtitle": "siliconics.subtitle.radio_loop",
+    "sounds": [
+      {
+        "name": "siliconics:radio_loop",
+        "stream": false,
+        "attenuation_distance": 8,
+        "volume": 0.25
+      }
+    ]
+  },
   "switch_loop": {
     "subtitle": "siliconics.subtitle.switch_loop",
     "sounds": [
@@ -577,35 +588,6 @@
     "sounds": [
       {
         "name": "siliconics:nas_loop",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      }
-    ]
-  },
-  "plate_data": {
-    "subtitle": "siliconics.subtitle.plate_data",
-    "sounds": [
-      {
-        "name": "siliconics:plate_data_1",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      },
-      {
-        "name": "siliconics:plate_data_2",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      },
-      {
-        "name": "siliconics:plate_data_3",
-        "stream": false,
-        "attenuation_distance": 8,
-        "volume": 0.25
-      },
-      {
-        "name": "siliconics:plate_data_4",
         "stream": false,
         "attenuation_distance": 8,
         "volume": 0.25

@@ -21,6 +21,9 @@ its code and uses no recording.
 | `replicator_loop` | MIG Welding | unfa | https://freesound.org/people/unfa/sounds/264827/ | Creative Commons 0 | 2026-12-26 |
 | `condenser_loop` | Hydraulic press working and shut down | Andriejus | https://freesound.org/people/Andriejus/sounds/866648/ | Creative Commons 0 | 2026-12-26 |
 | `sensor_loop` | Submarine Sonar | Breviceps | https://freesound.org/people/Breviceps/sounds/493162/ | Creative Commons 0 | 2026-12-26 |
+| `laser_loop` | sci-fi machine 6 (transporter).wav | chungus43A | https://freesound.org/people/chungus43A/sounds/610405/ | Creative Commons 0 | 2026-12-27 |
+| `fabricator_loop` | Welding_3_continious.wav | ivolipa | https://freesound.org/people/ivolipa/sounds/385995/ | Creative Commons 0 | 2026-12-27 |
+| `bench_loop` | washing machine rinse .wav | afnan808 | https://freesound.org/people/afnan808/sounds/384121/ | Creative Commons 0 | 2026-12-27 |
 | `drive_seek_1` | Maxtor Atlas 10K V - 10000rpm - FDB | Klerrp | https://freesound.org/people/Klerrp/sounds/182366/ | Creative Commons 0 | 2026-12-19 |
 | `drive_seek_2` | Maxtor Atlas 10K V - 10000rpm - FDB | Klerrp | https://freesound.org/people/Klerrp/sounds/182366/ | Creative Commons 0 | 2026-12-19 |
 | `drive_seek_3` | Maxtor Atlas 10K V - 10000rpm - FDB | Klerrp | https://freesound.org/people/Klerrp/sounds/182366/ | Creative Commons 0 | 2026-12-19 |
@@ -65,20 +68,14 @@ its code and uses no recording.
 | `seat_2` | 1 (9)_plug in_out USB.wav | valli39 | https://freesound.org/people/valli39/sounds/466344/ | Creative Commons 0 | 2026-12-19 |
 | `qubit_loop` | made by the script | | | | |
 | `capacitor_loop` | made by the script | | | | |
-| `laser_loop` | made by the script | | | | |
-| `scanner_loop` | made by the script | | | | |
-| `fabricator_loop` | made by the script | | | | |
+| `scanner_loop` | scanner epson V600 | gecop | https://freesound.org/people/gecop/sounds/521298/ | Creative Commons 0 | 2026-12-27 |
 | `reader_loop` | made by the script | | | | |
-| `bench_loop` | made by the script | | | | |
 | `loader_loop` | made by the script | | | | |
 | `link_loop` | made by the script | | | | |
 | `antenna_loop` | made by the script | | | | |
+| `radio_loop` | Radio Static 2 | Cloud-10 | https://freesound.org/people/Cloud-10/sounds/545962/ | Creative Commons 0 | 2026-12-27 |
 | `switch_loop` | made by the script | | | | |
 | `nas_loop` | made by the script | | | | |
-| `plate_data_1` | made by the script | | | | |
-| `plate_data_2` | made by the script | | | | |
-| `plate_data_3` | made by the script | | | | |
-| `plate_data_4` | made by the script | | | | |
 | `beep` | made by the script | | | | |
 | `boop` | made by the script | | | | |
 | `chime` | made by the script | | | | |
