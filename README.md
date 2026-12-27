@@ -174,6 +174,16 @@ Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 - `logs/latest.log`, and the crash report if there is one
 - whether it was on a server, and the modpack if you use one
 
+## Disclaimer
+
+AI has been used to help with the development of this mod. I've been developing this alongside AI as a tool, rather than simply generating something with a single prompt. This is an ongoing project that I've put a lot of my own time and work into.
+
+I do share the frustration with the amount of clearly low-effort, one-prompt AI mods out there. I wish more people would use AI as a tool to support the development process while still putting their own creativity, skills and effort into what they're making.
+
+My actual profession is in 3D, and I've worked on quite a lot of Doctor Who CGI projects. Coding and maths have always been things I've struggled with, but AI has given me the opportunity to bring creative ideas to life that I might otherwise have struggled to realise.
+
+I completely understand if you're not a fan of AI being used in development, and I respect that. I just hope people can recognise the difference between using AI to do all the work for you and using it as a tool to help bring your own ideas and hard work together. :)
+
 ## Licence
 
 Copyright © 2026. All rights reserved. You can read the code here, but it is not open source: apart from [use in modpacks](#modpacks-and-servers), nothing may be copied, changed or shared again without written permission. The full text is in [LICENSE](LICENSE).
