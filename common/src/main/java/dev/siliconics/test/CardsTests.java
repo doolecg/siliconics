@@ -64,6 +64,8 @@ final class CardsTests {
         SharedGameTests.add("machinesOfAGroupTakeTurns", 200, CardsTests::machinesOfAGroupTakeTurns);
         SharedGameTests.add("spareCpuSpeedsUpJobs", 100, CardsTests::spareCpuSpeedsUpJobs);
         SharedGameTests.add("modulesMakeRoomForSticks", 20, CardsTests::modulesMakeRoomForSticks);
+        SharedGameTests.add("plateLoadsNoChunkForRedstone", 20, CardsTests::plateLoadsNoChunkForRedstone);
+        SharedGameTests.add("cardInHandLosesNoCards", 20, CardsTests::cardInHandLosesNoCards);
         SharedGameTests.add("cardHolderServesPlate", 60, CardsTests::cardHolderServesPlate);
         SharedGameTests.add("sixPlatesPerBlock", 40, CardsTests::sixPlatesPerBlock);
         SharedGameTests.add("cardInCreativeIsNotCopied", 40, CardsTests::cardInCreativeIsNotCopied);
@@ -1391,6 +1393,47 @@ final class CardsTests {
         b.check(!menu.getSlot(MODULE_SLOT).mayPickup(b.player), "a module came out from under a stick");
         menu.getSlot(STICK_SLOT + 30).set(ItemStack.EMPTY);
         b.check(menu.getSlot(MODULE_SLOT).mayPickup(b.player), "a module that makes room for nothing is stuck");
+        h.succeed();
+    }
+
+    /** A plate at the edge of what is loaded asks for redstone, on its own block and on one in the next chunk. */
+    private static void plateLoadsNoChunkForRedstone(GameTestHelper h) {
+        Bench b = new Bench(h);
+        var level = h.getLevel();
+        // Far from every test, and only this one chunk of it, for the length of this tick.
+        var chunk = net.minecraft.world.level.ChunkPos.containing(h.absolutePos(BlockPos.ZERO).offset(0, 0, 40_000));
+        level.getChunk(chunk.x(), chunk.z());
+        BlockPos edge = new BlockPos(chunk.getMaxBlockX(), 150, chunk.getMiddleBlockZ()), next = edge.east();
+        b.check(level.isLoaded(edge) && !level.isLoaded(next), "the plate would not be at the edge of what is loaded");
+        // Without telling the neighbours, as that alone would load them.
+        int silent = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        level.setBlock(edge, dev.siliconics.cable.Cables.BLOCK.get().defaultBlockState(), silent);
+        CableEntity cable = (CableEntity) level.getBlockEntity(edge);
+        for (dev.siliconics.core.Side side : new dev.siliconics.core.Side[] {dev.siliconics.core.Side.NORTH, dev.siliconics.core.Side.EAST}) {
+            PortPlate plate = new PortPlate(cable, side);
+            cable.put(plate);
+            b.check(!level.isLoaded(next), "setting up loaded the next chunk");
+            b.check(!((dev.siliconics.automation.TaskHost) plate.device()).signalled(), "redstone came out of nowhere");
+            b.check(!level.isLoaded(next), "a plate facing " + side + " loaded the next chunk");
+        }
+        level.setBlock(edge, Blocks.AIR.defaultBlockState(), silent);
+        h.succeed();
+    }
+
+    /** The card slots of a plate are not shown for a card in the hand, and a shift-click must not put a card there. */
+    private static void cardInHandLosesNoCards(GameTestHelper h) {
+        Bench b = new Bench(h);
+        b.player.getInventory().clearContent();
+        b.player.setItemInHand(InteractionHand.MAIN_HAND, Bench.stack("machine_card", 1));
+        ItemStack other = Bench.stack("item_card", 1);
+        b.player.getInventory().setItem(9, other);
+        PlateMenu menu = new PlateMenu(1, b.player.getInventory(), InteractionHand.MAIN_HAND);
+        int at = -1;
+        for (int i = 0; i < menu.slots.size(); i++) if (menu.getSlot(i).getItem() == other) at = i;
+        b.check(at >= 0, "the other card is not in the window");
+        menu.quickMoveStack(b.player, at);
+        for (int i = 0; i < PortPlate.CARDS; i++) b.check(menu.getSlot(i).getItem().isEmpty(), "a card went into a slot that is not shown");
+        b.same(inInventory(b.player, other.getItem()), 1, "cards left with the player");
         h.succeed();
     }
 

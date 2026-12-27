@@ -30,6 +30,9 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.ToIntFunction;
+import java.util.Locale;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -193,11 +196,12 @@ public final class PortPlate extends CablePart implements MenuProvider {
     int inputSignal() {
         ServerLevel level = level();
         BlockPos at = target(), own = cable.getBlockPos();
-        int in = level.getBlockState(at).getSignal(level, at, direction());
+        // Nothing is read from a chunk that is not loaded, which would load it.
+        int in = level.isLoaded(at) ? level.getBlockState(at).getSignal(level, at, direction()) : 0;
         for (BlockPos around : List.of(at, own)) {
             for (Direction d : Direction.values()) {
                 BlockPos next = around.relative(d);
-                if (next.equals(at) || next.equals(own) || level.getBlockState(next).getBlock() instanceof CableBlock) continue;
+                if (next.equals(at) || next.equals(own) || !level.isLoaded(next) || level.getBlockState(next).getBlock() instanceof CableBlock) continue;
                 in = Math.max(in, level.getSignal(next, d));
             }
         }
@@ -594,11 +598,19 @@ public final class PortPlate extends CablePart implements MenuProvider {
             for (CardRun r : runs) if (r.kind() == CardKind.MACHINE) out.addAll(CardItem.sticks(card(r.slot)));
             return out;
         }
-        @Override public int priority(Recipe recipe) {
-            int out = Integer.MIN_VALUE;
-            for (CardRun r : runs) if (r.known().stream().anyMatch(k -> k.id().equals(recipe.id()) && k.maker().equalsIgnoreCase(recipe.maker()))) out = Math.max(out, r.settings().priority());
-            return out;
+        @Override public int priority(Recipe recipe) { return priorities().applyAsInt(recipe); }
+        /** The highest priority of the cards that have the recipe. */
+        @Override public ToIntFunction<Recipe> priorities() {
+            Map<String, Integer> out = new HashMap<>();
+            for (CardRun r : runs) {
+                List<Recipe> known = r.known();
+                if (known.isEmpty()) continue;
+                int priority = r.settings().priority();
+                for (Recipe k : known) out.merge(named(k), priority, Math::max);
+            }
+            return recipe -> out.getOrDefault(named(recipe), Integer.MIN_VALUE);
         }
+        private String named(Recipe r) { return r.id() + "|" + r.maker().toLowerCase(Locale.ROOT); }
         @Override public boolean send(Network network, Recipe recipe) { return send(network, recipe, 1) > 0; }
         @Override public long send(Network network, Recipe recipe, long count) {
             long sent = 0;

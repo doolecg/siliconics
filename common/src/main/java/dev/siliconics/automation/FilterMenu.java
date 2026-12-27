@@ -107,6 +107,20 @@ public final class FilterMenu extends SyncedMenu {
         }
     }
 
+    /** Takes up what another player changed in a window of their own on the same filter. */
+    private void fresh() {
+        if (source == null || !FilterItem.is(source.stack.get())) return;
+        Filter now = Filter.of(source.stack.get());
+        if (now.equals(filter)) return;
+        filter = now;
+        showSamples();
+        syncSoon();
+    }
+    @Override public void broadcastChanges() {
+        fresh();
+        super.broadcastChanges();
+    }
+
     private void change(Filter to) {
         ItemStack stack = source.stack.get();
         if (to.equals(filter) || !source.may.test(player) || !FilterItem.is(stack)) return;
@@ -142,6 +156,7 @@ public final class FilterMenu extends SyncedMenu {
 
     /** With something held it becomes the sample, with an empty hand the sample goes. */
     private void sample(int slot, ItemStack held) {
+        fresh();
         List<Filter.Line> lines = new ArrayList<>(filter.lines());
         if (held.isEmpty()) {
             if (slot >= lines.size()) return;
@@ -177,6 +192,7 @@ public final class FilterMenu extends SyncedMenu {
     @Override public void read(RegistryFriendlyByteBuf buf) { filter = STREAM.decode(buf); }
 
     @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+        fresh();
         List<Filter.Line> lines = new ArrayList<>(filter.lines());
         switch (action) {
             case BACK -> { if (source.back != null) source.back.accept(player); }

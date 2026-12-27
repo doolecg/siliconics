@@ -456,7 +456,8 @@ final class NasTests {
             r.store(nas, r.stone(), 100);
             r.powered.remove(A);
             r.b.drain(nas);
-            r.after(20, () -> {
+            // It rides out a dip of a second first.
+            r.after(30, () -> {
                 r.b.check(!nas.on(), "a NAS without power is on");
                 r.b.check(nas.network() == null, "a NAS without power is still in a network");
                 r.b.same(r.drive(nas, 0).count(r.stone()), 100, "items still on the drive");

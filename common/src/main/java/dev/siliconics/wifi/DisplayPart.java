@@ -54,7 +54,7 @@ public final class DisplayPart extends CablePart {
         @Override public boolean on() { return lit || wants() <= 0; }
         @Override public double wants() { return Wifi.DISPLAY_WATTS.get(); }
         @Override public void powered(double watts) {
-            boolean now = watts > 0;
+            boolean now = holds(watts, lit);
             if (now == lit) return;
             lit = now;
             changed();

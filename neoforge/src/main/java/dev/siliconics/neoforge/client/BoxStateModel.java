@@ -92,8 +92,8 @@ public final class BoxStateModel implements DynamicBlockStateModel {
                 ModelBox.Face f = b.face(s);
                 if (f == null) continue;
                 Direction d = Direction.values()[s.ordinal()];
-                var uv = f.uv() == null ? null : new CuboidFace.UVs(f.uv().u0(), f.uv().v0(), f.uv().u1(), f.uv().v1());
-                CuboidFace face = new CuboidFace(null, -1, "", uv, com.mojang.math.Quadrant.parseJson(f.rotation()), f.glow() ? GLOW : null, new MutableObject<>());
+                ModelBox.Uv uv = b.uv(s);
+                CuboidFace face = new CuboidFace(null, -1, "", new CuboidFace.UVs(uv.u0(), uv.v0(), uv.u1(), uv.v1()), com.mojang.math.Quadrant.parseJson(f.rotation()), f.glow() ? GLOW : null, new MutableObject<>());
                 BakedQuad quad = FaceBakery.bakeQuad(baker, from, to, face, material(f.texture()), d, BlockModelRotation.IDENTITY, turn, f.glow() ? Direction.UP : null, 0);
                 quads.addUnculledFace(b.slant() == null ? quad : slanted(quad, b));
             }

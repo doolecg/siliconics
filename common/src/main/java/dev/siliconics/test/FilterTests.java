@@ -40,6 +40,7 @@ final class FilterTests {
         SharedGameTests.add("filterCardStocksEachLine", 300, FilterTests::filterCardStocksEachLine);
         SharedGameTests.add("filterLimitsATerminal", 20, FilterTests::filterLimitsATerminal);
         SharedGameTests.add("filterListIsSetUpByHand", 20, FilterTests::filterListIsSetUpByHand);
+        SharedGameTests.add("twoWindowsOnOneFilterKeepBoth", 20, FilterTests::twoWindowsOnOneFilterKeepBoth);
         SharedGameTests.add("filterLinesAreSetUpByHand", 20, FilterTests::filterLinesAreSetUpByHand);
         SharedGameTests.add("filterInAPlateIsSetUp", 60, FilterTests::filterInAPlateIsSetUp);
         SharedGameTests.add("filterTakesADroppedSample", 20, FilterTests::filterTakesADroppedSample);
@@ -191,6 +192,23 @@ final class FilterTests {
         Bench.press(b.player, FilterMenu.ADD, buf -> buf.writeUtf("#minecraft:logs"));
         b.same(Filter.of(filter).lines().size(), 1, "lines after a tag was sent to a list filter");
         b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
+
+    /** Two players set up the same filter, each in a window of their own. */
+    private static void twoWindowsOnOneFilterKeepBoth(GameTestHelper h) {
+        Bench b = new Bench(h), other = new Bench(h);
+        ItemStack filter = Bench.stack("list_filter", 1);
+        FilterMenu first = open(b, filter), second = open(other, filter);
+        first.setCarried(new ItemStack(Items.STONE));
+        first.clicked(0, 0, ContainerInput.PICKUP, b.player);
+        second.setCarried(new ItemStack(Items.DIRT));
+        second.clicked(1, 0, ContainerInput.PICKUP, other.player);
+        b.same(Filter.of(filter).lines().size(), 2, "lines after each player gave one");
+        first.broadcastChanges();
+        b.same(first.filter.lines().size(), 2, "lines that the first player sees");
+        b.player.containerMenu = b.player.inventoryMenu;
+        other.player.containerMenu = other.player.inventoryMenu;
         h.succeed();
     }
 

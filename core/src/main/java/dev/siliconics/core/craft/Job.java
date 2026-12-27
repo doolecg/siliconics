@@ -115,6 +115,8 @@ public final class Job {
     private double operations;
     private boolean cancelled;
 
+    /** Worked with in {@link #walk} and {@link #flush}, and kept so that a waiting job does not make new maps in every tick. */
+    private final Map<ResKey, Long> balance = new HashMap<>(), need = new HashMap<>();
     private int cursor;
     private Reason reason = Reason.CRAFTING;
     private String machine = "";
@@ -267,10 +269,10 @@ public final class Job {
     }
 
     /** What is still to come from machines and from batches in work. */
-    private Map<ResKey, Long> coming() {
-        Map<ResKey, Long> out = new HashMap<>(due);
-        for (Batch b : batches) b.work.out.forEach((key, n) -> out.merge(key, n * b.runs, Long::sum));
-        return out;
+    private void coming() {
+        balance.clear();
+        balance.putAll(due);
+        for (Batch b : batches) b.work.out.forEach((key, n) -> balance.merge(key, n * b.runs, Long::sum));
     }
 
     /**
@@ -353,8 +355,8 @@ public final class Job {
      * needed by an earlier step. The figures follow what the visitor does, so no item is offered twice.
      */
     private void walk(Visitor visitor) {
-        Map<ResKey, Long> balance = coming();
-        Map<ResKey, Long> need = new HashMap<>();
+        coming();
+        need.clear();
         for (int i = 0; i < work.size(); i++) {
             Work w = work.get(i);
             if (w.left == 0) continue;
@@ -472,8 +474,8 @@ public final class Job {
     /** Stores everything no remaining step depends on. True if storage would not take it all. */
     private boolean flush(Host host) {
         if (held.isEmpty()) return false;
-        Map<ResKey, Long> balance = coming();
-        Map<ResKey, Long> need = new HashMap<>();
+        coming();
+        need.clear();
         for (Work w : work) {
             if (w.left > 0) reserve(w, balance, need);
         }

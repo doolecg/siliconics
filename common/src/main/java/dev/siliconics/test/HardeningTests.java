@@ -64,7 +64,11 @@ final class HardeningTests {
         SharedGameTests.alone("wholeModBudgetHoldsAcrossNetworks", 140, HardeningTests::wholeModBudgetHoldsAcrossNetworks);
     }
 
-    static void benchmark() { SharedGameTests.add("benchmark", 3_600, HardeningTests::benchmark); }
+    static void benchmark() {
+        SharedGameTests.add("benchmark", 3_600, HardeningTests::benchmark);
+        // In a batch of its own, so that the two do not count each other's time.
+        SharedGameTests.alone("benchmarkPowerDips", 1_200, HardeningTests::benchmarkPowerDips);
+    }
 
     private static ItemStack named(net.minecraft.world.item.Item item, String name, int count) {
         ItemStack out = new ItemStack(item, count);
@@ -407,6 +411,47 @@ final class HardeningTests {
     }
 
     private static Config.Option<?> option(String path) { return Config.all().stream().filter(o -> o.path.equals(path)).findFirst().orElseThrow(); }
+
+    private static final int DIPPED = 200;
+
+    /** A network whose supply gives power only every other tick. */
+    private static void benchmarkPowerDips(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Networks networks = b.networks();
+        BlockPos at = new BlockPos(0, 4, 0);
+        Computer supply = b.computer(at);
+        for (int slot : new int[] {Computer.BOARD, Computer.CPU, Computer.OS}) supply.setItem(slot, ItemStack.EMPTY);
+        List<Switch> switches = new ArrayList<>();
+        for (int i = 0; i < DIPPED; i++) {
+            Switch s = ((SwitchEntity) b.machine("switch_24", new BlockPos(i % 25, 1, i / 25 * 3), Direction.NORTH)).unit();
+            wire(b, CableType.POWER, i == 0 ? supply : switches.get((i - 1) / 3), s);
+            if (i > 0) wire(b, switches.get((i - 1) / 8), s);
+            switches.add(s);
+        }
+        h.onEachTick(() -> {
+            if (h.getLevel().getGameTime() % 2 == 0) b.energy(at);
+            else b.drain(supply);
+        });
+        double[] sum = new double[1];
+        int[] ticks = new int[1], rebuilt = new int[1];
+        Network[] last = new Network[1];
+        h.onEachTick(() -> {
+            long t = h.getTick();
+            if (t < WARM_UP || t >= WARM_UP + MEASURED) return;
+            sum[0] += networks.cost();
+            ticks[0]++;
+            Network n = switches.getFirst().network();
+            if (n != null && n != last[0]) {
+                rebuilt[0]++;
+                last[0] = n;
+            }
+        });
+        h.runAfterDelay(WARM_UP + MEASURED, () -> {
+            System.out.printf(java.util.Locale.UK, "BENCHMARK power dips: %.3f ms a tick for the networks, %d switches, %d networks built in %d ticks%n",
+                    sum[0] / ticks[0] / 1e6, DIPPED, rebuilt[0], ticks[0]);
+            h.succeed();
+        });
+    }
 
     // ------------------------------------------------------------------ benchmark
     private static final int PLATES = 1_000, TYPES = 10_000, SWITCHES = 44, WARM_UP = 300, MEASURED = 600;
