@@ -6,6 +6,7 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.guide.GuideClient;
 import dev.siliconics.core.sound.Hums;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,6 +85,8 @@ public final class SoundClient {
 
     /** The key press of a button in one of our screens. It comes from the screen, not from a place in the world. */
     public static void type() {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.containerMenu instanceof SyncedMenu menu && menu.muted()) return;
         float volume = (float) Sounds.volume(Sounds.Volume.INTERFACE);
         if (volume <= 0) return;
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(Sounds.TYPE.event().get().location(), SoundSource.BLOCKS, volume, 1,

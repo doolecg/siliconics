@@ -4,7 +4,7 @@ icon: config_stick
 category: world
 order: 3
 ---
-Server settings live in config/siliconics-synced.toml and are sent to players when they join. The table lists the ones most often changed and their standard values; every setting is explained in the file itself. Your own settings, such as sound, live in config/siliconics-client.toml.
+Server settings live in config/siliconics-server.toml and are sent to players when they join. The table lists the ones most often changed and their standard values; every setting is explained in the file itself. Your own settings, such as sound, live in config/siliconics-client.toml.
 
 Drive failure can be OFF, RECOVERABLE or PERMANENT. Hacking starts off. Changes to items per Gb, the simulation figures and drive rules take effect when NeoForge reloads the config.
 

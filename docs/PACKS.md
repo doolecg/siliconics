@@ -1,10 +1,10 @@
 # Siliconics for pack makers
 
-Put server settings in `config/siliconics-synced.toml` and data overrides in a datapack. Personal sound and terminal preferences live in `config/siliconics-client.toml`. Use the server file for pack defaults. NeoForge sends its values to joining players.
+Put server settings in `config/siliconics-server.toml` and data overrides in a datapack. Personal sound and terminal preferences live in `config/siliconics-client.toml`. Use the server file for pack defaults. NeoForge sends its values to joining players.
 
 ## Expert preset
 
-For a new instance, copy [the expert preset](presets/expert/siliconics-synced.toml) into `config/` before starting the game or server. On an existing server, merge the preset's keys into the existing TOML to preserve other pack settings. Missing keys take their usual defaults.
+For a new instance, copy [the expert preset](presets/expert/siliconics-server.toml) into `config/` before starting the game or server. On an existing server, merge the preset's keys into the existing TOML to preserve other pack settings. Missing keys take their usual defaults.
 
 The preset lowers the starter generator to 20 FE per tick and raises cryostat draw to 8,000 W, startup charge to 4,000,000 FE, coolant use to 10 mB per second, world RAM to 16 MB per block and QPU repairs to 256,000 FE. Keep capacitor capacity at least as high as startup charge. The preset leaves transfer and crafting rates at their usual values.
 
@@ -155,6 +155,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `generator.output` | Power made | Server | `40` | FE the generator makes each tick while it burns fuel. |
 | `guide.giveOnJoin` | Guidebook for new players | Server | `false` | Give every new player a guidebook the first time they join. |
 | `jump.fe` | Energy per jump | Server | `100000` | FE for each jump from a pad. |
+| `jump.glass` | Jump pads need glass | Server | `true` | Whether a jump pad needs Jump Glass all round it. |
 | `jump.on` | Jump pads | Server | `true` | Whether jump pads work. |
 | `jump.qubits` | Jump pad qubits | Server | `16` | Qubits a jump pad holds while it is ready. |
 | `jump.waitTicks` | Time on a jump pad | Server | `40` | Ticks a player has to stand on a jump pad. |
@@ -274,6 +275,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `tank.bucketsPerTick` | Tank speed | Server | `64` | Buckets the network moves into or out of a set of joined tanks each tick. |
 | `tank.capacity` | Tank capacity | Server | `64000` | Thousandths of a bucket one tank holds. |
 | `tasks.itemsPerTick` | Items per tick | Server | `64` | Items a job moves in one tick at most. |
+| `terminal.craftToast` | Tell me what was crafted | Client | `true` | Show a message in the corner when something you ordered has been crafted. |
 | `terminal.descending` | Reverse order | Client | `0` | 1 to sort the terminal from last to first. |
 | `terminal.height` | Grid height | Client | `1` | Height of the terminal grid: 0 short, 1 tall, 2 full. |
 | `terminal.jeiSync` | Share the JEI search | Client | `false` | Keep the terminal search box and the JEI search box the same. |

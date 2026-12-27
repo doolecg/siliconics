@@ -317,6 +317,8 @@ public final class Course {
             // A field on one pad, and two more pads to jump between.
             BlockState plate = Room.block("quantum_plate");
             r.fill(plate, 1, -1, 5, 3, -1, 7);
+            // Only the pad one leaves from needs glass, and the clean room stands close to the other.
+            r.fill(Room.block("jump_glass"), 0, -1, 8, 4, -1, 12);
             r.fill(plate, 1, -1, 9, 3, -1, 11);
             r.fill(plate, 6, -1, 9, 8, -1, 11);
             r.fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), 1, 0, 5, 3, 0, 7);

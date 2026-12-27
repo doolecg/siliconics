@@ -1,5 +1,6 @@
 package dev.siliconics.client.sound;
 
+import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.sound.Hums;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
@@ -87,7 +88,7 @@ final class HumManager {
                 LevelChunk chunk = level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
                 if (chunk == null) continue;
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (!(be instanceof Audible audible) || be.isRemoved()) continue;
+                    if (!(be instanceof Audible audible) || be.isRemoved() || be instanceof MachineEntity m && m.muted()) continue;
                     BlockPos pos = be.getBlockPos();
                     double distance = Math.sqrt(Vec3.atCenterOf(pos).distanceToSqr(ear));
                     if (distance > reach) continue;
