@@ -4,7 +4,9 @@ import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.cable.Cables;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -52,5 +54,17 @@ public final class Gear {
     public static Component name(String custom, String kind) { return custom.isEmpty() ? Component.translatable(kind) : Component.literal(custom); }
 
     /** Loads this class, so its blocks and items are in the list when the registries open. */
-    public static void register() {}
+    /** The well in the two faces of a wall socket: six wide for the thickest cable, four wide and this deep in the middle. */
+    private static final double WELL = 2.1, WELL_FROM = 6, WELL_TO = 10;
+
+    public static void register() {
+        Cables.ownSocket = (state, side, point) -> {
+            if (!state.is(WALL_SOCKET.block().get()) || side.getAxis() != state.getValue(MachineBlock.FACING).getAxis()) return 0;
+            for (Direction.Axis a : Direction.Axis.values()) {
+                double at = point[a.ordinal()];
+                if (a != side.getAxis() && (at <= WELL_FROM || at >= WELL_TO)) return 0;
+            }
+            return WELL;
+        };
+    }
 }

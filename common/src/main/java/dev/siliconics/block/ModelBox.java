@@ -18,6 +18,27 @@ public record ModelBox(double x0, double y0, double z0, double x1, double y1, do
 
     public @Nullable Face face(Side s) { return faces.get(s); }
 
+    /**
+     * The part of the texture on a side that has a face, in pixels. A box may reach out of its block, as a plug does that goes into a
+     * body set back from its edge. Its picture is then moved back inside the texture, or the face would show whatever lies next to it.
+     */
+    public Uv uv(Side s) {
+        Uv own = faces.get(s).uv();
+        return own != null ? own : switch (s) {
+            case NORTH -> inside(16 - x1, 16 - y1, 16 - x0, 16 - y0);
+            case SOUTH -> inside(x0, 16 - y1, x1, 16 - y0);
+            case WEST -> inside(z0, 16 - y1, z1, 16 - y0);
+            case EAST -> inside(16 - z1, 16 - y1, 16 - z0, 16 - y0);
+            case UP -> inside(x0, z0, x1, z1);
+            case DOWN -> inside(x0, 16 - z1, x1, 16 - z0);
+        };
+    }
+    private static Uv inside(double u0, double v0, double u1, double v1) {
+        double u = back(u0, u1), v = back(v0, v1);
+        return new Uv((float) Math.max(0, u0 + u), (float) Math.max(0, v0 + v), (float) Math.min(16, u1 + u), (float) Math.min(16, v1 + v));
+    }
+    private static double back(double low, double high) { return low < 0 ? -low : high > 16 ? 16 - high : 0; }
+
     public static ModelBox of(double x0, double y0, double z0, double x1, double y1, double z1, String texture) {
         return new ModelBox(x0, y0, z0, x1, y1, z1, null, all(new Face(texture)));
     }

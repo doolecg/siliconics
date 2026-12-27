@@ -51,6 +51,8 @@ final class RackTests {
         SharedGameTests.add("rackNeedsBothBlocks", 60, RackTests::rackNeedsBothBlocks);
         SharedGameTests.add("breakingRackDropsUnitsIntact", 80, RackTests::breakingRackDropsUnitsIntact);
         SharedGameTests.add("stripFeedsAllUnits", 120, RackTests::stripFeedsAllUnits);
+        SharedGameTests.add("rackLetsGoOfPlayersWhoLeft", 40, RackTests::rackLetsGoOfPlayersWhoLeft);
+        SharedGameTests.add("rackShowsChargeOfBattery", 40, RackTests::rackShowsChargeOfBattery);
         SharedGameTests.add("batteryCoversPowerCut", 200, RackTests::batteryCoversPowerCut);
         SharedGameTests.add("emptyUnitKeepsSettings", 60, RackTests::emptyUnitKeepsSettings);
         SharedGameTests.add("crafterGivesBackContents", 100, RackTests::crafterGivesBackContents);
@@ -209,6 +211,62 @@ final class RackTests {
                 h.succeed();
             });
         });
+    }
+
+    private static void goBack(Bench b, int window) {
+        dev.siliconics.Packets.receive(new dev.siliconics.Packets.ToServer("back", dev.siliconics.Packets.pack(b.h.getLevel().registryAccess(), buf -> buf.writeVarInt(window))), b.player);
+    }
+
+    /** The rack keeps the window that each player may go back from. It must not keep the player once they are gone. */
+    private static void rackLetsGoOfPlayersWhoLeft(GameTestHelper h) {
+        Bench b = bench(h);
+        RackEntity rack = rack(b, RACK);
+        server(b, rack, 0);
+        b.player.setPos(Vec3.atCenterOf(h.absolutePos(RACK.north(2))));
+        h.runAfterDelay(3, () -> {
+            for (boolean left : new boolean[] {false, true}) {
+                RackMenu front = new RackMenu(2, b.player.getInventory(), rack);
+                b.player.containerMenu = front;
+                front.perform(b.player, RackMenu.OPEN, buf -> buf.writeVarInt(0));
+                var unit = b.player.containerMenu;
+                b.check(unit != front && unit != b.player.inventoryMenu, "the window of the server did not open");
+                if (left) h.getLevel().getServer().getPlayerList().remove(b.player);
+                b.player.containerMenu = unit;
+                goBack(b, unit.containerId);
+                b.check((b.player.containerMenu != unit) != left, left ? "the rack still knows a player who left" : "the way back to the rack does not work");
+            }
+            h.succeed();
+        });
+    }
+
+    /** A battery only has the rack drawn again when one of its lights changes, and it must do so at every change. */
+    private static void rackShowsChargeOfBattery(GameTestHelper h) {
+        Bench b = bench(h);
+        RackEntity rack = rack(b, RACK);
+        Battery battery = (Battery) fit(b, rack, "battery_backup", 8);
+        long step = battery.energy().capacity() / 50;
+        java.util.Set<Integer> seen = new java.util.TreeSet<>();
+        for (int i = 0; i < 100; i++) {
+            if (i < 50) {
+                long had = battery.energy().stored();
+                while (battery.energy().stored() < Math.min(battery.energy().capacity(), had + step)) battery.powered(1_000_000);
+            } else battery.source().extract(step, true);
+            seen.add(battery.bars());
+            b.same(sentBars(rack), battery.bars(), "lights that players were sent at " + battery.energy().stored() + " FE");
+        }
+        b.same(seen.size(), 4, "numbers of lights seen from empty to full");
+        h.succeed();
+    }
+    /** What the rack last sent to players, which is not open to other code. */
+    private static int sentBars(RackEntity rack) {
+        try {
+            var looks = RackEntity.class.getDeclaredField("looks");
+            looks.setAccessible(true);
+            for (Object look : (List<?>) looks.get(rack)) if (((RackLook) look).type() == UnitType.BATTERY) return ((RackLook) look).bars();
+            return -1;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void batteryCoversPowerCut(GameTestHelper h) {

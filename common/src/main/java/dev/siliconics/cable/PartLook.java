@@ -43,21 +43,8 @@ public final class PartLook {
             int spin = s == Side.UP ? switch (to) { case EAST -> 90; case SOUTH -> 180; case WEST -> 270; default -> 0; }
                     : s == Side.DOWN ? switch (to) { case EAST -> 270; case SOUTH -> 180; case WEST -> 90; default -> 0; } : 0;
             // A picture without its own cut-out is taken from where the face lies, so fix it to where it lay on the north side.
-            ModelBox.Uv uv = f.uv() != null ? f.uv() : lying(b, s);
-            faces.put(turn(s, to), new Face(f.texture(), uv, (f.rotation() + spin) % 360, f.glow()));
+            faces.put(turn(s, to), new Face(f.texture(), b.uv(s), (f.rotation() + spin) % 360, f.glow()));
         });
         return new ModelBox(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), Math.max(p[2], q[2]), null, faces);
     }
-
-    private static ModelBox.Uv lying(ModelBox b, Side s) {
-        return switch (s) {
-            case NORTH -> uv(16 - b.x1(), 16 - b.y1(), 16 - b.x0(), 16 - b.y0());
-            case SOUTH -> uv(b.x0(), 16 - b.y1(), b.x1(), 16 - b.y0());
-            case WEST -> uv(b.z0(), 16 - b.y1(), b.z1(), 16 - b.y0());
-            case EAST -> uv(16 - b.z1(), 16 - b.y1(), 16 - b.z0(), 16 - b.y0());
-            case UP -> uv(b.x0(), b.z0(), b.x1(), b.z1());
-            case DOWN -> uv(b.x0(), 16 - b.z1(), b.x1(), 16 - b.z0());
-        };
-    }
-    private static ModelBox.Uv uv(double a, double b, double c, double d) { return new ModelBox.Uv((float) a, (float) b, (float) c, (float) d); }
 }

@@ -367,8 +367,10 @@ public class Computer extends NetDevice implements Slots {
         return Math.min(stats.supplyWatts(), stats.drawWatts() * (idle + (1 - idle) * load));
     }
     @Override public void powered(double watts) {
-        this.watts = watts;
-        if (watts > 0 != running) check();
+        // In a dip it stays on, so that the network is not built again, but it gets no work done on power it did not have.
+        boolean held = holds(watts, this.watts > 0);
+        if (watts > 0 || !held) this.watts = watts;
+        if (this.watts > 0 != running) check();
     }
     @Override public Compute compute() {
         if (!running) return Compute.NONE;

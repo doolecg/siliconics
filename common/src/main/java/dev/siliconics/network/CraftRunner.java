@@ -24,6 +24,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,6 +43,8 @@ public final class CraftRunner {
         default List<ItemStack> sticks() { return List.of(); }
         /** Who gets work first. Makers with the same number take turns. */
         default int priority(Recipe recipe) { return 0; }
+        /** {@link #priority} for many recipes in a row, for a maker that would otherwise search all it has for each. */
+        default ToIntFunction<Recipe> priorities() { return this::priority; }
         /** Puts the ingredients of one run into the machine, all or nothing. Returns false if it is full. Never called for fabricated recipes. */
         default boolean send(Network network, Recipe recipe) { return false; }
         /** Puts in up to {@code runs} runs at once and returns how many went in. */
@@ -103,12 +106,15 @@ public final class CraftRunner {
         private Index(Network n) {
             revision = n.index().markedRevision();
             benches = n.all(Bench.class);
-            for (Maker m : n.all(Maker.class)) for (Recipe r : m.known()) {
-                // Jobs make these themselves, so nothing is sent for them.
-                if (r.fabricated()) continue;
-                does.computeIfAbsent(name(r), k -> new Turns()).add(m, m.priority(r));
-                add(gives, r.result().key(), m);
-                r.extras().forEach(e -> add(gives, e.key(), m));
+            for (Maker m : n.all(Maker.class)) {
+                ToIntFunction<Recipe> priority = m.priorities();
+                for (Recipe r : m.known()) {
+                    // Jobs make these themselves, so nothing is sent for them.
+                    if (r.fabricated()) continue;
+                    does.computeIfAbsent(name(r), k -> new Turns()).add(m, priority.applyAsInt(r));
+                    add(gives, r.result().key(), m);
+                    r.extras().forEach(e -> add(gives, e.key(), m));
+                }
             }
         }
         private static <K> void add(Map<K, List<Maker>> to, K key, Maker m) {
@@ -126,6 +132,10 @@ public final class CraftRunner {
             return n.memo(Index.class, Index::new);
         }
     }
+    /** Ticks between two looks into all machines for what jobs wait for. Each look asks every maker of every awaited thing. */
+    private static final int COLLECT_EVERY = 4;
+    private static final class Looked { long at = Long.MIN_VALUE / 2; }
+
     /** Makers that hold things which were handed to them and which their recipes may not name. */
     private record Holders(Set<Maker> all) {}
 
@@ -243,14 +253,18 @@ public final class CraftRunner {
     }
 
     public void cancel(Network n, Job job) {
-        job.cancel(host(n));
+        job.cancel(host(n, true));
         networks.setDirty();
     }
 
     void advance(Network n) {
         List<Job> before = dev.siliconics.api.Fire.jobsBefore(n);
         List<Job> awaited = ordered.isEmpty() ? List.of() : n.jobs().jobs().stream().filter(ordered::containsKey).toList();
-        n.jobs().advance(n.craftOperations(), n.batch(), host(n));
+        // Counted from the last look and not by the clock, as jobs of a slow network get a turn only on some ticks.
+        Looked looked = n.memo(Looked.class, x -> new Looked());
+        boolean look = n.now() - looked.at >= COLLECT_EVERY;
+        if (look) looked.at = n.now();
+        n.jobs().advance(n.craftOperations(), n.batch(), host(n, look));
         for (Job job : n.jobs().jobs()) for (Job.Batch batch : job.batches()) if (batch.worker() instanceof Bench b) b.making(job, batch);
         networks.setDirty();
         dev.siliconics.api.Fire.jobsAfter(n, before);
@@ -261,7 +275,8 @@ public final class CraftRunner {
         }
     }
 
-    private Job.Host host(Network n) {
+    /** @param look whether to ask the machines. What a maker was handed is collected either way. */
+    private Job.Host host(Network n, boolean look) {
         Index index = Index.of(n);
         Set<Maker> holders = n.memo(Holders.class, x -> new Holders(new LinkedHashSet<>())).all;
         return new Job.Host() {
@@ -276,8 +291,8 @@ public final class CraftRunner {
             }
             @Override public long collect(ResKey key, long max) {
                 long got = 0;
-                for (Maker m : List.copyOf(holders)) { if (got >= max) break; got += m.collect(key, max - got); }
-                for (Maker m : index.gives.getOrDefault(key, List.of())) { if (got >= max) break; got += m.collect(key, max - got); }
+                if (!holders.isEmpty()) for (Maker m : List.copyOf(holders)) { if (got >= max) break; got += m.collect(key, max - got); }
+                if (look) for (Maker m : index.gives.getOrDefault(key, List.of())) { if (got >= max) break; got += m.collect(key, max - got); }
                 return got;
             }
             @Override public List<Bench> workers() { return index.benches; }

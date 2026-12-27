@@ -510,6 +510,9 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         return true;
     }
 
+    /** A window holds its player, so the weak keys of the map never let one go by themselves. */
+    static void forget(@Nullable ServerPlayer player) { if (player == null) BACK.clear(); else BACK.remove(player); }
+
     /** The Back tab of a unit screen that was opened from a rack. */
     static void back(ServerPlayer player, int container) {
         Back back = BACK.get(player);
