@@ -130,7 +130,7 @@ Any mod's FE will power it.
 
 You may put the unmodified mod in any modpack.
 
-- **Settings** are in `config/siliconics-synced.toml`. The server's values go to every player who joins.
+- **Settings** are in `config/siliconics-server.toml`. The server's values go to every player who joins.
 - **Parts, matter costs and pad ores** are data files, so a datapack can change them or add new ones.
 - **Failed drives** keep their items until they are repaired. A server can switch failure off, or make the loss permanent.
 - **An expert preset** for harder packs is in [`docs/presets/expert`](docs/presets/expert).

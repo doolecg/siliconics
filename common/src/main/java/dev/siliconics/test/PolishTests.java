@@ -9,6 +9,7 @@ import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
 import dev.siliconics.Updates;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.block.MachineEntity;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
@@ -17,6 +18,7 @@ import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.making.LithographyRecipe;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.nas.RecoveryRecipe;
 import dev.siliconics.network.DeviceHost;
@@ -108,6 +110,7 @@ public final class PolishTests {
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
+        SharedGameTests.add("speakerSilencesOneBlock", 40, PolishTests::speakerSilencesOneBlock);
         SharedGameTests.add("updatesAreReadFromCurseForge", 20, PolishTests::updatesAreReadFromCurseForge);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
@@ -564,6 +567,34 @@ public final class PolishTests {
             String other = heard.put(hums.getFirst(), name);
             b.check(other == null, name + " sounds like " + other);
         }
+        h.succeed();
+    }
+
+    /** The speaker in a window silences the block of that window and no other, and the block remembers it. */
+    private static void speakerSilencesOneBlock(GameTestHelper h) {
+        Bench b = new Bench(h);
+        MachineEntity one = (MachineEntity) b.machine("fabricator", A, Direction.NORTH), two = (MachineEntity) b.machine("fabricator", C, Direction.NORTH);
+        List<Sounds.Played> heard = new ArrayList<>();
+        Consumer<Sounds.Played> ear = heard::add;
+        Sounds.HEARD.add(ear);
+        b.player.setPos(Vec3.atCenterOf(h.absolutePos(A)));
+        one.open(b.player);
+        SyncedMenu menu = (SyncedMenu) b.player.containerMenu;
+        b.check(menu.speaks() && !menu.muted(), "a new block is silent");
+        Bench.press(b.player, -3, buf -> {});
+        b.check(menu.muted() && one.muted() && !two.muted(), "the speaker did not silence its own block alone");
+        for (BlockPos at : List.of(A, C)) Sounds.play(h.getLevel(), h.absolutePos(at), Sounds.PLUG);
+        b.check(!heardAt(h, heard, Sounds.PLUG, A) && heardAt(h, heard, Sounds.PLUG, C), "heard " + heard);
+        Sounds.tell(b.player, Sounds.BOOP);
+        b.check(heard.stream().noneMatch(p -> p.cue() == Sounds.BOOP), "the window of a silenced block answers aloud");
+        b.check(one.getUpdateTag(h.getLevel().registryAccess()).getBoolean("muted"), "clients are not told");
+        CompoundTag saved = one.saveCustomOnly(h.getLevel().registryAccess());
+        two.loadCustomOnly(saved, h.getLevel().registryAccess());
+        b.check(two.muted(), "it is forgotten when the world is saved");
+        Bench.press(b.player, -3, buf -> {});
+        b.check(!one.muted(), "a second click does not bring the sound back");
+        Sounds.HEARD.remove(ear);
+        b.player.closeContainer();
         h.succeed();
     }
 

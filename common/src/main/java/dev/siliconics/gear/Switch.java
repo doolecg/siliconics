@@ -6,6 +6,7 @@ import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Platform;
 import java.util.HashMap;
@@ -119,6 +120,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     @Override public boolean open(ServerPlayer player) {
         if (!networks().allows(player, id(), Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return true; }
         Platform.GET.openMenu(player, this, buf -> buf.writeEnum(model));
+        SyncedMenu.opened(player, this);
         return true;
     }
     @Override public Component getDisplayName() { return name(); }

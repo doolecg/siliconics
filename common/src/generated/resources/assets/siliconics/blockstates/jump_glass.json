@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "siliconics:block/jump_glass_connected"
+    },
+    "lit=true": {
+      "model": "siliconics:block/jump_glass_connected_1"
+    }
+  }
+}

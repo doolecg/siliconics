@@ -1,6 +1,7 @@
 package dev.siliconics.terminal;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Platform;
 import java.util.function.Consumer;
@@ -38,6 +39,7 @@ abstract class ScreenDevice extends NetDevice {
             return true;
         }
         Platform.GET.openMenu(player, new SimpleMenuProvider(menu, name()), extra);
+        SyncedMenu.opened(player, this);
         return true;
     }
 }

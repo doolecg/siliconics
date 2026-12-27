@@ -13,6 +13,7 @@ import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.Router;
 import dev.siliconics.gear.Switch;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasMenu;
 import dev.siliconics.network.NetDevice;
@@ -327,7 +328,10 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     /** Opens the screen of a unit, or says why not. Either way the unit has been answered for. */
     private boolean show(ServerPlayer player, NetDevice device, MenuConstructor menu, Consumer<RegistryFriendlyByteBuf> extra) {
         if (!device.networks().allows(player, device.id(), Right.VIEW)) player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
-        else Platform.GET.openMenu(player, new SimpleMenuProvider(menu, device.name()), extra);
+        else {
+            Platform.GET.openMenu(player, new SimpleMenuProvider(menu, device.name()), extra);
+            SyncedMenu.opened(player, this);
+        }
         return true;
     }
 

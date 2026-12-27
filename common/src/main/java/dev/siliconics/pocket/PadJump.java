@@ -16,6 +16,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -38,12 +39,20 @@ final class PadJump {
     /** The far pad may reach this far from its loader. */
     private static final int REACH = Pad.MOST + 1;
 
+    /** Ticks the glass round the pad takes to light up. The last piece comes on with the jump. */
+    private static final int SWEEP = 10;
+    private static final long NEVER = Long.MAX_VALUE;
+
     private final Map<UUID, Long> since = new HashMap<>();
+    /** When the glass begins to light up for the next jump. */
+    private long glowsFrom = NEVER;
     /** Why somebody who stands here is not taken: the end of a translation key. */
     private @Nullable String why;
 
     /** What the loader does with a jump disk. Call at every look with a whole pad. */
-    WorldLoader.Status look(WorldLoader loader, ServerLevel level) {
+    WorldLoader.Status look(WorldLoader loader, ServerLevel level, Pad pad) {
+        BlockPos gap = Pockets.JUMP_NEEDS_GLASS.get() ? pad.unglazed(level, loader.getBlockPos()) : null;
+        if (gap != null) { loader.refuse("jump_no_glass", gap); return WorldLoader.Status.PAD; }
         if (!loader.borrow(Pockets.JUMP_QUBITS.get())) return WorldLoader.Status.NO_QUBITS;
         if (why != null) loader.refuse(why, null);
         return loader.energy().stored() < fe(loader) ? WorldLoader.Status.CHARGING : WorldLoader.Status.READY;
@@ -55,6 +64,7 @@ final class PadJump {
     /** Every {@link #EVERY} ticks while the loader is ready, with the pad that was found at the last look. */
     void tick(WorldLoader loader, ServerLevel level, Pad pad, GlobalPos to) {
         long now = level.getGameTime();
+        glowsFrom = NEVER;
         // Those who ride together jump together.
         Map<Entity, List<ServerPlayer>> groups = new LinkedHashMap<>();
         Set<UUID> here = new HashSet<>();
@@ -74,6 +84,15 @@ final class PadJump {
         });
     }
 
+    /** Lights the glass from two opposite corners round to the next ones. Call every tick. */
+    void glow(ServerLevel level, Pad pad) {
+        long gone = level.getGameTime() - glowsFrom;
+        if (glowsFrom == NEVER || gone < 0 || gone > SWEEP) return;
+        List<BlockPos> ring = pad.ring();
+        int half = ring.size() / 2;
+        for (int i = 0; i < ring.size(); i++) if (i % half * SWEEP < (gone + 1) * half) JumpGlass.light(level, ring.get(i));
+    }
+
     private void step(WorldLoader loader, ServerLevel level, Pad pad, GlobalPos to, Entity root, List<ServerPlayer> who, long waited) {
         ServerLevel there = level.getServer().getLevel(to.dimension());
         String near = to.dimension().equals(Pockets.LEVEL) ? "jump_in_world" : there == null ? "jump_gone"
@@ -82,6 +101,7 @@ final class PadJump {
         // Asked for again and again, because the wait may be longer than such a ticket lasts.
         there.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(to.pos()), 3, to.pos());
         long left = Pockets.JUMP_WAIT.get() - waited;
+        if (left > 0) glowsFrom = Math.min(glowsFrom, level.getGameTime() + left - SWEEP);
         if (left > 0 || !loaded(there, to.pos())) {
             for (ServerPlayer p : who) p.displayClientMessage(Text.of("jump.wait", Math.max(1, (left + 19) / 20)), true);
             return;
@@ -111,6 +131,7 @@ final class PadJump {
                 : farPad == null ? "jump_gone" : at == null ? "jump_no_room" : loader.energy().stored() < fe(loader) ? "no_energy" : null;
         if (problem != null) { refuse(loader, who, problem); return; }
         for (ServerPlayer p : who) far.jump.arrived(p.getUUID());
+        Vec3 left = root.position();
         Entity moved = root.changeDimension(new DimensionTransition(there, at, Vec3.ZERO, root.getYRot(), root.getXRot(), Entity::resetFallDistance));
         if (moved == null) {
             // Another mod said no.
@@ -119,8 +140,16 @@ final class PadJump {
         }
         loader.energy().extract(fe(loader), true);
         why = null;
+        sparks(level, left);
+        sparks(there, at);
+        for (BlockPos glass : farPad.ring()) JumpGlass.light(there, glass);
         Sounds.play(level, loader.getBlockPos(), Sounds.QUANTUM_LINK);
         Sounds.play(there, to, Sounds.QUANTUM_LINK);
+    }
+
+    private static void sparks(ServerLevel level, Vec3 at) {
+        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 50, .3, .8, .3, .12);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 260, .35, .9, .35, .16);
     }
 
     private record Cell(int x, int y, int z) {}

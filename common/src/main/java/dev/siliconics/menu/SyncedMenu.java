@@ -5,6 +5,7 @@ import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Sides;
 import dev.siliconics.block.Upgrades;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.network.NetDevice;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,6 +22,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,6 +33,8 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     private static final int SYNC_EVERY = 4;
     /** Actions that every machine with {@link Sides} has. Those of a menu itself start at 0. */
     private static final int TURN_SIDE = -1, RESET_SIDES = -2;
+    /** The speaker in the title bar, which every window of a block has. */
+    private static final int MUTE = -3;
 
     public final Player player;
     /** Client side: the screen was opened from another one and offers the way back. */
@@ -42,17 +46,38 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     private int firstUpgrade;
     private @Nullable MachineEntity sided;
     private @Nullable DataSlot sides;
+    /** Server side: the block this window belongs to, or null for that of an item. */
+    private @Nullable MachineEntity block;
+    private final DataSlot speaker;
+    private static final int NO_SPEAKER = 0, HEARD = 1, MUTED = 2;
 
     protected SyncedMenu(MenuType<?> type, int id, Inventory inventory) {
         super(type, id);
         this.player = inventory.player;
+        speaker = addDataSlot(new DataSlot() {
+            private int told;
+            @Override public int get() { return block == null ? told : block.muted() ? MUTED : HEARD; }
+            @Override public void set(int value) { told = value; }
+        });
     }
+
+    /** Server side: says which block the window that a player has just opened belongs to. */
+    public static void opened(ServerPlayer player, @Nullable BlockEntity at) { if (player.containerMenu instanceof SyncedMenu menu && at instanceof MachineEntity m) menu.block = m; }
+    /** The same for the window of a device, which may be one of several in its block. */
+    public static void opened(ServerPlayer player, NetDevice device) { opened(player, device.level().getBlockEntity(device.pos())); }
+
+    /** Whether the window belongs to a block that can be silenced. */
+    public final boolean speaks() { return speaker.get() != NO_SPEAKER; }
+    public final boolean muted() { return speaker.get() == MUTED; }
+    /** Client side: silences the block, or lets it be heard again. */
+    public final void mute() { send(MUTE); }
 
     public static void register() {
         Packets.onServer("menu", (player, buf) -> {
             int id = buf.readVarInt(), action = buf.readVarInt();
             if (!(player.containerMenu instanceof SyncedMenu menu) || menu.containerId != id || !menu.stillValid(player)) return;
             if (action == TURN_SIDE || action == RESET_SIDES) menu.side(player, action, buf);
+            else if (action == MUTE) { if (menu.block != null) menu.block.mute(!menu.block.muted()); }
             else menu.action(player, action, buf);
         });
     }

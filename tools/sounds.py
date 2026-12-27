@@ -38,8 +38,10 @@ COMPUTE_DB = -43.0
 QUBIT_DB = -42.0
 # A machine at work does one thing after another, such as a sweep or a weld, and is levelled the same way.
 WORK_DB = -41.0
-# What a port plate says is the smallest sound of all, as many of them may work side by side.
-PLATE_DB = -40.0
+# A press works so low that small speakers and the ear lose most of it.
+PRESS_DB = -34.0
+# A dish that searches is only just there.
+RADIO_DB = -46.0
 # The made answers to an order are under the other answers, as a tone carries further than a click.
 NOTE_DB = SHOT_DB - 6
 # How far a finished file may lie from its group.
@@ -49,8 +51,8 @@ PEAK = 10 ** (-1.5 / 20)
 # takes to be too soft to hear, and in a file as quiet as these that is most of the detail.
 LIFT = 4
 # Cut loops that lie elsewhere than LOOP_DB, and those that are mostly gaps and are levelled by their loudest eighth of a second.
-STEADY = {"library_loop": BACK_DB}
-BURSTS = {"compute_loop": COMPUTE_DB, "replicator_loop": WORK_DB, "condenser_loop": WORK_DB, "sensor_loop": WORK_DB}
+STEADY = {"library_loop": BACK_DB, "laser_loop": -49.0}
+BURSTS = {"compute_loop": COMPUTE_DB, "replicator_loop": WORK_DB, "condenser_loop": PRESS_DB, "sensor_loop": WORK_DB}
 # Past this much limiting a click loses its snap, so it is left quieter instead.
 MAX_LIMIT_DB = 9.0
 CROSSFADE = 1.0
@@ -91,9 +93,14 @@ SOURCES = {
     493162: (9159316, "Breviceps", "Submarine Sonar"),
     734566: (14078153, "horraceradishh", "Soft Mechanical Whirring from Tape Player Motor"),
     866648: (17409132, "Andriejus", "Hydraulic press working and shut down"),
+    521298: (3562198, "gecop", "scanner epson V600"),
+    545962: (10403690, "Cloud-10", "Radio Static 2"),
+    610405: (12024110, "chungus43A", "sci-fi machine 6 (transporter).wav"),
+    385995: (3474310, "ivolipa", "Welding_3_continious.wav"),
+    384121: (6184330, "afnan808", "washing machine rinse .wav"),
 }
 # When the licence of a page was read, where it was after the others.
-CHECKED_ON = dict.fromkeys((715176, 677736, 264827, 729390, 493162, 734566, 866648), "2026-12-26")
+CHECKED_ON = dict.fromkeys((715176, 677736, 264827, 729390, 493162, 734566, 866648), "2026-12-26") | dict.fromkeys((521298, 545962, 610405, 385995, 384121), "2026-12-27")
 
 # (event, file, source, start s, end s, high-pass Hz)
 # Each loop is the longest steady stretch of its recording, so that nothing in it marks the repeat.
@@ -112,6 +119,9 @@ LOOPS = [
     ("replicator_loop", "replicator_loop", 264827, 1.0, 10.2, 110),
     ("condenser_loop", "condenser_loop", 866648, 1.0, 14.4, 30),
     ("sensor_loop", "sensor_loop", 493162, 0.0, 9.4, 200),
+    ("laser_loop", "laser_loop", 610405, 0.0, 1.94, 30),
+    ("fabricator_loop", "fabricator_loop", 385995, 22.0, 52.4, 40),
+    ("bench_loop", "bench_loop", 384121, 0.0, 10.0, 30),
 ]
 SHOTS = [
     ("drive_seek", "drive_seek_1", 182366, 4.15, 4.95, 200),
@@ -173,6 +183,8 @@ ATTACK = {"detail_coil_1": 0.2, "detail_coil_2": 0.15, "detail_coil_3": 0.25}
 DULL = {"cryostat_loop": 400, "power_loop": 700, "library_loop": 900, "compute_loop": 1100, "replicator_loop": 2200, "condenser_loop": 900}
 # How many times slower than recorded a loop runs, which lowers it as much.
 SLOW = {"sensor_loop": 1.6}
+# Seconds of blending for a recording too short for the usual one.
+FADE = {"laser_loop": 0.25}
 
 # Blocks of audible range; drives and desktop fans stay local, big plant carries.
 ATTENUATION = {
@@ -181,10 +193,10 @@ ATTENUATION = {
     "drive_spin_down": 8, "tape": 8, "lithography": 8, "power_on": 8, "power_off": 8, "boot": 8,
     "alert": 16, "plug": 8, "unplug": 8, "crimp": 8, "type": 8, "door": 16, "dish": 16,
     "quantum_link": 16, "detail_drive": 8, "detail_relay": 8, "detail_coil": 8, "quantum_loop": 16, "compute_loop": 8,
-    "qubit_loop": 16, "power_loop": 8, "plate_data": 8, "seat": 8, "beep": 8, "boop": 8, "chime": 8,
+    "qubit_loop": 16, "power_loop": 8, "seat": 8, "beep": 8, "boop": 8, "chime": 8,
     "capacitor_loop": 8, "laser_loop": 8, "scanner_loop": 8, "replicator_loop": 8, "condenser_loop": 8, "fabricator_loop": 8,
     "reader_loop": 8, "bench_loop": 8, "loader_loop": 16, "sensor_loop": 16, "link_loop": 8, "antenna_loop": 8, "library_loop": 8,
-    "switch_loop": 8, "nas_loop": 8,
+    "switch_loop": 8, "nas_loop": 8, "radio_loop": 8,
 }
 
 
@@ -287,14 +299,14 @@ def make_shot(source, start, end, target, hz, release=0.0, attack=0.0):
     return level(x, target, False)
 
 
-def make_loop(source, start, end, target, hz, dull=None, slow=1.0, whole=True, over=None):
-    """Blend the last second into the first, so the file's end runs on into its beginning."""
+def make_loop(source, start, end, target, hz, dull=None, slow=1.0, whole=True, over=None, fade=CROSSFADE):
+    """Blend the last moment into the first, so the file's end runs on into its beginning."""
     x = cut(source, start, end, hz)
     if slow != 1:
         x = np.interp(np.arange(int(len(x) * slow)) / slow, np.arange(len(x)), x)
     if dull:
         x = lowpass(x, dull)
-    n = int(CROSSFADE * RATE)
+    n = int(fade * RATE)
     head, tail = x[:n], x[-n:]
     t = np.linspace(0, np.pi / 2, n)
     up, down = np.sin(t), np.cos(t)
@@ -434,14 +446,6 @@ def breath(seconds, rng, lo, hi, slope=0.5):
     return shaped_noise(int(seconds * RATE), rng, lo, hi, slope)
 
 
-def sizzle(seconds, rng, lo=1200, hi=5000):
-    """An arc or a hot iron: bright noise that the mains chops a hundred times a second and that flickers."""
-    n = int(seconds * RATE)
-    t = np.arange(n) / RATE
-    flicker = np.clip(1 + 0.5 * shaped_noise(n, rng, 2, 25, 0.3), 0.1, 2.2)
-    return breath(seconds, rng, lo, hi) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 50 * t))) * flicker
-
-
 def warble(seconds, rng, low, high, rate):
     """Data as a tone that jumps between two pitches, rounded off so that the jumps do not click."""
     n = int(seconds * RATE)
@@ -461,47 +465,32 @@ def charge(seconds=20, seed=21):
     return x
 
 
-def laser(seconds=16, seed=22):
-    """Lithography: rows of laser flashes, with the table sliding to the next row between them."""
-    rng = np.random.default_rng(seed)
-    x = 0.12 * hum(seconds, [(150, 1.0), (300, 0.5)], rng)
-    t = np.arange(int(0.2 * RATE)) / RATE
-    for row in range(4):
-        for i in range(8):
-            beam = glide([1500, 1050], 0.2, (1.0, 0.35, 0.15)) * (0.6 + 0.4 * np.sin(2 * np.pi * 90 * t))
-            put(x, 4 * row + 0.3 + 0.31 * i, beam * rise(0.2, 0.02, 0.12), 0.8)
-        put(x, 4 * row + 2.9, glide([170, 330, 330, 190], 0.85, (1.0, 0.5, 0.3, 0.15)) * rise(0.85, 0.12, 0.2), 0.5)
-    return room(x, 0.3, 0.07, 0.3, 4500, rng)
+def part(sid, start, end, lo, hi, attack, release):
+    """A stretch of a recording between two pitches, of loudness 1 and with soft ends."""
+    x = lowpass(cut(load(sid), start, end, lo), hi)
+    return x / np.sqrt(np.mean(x ** 2)) * rise((len(x) + 2) / RATE, attack, release)[:len(x)]
 
 
-def sweep(seconds=16, seed=23):
-    """The scanner: a beam that goes up over the thing and down again."""
-    rng = np.random.default_rng(seed)
-    x = 0.15 * hum(seconds, [(110, 1.0), (220, 0.6)], rng)
-    for i in range(4):
-        put(x, 4 * i + 0.2, glide([420, 1250], 1.6, (1.0, 0.25)) * rise(1.6, 0.25, 0.3), 0.7)
-        put(x, 4 * i + 1.9, glide([1250, 420], 1.6, (1.0, 0.25)) * rise(1.6, 0.25, 0.3), 0.7)
-        put(x, 4 * i + 0.2, breath(3.3, rng, 900, 3500) * rise(3.3, 1.4, 1.4), 0.1)
-    return room(x, 0.6, 0.15, 0.4, 4000, rng)
+def flatbed(seconds=20, seed=5):
+    """The scanner: a flatbed one. Its lamp goes along slowly and its head runs back."""
+    x = 0.02 * hum(seconds, [(100, 1.0)], np.random.default_rng(seed))
+    for at, start, end, hi, attack, release, gain in ((0.2, 26, 34, 4000, 0.4, 0.3, 0.55), (8.6, 60.5, 62.4, 5000, 0.08, 0.12, 0.5),
+                                                      (10.9, 71.6, 79.4, 4500, 0.4, 0.3, 0.55), (19, 60.6, 61.5, 5000, 0.08, 0.12, 0.45)):
+        put(x, at, part(521298, start, end, 70, hi, attack, release), gain)
+    return x
 
 
-def arms(seconds=24, seed=26):
-    """The fabricator: robot arms that turn, set a part down and now and then fix it with a short weld."""
-    rng = np.random.default_rng(seed)
-    x = 0.1 * hum(seconds, [(120, 1.0), (240, 0.5)], rng)
-    at = 0.3
-    while at < seconds - 2.2:
-        for _ in range(rng.integers(1, 4)):
-            low, high, length = rng.uniform(170, 240), rng.uniform(320, 520), rng.uniform(0.25, 0.6)
-            put(x, at, glide([low, high, high, low], length, (1.0, 0.45, 0.3, 0.12)) * rise(length, 0.06, 0.1), 0.55)
-            at += length + 0.08
-        put(x, at, glide([330, 220], 0.12) * rise(0.12, 0.012, 0.1), 0.7)
-        at += 0.25
-        if rng.random() < 0.45:
-            put(x, at, sizzle(0.45, rng) * rise(0.45, 0.04, 0.2), 0.28)
-            at += 0.5
-        at += rng.uniform(0.4, 1.1)
-    return room(x, 0.3, 0.07, 0.3, 4000, rng)
+def static(seconds=32, seed=9):
+    """A dish that searches: an empty channel in a small loudspeaker, and now and then the whistle of a station that is not quite there."""
+    x = part(545962, 5, 5 + seconds + CROSSFADE, 380, 2300, 0.001, 0.001)
+    n = int(CROSSFADE * RATE)
+    t = np.linspace(0, np.pi / 2, n)
+    y = x[n:(seconds + 1) * RATE].copy()
+    y[-n:] = y[-n:] * np.cos(t) + x[:n] * np.sin(t)
+    y *= 0.5 * np.clip(1 + 0.45 * shaped_noise(len(y), np.random.default_rng(seed), 0.05, 0.4, 0.5), 0.25, 2)
+    for at, way in ((3, [900, 520, 640]), (13.5, [480, 760, 700]), (23, [1100, 620, 560])):
+        put(y, at, glide(way, 3.6) * rise(3.6, 1, 1.4), 0.32)
+    return lowpass(y, 3200)
 
 
 def reading(seconds=16, seed=27):
@@ -515,17 +504,6 @@ def reading(seconds=16, seed=27):
         put(x, at, warble(length, rng, low, low * 1.5, rng.choice([14, 20, 28])) * rise(length, 0.05, 0.12), 0.6)
         at += length + rng.uniform(0.25, 0.8)
     return echoes(x, rng, 1.2, 0.25, 0.45, 1500)
-
-
-def probe(seconds=20, seed=28):
-    """The recovery bench: a row of test tones, then the soldering iron."""
-    rng = np.random.default_rng(seed)
-    x = 0.1 * hum(seconds, [(100, 1.0), (200, 0.5)], rng)
-    for i in range(4):
-        for k, note in enumerate(rng.permutation([392.0, 440.0, 523.25, 587.33, 659.25])[:4]):
-            put(x, 5 * i + 0.3 + 0.42 * k, glide([note, note], 0.32, (1.0, 0.2)) * rise(0.32, 0.03, 0.2), 0.55)
-        put(x, 5 * i + 2.4, sizzle(1.7, rng, 1500, 4500) * rise(1.7, 0.25, 0.8), 0.28)
-    return room(x, 0.4, 0.1, 0.3, 4000, rng)
 
 
 def rift(seconds=24, seed=29):
@@ -601,11 +579,6 @@ def platters(seconds=24, seed=35):
     return x
 
 
-def plate_data(low):
-    """A port plate has moved something: a short soft word of data, with nothing hard in it."""
-    return lambda: glide([low, low * 1.5], 0.09, (1.0, 0.1)) * rise(0.09, 0.03, 0.055)
-
-
 def notes(freqs, seconds, gap, decay):
     """Notes of an old instrument panel: round, low and with a little of the room around them."""
     x = np.zeros(int(((len(freqs) - 1) * gap + seconds + 0.5) * RATE))
@@ -633,24 +606,21 @@ OVER = {"quantum_loop": engine}
 MADE = [
     ("qubit_loop", "qubit_loop", qubits, QUBIT_DB, False, True),
     ("capacitor_loop", "capacitor_loop", charge, LOOP_DB, True, True),
-    ("laser_loop", "laser_loop", laser, WORK_DB, False, True),
-    ("scanner_loop", "scanner_loop", sweep, WORK_DB, False, True),
-    ("fabricator_loop", "fabricator_loop", arms, WORK_DB, False, True),
+    ("scanner_loop", "scanner_loop", flatbed, WORK_DB - 1, False, True),
     ("reader_loop", "reader_loop", reading, WORK_DB, False, True),
-    ("bench_loop", "bench_loop", probe, WORK_DB, False, True),
     ("loader_loop", "loader_loop", rift, LOOP_DB, True, True),
     ("link_loop", "link_loop", shimmer, LOOP_DB, True, True),
     ("antenna_loop", "antenna_loop", radio, BACK_DB, True, True),
+    ("radio_loop", "radio_loop", static, RADIO_DB, False, True),
     ("switch_loop", "switch_loop", bleeps, BLEEP_DB, False, True),
     ("nas_loop", "nas_loop", platters, BACK_DB, True, True),
-    ("plate_data", "plate_data_1", plate_data(440), PLATE_DB, False, False),
-    ("plate_data", "plate_data_2", plate_data(494), PLATE_DB, False, False),
-    ("plate_data", "plate_data_3", plate_data(587), PLATE_DB, False, False),
-    ("plate_data", "plate_data_4", plate_data(659), PLATE_DB, False, False),
     ("beep", "beep", beep, NOTE_DB, False, False),
     ("boop", "boop", boop, NOTE_DB, False, False),
     ("chime", "chime", chime, NOTE_DB, False, False),
 ]
+
+# The recording that a maker puts together anew, for the credits.
+USES = {"scanner_loop": 521298, "radio_loop": 545962}
 
 
 def write_ogg(path, x, squeeze=0.6):
@@ -693,7 +663,7 @@ def main():
             else:
                 if sid not in cache:
                     cache[sid] = load(sid)
-                options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK), ("dull", DULL), ("slow", SLOW), ("over", OVER)) if name in table}
+                options = {key: table[name] for key, table in (("release", RELEASE), ("attack", ATTACK), ("dull", DULL), ("slow", SLOW), ("over", OVER), ("fade", FADE)) if name in table}
                 if name in BURSTS:
                     options["whole"] = False
                 write_ogg(path, make(cache[sid], *source[1:3], target + 20 * np.log10(lift), source[3], **options), 0.6 if lift == 1 else 0.35)
@@ -715,6 +685,7 @@ def main():
         print(line)
         events.setdefault(event, []).append(
             {"name": f"siliconics:{name}", "stream": False, "attenuation_distance": ATTENUATION[event]} | ({"volume": 1 / lift} if lift > 1 else {}))
+        sid = sid or USES.get(name)
         rows.append(f"| `{name}` | made by the script | | | | |" if sid is None else
                     f"| `{name}` | {SOURCES[sid][2]} | {SOURCES[sid][1]} | {page_url(sid)} | Creative Commons 0 | {CHECKED_ON.get(sid, CHECKED)} |")
 
@@ -732,8 +703,8 @@ def main():
         "|---|---|---|---|---|---|", *rows, ""]))
     total = sum(p.stat().st_size for p in out.glob("*.ogg"))
     print(f"{len(rows)} files, {total / 1024:.0f} KB")
-    if total > 3 * 1024 * 1024:
-        failures.append("sounds folder over 3 MB")
+    if total > 4 * 1024 * 1024:
+        failures.append("sounds folder over 4 MB")
     if failures:
         raise SystemExit("\n".join(failures))
 

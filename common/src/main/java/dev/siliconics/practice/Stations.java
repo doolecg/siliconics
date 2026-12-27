@@ -190,6 +190,7 @@ public final class Stations extends Builder {
         board(BEAM - 0.03, LINTEL + 1.6, 0.5, 3, "gate");
         board(BEAM - 0.03, LINTEL + 1.7, -3.3, 1.7, "gate.left");
         board(BEAM - 0.03, LINTEL + 1.7, 4.3, 1.7, "gate.right");
+        fill(block("jump_glass"), ARRIVALS.offset(-2, -1, 0), ARRIVALS.offset(2, -1, 4));
         fill(block("quantum_plate"), ARRIVALS.offset(-1, -1, 1), ARRIVALS.offset(1, -1, 3));
         machine("world_loader", ARRIVALS);
     }
@@ -500,6 +501,7 @@ public final class Stations extends Builder {
     /** A field that grows fast, a way back to the gate and a map of the ground, all on the quantum computer of the stored worlds. */
     private void pads() {
         BlockPos join = new BlockPos(100, Y, -10), bank = new BlockPos(118, Y, -8);
+        fill(block("jump_glass"), LEAP.offset(-1, -1, -1), LEAP.offset(PAD, -1, PAD));
         for (BlockPos pad : List.of(FIELD, LEAP)) fill(block("quantum_plate"), pad.below(), pad.offset(PAD - 1, -1, PAD - 1));
         fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), FIELD, FIELD.offset(PAD - 1, 0, PAD - 1));
         fill(Blocks.WATER, FIELD.offset(1, 0, 1), FIELD.offset(1, 0, 1));

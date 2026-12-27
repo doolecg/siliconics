@@ -40,6 +40,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
@@ -76,7 +77,8 @@ public final class Pockets {
             MOST_MOBS = Config.number("pad.mostMobs", 32, 0, 1_000, "Living mobs of one world loader, which makes no more until there are fewer. 0 turns mob pads off."),
             JUMP_QUBITS = Config.number("jump.qubits", 16, 0, 1_000_000, "Qubits a jump pad holds while it is ready."),
             JUMP_WAIT = Config.number("jump.waitTicks", 40, 0, 1_200, "Ticks a player has to stand on a jump pad.");
-    public static final Config.Option<Boolean> JUMP_ON = Config.flag("jump.on", true, "Whether jump pads work.");
+    public static final Config.Option<Boolean> JUMP_ON = Config.flag("jump.on", true, "Whether jump pads work."),
+            JUMP_NEEDS_GLASS = Config.flag("jump.glass", true, "Whether a jump pad needs Jump Glass all round it.");
 
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, Siliconics.id("pocket"));
     private static final ResourceKey<DamageType> STOPPED = ResourceKey.create(Registries.DAMAGE_TYPE, Siliconics.id("world_stopped"));
@@ -101,6 +103,9 @@ public final class Pockets {
     public static final Reg.Entry<DataComponentType<Integer>> PRIORITY = Reg.component("world_priority", Codec.INT, ByteBufCodecs.VAR_INT);
 
     public static final Reg.Entry<Block> PLATE = Reg.block("quantum_plate", Block::new, MachineBlock::steel);
+    public static final Reg.Entry<JumpGlass> JUMP_GLASS = Reg.block("jump_glass", JumpGlass::new,
+            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().lightLevel(state -> state.getValue(JumpGlass.LIT) ? JumpGlass.LIGHT : 0)
+                    .isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final MachineBlock.Machine<WorldLoader> LOADER = MachineBlock.machine("world_loader", WorldLoader::new, true, null);
     public static final PartKind SOCKET = PartKind.add("world_socket", WorldSocket::new);
     /** The wall round a stored world. Nobody can break it, and it lights what is inside. */

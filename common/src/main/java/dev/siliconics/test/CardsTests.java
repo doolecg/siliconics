@@ -115,7 +115,7 @@ final class CardsTests {
         SharedGameTests.add("unpoweredStorageKeepsChest", 200, CardsTests::unpoweredStorageKeepsChest);
         SharedGameTests.add("unloadedPlatePausesSafely", 200, CardsTests::unloadedPlatePausesSafely);
         SharedGameTests.add("filterModulesWidenAndLoosen", 20, CardsTests::filterModulesWidenAndLoosen);
-        SharedGameTests.add("plateAtWorkTicks", 120, CardsTests::plateAtWorkTicks);
+        SharedGameTests.add("cardsClickIntoPlates", 120, CardsTests::cardsClickIntoPlates);
     }
 
     /** The computer, or the first of two chests, and the block seven south of it that a cable reaches. */
@@ -277,13 +277,12 @@ final class CardsTests {
         });
     }
 
-    /** A card going into its slot clicks, and a plate that goes on moving things is heard now and then. */
-    private static void plateAtWorkTicks(GameTestHelper h) {
+    /** A card is heard to go into its slot and out of it. */
+    private static void cardsClickIntoPlates(GameTestHelper h) {
         Bench b = new Bench(h);
         Line l = line(b);
         ResKey stone = b.key("minecraft:stone");
-        List<Long> ticks = new ArrayList<>(), seats = new ArrayList<>();
-        var plate = b.listen(Sounds.PLATE_DATA, h.absolutePos(B.north()), ticks);
+        List<Long> seats = new ArrayList<>();
         var seat = b.listen(Sounds.SEAT, b.player.blockPosition(), seats);
         PlateMenu menu = new PlateMenu(1, b.player.getInventory(), l.plate);
         menu.setCarried(card("item_card", mode(Mode.EXPORT).withFilter(List.of(stone))));
@@ -294,11 +293,8 @@ final class CardsTests {
         menu.clicked(0, 0, ClickType.PICKUP, b.player);
         h.runAfterDelay(5, () -> b.network(l.computer).insert(null, 0, stone, 1_000, true));
         h.runAfterDelay(100, () -> {
-            Sounds.HEARD.remove(plate);
             Sounds.HEARD.remove(seat);
             b.check(held(l.chest, Items.STONE) > 0, "nothing moved");
-            b.check(ticks.size() >= 2, "the plate at work was heard " + ticks.size() + " times");
-            for (int i = 1; i < ticks.size(); i++) b.check(ticks.get(i) - ticks.get(i - 1) >= 40, "heard too often, at " + ticks);
             h.succeed();
         });
     }
