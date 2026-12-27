@@ -19,6 +19,7 @@
   <a href="#first-recipes">First recipes</a> |
   <a href="#versions">Versions</a> |
   <a href="#modpacks-and-servers">Modpacks</a> |
+  <a href="https://github.com/doolecg/siliconics/wiki">Wiki</a> |
   <a href="#build-from-source">Build from source</a> |
   <a href="https://github.com/doolecg/siliconics/issues">Report a problem</a>
 </p>
@@ -27,13 +28,18 @@
 
 Your storage runs on machines you put together yourself. The processor moves and crafts items, memory keeps track of them, drives hold them and cables carry them. Fit better parts and the whole base gets faster. **It starts with one tower case and a drive for 4,000 items, and ends in a clean room with a quantum computer.**
 
+<p align="center">
+  <a href="https://youtu.be/TyH4cVHcGCE"><img src="https://i.ytimg.com/vi/TyH4cVHcGCE/maxresdefault.jpg" alt="Siliconics trailer on YouTube" width="85%"></a><br>
+  <a href="https://youtu.be/TyH4cVHcGCE"><strong>Watch the trailer</strong></a>
+</p>
+
 ## Quick start
 
 1. Install NeoForge for [your Minecraft version](#versions).
 2. Download the matching jar from [Releases](https://github.com/doolecg/siliconics/releases) and put it in the `mods` folder, on the server and on every client. No other mod is needed.
 3. Press **Siliconics guide** on the title screen. It opens a world with working examples and step-by-step chapters.
 
-In your own world, craft the guidebook, or hold <kbd>G</kbd> over any item of the mod to see it at work.
+In your own world, craft the guidebook, or hold <kbd>G</kbd> over any item of the mod to see it at work. The [wiki](https://github.com/doolecg/siliconics/wiki) has the same guide and every recipe.
 
 ## Features
 
