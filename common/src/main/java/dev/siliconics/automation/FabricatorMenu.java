@@ -121,6 +121,11 @@ public final class FabricatorMenu extends SyncedMenu {
             Sounds.tell(by, Sounds.BOOP);
             return;
         }
+        // Somebody else's order may have started here while this one was being worked out.
+        if (running() != null) {
+            order = Order.NONE;
+            return;
+        }
         Job job = n.networks.craft().start(n, plan);
         if (job != null) {
             job.home(fabricator.device().id());

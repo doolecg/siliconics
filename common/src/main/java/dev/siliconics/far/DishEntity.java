@@ -7,6 +7,7 @@ import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.network.NetDevice;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +35,9 @@ public final class DishEntity extends MachineEntity implements MenuProvider, Aud
     }
     @Override protected void saveLook(ValueOutput out) { out.putBoolean("seeking", seeking); }
     @Override protected void loadLook(ValueInput in) { seeking = in.getBooleanOr("seeking", false); }
+
+    /** The cabinet on the foot is where wires from the sides go in, and it ends below the top row of a bundle. */
+    @Override public boolean takesPlug(Direction side, double[] point) { return side.getAxis() == Direction.Axis.Y || point[1] <= DishBlock.CABINET_TOP - 1.5; }
 
     public Dish dish() { return dish; }
     @Override protected NetDevice device() { return dish; }

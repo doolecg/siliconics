@@ -40,8 +40,9 @@ public class TapeLibrary extends NetDevice implements BackupTarget {
     @Override public boolean on() { return running; }
     @Override public double wants() { return NasFeature.TAPE_WATTS.get(); }
     @Override public void powered(double watts) {
-        if (watts > 0 == running) return;
-        running = watts > 0;
+        boolean now = holds(watts, running);
+        if (now == running) return;
+        running = now;
         look.run();
         changed();
     }

@@ -24,11 +24,14 @@ public final class Places {
         return pick(route, taken, -1);
     }
 
-    public static int pick(Route route, Occupancy taken, int preferred) {
+    public static int pick(Route route, Occupancy taken, int preferred) { return pick(route, taken, preferred, place -> true); }
+
+    /** @param fits says which places the things at the ends of the route can take a plug in */
+    public static int pick(Route route, Occupancy taken, int preferred, java.util.function.IntPredicate fits) {
         List<List<Way>> ways = ways(route, taken);
-        if (preferred >= 0 && preferred < COUNT && clear(route, taken, ways, preferred)) return preferred;
+        if (preferred >= 0 && preferred < COUNT && fits.test(preferred) && clear(route, taken, ways, preferred)) return preferred;
         for (int place = 0; place < COUNT; place++) {
-            if (place != preferred && clear(route, taken, ways, place)) return place;
+            if (place != preferred && fits.test(place) && clear(route, taken, ways, place)) return place;
         }
         return -1;
     }
