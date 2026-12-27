@@ -2,7 +2,9 @@ package dev.siliconics.pocket;
 
 import dev.siliconics.platform.Platform;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -49,6 +51,21 @@ record Pad(BlockPos low, int width, int depth) {
         }
         int w = x1 - x0 + 1, d = z1 - z0 + 1;
         return seen.size() == w * d ? new Found(new Pad(new BlockPos(x0, start.getY() + 1, z0), w, d), "") : new Found(null, "pad_holes");
+    }
+
+    /** The places round the plates and level with them, corners too, in the order one walks round them. */
+    List<BlockPos> ring() {
+        List<BlockPos> out = new ArrayList<>();
+        for (int x = -1; x < width; x++) out.add(low.offset(x, -1, -1));
+        for (int z = -1; z < depth; z++) out.add(low.offset(width, -1, z));
+        for (int x = width; x >= 0; x--) out.add(low.offset(x, -1, depth));
+        for (int z = depth; z >= 0; z--) out.add(low.offset(-1, -1, z));
+        return out;
+    }
+    /** A place in the ring without jump glass, or null. The loader may stand in the ring. */
+    @Nullable BlockPos unglazed(ServerLevel level, BlockPos loader) {
+        for (BlockPos at : ring()) if (!at.equals(loader) && !JumpGlass.is(level, at)) return at;
+        return null;
     }
 
     Vec3i space(int height) { return new Vec3i(width, height, depth); }

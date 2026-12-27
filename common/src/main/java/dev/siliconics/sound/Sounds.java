@@ -4,6 +4,8 @@ import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
 import dev.siliconics.Reg;
+import dev.siliconics.block.MachineEntity;
+import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -60,6 +62,8 @@ public final class Sounds {
             SENSOR_LOOP = cue("sensor_loop", Volume.MACHINES, 16),
             LINK_LOOP = cue("link_loop", Volume.MACHINES, 8),
             ANTENNA_LOOP = cue("antenna_loop", Volume.MACHINES, 8),
+            /** A dish that listens for another one. */
+            RADIO_LOOP = cue("radio_loop", Volume.MACHINES, 8),
             DRIVE_SEEK = cue("drive_seek", Volume.DRIVES, 8),
             DRIVE_FAIL = cue("drive_fail", Volume.DRIVES, 8),
             DRIVE_SPIN_UP = cue("drive_spin_up", Volume.DRIVES, 8),
@@ -88,7 +92,6 @@ public final class Sounds {
             QUBIT_LOOP = cue("qubit_loop", Volume.MACHINES, 16),
             /** Energy going into or out of a store. */
             POWER_LOOP = cue("power_loop", Volume.MACHINES, 8),
-            PLATE_DATA = cue("plate_data", Volume.MACHINES, 8),
             /** A card, module or stick going into or out of its slot. */
             SEAT = cue("seat", Volume.INTERFACE, 8),
             /** An order for crafting was accepted. */
@@ -107,7 +110,7 @@ public final class Sounds {
             ALERTS = volumeOption("alerts", "Volume of warning beeps."),
             INTERFACE = volumeOption("interface", "Volume of the key clicks in the screens of this mod.");
     public static final Config.Option<Integer> LOOPS = Config.clientCount("sound.loops", 8, 0, 64, "Most different hums that are heard at once. Blocks with the same hum are heard as one, from the nearest of them.");
-    /** Set with the speaker in the title bar of our windows, or with its key. */
+    /** Set with its key. The speaker in the title bar of a window silences only the block of that window. */
     public static final Config.Option<Boolean> SILENT = Config.clientFlag("sound.silent", false, "Play none of the sounds of this mod.");
 
     private Sounds() {}
@@ -139,9 +142,9 @@ public final class Sounds {
         return switch (volume) { case FANS -> FANS.get(); case DRIVES -> DRIVES.get(); case MACHINES -> MACHINES.get(); case ALERTS -> ALERTS.get(); case INTERFACE -> INTERFACE.get(); };
     }
 
-    /** Plays a sound at a block for every player near enough to hear it. Does nothing on a client or in an unloaded chunk. */
+    /** Plays a sound at a block for every player near enough to hear it. Does nothing on a client, in an unloaded chunk or at a block that was silenced. */
     public static void play(Level level, BlockPos pos, Cue cue) {
-        if (!(level instanceof ServerLevel server) || !server.isLoaded(pos)) return;
+        if (!(level instanceof ServerLevel server) || !server.isLoaded(pos) || MachineEntity.muted(server, pos)) return;
         BlockPos at = pos.immutable();
         Vec3 centre = Vec3.atCenterOf(at);
         double reach = cue.range + 4;
@@ -152,8 +155,12 @@ public final class Sounds {
         }
     }
 
-    /** Plays a sound to one player, where that player stands. For warnings about things that are far away. */
+    /**
+     * Plays a sound to one player, where that player stands. For warnings about things that are far away, and for what the open
+     * window answers, which is not heard if its block was silenced.
+     */
     public static void tell(ServerPlayer player, Cue cue) {
+        if (cue.volume == Volume.INTERFACE && player.containerMenu instanceof SyncedMenu menu && menu.muted()) return;
         send(player, player.blockPosition(), cue);
         Played played = new Played(player.level().dimension(), player.blockPosition(), cue);
         HEARD.forEach(h -> h.accept(played));

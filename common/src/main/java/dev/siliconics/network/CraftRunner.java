@@ -1,5 +1,6 @@
 package dev.siliconics.network;
 
+import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Job;
@@ -8,6 +9,7 @@ import dev.siliconics.core.craft.Planner;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.craft.Worker;
 import dev.siliconics.sound.Sounds;
+import dev.siliconics.terminal.TerminalWire;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -229,10 +231,17 @@ public final class CraftRunner {
     public void ordered(Job job, ServerPlayer by, ServerLevel level, BlockPos pos) { ordered.put(job, new Orderer(by.getUUID(), level, pos.immutable())); }
 
     /** An orderer who has left the game is not there to be told, so the place of the order sounds. */
-    private void finished(Orderer order) {
+    private void finished(Job job, Orderer order) {
         ServerPlayer player = order.level.getServer().getPlayerList().getPlayer(order.player);
-        if (player != null) Sounds.tell(player, Sounds.CHIME);
-        else Sounds.play(order.level, order.pos, Sounds.CHIME);
+        if (player == null) {
+            Sounds.play(order.level, order.pos, Sounds.CHIME);
+            return;
+        }
+        Sounds.tell(player, Sounds.CHIME);
+        Packets.send(player, "crafted", buf -> {
+            TerminalWire.writeKey(buf, job.want().key());
+            buf.writeVarLong(job.want().amount());
+        });
     }
 
     public void cancel(Network n, Job job) {
@@ -250,7 +259,7 @@ public final class CraftRunner {
         for (Job job : awaited) {
             if (!job.isDone()) continue;
             Orderer order = ordered.remove(job);
-            if (!job.isCancelled()) finished(order);
+            if (!job.isCancelled()) finished(job, order);
         }
     }
 

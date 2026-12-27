@@ -22,5 +22,6 @@ public final class TerminalClient {
             var player = Minecraft.getInstance().player;
             if (player != null && player.containerMenu instanceof TerminalMenu menu && menu.containerId == id) TerminalWire.read(buf, menu.mirror);
         });
+        Packets.onClient("crafted", buf -> CraftToast.show(TerminalWire.readKey(buf), buf.readVarLong()));
     }
 }

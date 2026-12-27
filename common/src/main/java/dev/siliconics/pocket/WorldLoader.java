@@ -144,6 +144,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         Pocket world = disk.isEmpty() ? null : world();
         if (world != null) Pockets.hold(level.getServer(), world.id());
         if (status == Status.READY && on && pad.pad() != null && level.getGameTime() % PadJump.EVERY == 0 && disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
+        if (pad.pad() != null) jump.glow(level, pad.pad());
         if (!Disks.works(disk)) { status = Status.IDLE; MachineBlock.lit(this, world != null); return; }
         if ((level.getGameTime() + getBlockPos().asLong()) % LOOK_EVERY != 0) return;
         status = on ? work(level, disk) : Status.OFF;
@@ -165,7 +166,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         note = null;
         if (pad.pad() == null) return Status.PAD;
         Pad p = pad.pad();
-        return grows ? PadGrowth.run(this, level, p) : jumps ? jump.look(this, level) : breeds ? mobs.run(this, level, p, kind) : fill(level, p, fluid, wet);
+        return grows ? PadGrowth.run(this, level, p) : jumps ? jump.look(this, level, p) : breeds ? mobs.run(this, level, p, kind) : fill(level, p, fluid, wet);
     }
     private Status fill(ServerLevel level, Pad p, @Nullable Fluid fluid, boolean wet) {
         OreMix<Block> ores = wet ? null : ores(level);

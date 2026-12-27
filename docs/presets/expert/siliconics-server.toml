@@ -1,6 +1,6 @@
 # Siliconics expert preset, for large packs such as All the Mods or GregTech packs.
 #
-# Copy this file to config/siliconics-synced.toml in the pack or on the server, before the game
+# Copy this file to config/siliconics-server.toml in the pack or on the server, before the game
 # starts. The server sends these values to every player who joins. Only the changed options are
 # listed: the game fills in every other option with its default the first time it loads the file.
 #
