@@ -56,6 +56,8 @@ public final class Network {
     /** Extra slowdown from outside, such as a hack. 1 for none. */
     private double throttle = 1;
     long nanos;
+    /** Whether all its devices are already listed to be joined again. It is replaced then, so this is never cleared. */
+    boolean marked;
 
     Network(Networks networks, long id, long version, List<NetDevice> devices) {
         this.networks = networks; this.id = id; this.version = version; this.devices = devices;

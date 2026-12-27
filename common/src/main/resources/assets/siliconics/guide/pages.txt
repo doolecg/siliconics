@@ -13,6 +13,7 @@ cron
 commands
 script_examples
 script_faults
+script_mods
 cc_tweaked
 messages
 cables

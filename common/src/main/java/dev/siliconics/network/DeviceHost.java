@@ -28,6 +28,12 @@ public interface DeviceHost {
     /** A click with the crimper. Returns true if there was something to take out. On a client, whether there would be. */
     default boolean crimp(Player player, Direction side, double y) { return false; }
 
+    /**
+     * Whether a plug fits at this point of a side, for blocks that are narrower than a block there. The point is counted in
+     * sixteenths from the corner of the cable's own block, which lies as this one does.
+     */
+    default boolean takesPlug(Direction side, double[] point) { return true; }
+
     /** The one side that takes cables, or null if the player may choose. */
     default @Nullable Direction port() { return null; }
 

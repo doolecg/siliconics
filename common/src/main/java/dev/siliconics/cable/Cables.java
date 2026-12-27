@@ -8,6 +8,7 @@ import dev.siliconics.rack.Rack;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Registers cables and the tools that work on them. */
 public final class Cables {
@@ -34,6 +36,14 @@ public final class Cables {
     public static final Reg.Entry<Crimper> CRIMPER = Reg.item("crimper", p -> new Crimper(p.stacksTo(1)));
     public static final Reg.Entry<Conduit> CONDUIT = Reg.item("conduit", Conduit::new);
     public static final Reg.Entry<Item> COPPER_WIRE = Reg.item("copper_wire"), INSULATION = Reg.item("insulation"), RJ45_PLUG = Reg.item("rj45_plug"), GLASS_FIBRE = Reg.item("glass_fibre");
+
+    /** A socket that is part of a block, which a plug goes into without a collar of its own. */
+    public interface OwnSocket {
+        /** How deep a plug at this point of a side goes in, in sixteenths of a block, or 0 if the block has no socket there. */
+        double depth(BlockState state, Direction side, double[] point);
+    }
+    /** Set by the feature that has such a block. */
+    public static OwnSocket ownSocket = (state, side, point) -> 0;
 
     private Cables() {}
 

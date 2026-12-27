@@ -55,6 +55,8 @@ public final class Rack {
     public static void register() {
         Packets.onServer("back", (player, buf) -> RackEntity.back(player, buf.readVarInt()));
         Hooks.CRAFTED.add((player, used) -> handBack(player, used));
+        Hooks.PLAYER_LEFT.add(RackEntity::forget);
+        Hooks.SERVER_STOPPING.add(server -> RackEntity.forget(null));
     }
 
     public static ItemStack lead(CableType type) { return new ItemStack(type == CableType.FIBRE ? FIBRE_LEAD.get() : LEAD.get()); }

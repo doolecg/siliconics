@@ -110,7 +110,15 @@ public final class Laying {
             CablePart p = plate.get().make().apply(new CableEntity(RunInfo.pos(e.cell()), Cables.BLOCK.get().defaultBlockState()), e.side());
             CableEntity.occupy(taken, p);
         }
-        int place = Places.pick(route, taken, like);
+        // Something narrow, such as the mast of a dish, takes a plug only where its connection box is.
+        java.util.function.IntPredicate fits = at -> {
+            for (End e : ends) {
+                Direction to = Direction.values()[e.side().ordinal()];
+                if (level.getBlockEntity(RunInfo.pos(e.cell().step(e.side()))) instanceof DeviceHost h && !h.takesPlug(to.getOpposite(), Places.point(at))) return false;
+            }
+            return true;
+        };
+        int place = Places.pick(route, taken, like, fits);
         return place < 0 ? new Result(route, -1, "siliconics.lay.full") : new Result(route, place, null);
     }
 

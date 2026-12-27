@@ -532,8 +532,9 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         return total;
     }
     @Override public void powered(double watts) {
-        if (watts > 0 == running) return;
-        running = watts > 0;
+        boolean now = holds(watts, running);
+        if (now == running) return;
+        running = now;
         lastWork = 0;
         look.run();
         changed();

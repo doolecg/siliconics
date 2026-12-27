@@ -96,6 +96,21 @@ public abstract class NetDevice {
     public double copperBoost() { return 0; }
     /** Called each tick with the energy delivered, in watts. Only for devices that want power. */
     public void powered(double watts) {}
+    /** Ticks without any power before a device that runs goes off. */
+    private static final int DIP = 20;
+    private long fed = Long.MIN_VALUE / 2;
+    /**
+     * For {@link #powered}, in a device that goes on and off with its supply: whether it counts as powered. At once when power
+     * comes, and until it has been gone for a while, because each change builds the network again and a poor supply may give
+     * nothing every other tick.
+     *
+     * @param was whether it counted as powered until now
+     */
+    protected final boolean holds(double watts, boolean was) {
+        long now = networks().now();
+        if (watts > 0) fed = now;
+        return watts > 0 || was && now - fed < DIP;
+    }
     private double fraction;
     /** The whole FE in the watts of one tick. What is left of an FE is kept for the next tick. */
     protected final long wholeFe(double watts) {

@@ -37,6 +37,7 @@ final class FabricatorTests {
         SharedGameTests.add("fabricatorWorksInItsTime", 300, FabricatorTests::fabricatorWorksInItsTime);
         SharedGameTests.add("fabricatorsShareAnOrder", 200, FabricatorTests::fabricatorsShareAnOrder);
         SharedGameTests.add("fabricatorMakesFromItsStick", 200, FabricatorTests::fabricatorMakesFromItsStick);
+        SharedGameTests.add("twoPlayersStartOneOrder", 200, FabricatorTests::twoPlayersStartOneOrder);
         SharedGameTests.add("brokenFabricatorLosesNothing", 200, FabricatorTests::brokenFabricatorLosesNothing);
         SharedGameTests.add("memoryReaderInstalls", 200, FabricatorTests::memoryReaderInstalls);
         SharedGameTests.add("memoryReaderSaysNoRoom", 60, FabricatorTests::memoryReaderSaysNoRoom);
@@ -165,6 +166,43 @@ final class FabricatorTests {
             b.check(orders.get(Sounds.CHIME).size() == 1, "a finished order did not chime");
             b.check(f.stick().getItem(0).is(sticks(b).getItem()), "the stick is gone");
             b.player.containerMenu = b.player.inventoryMenu;
+            h.succeed();
+        });
+    }
+
+    /** Two players press Start while neither order has begun, because plans are worked out away from the server thread. */
+    private static void twoPlayersStartOneOrder(GameTestHelper h) {
+        Bench b = new Bench(h), other = new Bench(h);
+        Computer c = computer(b, "ssd");
+        Fabricator f = fabricator(b, B);
+        h.runAfterDelay(5, () -> {
+            Network n = b.network(c);
+            n.insert(null, 0, b.key(PLANKS), 16, true);
+            b.networks().setAccess(c.id(), b.networks().access(c.id()).withPlayer(other.player.getUUID(), java.util.Set.of(dev.siliconics.core.security.Right.values())));
+            FabricatorMenu first = open(b, f, FabricatorMenu.class), second = open(other, f, FabricatorMenu.class);
+            first.getSlot(0).set(sticks(b));
+            press(b, FabricatorMenu.AMOUNT, buf -> buf.writeVarLong(4));
+            // A plan this small may be ready before the press returns. Then there is nothing to test, so it is tried again.
+            for (int i = 0; i < 50 && first.order != FabricatorMenu.Order.PLANNING; i++) {
+                press(b, FabricatorMenu.STOP, buf -> {});
+                press(b, FabricatorMenu.START, buf -> {});
+            }
+            b.check(first.order == FabricatorMenu.Order.PLANNING, "the first order never had to wait for its plan");
+            b.check(n.jobs().jobs().isEmpty(), "an order runs before its plan was looked at");
+            press(other, FabricatorMenu.START, buf -> {});
+            b.check(second.order == FabricatorMenu.Order.PLANNING || !n.jobs().jobs().isEmpty(), "the second player could not press Start");
+            h.runAfterDelay(5, () -> {
+                first.broadcastChanges();
+                second.broadcastChanges();
+                b.check(first.order == FabricatorMenu.Order.NONE && second.order == FabricatorMenu.Order.NONE, "the orders are " + first.order + " and " + second.order);
+            });
+        });
+        h.runAfterDelay(80, () -> {
+            Network n = b.network(c);
+            b.same(n.count(b.key(STICK)), 4, "sticks of one order");
+            b.same(n.count(b.key(PLANKS)), 14, "planks left after one order");
+            b.player.containerMenu = b.player.inventoryMenu;
+            other.player.containerMenu = other.player.inventoryMenu;
             h.succeed();
         });
     }

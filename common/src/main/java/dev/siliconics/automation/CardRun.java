@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -903,7 +904,7 @@ final class CardRun {
     List<Recipe> recipes() { return kind() == CardKind.MACHINE && enabled() ? known() : List.of(); }
 
     /** What the recipes were read from, all of which is replaced and never changed in place, and what came of it. */
-    private record Read(ItemStack card, @Nullable Object sticks, String group, List<Recipe> shared, List<RecipeFiles.File> files, List<Recipe> recipes) {}
+    private record Read(ItemStack card, @Nullable Object sticks, String group, List<Recipe> shared, List<RecipeFiles.File> files, List<Recipe> recipes, Set<ResKey> makes) {}
     private @Nullable Read read;
 
     /** The recipes of the card whether or not redstone lets it work. Asked for by every job in every tick, so they are kept. */
@@ -915,7 +916,15 @@ final class CardRun {
         Network network = device().network();
         List<RecipeFiles.File> files = network == null || group.isBlank() ? List.of() : RecipeFiles.of(network);
         List<Recipe> shared = network == null || group.isBlank() ? List.of() : CardBook.of(network).group(group);
-        if (read == null || read.card != card || read.sticks != sticks || !read.group.equals(group) || read.shared != shared || read.files != files) read = new Read(card, sticks, group, shared, files, List.copyOf(read(group, shared, files)));
+        if (read == null || read.card != card || read.sticks != sticks || !read.group.equals(group) || read.shared != shared || read.files != files) {
+            List<Recipe> recipes = List.copyOf(read(group, shared, files));
+            Set<ResKey> makes = new HashSet<>();
+            for (Recipe r : recipes) {
+                makes.add(r.result().key());
+                r.extras().forEach(e -> makes.add(e.key()));
+            }
+            read = new Read(card, sticks, group, shared, files, recipes, makes);
+        }
         return read.recipes;
     }
     private Set<Recipe> read(String group, List<Recipe> shared, List<RecipeFiles.File> files) {
@@ -1049,8 +1058,8 @@ final class CardRun {
 
     long collect(ResKey key, long max) {
         if (kind() != CardKind.MACHINE || settings().machine().pull() == MachineSetup.Pull.NEVER) return 0;
-        boolean makes = recipes().stream().anyMatch(r -> r.result().key().equals(key) || r.extras().stream().anyMatch(e -> e.key().equals(key)));
-        if (!makes) return 0;
+        // A card at rest offers nothing. Asking for its recipes also brings what they make up to date.
+        if (recipes().isEmpty() || !read.makes.contains(key)) return 0;
         long got = 0;
         List<Platform.Neighbour> exits = sides(MachineSetup.Use::out);
         for (ResourcePort out : key.kind() == ResKey.Kind.FLUID ? fluids(exits) : items(exits)) if (got < max) got += out.extract(key, max - got, true);
