@@ -91,8 +91,9 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     @Override public boolean on() { return running; }
     @Override public double wants() { return model.watts.get(); }
     @Override public void powered(double watts) {
-        if (watts > 0 == running) return;
-        running = watts > 0;
+        boolean now = holds(watts, running);
+        if (now == running) return;
+        running = now;
         look.run();
         changed();
     }

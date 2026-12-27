@@ -570,7 +570,9 @@ public final class Networks extends Saves.Data {
     private void touched(long device) {
         stale.add(device);
         NetDevice d = live.get(device);
-        if (d != null && d.network != null) d.network.devices().forEach(m -> stale.add(m.id));
+        if (d == null || d.network == null || d.network.marked) return;
+        d.network.marked = true;
+        d.network.devices().forEach(m -> stale.add(m.id));
     }
 
     private void rebuild() {

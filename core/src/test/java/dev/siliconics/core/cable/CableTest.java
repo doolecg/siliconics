@@ -77,6 +77,14 @@ class CableTest {
         for (Side a : Side.ALL) for (Side b : Side.ALL) if (a != b) assertTrue(Places.pick(route(CableType.HEAVY, a, b), new Occupancy()) >= 0, a + " to " + b);
     }
 
+    /** Something narrow at the end of a cable takes a plug in a few places only. */
+    @Test void pickKeepsToPlacesThatFit() {
+        Route route = route(CableType.CAT5E, Side.WEST, Side.EAST);
+        assertEquals(4, Places.pick(route, new Occupancy(), 2, place -> place >= 4));
+        assertEquals(6, Places.pick(route, new Occupancy(), 6, place -> place >= 4));
+        assertEquals(-1, Places.pick(route, new Occupancy(), 0, place -> false));
+    }
+
     @Test void noClearPlaceGivesMinusOne() {
         Occupancy occupancy = new Occupancy();
         Aabb part = new Aabb(0, 0, 0, 16, 16, 16);

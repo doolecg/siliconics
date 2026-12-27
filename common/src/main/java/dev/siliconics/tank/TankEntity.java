@@ -96,7 +96,8 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     Pool pool() { return pool == null ? Pool.around(this) : pool; }
     List<TankEntity> beside() {
         List<TankEntity> out = new ArrayList<>(6);
-        if (level != null) for (Direction d : Direction.values()) {
+        // A window that is still open on a broken tank asks once more. Its fluid went with the item, so it must not pool with the rest.
+        if (level != null && !isRemoved()) for (Direction d : Direction.values()) {
             BlockPos at = getBlockPos().relative(d);
             if (level.isLoaded(at) && level.getBlockEntity(at) instanceof TankEntity t && !t.isRemoved()) out.add(t);
         }

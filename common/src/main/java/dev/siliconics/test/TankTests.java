@@ -41,6 +41,7 @@ final class TankTests {
         SharedGameTests.add("tanksOfTwoFluidsStayApart", 60, TankTests::tanksOfTwoFluidsStayApart);
         SharedGameTests.add("tankKeepsFluidAsItem", 60, TankTests::tankKeepsFluidAsItem);
         SharedGameTests.add("brokenTankLosesNothing", 60, TankTests::brokenTankLosesNothing);
+        SharedGameTests.add("openWindowOnBrokenTankMakesNothing", 60, TankTests::openWindowOnBrokenTankMakesNothing);
         SharedGameTests.add("tankIsNetworkStorage", 100, TankTests::tankIsNetworkStorage);
         SharedGameTests.add("twoCablesCountTankOnce", 100, TankTests::twoCablesCountTankOnce);
         SharedGameTests.add("pipesReachTank", 60, TankTests::pipesReachTank);
@@ -193,6 +194,27 @@ final class TankTests {
         h.succeed();
     }
     private static int read(GameTestHelper h) { return h.getBlockState(A).getAnalogOutputSignal(h.getLevel(), h.absolutePos(A)); }
+
+    /** One player has the window of a tank open while another breaks it. The window asks the tank once more before it closes. */
+    private static void openWindowOnBrokenTankMakesNothing(GameTestHelper h) {
+        Bench b = new Bench(h);
+        TankEntity one = tank(b, A), two = tank(b, A.east()), three = tank(b, A.east(2));
+        two.insert(water(h), 90_001, true);
+        b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(A.east())));
+        b.check(two.cell().open(b.player) && b.player.containerMenu != b.player.inventoryMenu, "the window of the tank did not open");
+        var window = b.player.containerMenu;
+        BlockPos at = h.absolutePos(A.east());
+        var state = h.getLevel().getBlockState(at);
+        h.getLevel().removeBlock(at, false);
+        Tanks.Held held = Block.getDrops(state, h.getLevel(), at, two, b.player, ItemStack.EMPTY).getFirst().get(Tanks.HELD.get());
+        b.check(held != null, "the broken tank came out empty");
+        // Before anything else looks at the tanks that are left, as the game does in the tick of the break.
+        for (int i = 0; i < 4; i++) window.broadcastChanges();
+        b.same(one.joined(), 1, "tanks left together");
+        b.same(one.stored() + three.stored() + held.amount(), 90_001, "water in the pieces");
+        b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
 
     private static void tankIsNetworkStorage(GameTestHelper h) {
         Bench b = new Bench(h);

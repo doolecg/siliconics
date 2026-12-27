@@ -133,25 +133,13 @@ public final class BoxStateModel implements IDynamicBakedModel {
                 ModelBox.Face f = b.face(s);
                 if (f == null) continue;
                 Direction d = Direction.values()[s.ordinal()];
-                float[] uv = f.uv() == null ? uvs(d, from, to) : new float[] {f.uv().u0(), f.uv().v0(), f.uv().u1(), f.uv().v1()};
-                BlockElementFace face = new BlockElementFace(null, -1, "", new BlockFaceUV(uv, f.rotation()), f.glow() ? GLOW : null, new MutableObject<>());
+                ModelBox.Uv uv = b.uv(s);
+                BlockElementFace face = new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {uv.u0(), uv.v0(), uv.u1(), uv.v1()}, f.rotation()), f.glow() ? GLOW : null, new MutableObject<>());
                 BakedQuad quad = FACES.bakeQuad(from, to, face, sprite(f.texture()), d, BlockModelRotation.X0_Y0, turn, true);
                 quads.add(b.slant() == null ? quad : slanted(quad, b));
             }
         }
         return List.copyOf(quads);
-    }
-
-    /** The picture a model file gives a face when it names none: the part of the texture the face covers. */
-    private static float[] uvs(Direction face, Vector3f from, Vector3f to) {
-        return switch (face) {
-            case DOWN -> new float[] {from.x(), 16 - to.z(), to.x(), 16 - from.z()};
-            case UP -> new float[] {from.x(), from.z(), to.x(), to.z()};
-            case NORTH -> new float[] {16 - to.x(), 16 - to.y(), 16 - from.x(), 16 - from.y()};
-            case SOUTH -> new float[] {from.x(), 16 - to.y(), to.x(), 16 - from.y()};
-            case WEST -> new float[] {from.z(), 16 - to.y(), to.z(), 16 - from.y()};
-            case EAST -> new float[] {16 - to.z(), 16 - to.y(), 16 - from.z(), 16 - from.y()};
-        };
     }
 
     // Each corner of a block quad takes eight ints, of which the first three are its place.

@@ -634,6 +634,8 @@ final class CommsTests {
             b.check(seen(b, menu).reading.mail().text().equals("Restart at noon") && seen(b, menu).unread == 0, "it cannot be read");
             press(b, c[1], DesktopMenu.DELETE, buf -> buf.writeVarLong(first.id()));
             b.check(seen(b, menu).letters.stream().noneMatch(l -> l.id() == first.id()), "it cannot be put away");
+            // Every inbox on the server shows it, also those of the tests that run beside this one.
+            dev.siliconics.comms.CommsData.of(server).announcements().clear();
 
             // Everybody in these tests has the same name, so the player is named by where they stand.
             b.player.setPos(Vec3.atCenterOf(h.absolutePos(A)));

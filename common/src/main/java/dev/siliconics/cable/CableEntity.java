@@ -13,6 +13,7 @@ import dev.siliconics.core.cable.Aabb;
 import dev.siliconics.core.cable.Box;
 import dev.siliconics.core.cable.Occupancy;
 import dev.siliconics.core.cable.Places;
+import dev.siliconics.core.cable.Way;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -75,6 +76,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     private volatile Map<Side, CablePart> parts = new EnumMap<>(Side.class);
     /** Only the server knows them. A client sees them in the strands. */
     private final List<Joint> joints = new ArrayList<>();
+    /** Sides where the block next door has a socket of its own. Kept with the look, because chunks are drawn on other threads. */
+    private volatile int seats;
     /** Whether it is a frame in a wall, which stays when the last cable leaves. */
     private boolean frame;
     private @Nullable BlockState cover;
@@ -237,6 +240,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
         dropTemporaryParts(networks);
         dropJoints(networks);
+        seats = seatsNow();
         if (bare()) vanish(); else lookChanged();
     }
 
@@ -256,6 +260,17 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         if (level != null && level.getBlockEntity(getBlockPos()) == this) level.setBlock(getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
     }
 
+    /** The sides where a plug meets a block that has a socket of its own. */
+    private int seatsNow() {
+        int out = 0;
+        if (level != null) for (Strand s : strands) for (Way w : s.ways()) if (w.plug()) {
+            Direction to = Direction.values()[w.side().ordinal()];
+            BlockPos at = getBlockPos().relative(to);
+            if (level.isLoaded(at) && Cables.ownSocket.depth(level.getBlockState(at), to.getOpposite(), Places.point(s.place())) > 0) out |= 1 << w.side().ordinal();
+        }
+        return out;
+    }
+
     /** Where a cable ends on a side. Below 0 it runs on past the block. Subtracting keeps a plain 0 from turning into -0, which would not equal it. */
     private double stop(Cell cell, Side side, int place) {
         CablePart p = parts.get(side);
@@ -267,9 +282,11 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         Direction out = Direction.values()[side.ordinal()];
         BlockPos at = getBlockPos().relative(out);
         if (level == null || !level.isLoaded(at) || !(level.getBlockEntity(at) instanceof DeviceHost) || level.getBlockEntity(at) instanceof CableEntity) return 0;
+        double[] point = Places.point(place);
+        double own = Cables.ownSocket.depth(level.getBlockState(at), out.getOpposite(), point);
+        if (own > 0) return own;
         VoxelShape body = level.getBlockState(at).getShape(level, at);
         if (body.isEmpty()) return 0;
-        double[] point = Places.point(place);
         Vec3 from = new Vec3(at.getX() + point[0] / 16, at.getY() + point[1] / 16, at.getZ() + point[2] / 16).relative(out, -0.5 - offset(point, side));
         BlockHitResult hit = body.clip(from.relative(out, -0.01), from.relative(out, 1), at);
         // A plug that would pass over or beside the body goes as deep as the body's nearest side.
@@ -329,6 +346,9 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
         changed |= dropTemporaryParts(networks);
         dropJoints(networks);
+        int had = seats;
+        seats = seatsNow();
+        changed |= had != seats;
         if (bare()) vanish(); else if (changed || solid() != getBlockState().getValue(CableBlock.SOLID)) lookChanged();
     }
 
@@ -446,7 +466,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         else {
             List<Strand> now = List.copyOf(strands);
             for (Strand s : now) for (Box b : s.boxes()) out.add(StrandLook.box(b, s));
-            StrandLook.sockets(now, out);
+            int own = seats;
+            StrandLook.sockets(now, side -> (own >> side.ordinal() & 1) != 0, out);
             StrandLook.joints(now, out);
             StrandLook.strap(now, getBlockPos(), out);
         }
@@ -457,6 +478,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     // ------------------------------------------------------------------ saving
     private void saveLook(ValueOutput out) {
         out.store("strands", Strand.CODEC.listOf(), List.copyOf(strands));
+        if (seats != 0) out.putInt("seats", seats);
         out.storeNullable("cover", BlockState.CODEC, cover);
         if (cover != null) out.storeNullable("cover_data", CompoundTag.CODEC, coverData);
         if (frame && cover == null) out.putBoolean("frame", true);
@@ -502,6 +524,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     private void read(ValueInput in) {
         boolean client = level != null && level.isClientSide();
         strands = new ArrayList<>(in.read("strands", Saves.list(Strand.CODEC)).orElse(List.of()));
+        seats = in.getIntOr("seats", 0);
         cover = in.read("cover", BlockState.CODEC).orElse(null);
         coverData = in.read("cover_data", CompoundTag.CODEC).orElse(null);
         rebuildCoverModel();

@@ -7,7 +7,6 @@ import dev.siliconics.cable.Cables;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.cable.Strand;
-import dev.siliconics.cable.StrandLook;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
 import dev.siliconics.network.DeviceHost;
@@ -124,9 +123,21 @@ final class CableTests {
         b.computer(to);
         b.fine(b.cable(CableType.CAT5E, 0, from, Direction.SOUTH, to, Direction.NORTH));
         for (int z = 6; z < 9; z++) {
-            long rims = b.bundle(new BlockPos(3, 1, z)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals(StrandLook.RIM_TEXTURE))).count();
-            b.same(rims, z == 7 ? 0 : 1, "sockets at " + z);
+            // The floor of a socket is the one dark face it has.
+            var floors = b.bundle(new BlockPos(3, 1, z)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))).toList();
+            b.same(floors.size(), z == 7 ? 0 : 1, "sockets at " + z);
+            if (floors.isEmpty()) continue;
+            var back = floors.getFirst();
+            b.same(back.faces().size(), 6, "sides of the back of a socket, which must be closed all round");
+            b.check(Math.abs(back.x1() - back.x0() - 3) < .001 && Math.abs(back.y1() - back.y0() - 3) < .001, "the socket of a thin cable is " + (back.x1() - back.x0()) + " wide");
         }
+        // The thickest cable gets a socket of its own size.
+        BlockPos bank = new BlockPos(8, 1, 5), other = new BlockPos(8, 1, 9);
+        b.machine("battery_bank", bank, Direction.NORTH);
+        b.machine("battery_bank", other, Direction.NORTH);
+        b.fine(b.cable(CableType.HEAVY, -1, bank, Direction.SOUTH, other, Direction.NORTH));
+        var wide = b.bundle(new BlockPos(8, 1, 6)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))).findFirst().orElseThrow();
+        b.check(Math.abs(wide.x1() - wide.x0() - 6) < .001, "the socket of a heavy cable is " + (wide.x1() - wide.x0()) + " wide");
         h.succeed();
     }
 

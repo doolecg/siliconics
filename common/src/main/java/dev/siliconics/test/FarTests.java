@@ -42,6 +42,7 @@ final class FarTests {
         SharedGameTests.add("relaysChain", 200, FarTests::relaysChain);
         SharedGameTests.add("fifthRelayDoesNotLoad", 200, FarTests::fifthRelayDoesNotLoad);
         SharedGameTests.add("unpoweredRelayUnloads", 300, FarTests::unpoweredRelayUnloads);
+        SharedGameTests.add("dishTakesWiresInItsCabinet", 40, FarTests::dishTakesWiresInItsCabinet);
         SharedGameTests.add("rainSlowsRelay", 200, FarTests::rainSlowsRelay);
         SharedGameTests.add("outOfRangeStaysApart", 300, FarTests::outOfRangeStaysApart);
         SharedGameTests.add("relayNeedsRights", 100, FarTests::relayNeedsRights);
@@ -78,6 +79,28 @@ final class FarTests {
     }
 
     private static void pair(Bench b, Dish from, Dish to) { b.fine(Dishes.pair(b.player, from, to.id())); }
+
+    /** The mast is thinner than a plug's socket, so a wire from the side ends at the cabinet on the foot and never above it. */
+    private static void dishTakesWiresInItsCabinet(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Base base = base(b, new BlockPos(8, 1, 4), "radio_card_advanced");
+        var plug = b.bundle(base.mast().north()).strands().getFirst().ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
+        b.check(Math.abs(plug.stop() + 3.5) < .001, "the plug ends " + -plug.stop() + " sixteenths into the block of the dish, not at its cabinet");
+        // What reaches out of the block of the cable still shows its own texture, and not the one stored beside it.
+        var out = b.bundle(base.mast().north()).boxes().stream().filter(x -> x.z1() > 16).toList();
+        b.check(!out.isEmpty(), "nothing reaches into the block of the dish");
+        for (var box : out) for (var side : box.faces().keySet()) {
+            var uv = box.uv(side);
+            b.check(Math.min(Math.min(uv.u0(), uv.u1()), Math.min(uv.v0(), uv.v1())) >= 0 && Math.max(Math.max(uv.u0(), uv.u1()), Math.max(uv.v0(), uv.v1())) <= 16, "the " + side + " of " + box + " shows " + uv);
+        }
+        DishEntity dish = (DishEntity) h.getLevel().getBlockEntity(h.absolutePos(base.mast()));
+        for (int place = 0; place < dev.siliconics.core.cable.Places.COUNT; place++) {
+            double[] at = dev.siliconics.core.cable.Places.point(place);
+            b.check(dish.takesPlug(Direction.NORTH, at) == at[1] <= 8, "place " + place + " at the side of a dish");
+            b.check(dish.takesPlug(Direction.DOWN, at), "place " + place + " under a dish");
+        }
+        h.succeed();
+    }
 
     private static boolean joined(Computer a, Computer c) { return a.network() != null && a.network() == c.network(); }
     private static boolean apart(Computer a, Computer c) { return a.network() != null && c.network() != null && a.network() != c.network(); }

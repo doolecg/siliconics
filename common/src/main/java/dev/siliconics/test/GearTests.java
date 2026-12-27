@@ -15,6 +15,7 @@ import dev.siliconics.gear.Switch;
 import dev.siliconics.gear.SwitchEntity;
 import dev.siliconics.gear.SwitchMenu;
 import dev.siliconics.network.NetDevice;
+import dev.siliconics.network.Network;
 import dev.siliconics.network.RunInfo;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,7 @@ final class GearTests {
         SharedGameTests.add("repeaterRestartsLength", 100, GearTests::repeaterRestartsLength);
         SharedGameTests.add("conduitSurvivesExplosion", 80, GearTests::conduitSurvivesExplosion);
         SharedGameTests.add("wallSocketJoinsBothSides", 100, GearTests::wallSocketJoinsBothSides);
+        SharedGameTests.add("wallSocketSeatsItsPlug", 40, GearTests::wallSocketSeatsItsPlug);
         SharedGameTests.add("portVlanSplitsNetwork", 80, GearTests::portVlanSplitsNetwork);
         SharedGameTests.add("routerJoinsTwoVlans", 80, GearTests::routerJoinsTwoVlans);
         SharedGameTests.add("slowPortLimitsFastCable", 80, GearTests::slowPortLimitsFastCable);
@@ -52,6 +54,7 @@ final class GearTests {
         SharedGameTests.add("strangerCannotSetPorts", 80, GearTests::strangerCannotSetPorts);
         SharedGameTests.add("quickMoveRespectsPickup", 80, GearTests::quickMoveRespectsPickup);
         SharedGameTests.add("cableTesterNamesSlowestHop", 80, GearTests::cableTesterNamesSlowestHop);
+        SharedGameTests.add("powerDipsChangeNothing", 160, GearTests::powerDipsChangeNothing);
     }
 
     private static final BlockPos SW = new BlockPos(8, 1, 8), SW2 = new BlockPos(16, 1, 8),
@@ -108,6 +111,48 @@ final class GearTests {
     /** The platform has no floor at its lowest level, and a cable drops to one. With a floor it runs level and straight. */
     private static void floor(Bench b) {
         for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) b.h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
+    /** Supplies that give every other tick keep their devices on in one lasting network. Without any they go off. */
+    private static void powerDipsChangeNothing(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Switch s = powered(b, "switch_8", SW);
+        Computer c = diskless(b, A, false, null);
+        generator(b, supply(A));
+        power(b, supply(A), A);
+        join(b, CableType.CAT5E, SW, Direction.SOUTH, A, Direction.NORTH);
+        boolean[] cut = {false};
+        Network[] built = {null};
+        // By the clock of the level, which the networks follow later in the same tick. The plan of the grid, made every ten
+        // ticks, then finds the supply full.
+        h.onEachTick(() -> {
+            if (built[0] != null && !cut[0]) b.check(s.on() && c.on() && s.network() == built[0], "a dip in the power changed the network");
+            for (BlockPos at : List.of(supply(SW), supply(A))) {
+                if (!cut[0] && h.getLevel().getGameTime() % 2 == 0) b.energy(at);
+                else b.drain(b.entity(at, dev.siliconics.computer.TowerCase.class).computer());
+            }
+        });
+        h.runAfterDelay(20, () -> {
+            b.check(s.on() && c.on(), "a device with a poor supply is not on");
+            var n = b.network(s);
+            b.check(n == b.network(c), "the two are not in one network");
+            built[0] = n;
+            h.runAfterDelay(60, () -> {
+                // Two changes in one tick: the network is built again, with both.
+                built[0] = null;
+                s.rename("one");
+                c.rename("two");
+                h.runAfterDelay(2, () -> {
+                    var next = b.network(s);
+                    b.check(next != n && next == b.network(c) && next.devices().size() == 2, "two changes in a tick left the network wrong");
+                    cut[0] = true;
+                    h.runAfterDelay(40, () -> {
+                        b.check(!s.on() && !c.on(), "a device without power is still on");
+                        h.succeed();
+                    });
+                });
+            });
+        });
     }
 
     private static void switchMovesSlowly(GameTestHelper h) {
@@ -307,6 +352,22 @@ final class GearTests {
                 h.succeed();
             });
         });
+    }
+
+    /** A wall socket has a well of its own, so the plug goes into the block and gets no socket laid over it. */
+    private static void wallSocketSeatsItsPlug(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos wall = new BlockPos(10, 1, 16);
+        b.machine("wall_socket", wall, Direction.NORTH);
+        b.computer(new BlockPos(10, 1, 10));
+        join(b, CableType.CAT5E, new BlockPos(10, 1, 10), Direction.SOUTH, wall, Direction.NORTH);
+        CableEntity last = b.bundle(wall.north());
+        var plug = last.strands().getFirst().ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
+        b.check(Math.abs(plug.stop() + 2.1) < .001, "the plug ends " + -plug.stop() + " sixteenths inside the wall socket");
+        b.check(last.boxes().stream().noneMatch(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))), "a socket was laid over the one of the block");
+        // At the computer, which has none of its own, the plug still gets one.
+        b.check(b.bundle(new BlockPos(10, 1, 11)).boxes().stream().anyMatch(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))), "the plug at the computer has no socket");
+        h.succeed();
     }
 
     private static void wallSocketJoinsBothSides(GameTestHelper h) {

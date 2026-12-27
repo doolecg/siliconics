@@ -112,7 +112,8 @@ public final class PlateMenu extends SyncedMenu {
         Container sticks = server ? new ItemBox(this::card, Automation.STICKS::get, CardItem.MOST_STICKS, this::cardChanged) : new SimpleContainer(CardItem.MOST_STICKS);
         for (int i = 0; i < PortPlate.CARDS; i++) {
             addSlot(new Guarded(cards, i, LEFT + i * 20 + 1, CARD_Y + 1) {
-                @Override boolean takes(ItemStack stack) { return stack.getItem() instanceof CardItem; }
+                // A card in the hand has no plate behind these slots, so what went in would be gone when the window closes.
+                @Override boolean takes(ItemStack stack) { return PlateMenu.this.hand == null && stack.getItem() instanceof CardItem; }
                 @Override public boolean isActive() { return PlateMenu.this.hand == null; }
             });
         }

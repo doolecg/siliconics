@@ -15,6 +15,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 
@@ -58,38 +59,82 @@ public final class StrandLook {
         return new ModelBox(a.x0(), a.y0(), a.z0(), a.x1(), a.y1(), a.z1(), b.turn(), b.slant(), faces);
     }
 
-    /**
-     * The sockets that plugs go into, on the face of whatever is there. Plugs side by side share one, because they sit too close
-     * together for a rim each.
-     */
-    static void sockets(List<Strand> strands, List<ModelBox> out) {
-        Map<Way, List<double[]>> plugs = new LinkedHashMap<>();
-        Map<Way, Double> extra = new LinkedHashMap<>();
-        for (Strand s : strands) for (Way w : s.ways()) if (w.plug()) {
-            plugs.computeIfAbsent(w, k -> new ArrayList<>()).add(Places.point(s.place()));
-            extra.merge(w, Math.max(0, s.type().radius - CableType.POWER.radius), Math::max);
+    /** The three sizes of socket, by the cable that goes in. Half widths and depths in sixteenths of a block. */
+    private enum Socket {
+        SMALL(1.5, 1.35, .5, .2, .8, .3), MEDIUM(1.9, 1.55, .7, .25, 1.0, .35), LARGE(3.0, 2.6, .9, .3, 1.9, .45);
+        final double rim, hole, deep, back, contacts, row;
+        Socket(double rim, double hole, double deep, double back, double contacts, double row) {
+            this.rim = rim; this.hole = hole; this.deep = deep; this.back = back; this.contacts = contacts; this.row = row;
         }
-        plugs.forEach((way, points) -> {
-            Side side = way.side();
-            double[] low = {16, 16, 16}, high = {0, 0, 0};
-            for (double[] p : points) for (int q = 0; q < 3; q++) { low[q] = Math.min(low[q], p[q]); high[q] = Math.max(high[q], p[q]); }
-            double wide = extra.get(way), hole = HOLE + wide;
-            double wall = side.sign() > 0 ? 16 - way.stop() : way.stop();
-            Map<Side, Face> rim = ModelBox.all(new Face(RIM_TEXTURE));
-            rim.remove(side);
-            out.add(layer(low, high, side, RIM + wide, wall, wall - side.sign() * THICK, rim));
-            double front = wall - side.sign() * (THICK + .02);
-            out.add(layer(low, high, side, hole, front, front, Map.of(side.opposite(), new Face("block/part/dark", new ModelBox.Uv(4, 4, 8, 8), 0, false))));
-            // A row of contacts along the foot of the hole.
-            int foot = side.axis() == 1 ? 2 : 1;
-            if (foot == 1) high[1] = low[1] -= hole - .35; else low[2] = high[2] += hole - .35;
-            double[] a = low.clone(), b = high.clone();
-            a[foot] -= .2; b[foot] += .2;
-            int row = 3 - foot - side.axis();
-            a[row] -= hole - .5; b[row] += hole - .5;
-            out.add(layer(a, b, side, 0, front - side.sign() * .02, front - side.sign() * .02, Map.of(side.opposite(), new Face("block/part/gold", new ModelBox.Uv(0, 0, 2, 2), 0, false))));
-        });
+        static Socket of(CableType type) { return type == CableType.HEAVY ? LARGE : type == CableType.POWER ? MEDIUM : SMALL; }
     }
+    private record Plug(double[] at, Socket size) {}
+
+    /**
+     * The socket that each plug goes into, on the face of whatever is there: a collar of its own, as wide as its cable needs and
+     * closed all round, so that it also looks right on something narrower than itself.
+     *
+     * @param seated says whether the thing on a side has a socket of its own, which a plug that reaches into it needs no collar for
+     */
+    static void sockets(List<Strand> strands, Predicate<Side> seated, List<ModelBox> out) {
+        Map<Way, List<Plug>> plugs = new LinkedHashMap<>();
+        for (Strand s : strands) for (Way w : s.ways()) if (w.plug() && !(w.stop() < 0 && seated.test(w.side()))) {
+            plugs.computeIfAbsent(w, k -> new ArrayList<>()).add(new Plug(Places.point(s.place()), Socket.of(s.type())));
+        }
+        plugs.forEach((way, all) -> { for (Plug p : all) collar(way, p, all, out); });
+    }
+
+    private static void collar(Way way, Plug p, List<Plug> all, List<ModelBox> out) {
+        Side side = way.side();
+        Socket size = p.size();
+        int axis = side.axis(), u = (axis + 1) % 3, v = (axis + 2) % 3;
+        double[] low = new double[3], high = new double[3];
+        for (int q : new int[] {u, v}) { low[q] = p.at()[q] - size.rim; high[q] = p.at()[q] + size.rim; }
+        // Two collars that would cut into each other end half way between their plugs.
+        for (Plug o : all) {
+            if (o == p || Math.abs(o.at()[u] - p.at()[u]) >= size.rim + o.size().rim || Math.abs(o.at()[v] - p.at()[v]) >= size.rim + o.size().rim) continue;
+            for (int q : new int[] {u, v}) {
+                double mid = (o.at()[q] + p.at()[q]) / 2;
+                if (o.at()[q] > p.at()[q]) high[q] = Math.min(high[q], mid); else if (o.at()[q] < p.at()[q]) low[q] = Math.max(low[q], mid);
+            }
+        }
+        double wall = side.sign() > 0 ? 16 - way.stop() : way.stop(), floor = wall - side.sign() * size.back, front = wall - side.sign() * size.deep;
+        Face steel = new Face(RIM_TEXTURE);
+        Map<Side, Face> back = ModelBox.all(steel);
+        back.put(side.opposite(), new Face("block/part/dark", new ModelBox.Uv(4, 4, 8, 8), 0, false));
+        out.add(slab(low, high, axis, wall, floor, back));
+        // The hole is as wide as the plug needs, or as the collar where a neighbour has cut it short.
+        double[] in = low.clone(), to = high.clone();
+        for (int q : new int[] {u, v}) { in[q] = Math.max(low[q], p.at()[q] - size.hole); to[q] = Math.min(high[q], p.at()[q] + size.hole); }
+        Map<Side, Face> rim = ModelBox.all(steel);
+        rim.remove(side);
+        for (int end = 0; end < 2; end++) {
+            // Two walls run the whole width, the other two stand between them.
+            double[] a = low.clone(), b = high.clone();
+            if (end == 0) b[u] = in[u]; else a[u] = to[u];
+            if (b[u] - a[u] > THIN) out.add(slab(a, b, axis, floor, front, rim));
+            a = in.clone(); b = to.clone();
+            if (end == 0) { a[v] = low[v]; b[v] = in[v]; } else { a[v] = to[v]; b[v] = high[v]; }
+            if (b[v] - a[v] > THIN) out.add(slab(a, b, axis, floor, front, rim));
+        }
+        // A row of contacts along the foot of the hole.
+        int foot = axis == 1 ? 2 : 1, row = 3 - foot - axis;
+        double[] a = new double[3], b = new double[3];
+        a[row] = Math.max(in[row], p.at()[row] - size.contacts); b[row] = Math.min(to[row], p.at()[row] + size.contacts);
+        if (foot == 1) { a[foot] = in[foot] + .1; b[foot] = a[foot] + size.row; } else { b[foot] = to[foot] - .1; a[foot] = b[foot] - size.row; }
+        double lies = floor - side.sign() * .02;
+        out.add(slab(a, b, axis, lies, lies, Map.of(side.opposite(), new Face("block/part/gold", new ModelBox.Uv(0, 0, (float) (b[row] - a[row]), (float) (b[foot] - a[foot])), 0, false))));
+    }
+    /** Walls thinner than this are left out: they would only flicker. */
+    private static final double THIN = .05;
+
+    /** A box between two depths along one axis, with the given corners across it. */
+    private static ModelBox slab(double[] low, double[] high, int axis, double from, double to, Map<Side, Face> faces) {
+        double[] a = low.clone(), b = high.clone();
+        a[axis] = Math.min(from, to); b[axis] = Math.max(from, to);
+        return new ModelBox(a[0], a[1], a[2], b[0], b[1], b[2], null, faces);
+    }
+
     /** A sleeve round every place where cables are joined. It covers all their ends, which may lie in different places of the bundle. */
     static void joints(List<Strand> strands, List<ModelBox> out) {
         Map<Long, List<Strand>> joined = new LinkedHashMap<>();
@@ -108,17 +153,6 @@ public final class StrandLook {
 
     /** Dark iron, as the sockets drawn on the blocks have. */
     public static final String RIM_TEXTURE = "block/part/steel";
-    private static final double RIM = 2.5, HOLE = 2, THICK = .4;
-
-    /** A box against a side, from one depth to another and {@code more} wider all round than the space between the two corners. */
-    private static ModelBox layer(double[] low, double[] high, Side side, double more, double from, double to, Map<Side, Face> faces) {
-        double[] a = new double[3], b = new double[3];
-        for (int q = 0; q < 3; q++) {
-            a[q] = q == side.axis() ? Math.min(from, to) : low[q] - more;
-            b[q] = q == side.axis() ? Math.max(from, to) : high[q] + more;
-        }
-        return new ModelBox(a[0], a[1], a[2], b[0], b[1], b[2], null, faces);
-    }
 
     /** Ties two or more cables together where they all run straight the same way. */
     static void strap(List<Strand> strands, BlockPos pos, List<ModelBox> out) {
