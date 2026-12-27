@@ -2,6 +2,7 @@ package dev.siliconics.block;
 
 import dev.siliconics.Saves;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -42,6 +43,7 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class MachineEntity extends BlockEntity implements DeviceHost, Owned {
     private @Nullable UUID owner;
+    private boolean muted;
 
     protected MachineEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
 
@@ -71,6 +73,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     /** The block was removed from the world. Drop what it holds. */
     protected void broken(ServerLevel level, BlockPos pos) {}
 
+    /** Whether a player has silenced this one block, with the speaker in its window. Clients know it too. */
+    public final boolean muted() { return muted; }
+    public final void mute(boolean muted) { this.muted = muted; sync(); }
+    /** Whether the block at this place was silenced. */
+    public static boolean muted(Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof MachineEntity m && m.muted; }
+
     public boolean allows(ServerPlayer player, Right right) {
         NetDevice d = device();
         return d == null || Networks.of(player.level().getServer()).allows(player, d.id(), right);
@@ -81,6 +89,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (!(this instanceof MenuProvider menu)) return false;
         if (!allows(player, Right.VIEW)) { player.sendOverlayMessage(Component.translatable("siliconics.refused.view")); return true; }
         Platform.GET.openMenu(player, menu, buf -> buf.writeBlockPos(getBlockPos()));
+        SyncedMenu.opened(player, this);
         return true;
     }
 
@@ -132,6 +141,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         Saves.write(out);
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         devices(d -> d.save(d.slot == 0 ? out.child("device") : out.child("device" + d.slot)));
+        saveMuted(out);
         saveLook(out);
         save(out);
         if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules"), upgrades().getItems());
@@ -140,6 +150,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     @Override protected final void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         Saves.read(in, this, () -> {
+            muted = in.getBooleanOr("muted", false);
             loadLook(in);
             // What a client gets has no owner and no devices, so it must not reset them.
             if (level != null && level.isClientSide()) return;
@@ -157,7 +168,9 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, registries);
+        saveMuted(out);
         saveLook(out);
         return out.buildResult();
     }
+    private void saveMuted(ValueOutput out) { if (muted) out.putBoolean("muted", true); }
 }

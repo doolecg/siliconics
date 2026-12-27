@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ggg",
+    "geg",
+    "ggg"
+  ],
+  "key": {
+    "g": "siliconics:quantum_glass",
+    "e": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "siliconics:jump_glass",
+    "count": 8
+  }
+}

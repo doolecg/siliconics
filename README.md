@@ -7,6 +7,8 @@
   Store everything, find it on one screen, and have the rest made for you.
 </p>
 
+<p align="center">Brand new mod, bugs expected. Report them when you get them please!</p>
+
 <p align="center">
   <a href="#versions"><img alt="Minecraft 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
   <a href="#versions"><img alt="NeoForge" src="https://img.shields.io/badge/loader-NeoForge-da7420?style=flat-square&labelColor=171619"></a>

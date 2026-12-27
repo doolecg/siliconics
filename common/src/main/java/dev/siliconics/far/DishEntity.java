@@ -16,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /** The lower block of a dish antenna. */
 public final class DishEntity extends MachineEntity implements MenuProvider, Audible {
@@ -23,7 +25,15 @@ public final class DishEntity extends MachineEntity implements MenuProvider, Aud
 
     public DishEntity(BlockPos pos, BlockState state) { super(Far.dishEntity.get(), pos, state); }
 
-    @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.ANTENNA_LOOP, Sounds.AS_MADE); }
+    /** Whether it has power and a card but no other dish answers. */
+    private boolean seeking;
+
+    @Override public void hum(Audible.Voices out) {
+        if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.ANTENNA_LOOP, Sounds.AS_MADE);
+        else if (seeking) out.add(Sounds.RADIO_LOOP, Sounds.AS_MADE);
+    }
+    @Override protected void saveLook(ValueOutput out) { out.putBoolean("seeking", seeking); }
+    @Override protected void loadLook(ValueInput in) { seeking = in.getBooleanOr("seeking", false); }
 
     public Dish dish() { return dish; }
     @Override protected NetDevice device() { return dish; }
@@ -37,7 +47,9 @@ public final class DishEntity extends MachineEntity implements MenuProvider, Aud
         public static final String KIND = "siliconics.device.dish";
 
         /** What the screen says about the link. */
-        public enum Status { NOT_WIRED, NO_CARD, NO_POWER, NO_SPARE_CARD, UNPAIRED, PARTNER_AWAY, PARTNER_NOT_READY, OUT_OF_RANGE, LINKED }
+        public enum Status { NOT_WIRED, NO_CARD, NO_POWER, NO_SPARE_CARD, UNPAIRED, PARTNER_AWAY, PARTNER_NOT_READY, OUT_OF_RANGE, LINKED;
+            boolean seeks() { return this == UNPAIRED || this == PARTNER_AWAY || this == PARTNER_NOT_READY || this == OUT_OF_RANGE; }
+        }
 
         private final DishEntity entity;
         Status status = Status.NOT_WIRED;
@@ -71,9 +83,12 @@ public final class DishEntity extends MachineEntity implements MenuProvider, Aud
                 BlockState s = level().getBlockState(half);
                 if (!(s.getBlock() instanceof DishBlock) || s.getValue(DishBlock.HALF) != (half == at ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)) continue;
                 BlockState next = s.setValue(MachineBlock.LIT, status == Status.LINKED).setValue(DishBlock.TURN, turn);
-                if (half != at && s.getValue(DishBlock.TURN) != turn) Sounds.play(level(), half, Sounds.DISH);
+                if (half != at && s.getValue(DishBlock.TURN) != turn && !entity.muted()) Sounds.play(level(), half, Sounds.DISH);
                 if (next != s) level().setBlock(half, next, 2);
             }
+            if (entity.seeking == status.seeks()) return;
+            entity.seeking = status.seeks();
+            entity.sync();
         }
     }
 }

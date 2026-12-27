@@ -14,6 +14,7 @@ import dev.siliconics.far.Links;
 import dev.siliconics.far.Relays;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,7 @@ final class FarTests {
         SharedGameTests.add("unloadedFarSideMovesNothing", 600, FarTests::unloadedFarSideMovesNothing);
         SharedGameTests.add("chainRefused", 100, FarTests::chainRefused);
         SharedGameTests.add("brokenTargetUnbinds", 200, FarTests::brokenTargetUnbinds);
+        SharedGameTests.add("dishSearchesUntilPaired", 120, FarTests::dishSearchesUntilPaired);
         SharedGameTests.add("bannedBlockRefused", 100, FarTests::bannedBlockRefused);
         SharedGameTests.add("linkNeedsRights", 100, FarTests::linkNeedsRights);
         SharedGameTests.add("linkToolBindsByUse", 100, FarTests::linkToolBindsByUse);
@@ -136,6 +138,22 @@ final class FarTests {
             b.check(loading(h, b, a.at) && loading(h, b, c.at), "a powered relay does not keep its chunk loaded");
             b.same(h.getBlockState(a.mast).getValue(DishBlock.TURN), 4, "the dish does not face east, towards its partner");
             b.same(h.getBlockState(c.mast.above()).getValue(DishBlock.TURN), 12, "the partner does not face west");
+            h.succeed();
+        });
+    }
+
+    /** A dish with power and a card is heard to search until another one answers. One without a card is silent. */
+    private static void dishSearchesUntilPaired(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Base a = base(b, new BlockPos(4, 1, 6), "radio_card_basic"), c = base(b, new BlockPos(20, 1, 6), "radio_card_basic");
+        DishEntity bare = dish(b, new BlockPos(12, 1, 20));
+        h.runAfterDelay(40, () -> {
+            b.check(Bench.hums((DishEntity) a.dish.host).equals(List.of(Sounds.RADIO_LOOP)), "a dish without a partner is not heard to search: " + a.dish.status());
+            b.check(Bench.hums(bare).isEmpty(), "a dish without a computer is heard");
+            pair(b, a.dish, c.dish);
+        });
+        h.runAfterDelay(80, () -> {
+            b.check(Bench.hums((DishEntity) a.dish.host).equals(List.of(Sounds.ANTENNA_LOOP)), "a dish with a partner still searches: " + a.dish.status());
             h.succeed();
         });
     }

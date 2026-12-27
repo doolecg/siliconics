@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Base of every screen: a dark window with a title bar, status lights and a speaker that silences the mod at the right of it, tabs on its left edge and an optional
+ * Base of every screen: a dark window with a title bar, status lights and a speaker that silences its block at the right of it, tabs on its left edge and an optional
  * drawer at its right edge. Subclasses draw in window coordinates, so 0, 0 is the top left corner of the window.
  */
 public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContainerScreen<M> {
@@ -86,8 +86,10 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         tabs = 0;
         build();
         tab(tabs, Text.of("rack.back"), () -> back.accept(menu)).shown(() -> menu.back);
-        button(imageWidth - Layout.WORDS - Theme.width("speaker") + 1, 7, Theme.width("speaker"), Theme.height("speaker"), Text.of("sound"), SoundClient::silence)
-                .flat(() -> Sounds.SILENT.get() ? "speaker_off" : "speaker").tip(() -> List.of(Text.of(Sounds.SILENT.get() ? "sound.off" : "sound.on"), Text.of("sound.tip").copy().withStyle(ChatFormatting.GRAY)));
+        button(imageWidth - Layout.WORDS - Theme.width("speaker") + 1, 7, Theme.width("speaker"), Theme.height("speaker"), Text.of("sound"), () -> { if (Sounds.SILENT.get()) SoundClient.silence(); else menu.mute(); })
+                .flat(() -> Sounds.SILENT.get() || menu.muted() ? "speaker_off" : "speaker").shown(menu::speaks)
+                .tip(() -> List.of(Text.of(Sounds.SILENT.get() ? "sound.off" : menu.muted() ? "sound.block.off" : "sound.block.on"),
+                        Text.of(Sounds.SILENT.get() ? "sound.tip" : "sound.block.tip").copy().withStyle(ChatFormatting.GRAY)));
     }
 
     protected final void light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) { lights.add(new Light(label, level, figures)); }
