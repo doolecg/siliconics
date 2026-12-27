@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Colours, sizes and pictures shared by all screens. Pictures are named regions of one sheet, listed in {@code textures/gui/widgets.json}.
- * The colours are those of docs/STYLE_LANGUAGE.md.
  */
 public final class Theme {
     public static final int TEXT = 0xFFECEFF1, DIM = 0xFFA9B1B9, MUTED = 0xFF737982, SLOT = 0xFF171619, HEADER = 0xFF232226, PANEL = 0xFF2F2D33, PLATE = 0xFF3D3B42,
