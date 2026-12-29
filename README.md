@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="#versions"><img alt="Minecraft 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
-  <a href="#versions"><img alt="NeoForge" src="https://img.shields.io/badge/loader-NeoForge-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="Minecraft 1.12.2 and 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.12.2%20and%201.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="Forge and NeoForge" src="https://img.shields.io/badge/loader-Forge%20and%20NeoForge-da7420?style=flat-square&labelColor=171619"></a>
   <a href="#licence"><img alt="Modpacks allowed" src="https://img.shields.io/badge/modpacks-allowed-8a68b8?style=flat-square&labelColor=171619"></a>
 </p>
 
@@ -35,7 +35,7 @@ Your storage runs on machines you put together yourself. The processor moves and
 
 ## Quick start
 
-1. Install NeoForge for [your Minecraft version](#versions).
+1. Install Forge for Minecraft 1.12.2, or NeoForge for [a newer version](#versions).
 2. Download the matching jar from [Releases](https://github.com/doolecg/siliconics/releases) and put it in the `mods` folder, on the server and on every client. No other mod is needed.
 3. Press **Siliconics guide** on the title screen. It opens a world with working examples and step-by-step chapters.
 
@@ -116,21 +116,22 @@ Build on a pad and store it all on a world disk. Your quantum computer keeps it 
 
 ## Versions
 
-| Minecraft | NeoForge | Branch |
+| Minecraft | Loader | Branch |
 |---|---|---|
-| 26.4.1 | 26.4.1.3-beta or newer | [`port/26.4.1`](https://github.com/doolecg/siliconics/tree/port/26.4.1) |
-| 26.3 | 26.3.0.119 or newer | [`port/26.3`](https://github.com/doolecg/siliconics/tree/port/26.3) |
-| 26.2 | 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
-| 26.1.2 | 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
-| 1.21.1 | 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+| 26.4.1 | NeoForge 26.4.1.3-beta or newer | [`port/26.4.1`](https://github.com/doolecg/siliconics/tree/port/26.4.1) |
+| 26.3 | NeoForge 26.3.0.119 or newer | [`port/26.3`](https://github.com/doolecg/siliconics/tree/port/26.3) |
+| 26.2 | NeoForge 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
+| 26.1.2 | NeoForge 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
+| 1.21.1 | NeoForge 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+| 1.12.2 | Forge 14.23.5.2847 or newer | [`port/1.12.2`](https://github.com/doolecg/siliconics/tree/port/1.12.2) |
 
 Any mod's FE will power it.
 
 | Works with | On | What you get |
 |---|---|---|
 | Applied Energistics 2 | All versions | Each network can use the other as storage |
-| Refined Storage 2 | 1.21.1, 26.1.2 | Each network can use the other as storage |
-| Mekanism | 1.21.1 | Chemicals in our tanks, cards and orders |
+| Refined Storage | 1.12.2, 1.21.1, 26.1.2 | Each network can use the other as storage |
+| Mekanism | 1.12.2, 1.21.1 | Chemicals in our tanks, cards and orders |
 
 ## Modpacks and servers
 
