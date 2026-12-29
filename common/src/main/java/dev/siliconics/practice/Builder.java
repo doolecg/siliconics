@@ -246,11 +246,12 @@ public class Builder {
 
     /** The lines of a label, or the pages of a book, from the language file. 1.21.1 reads words in block and entity data as JSON inside a string. */
     private static Stream<String> texts(String key, int count) { return IntStream.rangeClosed(1, count).mapToObj(i -> "\"translate\":\"siliconics.tour.%s.%d\"".formatted(key, i)); }
+    // 1.21.1 writes an error to its log for words that do not say how they are aligned.
     /** Words that stand still and face the way the machines do. Their lower edge is at {@code y}. */
     private void words(double x, double y, double z, double scale, int board, List<String> lines) {
         double wx = origin.getX() + (turned ? 1 - x : x), wz = origin.getZ() + (turned ? 1 - z : z);
         run(String.format(Locale.ROOT, "summon text_display %.3f %.3f %.3f {Tags:[\"%s\"],Rotation:[%df,0f],background:%d,line_width:1000,transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[%.3ff,%.3ff,1f]},"
-                + "brightness:{sky:15,block:15},text:'[\"\",%s]'}", wx, y, wz, WORDS, turned ? 180 : 0, board, scale, scale, String.join(",\"\\\\n\",", lines)));
+                + "brightness:{sky:15,block:15},alignment:\"center\",text:'[\"\",%s]'}", wx, y, wz, WORDS, turned ? 180 : 0, board, scale, scale, String.join(",\"\\\\n\",", lines)));
     }
     void noWords() { run("kill @e[type=text_display,tag=%s]".formatted(WORDS)); }
     /** The name of a thing and what it is for, on the wall behind it. */
@@ -270,7 +271,7 @@ public class Builder {
     /** Large words that face the gate of the street, whose beam stands across it. */
     void board(double x, double y, double z, double scale, String key) {
         run(String.format(Locale.ROOT, "summon text_display %.3f %.3f %.3f {Tags:[\"%s\"],Rotation:[90f,0f],background:0,line_width:1000,transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[%.3ff,%.3ff,1f]},"
-                + "brightness:{sky:15,block:15},text:'{\"translate\":\"siliconics.tour.%s\",\"color\":\"white\"}'}", x, y, z, WORDS, scale, scale, key));
+                + "brightness:{sky:15,block:15},alignment:\"center\",text:'{\"translate\":\"siliconics.tour.%s\",\"color\":\"white\"}'}", x, y, z, WORDS, scale, scale, key));
     }
     public void book(int x, String key, int pages) {
         BlockPos at = on(new BlockPos(x, Y, 1));

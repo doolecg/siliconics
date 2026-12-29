@@ -111,6 +111,7 @@ public final class PolishTests {
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
         SharedGameTests.add("speakerSilencesOneBlock", 40, PolishTests::speakerSilencesOneBlock);
+        SharedGameTests.add("speakerAsksForRights", 40, PolishTests::speakerAsksForRights);
         SharedGameTests.add("updatesAreReadFromCurseForge", 20, PolishTests::updatesAreReadFromCurseForge);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
@@ -596,6 +597,29 @@ public final class PolishTests {
         Sounds.HEARD.remove(ear);
         b.player.closeContainer();
         h.succeed();
+    }
+
+    /** Somebody who may only look cannot silence a block for everybody else. */
+    private static void speakerAsksForRights(GameTestHelper h) {
+        Bench b = new Bench(h), other = new Bench(h);
+        MachineEntity block = (MachineEntity) b.machine("fabricator", A, Direction.NORTH);
+        other.player.setGameMode(GameType.SURVIVAL);
+        for (Bench who : List.of(b, other)) who.player.setPos(Vec3.atCenterOf(h.absolutePos(A)));
+        h.runAfterDelay(10, () -> {
+            long id = block.deviceAt(Direction.UP, 0).id();
+            b.networks().setAccess(id, b.networks().access(id).withPlayer(other.player.getUUID(), Set.of(Right.VIEW)));
+            block.open(other.player);
+            SyncedMenu menu = (SyncedMenu) other.player.containerMenu;
+            b.check(menu.speaks() && !menu.muted() && !menu.mayMute(), "the speaker looks usable to somebody who may only look");
+            Bench.press(other.player, -3, buf -> {});
+            b.check(!block.muted(), "somebody who may only look silenced the block");
+            b.networks().setAccess(id, b.networks().access(id).withPlayer(other.player.getUUID(), Set.of(Right.VIEW, Right.MANAGE)));
+            b.check(menu.mayMute(), "the speaker stays locked to somebody who may manage");
+            Bench.press(other.player, -3, buf -> {});
+            b.check(block.muted() && menu.muted(), "somebody who may manage cannot silence the block");
+            other.player.closeContainer();
+            h.succeed();
+        });
     }
 
     /** The computer as a client has it that was told this load step. */

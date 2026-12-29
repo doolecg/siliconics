@@ -49,14 +49,14 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     /** Server side: the block this window belongs to, or null for that of an item. */
     private @Nullable MachineEntity block;
     private final DataSlot speaker;
-    private static final int NO_SPEAKER = 0, HEARD = 1, MUTED = 2;
+    private static final int NO_SPEAKER = 0, HEARD = 1, MUTED = 2, LOCKED = 4;
 
     protected SyncedMenu(MenuType<?> type, int id, Inventory inventory) {
         super(type, id);
         this.player = inventory.player;
         speaker = addDataSlot(new DataSlot() {
             private int told;
-            @Override public int get() { return block == null ? told : block.muted() ? MUTED : HEARD; }
+            @Override public int get() { return block == null ? told : (block.muted() ? MUTED : HEARD) | (mayMute(player) ? 0 : LOCKED); }
             @Override public void set(int value) { told = value; }
         });
     }
@@ -68,7 +68,10 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
 
     /** Whether the window belongs to a block that can be silenced. */
     public final boolean speaks() { return speaker.get() != NO_SPEAKER; }
-    public final boolean muted() { return speaker.get() == MUTED; }
+    public final boolean muted() { return (speaker.get() & MUTED) != 0; }
+    /** Whether this player may switch the speaker, which changes the block for everybody. */
+    public final boolean mayMute() { return (speaker.get() & LOCKED) == 0; }
+    private boolean mayMute(Player who) { return who instanceof ServerPlayer p && block.allows(p, Right.MANAGE); }
     /** Client side: silences the block, or lets it be heard again. */
     public final void mute() { send(MUTE); }
 
@@ -77,7 +80,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
             int id = buf.readVarInt(), action = buf.readVarInt();
             if (!(player.containerMenu instanceof SyncedMenu menu) || menu.containerId != id || !menu.stillValid(player)) return;
             if (action == TURN_SIDE || action == RESET_SIDES) menu.side(player, action, buf);
-            else if (action == MUTE) { if (menu.block != null) menu.block.mute(!menu.block.muted()); }
+            else if (action == MUTE) { if (menu.block != null && menu.mayMute(player)) menu.block.mute(!menu.block.muted()); }
             else menu.action(player, action, buf);
         });
     }
