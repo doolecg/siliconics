@@ -21,6 +21,7 @@
   <a href="#modpacks-and-servers">Modpacks</a> |
   <a href="https://github.com/doolecg/siliconics/wiki">Wiki</a> |
   <a href="#build-from-source">Build from source</a> |
+  <a href="https://discord.gg/Bn29VqQS8n">Discord</a> |
   <a href="https://github.com/doolecg/siliconics/issues">Report a problem</a>
 </p>
 
@@ -166,6 +167,8 @@ Gradle needs Java 25 to start. The mod is written in Java 21 and turned into Jav
 Each Minecraft version has its own branch, and the branches are never merged into each other.
 
 ## Report a problem
+
+For questions and help, join the [Discord](https://discord.gg/Bn29VqQS8n).
 
 Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 
