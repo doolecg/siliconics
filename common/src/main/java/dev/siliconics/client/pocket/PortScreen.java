@@ -4,17 +4,19 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.pocket.PortMenu;
 import dev.siliconics.pocket.PortMode;
 import dev.siliconics.pocket.WorldSocket;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.util.EnumFacing;
 import org.jspecify.annotations.Nullable;
 
 /** The name of a world port at the top, then what it does, the things it keeps to and those it holds. */
@@ -26,7 +28,7 @@ final class PortScreen extends SyncedScreen<PortMenu> {
     private TextField name;
     private int naming;
 
-    PortScreen(PortMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(PortMenu.PLAYER_Y)); }
+    PortScreen(PortMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(PortMenu.PLAYER_Y)); }
 
     @Override protected boolean quantum() { return true; }
 
@@ -42,17 +44,17 @@ final class PortScreen extends SyncedScreen<PortMenu> {
         name.setResponder(to -> naming = PAUSE);
         naming = 0;
         for (PortMode mode : PortMode.values()) {
-            button(LEFT + Layout.part(mode.ordinal(), PortMode.values().length, Layout.NINE), PortMenu.MODE_Y, Layout.partWidth(mode.ordinal(), PortMode.values().length, Layout.NINE), Layout.BUTTON, Text.of("port.mode." + mode.getSerializedName()), () -> menu.send(PortMenu.MODE, buf -> buf.writeEnum(mode))).on(() -> menu.mode == mode);
+            button(LEFT + Layout.part(mode.ordinal(), PortMode.values().length, Layout.NINE), PortMenu.MODE_Y, Layout.partWidth(mode.ordinal(), PortMode.values().length, Layout.NINE), Layout.BUTTON, Text.of("port.mode." + mode.getName()), () -> menu.send(PortMenu.MODE, buf -> buf.writeEnum(mode))).on(() -> menu.mode == mode);
         }
-        button(WIDTH - LEFT - SIDE_W, PortMenu.SIDE_Y, SIDE_W, Layout.BUTTON, Component.empty(), () -> menu.send(PortMenu.FACE, buf -> buf.writeNullable(next(), Direction.STREAM_CODEC)))
+        button(WIDTH - LEFT - SIDE_W, PortMenu.SIDE_Y, SIDE_W, Layout.BUTTON, Component.empty(), () -> menu.send(PortMenu.FACE, buf -> buf.writeNullable(next(), GameCodecs.DIRECTION_STREAM)))
                 .label(() -> Text.of("port.side", Text.of("plate.side." + (menu.face == null ? "own" : menu.face.getName()))))
                 .tip(() -> List.of(Text.of("port.side.tip"), Text.of("port.side.tip.more")));
     }
 
     /** The sides in the order a click goes through them, starting with the one the port lies on. */
-    private @Nullable Direction next() {
+    private @Nullable EnumFacing next() {
         int at = menu.face == null ? 0 : menu.face.ordinal() + 1;
-        return at == Direction.values().length ? null : Direction.values()[at];
+        return at == EnumFacing.values().length ? null : EnumFacing.values()[at];
     }
     private void name() {
         naming = 0;
@@ -108,10 +110,10 @@ final class PortScreen extends SyncedScreen<PortMenu> {
             Theme.slotCount(g, font, h.fluid() ? Text.brief(h.amount()) : Long.toString(h.amount()), LEFT + i * 18, HELD_Y, 0xFFFFFFFF);
         }
         int sample = at(SAMPLE_Y), held = at(HELD_Y);
-        if (sample >= 0) tip(g, sample < menu.samples.size() ? List.of(menu.samples.get(sample).getHoverName()) : List.of(Text.of("plate.filter.tip")));
+        if (sample >= 0) tip(g, sample < menu.samples.size() ? List.of(Stacks.getHoverName(menu.samples.get(sample))) : List.of(Text.of("plate.filter.tip")));
         if (held >= 0 && held < menu.held.size()) {
             PortMenu.Held h = menu.held.get(held);
-            List<Component> lines = new ArrayList<>(List.of(h.shown().getHoverName()));
+            List<Component> lines = new ArrayList<>(List.of(Stacks.getHoverName(h.shown())));
             lines.add(h.fluid() ? Text.of("plate.amount.fluid", Text.number(h.amount())) : Text.of("plate.amount.items", Text.number(h.amount())));
             tip(g, lines);
         }

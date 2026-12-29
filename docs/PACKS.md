@@ -1,24 +1,29 @@
 # Siliconics for pack makers
 
-Put server settings in `config/siliconics-server.toml` and data overrides in a datapack. Personal sound and terminal preferences live in `config/siliconics-client.toml`. Use the server file for pack defaults. NeoForge sends its values to joining players.
+This page is for the Minecraft 1.12.2 version. Settings are in `config/siliconics.cfg`. Changes to parts, machine recipes, costs and tags go in `config/siliconics/data`. The settings marked Server are sent to every player who joins, and each player keeps their own for the ones marked Client.
 
 ## Expert preset
 
-For a new instance, copy [the expert preset](presets/expert/siliconics-server.toml) into `config/` before starting the game or server. On an existing server, merge the preset's keys into the existing TOML to preserve other pack settings. Missing keys take their usual defaults.
+For a new instance, copy [the expert preset](presets/expert/siliconics.cfg) into `config/` before the game or server starts. On an existing server, change the same keys in the file that is there. Missing keys take their usual defaults.
 
 The preset lowers the starter generator to 20 FE per tick and raises cryostat draw to 8,000 W, startup charge to 4,000,000 FE, coolant use to 10 mB per second, world RAM to 16 MB per block and QPU repairs to 256,000 FE. Keep capacitor capacity at least as high as startup charge. The preset leaves transfer and crafting rates at their usual values.
 
-NeoForge reloads `network.itemsPerGb`, the simulation figures for computers and cards, and the vault's drive-failure, salvage, worn-health and RAID-rebuild settings on the running server. Capacity already built into a device may still require a reload of the device or a restart. World-registry data such as parts, ore weights and matter costs are loaded when the world opens. Use a world restart after replacing those entries.
+A running server notices a changed file within a few seconds. It then uses the new `network.itemsPerGb`, the simulation figures for computers and cards, and the settings for drive failure, salvage, worn health and RAID rebuilds. Capacity already built into a device may need the device to be loaded again or a restart. Files in `config/siliconics/data` are read when the game starts.
 
-## Datapack registries
+## Data files
 
-Use the namespace and entry path of the JSON file to set its ID. For example, `data/example/siliconics/part/chips/edge_cpu.json` has ID `example:chips/edge_cpu`. To override a built-in entry, ship the same namespace and path in a higher-priority pack.
+Minecraft 1.12.2 has no data packs. Siliconics reads the `data` folder of one from `config/siliconics/data`, laid out as in newer versions. Give the same files to the server and to every player.
 
-| Registry path | Fields |
+- The namespace and path of a file set its ID. `config/siliconics/data/example/siliconics/part/chips/edge_cpu.json` has the ID `example:chips/edge_cpu`.
+- To change an entry of Siliconics, use its namespace and path, such as `config/siliconics/data/siliconics/siliconics/part/cpu_dual.json`.
+- To take an entry out, let the file hold `{}`.
+- A file that cannot be read is left out and named in the log.
+
+| Path under `config/siliconics/data` | Fields |
 |---|---|
-| `data/<namespace>/siliconics/part/<item path>.json` | Required `type` and `stats`, with optional `tier` defaulting to 1. The file ID must match the registered item ID. Tier ranges from 0 to 100. Stats are numbers between 0 and 10¹⁵. |
-| `data/<namespace>/siliconics/matter_cost/<name>.json` | Required `item` (item ID or `#namespace:tag`), `pellets` and `fe` for making one item. Use positive whole numbers for the costs. A direct item match wins over tags. Of matching tags, the highest FE cost wins. Items without an override use the settings for their rarity. |
-| `data/<namespace>/siliconics/pad_ore/<name>.json` | Required `block` (block ID or `#namespace:tag`) and integer `weight` from 1 to 1,000,000. The ore disk chooses among entries by weight, then picks a member of a selected tag uniformly. Missing blocks and empty tags are skipped. |
+| `<namespace>/siliconics/part/<item path>.json` | Required `type` and `stats`, with optional `tier` defaulting to 1. The file ID must match the registered item ID. Tier ranges from 0 to 100. Stats are numbers between 0 and 10¹⁵. |
+| `<namespace>/siliconics/matter_cost/<name>.json` | Required `item` (item ID or `#namespace:tag`), `pellets` and `fe` for making one item. Use positive whole numbers for the costs. A direct item match wins over tags. Of matching tags, the highest FE cost wins. Items without an override use the settings for their rarity. |
+| `<namespace>/siliconics/pad_ore/<name>.json` | Required `block` (block ID or `#namespace:tag`) and integer `weight` from 1 to 1,000,000. The ore disk chooses among entries by weight, then picks a member of a selected tag uniformly. Missing blocks and empty tags are skipped. |
 
 ### Part statistics
 
@@ -39,8 +44,8 @@ Parts must fit the board's slots and be at or below its tier. A drive with both 
 
 ### Example adding a CPU
 
-1. Register an item named `example:edge_cpu` using your pack's item-registration mod or addon. A datapack part file describes an existing item.
-2. Save this as `data/example/siliconics/part/edge_cpu.json`.
+1. Register an item named `example:edge_cpu` with a mod such as ContentTweaker, or in an addon. A part file describes an item that exists.
+2. Save this as `config/siliconics/data/example/siliconics/part/edge_cpu.json`.
 
    ```json
    {
@@ -50,50 +55,69 @@ Parts must fit the board's slots and be at or below its tier. A drive with both 
    }
    ```
 
-3. Give it a crafting recipe at `data/example/recipe/edge_cpu.json`, or add it to another acquisition path.
+3. Give it a recipe with CraftTweaker, or another way to get it.
 
-   ```json
-   {
-     "type": "minecraft:crafting_shapeless",
-     "ingredients": ["siliconics:cpu_dual", "siliconics:chip_advanced"],
-     "result": { "id": "example:edge_cpu" }
-   }
+   ```zenscript
+   recipes.addShapeless("edge_cpu", <example:edge_cpu>, [<siliconics:cpu_dual>, <siliconics:chip_advanced>]);
    ```
 
-4. Open the world with the pack enabled and fit the CPU in a starter motherboard. At the default simulation rate, it provides 100 raw operations per tick before power and temperature modifiers. With the starter cooler and the other starter parts it stays within their power and cooling budgets.
+4. Start the game and fit the CPU in a starter motherboard. At the default simulation rate, it provides 100 raw operations per tick before power and temperature modifiers. With the starter cooler and the other starter parts it stays within their power and cooling budgets.
 
 ## Recipes
 
-Recipes live at `data/<namespace>/recipe/<path>.json`. Siliconics ships vanilla `minecraft:crafting_shaped`, `minecraft:crafting_shapeless`, `minecraft:smelting` and `minecraft:blasting` recipes. It also provides these two serializers.
+Crafting and smelting recipes are the game's own. Change them with CraftTweaker. Recipes for machines of Siliconics are files at `config/siliconics/data/<namespace>/recipe/<path>.json`. Those in the mod are at `data/siliconics/recipe/` in its jar.
 
 | Type | Fields |
 |---|---|
-| `siliconics:lithography` | Required `input`, optionally `second`, each with `item` (vanilla ingredient) and optional `count` from 1 to 64, default 1. `mask` is a registered item ID. `energy` is non-negative FE, `ticks` is positive, and `result` is an item stack template such as `{"id":"example:edge_cpu"}`. Set `clean: true` to require a clean room. |
-| `siliconics:recovery` | Required `input` (vanilla ingredient) and `materials` (up to three entries with `item` and optional `count` from 1 to 64, default 1). `ticks` defaults to 200 and ranges from 1 to 1,000,000. `results` lists item IDs as `item` and optional `weight` from 1 to 1,000,000, default 1. The bench picks one weighted result. An empty or omitted list repairs the input drive. |
+| `siliconics:lithography` | Required `input`, optionally `second`, each with `item` (an ingredient) and optional `count` from 1 to 64, default 1. `mask` is a registered item ID. `energy` is non-negative FE, `ticks` is positive, and `result` names the item, such as `{"id":"example:edge_cpu"}`. Set `clean: true` to require a clean room. |
+| `siliconics:recovery` | Required `input` (an ingredient) and `materials` (up to three entries with `item` and optional `count` from 1 to 64, default 1). `ticks` defaults to 200 and ranges from 1 to 1,000,000. `results` lists item IDs as `item` and optional `weight` from 1 to 1,000,000, default 1. The bench picks one weighted result. An empty or omitted list repairs the input drive. |
+
+An ingredient is written as in recipe files of the game: `{"item": "minecraft:gold_ingot"}`, or `{"type": "forge:ore_dict", "ore": "ingotCopper"}` for a name of the ore dictionary.
+
+## Copper and refined alloy
+
+Minecraft 1.12.2 has neither copper nor netherite.
+
+- Recipes take any `ingotCopper` of the ore dictionary. Siliconics has an ore, an ingot and a block of its own. The ore generates only when no other mod registers `oreCopper`.
+- Where newer versions use netherite, recipes take Refined Alloy. It is made from Alloy Scrap and gold, and the scrap from obsidian, blaze powder and gold.
+
+## Scripts
+
+CraftTweaker scripts can listen to a network.
+
+```zenscript
+mods.siliconics.Events.onJobFinished(function(e as mods.siliconics.Job) {
+    print(e.amount ~ " " ~ e.resource);
+});
+```
+
+| Event | What it passes |
+|---|---|
+| `onJobStarted`, `onJobFinished` | `mods.siliconics.Job` with `network`, `id`, `resource`, `amount` and `cancelled` |
+| `onDriveFailed` | `mods.siliconics.Drive` with `network`, `dimension`, `x`, `y` and `z` |
+| `onNetworkFaulted` | `mods.siliconics.Fault` with `network` and `what` |
 
 ## Other data
 
-- `loot_table/chests/` contains ruin chest pools, including the guaranteed starter parts in an office. The NeoForge loot modifier `siliconics:broken_parts_in_chests` references `siliconics:chests/broken_parts` for additional salvage in selected vanilla chests. `loot_table/blocks/` controls drops and copied components, including charge and tank contents.
-- `worldgen/structure/`, `worldgen/structure_set/`, `worldgen/template_pool/ruins/` and `structure/ruins/` control ruin generation, spacing, template selection and the vanilla NBT templates.
-- `dimension/pocket.json` and `dimension_type/pocket.json` describe the pocket void dimension. Stored worlds rely on that dimension and their assigned plot coordinates. Keep its identity and height compatible in existing saves.
-- `damage_type/` includes the stopped-world damage type. `advancement/` includes mod progression and accepts the mod's `siliconics:event` trigger with an `id` for milestones. The Curios integration uses `curios/` slot and entity definitions.
+- **Loot.** The chests of ruins use the loot tables `siliconics:chests/office`, `server_room`, `radio_hut` and `buried_data_centre`. `siliconics:chests/broken_parts` adds salvage to some chests of the game. A world overrides them in its folder `data/loot_tables/siliconics/chests/`.
+- **Ruins.** `config/siliconics/data/siliconics/ruins.json` changes where ruins generate. Copy an entry from `data/siliconics/ruins.json` in the jar. `biomes` holds biome IDs and names of Forge's biome types, and an empty list allows every biome. `spacing` and `separation` are in chunks. `{}` in place of an entry stops new ruins of that type.
+- **Stored worlds** run in a dimension of their own, whose number is the setting `pocket.dimension`.
 
 ## Tags
 
-Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `values`; use `replace: true` when discarding lower-priority values. An empty replacement of a ruin biome tag disables new generation of that type.
+Put tags at `config/siliconics/data/<namespace>/tags/<registry>/<path>.json`. Add members with `values`. Use `replace: true` to discard what the jar has.
 
-| Registry | Tags used or supplied |
+Every name of the ore dictionary is also an item tag in the namespace `c`. `#c:ingotiron` is `ingotIron`, `#c:ingots/iron` is the same, and `#c:ingots` is every ingot. The families are `ingots`, `nuggets`, `ores`, `dusts`, `gems`, `plates`, `gears`, `rods`, `storage_blocks`, `dyes`, `logs` and `planks`.
+
+| Registry | Tags |
 |---|---|
-| Blocks | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks, `siliconics:not_storable` prevents moving blocks into pocket worlds, `siliconics:grows_on_pad` names the plants that a growth pad speeds up, `siliconics:not_sensed` hides ores from quantum sensors and `siliconics:cover_with_data` lists the full blocks with a block entity, such as framed cubes, whose look a cable cover may take. A block that holds items, fluids or energy is refused even when it is listed. |
-| Entity types | `siliconics:not_on_pad` names mobs that no mob disk takes. |
-| Structures | `siliconics:sensed` chooses the structures a quantum sensor shows. Name each in the language files as `structure.<namespace>.<path>`. |
-| Items | `siliconics:not_makeable` excludes a stack from matter processing. `siliconics:repairs_clean_suit` and `siliconics:repairs_qpu` define repair ingredients. |
-| Fluids | `siliconics:pad_fluids` controls the fluids available to fluid disks. |
-| Biomes | `siliconics:has_structure/office`, `siliconics:has_structure/server_room`, `siliconics:has_structure/radio_hut` and `siliconics:has_structure/buried_data_centre` choose where ruins can generate. |
-| Common items | `c:wires`, `c:wires/copper`, `c:silicon`, `c:circuits`, `c:circuits/basic`, `c:circuits/advanced` and `c:circuits/elite` expose Siliconics materials to other mods and packs. |
-| Vanilla items and blocks | The clean suit joins `minecraft:head_armor`, `minecraft:chest_armor`, `minecraft:leg_armor` and `minecraft:foot_armor`. Machines join `minecraft:mineable/pickaxe`. |
-| Vanilla damage types | Stopped-world damage is added to `minecraft:bypasses_armor`, `minecraft:bypasses_cooldown`, `minecraft:bypasses_effects`, `minecraft:bypasses_enchantments`, `minecraft:bypasses_invulnerability`, `minecraft:bypasses_resistance` and `minecraft:bypasses_shield`. |
-| Integration | `curios:belt` (items) lets the portable terminal fit the belt slot. `sable:silent_assembly_removal` (blocks) lets moving assemblies carry Siliconics blocks without ordinary break side effects. `pipe_connector:unbreakable_blocks` keeps its pipes out of Siliconics blocks, and `cable_facades:supports_facade` lets its facades sit on Siliconics cables. |
+| `block` | `siliconics:clean_wall` accepts blocks as clean-room boundaries, `siliconics:dirty` flags dirty room contents, `siliconics:not_linkable` prevents entangled links binding to blocks, `siliconics:not_storable` prevents moving blocks into pocket worlds, `siliconics:grows_on_pad` names the plants that a growth pad speeds up and `siliconics:not_sensed` hides ores from quantum sensors. |
+| `entity_type` | `siliconics:not_on_pad` names mobs that no mob disk takes. |
+| `worldgen/structure` | `siliconics:sensed` chooses the structures a quantum sensor shows. |
+| `item` | `siliconics:not_makeable` excludes an item from matter processing. `siliconics:repairs_clean_suit` and `siliconics:repairs_qpu` define repair ingredients. |
+| `fluid` | `siliconics:pad_fluids` controls the fluids available to fluid disks. |
+
+Siliconics registers `wireCopper`, `itemSilicon`, `circuitBasic`, `circuitAdvanced`, `circuitElite`, `ingotCopper`, `oreCopper` and `blockCopper` in the ore dictionary.
 
 ## Settings reference
 
@@ -204,6 +228,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `plate.feedFePerTick` | Plate power feed | Server | `1000` | FE per tick a port plate gives its block from a power cable. |
 | `pocket.baseFe` | Energy per move | Server | `100000` | FE it takes to store a world or to load it again, whatever its size. |
 | `pocket.blocksPerQubit` | Blocks per qubit | Server | `16` | Blocks of space one qubit can run. |
+| `pocket.dimension` | Dimension number | Server | `4720` | The number of the dimension stored worlds run in. Change it only before a world is stored, and only if another mod has the same number. |
 | `pocket.fePerBlock` | Energy per moved block | Server | `200` | FE more for each block in it. |
 | `pocket.keepLoaded` | Keep the computer loaded | Server | `true` | A quantum computer that runs a world keeps its own chunk and the eight around it loaded. |
 | `pocket.loaderFe` | Loader capacity | Server | `10000000` | FE a world loader holds. |

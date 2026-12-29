@@ -5,6 +5,12 @@ import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.RaidLevel;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphics;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Menus;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasMenu;
@@ -12,14 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.ClickType;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The NAS manager: the drive bays, the arrays made from them, and the backups. */
@@ -37,7 +39,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
     private @Nullable UUID picked, armed;
     private int scroll;
 
-    NasScreen(NasMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, NasMenu.WIDTH, Layout.height(NasMenu.PLAYER_Y)); }
+    NasScreen(NasMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, NasMenu.WIDTH, Layout.height(NasMenu.PLAYER_Y)); }
 
     @Override protected Component heading() { return Component.literal(menu.name); }
 
@@ -86,7 +88,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
         List<RaidLevel> offered = new ArrayList<>();
         for (RaidLevel l : RaidLevel.values()) if (Nas.offers(menu.bays, l)) offered.add(l);
-        int label = font.width(Text.of("nas.light.raid")) + 1 + Layout.GAP;
+        int label = Fonts.width(font, Text.of("nas.light.raid")) + 1 + Layout.GAP;
         for (int i = 0; i < offered.size(); i++) {
             RaidLevel l = offered.get(i);
             button(LEFT + label + Layout.part(i, offered.size(), INNER - label), below, Layout.partWidth(i, offered.size(), INNER - label), Layout.BUTTON, Component.literal(l.name().substring(4)), () -> level = l).tip(() -> List.of(name(l)))
@@ -122,19 +124,19 @@ final class NasScreen extends SyncedScreen<NasMenu> {
 
     /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
     @Override protected void renderTooltip(GuiGraphics gui, int x, int y) {
-        Slot slot = hoveredSlot;
-        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays) {
+        Slot slot = getSlotUnderMouse();
+        if (!Menus.getCarried(menu).isEmpty() || slot == null || slot.slotNumber >= menu.bays) {
             super.renderTooltip(gui, x, y);
             return;
         }
-        ItemStack contents = slot.getItem();
+        ItemStack contents = slot.getStack();
         if (contents.isEmpty()) {
             gui.renderTooltip(font, Text.of("nas.empty_bay"), x, y);
             return;
         }
         List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(contents));
         lines.add(Text.of("nas.eject"));
-        gui.renderTooltip(font, lines, contents.getTooltipImage(), x, y);
+        gui.renderTooltip(font, lines.stream().map(Component::getVisualOrderText).toList(), x, y);
     }
 
     // ------------------------------------------------------------------ what the view says
@@ -346,7 +348,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         int w = Math.min(20, INNER / slots);
         int left = (NasMenu.WIDTH - slots * w) / 2;
         for (int s = 0; s < slots; s++) {
-            Theme.text(g, font, heads.get(s), left + s * w + (w - font.width(heads.get(s))) / 2, top, colours.get(s));
+            Theme.text(g, font, heads.get(s), left + s * w + (w - Fonts.width(font, heads.get(s))) / 2, top, colours.get(s));
         }
         int block = 1;
         for (int r = 0; r < (rows() > 1 ? 3 : 4); r++) {
@@ -360,7 +362,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
                 });
                 int x = left + s * w, y = top + STRIPE + r * STRIPE;
                 g.fill(x + 1, y, x + w, y + STRIPE - 1, s == p || s == q ? PARITY : level == RaidLevel.RAID1 || level == RaidLevel.RAID10 ? COPY : DATA);
-                Theme.text(g, font, Component.literal(text), x + (w - font.width(text) + 1) / 2, y + 1, Theme.TEXT);
+                Theme.text(g, font, Component.literal(text), x + (w - Fonts.width(font, text) + 1) / 2, y + 1, Theme.TEXT);
             }
         }
     }

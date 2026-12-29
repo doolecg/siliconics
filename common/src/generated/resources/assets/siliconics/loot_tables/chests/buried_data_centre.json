@@ -1,0 +1,274 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": {
+        "min": 3,
+        "max": 6
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:broken_cpu",
+          "entryName": "0_broken_cpu",
+          "weight": 10
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_ram",
+          "entryName": "1_broken_ram",
+          "weight": 10
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_board",
+          "entryName": "2_broken_board",
+          "weight": 10
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_psu",
+          "entryName": "3_broken_psu",
+          "weight": 10
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_drive",
+          "entryName": "4_broken_drive",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "name": "pool_1",
+      "rolls": {
+        "min": 2,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:iron_ingot",
+          "entryName": "0_iron_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:gold_ingot",
+          "entryName": "1_gold_ingot",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:redstone",
+          "entryName": "2_redstone",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 3,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:quartz",
+          "entryName": "3_quartz",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 3,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond",
+          "entryName": "4_diamond",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:raw_silicon",
+          "entryName": "5_raw_silicon",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:silicon",
+          "entryName": "6_silicon",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:wafer",
+          "entryName": "7_wafer",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:chip_basic",
+          "entryName": "8_chip_basic",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:glass_fibre",
+          "entryName": "9_glass_fibre",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pool_2",
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.35
+        }
+      ],
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:motherboard",
+          "entryName": "0_motherboard",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cpu_dual",
+          "entryName": "1_cpu_dual",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:ram_4",
+          "entryName": "2_ram_4",
+          "weight": 9
+        },
+        {
+          "type": "item",
+          "name": "siliconics:hdd",
+          "entryName": "3_hdd",
+          "weight": 9
+        },
+        {
+          "type": "item",
+          "name": "siliconics:psu",
+          "entryName": "4_psu",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cooler",
+          "entryName": "5_cooler",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:nic",
+          "entryName": "6_nic",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:ssd",
+          "entryName": "7_ssd",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:ram_16",
+          "entryName": "8_ram_16",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cpu_octo",
+          "entryName": "9_cpu_octo",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

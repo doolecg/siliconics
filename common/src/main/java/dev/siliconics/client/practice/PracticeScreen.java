@@ -2,16 +2,16 @@ package dev.siliconics.client.practice;
 
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Screen;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Practice;
 import dev.siliconics.practice.Stations;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
 /** All of the guide world in one list: the chapters on the left, and both sides of the street of examples beside them. */
 final class PracticeScreen extends Screen {

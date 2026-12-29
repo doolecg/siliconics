@@ -7,7 +7,7 @@
   },
   "second": {
     "item": {
-      "item": "minecraft:popped_chorus_fruit"
+      "item": "minecraft:chorus_fruit_popped"
     }
   },
   "mask": "siliconics:mask_quantum",

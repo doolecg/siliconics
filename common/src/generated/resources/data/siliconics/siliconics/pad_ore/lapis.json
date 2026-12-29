@@ -1,4 +1,4 @@
 {
-  "block": "#minecraft:lapis_ores",
+  "block": "#c:ores/lapis",
   "weight": 6
 }

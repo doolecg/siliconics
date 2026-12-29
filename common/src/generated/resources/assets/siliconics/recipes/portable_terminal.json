@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iei",
+    "ntn",
+    "ixi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "t": {
+      "item": "siliconics:crafting_terminal"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:portable_terminal"
+  }
+}

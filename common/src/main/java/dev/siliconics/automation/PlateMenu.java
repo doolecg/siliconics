@@ -5,6 +5,17 @@ import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.Container;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Menus;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.SimpleMenuProvider;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Networks;
@@ -13,20 +24,15 @@ import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.ClickType;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -53,7 +59,7 @@ public final class PlateMenu extends SyncedMenu {
 
     private final @Nullable PortPlate plate;
     /** The hand with the card, or null for a plate. */
-    public final @Nullable InteractionHand hand;
+    public final @Nullable EnumHand hand;
     private final ItemStack held;
     private final boolean server;
     /** How far everything below the tabs moves up where there are none. */
@@ -77,7 +83,7 @@ public final class PlateMenu extends SyncedMenu {
     public List<ItemStack> filter = List.of();
     public int capacity = CardSettings.SAMPLES;
     /** The side of the block the plate lies on, or null for a card in the hand. */
-    public @Nullable Direction own;
+    public @Nullable EnumFacing own;
     public PortPlate.Light light = PortPlate.Light.CUT;
     /** Why the chosen card moved nothing at its last run. */
     public Why why = Why.WORKED;
@@ -86,61 +92,61 @@ public final class PlateMenu extends SyncedMenu {
     public String name = "";
 
     /** What the client needs to know before it makes its copy. */
-    static void open(RegistryFriendlyByteBuf buf, @Nullable InteractionHand hand, Player player) {
+    static void open(RegistryFriendlyByteBuf buf, @Nullable EnumHand hand, EntityPlayer player) {
         buf.writeByte(hand == null ? 0 : 1 + hand.ordinal());
         buf.writeBoolean(!CardHolder.find(player).isEmpty());
     }
 
     /** The client's copy. */
-    public PlateMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, hand(extra.readByte()), false, extra.readBoolean()); }
-    public PlateMenu(int id, Inventory inventory, PortPlate plate) { this(id, inventory, plate, null, true, !CardHolder.find(inventory.player).isEmpty()); }
+    public PlateMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, hand(extra.readByte()), false, extra.readBoolean()); }
+    public PlateMenu(int id, InventoryPlayer inventory, PortPlate plate) { this(id, inventory, plate, null, true, !CardHolder.find(inventory.player).isEmpty()); }
     /** For the card in a hand. */
-    public PlateMenu(int id, Inventory inventory, InteractionHand hand) { this(id, inventory, null, hand, true, !CardHolder.find(inventory.player).isEmpty()); }
+    public PlateMenu(int id, InventoryPlayer inventory, EnumHand hand) { this(id, inventory, null, hand, true, !CardHolder.find(inventory.player).isEmpty()); }
 
-    private static @Nullable InteractionHand hand(int at) { return at == 0 ? null : InteractionHand.values()[at - 1]; }
+    private static @Nullable EnumHand hand(int at) { return at == 0 ? null : EnumHand.values()[at - 1]; }
 
-    private PlateMenu(int id, Inventory inventory, @Nullable PortPlate plate, @Nullable InteractionHand hand, boolean server, boolean holder) {
+    private PlateMenu(int id, InventoryPlayer inventory, @Nullable PortPlate plate, @Nullable EnumHand hand, boolean server, boolean holder) {
         super(Automation.PLATE_MENU.get(), id, inventory);
         this.plate = plate;
         this.hand = hand;
         this.server = server;
         this.holder = holder;
-        this.held = hand == null ? ItemStack.EMPTY : inventory.player.getItemInHand(hand);
+        this.held = hand == null ? ItemStack.EMPTY : inventory.player.getHeldItem(hand);
         this.up = hand == null ? 0 : CARD_Y - TABS_Y;
-        Container cards = plate == null ? new SimpleContainer(PortPlate.CARDS) : new Group();
-        Container modules = server ? new ItemBox(this::card, Automation.MODULES::get, CardItem.MODULES, this::cardChanged) : new SimpleContainer(CardItem.MODULES);
-        Container sticks = server ? new ItemBox(this::card, Automation.STICKS::get, CardItem.MOST_STICKS, this::cardChanged) : new SimpleContainer(CardItem.MOST_STICKS);
+        IInventory cards = plate == null ? new SimpleContainer(PortPlate.CARDS) : new Group();
+        IInventory modules = server ? new ItemBox(this::card, Automation.MODULES::get, CardItem.MODULES, this::cardChanged) : new SimpleContainer(CardItem.MODULES);
+        IInventory sticks = server ? new ItemBox(this::card, Automation.STICKS::get, CardItem.MOST_STICKS, this::cardChanged) : new SimpleContainer(CardItem.MOST_STICKS);
         for (int i = 0; i < PortPlate.CARDS; i++) {
-            addSlot(new Guarded(cards, i, LEFT + i * 20 + 1, CARD_Y + 1) {
+            addSlotToContainer(new Guarded(cards, i, LEFT + i * 20 + 1, CARD_Y + 1) {
                 // A card in the hand has no plate behind these slots, so what went in would be gone when the window closes.
                 @Override boolean takes(ItemStack stack) { return PlateMenu.this.hand == null && stack.getItem() instanceof CardItem; }
-                @Override public boolean isActive() { return PlateMenu.this.hand == null; }
+                @Override public boolean isEnabled() { return PlateMenu.this.hand == null; }
             });
         }
         for (int i = 0; i < CardItem.MODULES; i++) {
-            addSlot(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
+            addSlotToContainer(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
                 @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()); }
-                @Override public boolean mayPickup(Player who) {
+                @Override public boolean canTakeStack(EntityPlayer who) {
                     // Sticks on the last page would have nowhere to go.
-                    if (machine() && getItem().is(Automation.EXTRA_FILTER_MODULE.get()))
-                        for (int at = capacity() - CardItem.STICKS; at < CardItem.MOST_STICKS; at++) if (!sticks.getItem(at).isEmpty()) return false;
-                    return super.mayPickup(who);
+                    if (machine() && Stacks.is(getStack(), Automation.EXTRA_FILTER_MODULE.get()))
+                        for (int at = capacity() - CardItem.STICKS; at < CardItem.MOST_STICKS; at++) if (!sticks.getStackInSlot(at).isEmpty()) return false;
+                    return super.canTakeStack(who);
                 }
-                @Override public boolean isActive() { return more && kind != null && (server || count == 1); }
+                @Override public boolean isEnabled() { return more && kind != null && (server || count == 1); }
             });
         }
         for (int i = 0; i < CardItem.MOST_STICKS; i++) {
             int at = i;
-            addSlot(new Guarded(sticks, i, STICK_X + i % CardItem.STICKS * 18 + 1, STICK_Y - up + 1) {
+            addSlotToContainer(new Guarded(sticks, i, STICK_X + i % CardItem.STICKS * 18 + 1, STICK_Y - up + 1) {
                 @Override boolean takes(ItemStack stack) { return single() && machine() && at < capacity() && RecipeStick.read(stack) != null; }
-                @Override public boolean isActive() { return !more && kind == CardKind.MACHINE && at / CardItem.STICKS == page && (server || count == 1); }
+                @Override public boolean isEnabled() { return !more && kind == CardKind.MACHINE && at / CardItem.STICKS == page && (server || count == 1); }
             });
         }
         if (holder) {
             ItemStack bag = server ? CardHolder.find(player) : ItemStack.EMPTY;
-            Container box = server ? CardHolder.box(player, bag) : new SimpleContainer(CardHolder.SLOTS);
+            IInventory box = server ? CardHolder.box(player, bag) : new SimpleContainer(CardHolder.SLOTS);
             for (int i = 0; i < CardHolder.SLOTS; i++) {
-                addSlot(new CardHolderMenu.In(box, i, HOLDER_X + i % HOLDER_WIDE * 18 + 1, HOLDER_Y - up + i / HOLDER_WIDE * 18 + 1, () -> !server || CardHolder.carries(player, bag)));
+                addSlotToContainer(new CardHolderMenu.In(box, i, HOLDER_X + i % HOLDER_WIDE * 18 + 1, HOLDER_Y - up + i / HOLDER_WIDE * 18 + 1, () -> !server || CardHolder.carries(player, bag)));
             }
         }
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y - up);
@@ -149,15 +155,15 @@ public final class PlateMenu extends SyncedMenu {
     /** The four cards of the chosen tab. */
     private final class Group implements Container {
         private int at(int slot) { return tab * PortPlate.CARDS + slot; }
-        @Override public int getContainerSize() { return PortPlate.CARDS; }
+        @Override public int getSizeInventory() { return PortPlate.CARDS; }
         @Override public boolean isEmpty() { return !plate.holds(tab); }
-        @Override public ItemStack getItem(int slot) { return plate.card(at(slot)); }
-        @Override public ItemStack removeItem(int slot, int count) { return plate.cards().removeItem(at(slot), count); }
-        @Override public ItemStack removeItemNoUpdate(int slot) { return plate.cards().removeItemNoUpdate(at(slot)); }
-        @Override public void setItem(int slot, ItemStack stack) { plate.cards().setItem(at(slot), stack); }
-        @Override public void setChanged() { plate.cards().setChanged(); }
-        @Override public boolean stillValid(Player player) { return true; }
-        @Override public void clearContent() { for (int i = 0; i < PortPlate.CARDS; i++) setItem(i, ItemStack.EMPTY); }
+        @Override public ItemStack getStackInSlot(int slot) { return plate.card(at(slot)); }
+        @Override public ItemStack decrStackSize(int slot, int count) { return plate.cards().decrStackSize(at(slot), count); }
+        @Override public ItemStack removeStackFromSlot(int slot) { return plate.cards().removeStackFromSlot(at(slot)); }
+        @Override public void setInventorySlotContents(int slot, ItemStack stack) { plate.cards().setInventorySlotContents(at(slot), stack); }
+        @Override public void markDirty() { plate.cards().markDirty(); }
+        @Override public boolean isUsableByPlayer(EntityPlayer player) { return true; }
+        @Override public void clear() { for (int i = 0; i < PortPlate.CARDS; i++) setInventorySlotContents(i, ItemStack.EMPTY); }
     }
 
     /** The card whose settings are shown. */
@@ -165,71 +171,71 @@ public final class PlateMenu extends SyncedMenu {
     /** Call after changing the card in place. */
     private void cardChanged() {
         if (plate != null) plate.cardsChanged();
-        else player.getInventory().setChanged();
+        else player.inventory.markDirty();
     }
     /** Modules and sticks on a stack of cards would be in every one of them. */
     private boolean single() { return server ? card().getCount() == 1 : count == 1; }
 
     private abstract class Guarded extends Slot {
-        Guarded(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        Guarded(IInventory container, int slot, int x, int y) { super(container, slot, x, y); }
         abstract boolean takes(ItemStack stack);
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && takes(stack); }
-        @Override public boolean mayPickup(Player who) { return mayChange(); }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        @Override public boolean isItemValid(ItemStack stack) { return mayChange() && takes(stack); }
+        @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+        @Override public int getSlotStackLimit() { return 1; }
+        @Override public int getItemStackLimit(ItemStack stack) { return 1; }
     }
 
     private boolean hasCard() { return server ? !card().isEmpty() : kind != null; }
     private boolean filtered() { return server ? card().getItem() instanceof CardItem c && c.kind.filtered() : kind != null && kind.filtered(); }
     /** The filter in a module slot of the card, or an empty stack. */
     public ItemStack filterIn(int module) {
-        ItemStack stack = slots.get(PortPlate.CARDS + module).getItem();
+        ItemStack stack = inventorySlots.get(PortPlate.CARDS + module).getStack();
         return FilterItem.is(stack) ? stack : ItemStack.EMPTY;
     }
-    private boolean machine() { return server ? card().is(Automation.MACHINE_CARD.get()) : kind == CardKind.MACHINE; }
+    private boolean machine() { return server ? Stacks.is(card(), Automation.MACHINE_CARD.get()) : kind == CardKind.MACHINE; }
     /** How many samples or sticks the card has room for. */
     private int capacity() { return server ? CardItem.samples(card()) : capacity; }
-    private boolean allows(Right right) { return player instanceof ServerPlayer p && (plate == null || plate.allows(p, right)); }
+    private boolean allows(Right right) { return player instanceof EntityPlayerMP p && (plate == null || plate.allows(p, right)); }
     private boolean mayChange() { return plate == null || allows(Right.MANAGE); }
 
     // Cards, modules and sticks, which come before the slots of a card holder.
     @Override protected boolean seats(int slot) { return slot < HOLDER_AT; }
 
     /** Shift-click takes things from the card holder to the plate, and puts those of the plate in the holder before anywhere else. */
-    @Override public ItemStack quickMoveStack(Player who, int index) {
+    @Override public ItemStack transferStackInSlot(EntityPlayer who, int index) {
         if (!mayChange()) return ItemStack.EMPTY;
-        Slot slot = slots.get(index);
-        if (holder && index < HOLDER_AT + CardHolder.SLOTS && slot.hasItem()) {
-            ItemStack stack = slot.getItem(), before = stack.copy();
-            if (index < HOLDER_AT ? moveItemStackTo(stack, HOLDER_AT, HOLDER_AT + CardHolder.SLOTS, false) : moveItemStackTo(stack, 0, HOLDER_AT, false)) {
-                if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY, before);
-                else slot.setChanged();
+        Slot slot = inventorySlots.get(index);
+        if (holder && index < HOLDER_AT + CardHolder.SLOTS && slot.getHasStack()) {
+            ItemStack stack = slot.getStack(), before = stack.copy();
+            if (index < HOLDER_AT ? mergeItemStack(stack, HOLDER_AT, HOLDER_AT + CardHolder.SLOTS, false) : mergeItemStack(stack, 0, HOLDER_AT, false)) {
+                if (stack.isEmpty()) Menus.setByPlayer(slot, ItemStack.EMPTY, before);
+                else slot.onSlotChanged();
                 slot.onTake(who, stack);
                 return before;
             }
         }
-        return super.quickMoveStack(who, index);
+        return super.transferStackInSlot(who, index);
     }
 
     /** The card being set up stays where it is. */
-    @Override public void clicked(int slot, int button, ClickType input, Player who) {
+    @Override public void clicked(int slot, int button, ClickType input, EntityPlayer who) {
         if (holder && CardHolderMenu.moves(this, slot, button, input, who)) return;
         if (hand != null) {
-            ItemStack card = who.getItemInHand(hand);
-            if (slot >= 0 && slot < slots.size() && slots.get(slot).getItem() == card) return;
-            if (input == ClickType.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == card) return;
+            ItemStack card = who.getHeldItem(hand);
+            if (slot >= 0 && slot < inventorySlots.size() && inventorySlots.get(slot).getStack() == card) return;
+            if (input == ClickType.SWAP && button >= 0 && button < who.inventory.getSizeInventory() && who.inventory.getStackInSlot(button) == card) return;
         }
         super.clicked(slot, button, input, who);
     }
 
-    @Override public boolean stillValid(Player player) {
-        if (hand != null) return player.getItemInHand(hand) == held && !held.isEmpty();
-        return plate == null || !plate.cable.isRemoved() && plate.cable.part(plate.side) == plate
-                && player.canInteractWithBlock(plate.cable.getBlockPos(), 4);
+    @Override public boolean canInteractWith(EntityPlayer player) {
+        if (hand != null) return player.getHeldItem(hand) == held && !held.isEmpty();
+        return plate == null || !plate.cable.isInvalid() && plate.cable.part(plate.side) == plate
+                && Players.canInteractWithBlock(player, plate.cable.getPos(), 4);
     }
 
-    @Override public void removed(Player player) {
-        super.removed(player);
+    @Override public void onContainerClosed(EntityPlayer player) {
+        super.onContainerClosed(player);
         if (plate != null && plate.cable.part(plate.side) == plate) plate.vanishIfBare();
     }
 
@@ -259,7 +265,7 @@ public final class PlateMenu extends SyncedMenu {
         buf.writeUtf(plate == null ? "" : plate.device().customName());
         buf.writeByte((plate == null ? PortPlate.Light.OK : plate.light()).ordinal());
         buf.writeByte((plate == null ? Why.WORKED : plate.why(tab * PortPlate.CARDS + selected)).ordinal());
-        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, plate == null ? card.getHoverName() : plate.targetName());
+        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, plate == null ? Stacks.getHoverName(card) : plate.targetName());
         List<Tab> now = plate == null ? List.of() : cables();
         buf.writeVarInt(now.size());
         for (Tab t : now) {
@@ -278,7 +284,7 @@ public final class PlateMenu extends SyncedMenu {
         buf.writeBoolean(s.kindOnly());
         buf.writeVarLong(s.amount());
         buf.writeInt(s.priority());
-        buf.writeByte(s.side().map(Direction::ordinal).orElse(-1));
+        buf.writeByte(s.side().map(EnumFacing::ordinal).orElse(-1));
         buf.writeByte(s.redstone().ordinal());
         buf.writeByte(s.vlan());
         buf.writeByte(s.order().ordinal());
@@ -289,11 +295,11 @@ public final class PlateMenu extends SyncedMenu {
         buf.writeBoolean(m.push());
         buf.writeByte(m.pull().ordinal());
         buf.writeByte(m.blocking().ordinal());
-        for (Direction d : Direction.values()) buf.writeByte(m.use(d, s.side()).ordinal());
+        for (EnumFacing d : EnumFacing.values()) buf.writeByte(m.use(d, s.side()).ordinal());
         buf.writeVarInt(CardItem.samples(card));
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(Entities.registryAccess(player));
         buf.writeVarInt(s.filter().size());
-        for (ResKey key : s.filter()) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(key));
+        for (ResKey key : s.filter()) GameCodecs.STACK_STREAM.encode(buf, keys.shown(key));
     }
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
@@ -324,21 +330,21 @@ public final class PlateMenu extends SyncedMenu {
         int priority = buf.readInt(), side = buf.readByte(), redstone = buf.readByte(), vlan = buf.readByte(), order = buf.readByte(), take = buf.readByte();
         String maker = buf.readUtf();
         int lies = buf.readByte();
-        own = lies < 0 ? null : Direction.values()[lies];
+        own = lies < 0 ? null : EnumFacing.values()[lies];
         boolean push = buf.readBoolean();
         MachineSetup.Pull pull = MachineSetup.Pull.values()[buf.readByte()];
         MachineSetup.Blocking blocking = MachineSetup.Blocking.values()[buf.readByte()];
         List<MachineSetup.Use> uses = new ArrayList<>();
-        for (int i = 0; i < Direction.values().length; i++) uses.add(MachineSetup.Use.values()[buf.readByte()]);
+        for (int i = 0; i < EnumFacing.values().length; i++) uses.add(MachineSetup.Use.values()[buf.readByte()]);
         settings = new CardSettings(mode, List.of(), deny, kindOnly, amount, priority,
-                side < 0 ? Optional.empty() : Optional.of(Direction.values()[side]), CardSettings.Redstone.values()[redstone], vlan, maker, new MachineSetup(uses, push, pull, blocking), CardSettings.Order.values()[order], take);
+                side < 0 ? Optional.empty() : Optional.of(EnumFacing.values()[side]), CardSettings.Redstone.values()[redstone], vlan, maker, new MachineSetup(uses, push, pull, blocking), CardSettings.Order.values()[order], take);
         capacity = buf.readVarInt();
         List<ItemStack> shown = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) shown.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = buf.readVarInt(); i > 0; i--) shown.add(GameCodecs.STACK_STREAM.decode(buf));
         filter = shown;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == SELECT) {
             int slot = buf.readVarInt();
             if (slot >= 0 && slot < PortPlate.CARDS && allows(Right.VIEW)) selected = slot;
@@ -379,7 +385,7 @@ public final class PlateMenu extends SyncedMenu {
             case PRIORITY -> s.withPriority(buf.readInt());
             case SIDE -> {
                 int side = buf.readByte();
-                yield s.withSide(side < 0 || side >= Direction.values().length ? Optional.empty() : Optional.of(Direction.values()[side]));
+                yield s.withSide(side < 0 || side >= EnumFacing.values().length ? Optional.empty() : Optional.of(EnumFacing.values()[side]));
             }
             case REDSTONE -> {
                 int rule = buf.readVarInt();
@@ -389,7 +395,7 @@ public final class PlateMenu extends SyncedMenu {
             case FILTER -> filtered(card, item.kind, s, buf.readVarInt(), getCarried());
             case SAMPLE -> {
                 int index = buf.readVarInt();
-                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                ItemStack sent = GameCodecs.STACK_STREAM.decode(buf);
                 // Something dragged onto a slot never takes a sample out.
                 yield sent.isEmpty() ? s : filtered(card, item.kind, s, index, sent);
             }
@@ -398,7 +404,7 @@ public final class PlateMenu extends SyncedMenu {
             case PULL -> s.withMachine(s.machine().nextPull());
             case USE -> {
                 int side = buf.readByte();
-                yield side < 0 || side >= Direction.values().length ? s : s.withMachine(s.machine().next(Direction.values()[side], s.side()));
+                yield side < 0 || side >= EnumFacing.values().length ? s : s.withMachine(s.machine().next(EnumFacing.values()[side], s.side()));
             }
             case ORDER -> s.withOrder(CardSettings.Order.values()[(s.order().ordinal() + 1) % CardSettings.Order.values().length]);
             case TAKE -> s.withTake(buf.readInt());
@@ -412,21 +418,21 @@ public final class PlateMenu extends SyncedMenu {
     }
 
     /** Opens the filter in a module slot of the card. Its way back leads to this card again. */
-    private void setFilter(ServerPlayer player, int module) {
+    private void setFilter(EntityPlayerMP player, int module) {
         ItemStack card = card(), filter = filterIn(module);
         int tab = this.tab, slot = selected;
         if (filter.isEmpty() || card.getCount() != 1) return;
         // While the card lies where it was. Another card in its place has filters of its own.
         ItemBox modules = new ItemBox(() -> !card.isEmpty() && (plate == null || plate.card(tab * PortPlate.CARDS + slot) == card) ? card : ItemStack.EMPTY, Automation.MODULES::get, CardItem.MODULES, this::cardChanged);
-        FilterMenu.open(player, new FilterMenu.Source(() -> modules.getItem(module), modules::setChanged,
-                p -> stillValid(p) && modules.getItem(module).is(filter.getItem()), p -> mayChange(), p -> {
+        FilterMenu.open(player, new FilterMenu.Source(() -> modules.getStackInSlot(module), modules::markDirty,
+                p -> canInteractWith(p) && Stacks.is(modules.getStackInSlot(module), filter.getItem()), p -> mayChange(), p -> {
                     if (!allows(Right.VIEW)) return;
                     Platform.GET.openMenu(p, new SimpleMenuProvider((id, inventory, who) -> {
                         PlateMenu again = new PlateMenu(id, inventory, plate, hand, true, !CardHolder.find(who).isEmpty());
                         again.tab = tab;
                         again.selected = slot;
                         return again;
-                    }, plate == null ? card.getHoverName() : plate.getDisplayName()), buf -> open(buf, hand, p));
+                    }, plate == null ? Stacks.getHoverName(card) : plate.title()), buf -> open(buf, hand, p));
                 }));
     }
 
@@ -437,10 +443,10 @@ public final class PlateMenu extends SyncedMenu {
         if (given.isEmpty()) {
             if (index < samples.size()) samples.remove(index);
         } else {
-            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), given);
+            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(Entities.registryAccess(player), given);
             if (kind == CardKind.WORLD && key != null && key.kind() == ResKey.Kind.GAS) key = null;
             // For a world card a bucket stands for what is in it, unless it clicks with it.
-            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
+            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(Entities.registryAccess(player)).of(given);
             if (key == null || samples.contains(key)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);

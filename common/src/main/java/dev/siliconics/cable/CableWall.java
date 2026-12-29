@@ -1,39 +1,45 @@
 package dev.siliconics.cable;
 
 import dev.siliconics.Siliconics;
-import dev.siliconics.block.ModelBox;
 import dev.siliconics.block.ModelBox.Face;
+import dev.siliconics.block.ModelBox;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.cable.Places;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BlockPlaceContext;
+import dev.siliconics.mc.DataComponents;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
 import dev.siliconics.mc.ProblemReporter;
-import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.RenderShape;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.TagKey;
 import dev.siliconics.mc.TagValueOutput;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.security.Protection;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
 import org.jspecify.annotations.Nullable;
 
 /** The steel frame in a wall that cables go through, and the full block it is made to look like. */
@@ -47,68 +53,69 @@ public final class CableWall {
     private static final double ROOM = .6, RIM = 1, DEEP = 1, BACK = .3;
 
     /** What a frame looks like after a click with this item, or null if the item is no full block or one with contents. A log keeps the direction it would be placed in. */
-    public static @Nullable BlockState look(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(stack.getItem() instanceof BlockItem item)) return null;
-        BlockState placed = item.getBlock().getStateForPlacement(new BlockPlaceContext(player, hand, stack, hit)), look = placed == null ? item.getBlock().defaultBlockState() : placed;
-        boolean fits = look.getRenderShape() == RenderShape.MODEL && (!look.hasBlockEntity() || look.is(WITH_DATA)) && !(look.getBlock() instanceof CableBlock) && Block.isShapeFullBlock(look.getCollisionShape(level, pos));
+    public static @Nullable IBlockState look(ItemStack stack, World level, BlockPos pos, EntityPlayer player, EnumHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof ItemBlock item)) return null;
+        IBlockState placed = States.placed(item.getBlock(), new BlockPlaceContext(player, hand, stack, hit), stack), look = placed == null ? item.getBlock().getDefaultState() : placed;
+        boolean fits = States.getRenderShape(look) == RenderShape.MODEL && (!States.hasBlockEntity(look) || States.is(look, WITH_DATA)) && !(look.getBlock() instanceof CableBlock) && States.isShapeFullBlock(States.getCollisionShape(look, level, pos));
         return fits ? look : null;
     }
 
     /** Whether the player may put a frame here, take it off or change its look. */
-    public static boolean may(ServerPlayer player, CableEntity cable) { return player.mayInteract(player.level(), cable.getBlockPos()) && Protection.mayRewire(player, cable); }
+    public static boolean may(EntityPlayerMP player, CableEntity cable) { return Players.mayInteract(player, player.world, cable.getPos()) && Protection.mayRewire(player, cable); }
 
     /** Makes a frame look like a block, which is used up. The one it looked like before comes back. */
-    public static boolean disguise(ServerPlayer player, CableEntity cable, ItemStack stack, BlockState look) {
+    public static boolean disguise(EntityPlayerMP player, CableEntity cable, ItemStack stack, IBlockState look) {
         if (!may(player, cable)) return false;
-        Level level = player.level();
-        CompoundTag data = null;
-        if (look.hasBlockEntity()) {
-            if (!look.is(WITH_DATA) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.CONTAINER)
-                    || stack.has(DataComponents.CONTAINER_LOOT)) return false;
-            BlockEntity entity = ((EntityBlock) look.getBlock()).newBlockEntity(cable.getBlockPos(), look);
-            if (entity == null || entity instanceof Container || entity instanceof DeviceHost || Platform.GET.holdsResources(level, entity)) return false;
+        World level = player.world;
+        NBTTagCompound data = null;
+        if (States.hasBlockEntity(look)) {
+            if (!States.is(look, WITH_DATA) || Stacks.has(stack, DataComponents.BLOCK_ENTITY_DATA) || Stacks.has(stack, DataComponents.CONTAINER)
+                    || Stacks.has(stack, DataComponents.CONTAINER_LOOT)) return false;
+            TileEntity entity = look.getBlock().createTileEntity(level, look);
+            if (entity == null || entity instanceof IInventory || entity instanceof DeviceHost || Platform.GET.holdsResources(level, entity)) return false;
             look = Platform.GET.applyCoverItem(level, entity, stack);
-            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-            out.store("item", ItemStack.CODEC, stack.copyWithCount(1));
-            out.store("entity", CompoundTag.CODEC, entity.saveWithoutMetadata(level.registryAccess()));
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, Levels.registryAccess(level));
+            out.store("item", GameCodecs.STACK, Stacks.copyWithCount(stack, 1));
+            out.store("entity", GameCodecs.TAG, Tiles.saveWithoutMetadata(entity, Levels.registryAccess(level)));
             data = out.buildResult();
         }
         ItemStack old = cable.coverStack(), material = cable.coverMaterialStack();
         cable.cover(look, data);
         if (!player.isCreative()) {
             stack.shrink(1);
-            if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
-            if (!material.isEmpty()) player.getInventory().placeItemBackInInventory(material);
+            if (!old.isEmpty()) Players.giveBack(player.inventory, old);
+            if (!material.isEmpty()) Players.giveBack(player.inventory, material);
         }
-        SoundType sounds = look.getSoundType();
-        player.level().playSound(null, cable.getBlockPos(), sounds.getPlaceSound(), SoundSource.BLOCKS, (sounds.getVolume() + 1) / 2, sounds.getPitch() * 0.8f);
+        SoundType sounds = States.getSoundType(look);
+        Levels.playSound(player.world, null, cable.getPos(), sounds.getPlaceSound(), SoundCategory.BLOCKS, (sounds.getVolume() + 1) / 2, sounds.getPitch() * 0.8f);
         return true;
     }
 
-    static boolean applyMaterial(ServerPlayer player, CableEntity cable, ItemStack stack, InteractionHand hand, BlockHitResult hit) {
-        BlockState cover = cable.cover();
-        CompoundTag data = cable.coverData();
+    static boolean applyMaterial(EntityPlayerMP player, CableEntity cable, ItemStack stack, EnumHand hand, BlockHitResult hit) {
+        IBlockState cover = cable.cover();
+        NBTTagCompound data = cable.coverData();
         if (cover == null || data == null || data.getBoolean("has_material") || !may(player, cable)) return false;
-        var entity = Platform.GET.applyCopycatMaterial(player, cable.getBlockPos(), cover, data.getCompound("entity"), stack, hand, hit);
+        var entity = Platform.GET.applyCopycatMaterial(player, cable.getPos(), cover, data.getCompoundTag("entity"), stack, hand, hit);
         if (entity == null) return false;
-        CompoundTag updated = data.copy();
-        updated.put("entity", entity);
-        updated.putBoolean("has_material", true);
+        NBTTagCompound updated = data.copy();
+        updated.setTag("entity", entity);
+        updated.setBoolean("has_material", true);
         if (!player.isCreative()) {
-            updated.put("material", stack.copyWithCount(1).save(player.registryAccess()));
+            updated.setTag("material", Stacks.save(Stacks.copyWithCount(stack, 1), Entities.registryAccess(player)));
             stack.shrink(1);
         }
         cable.cover(cover, updated);
         return true;
     }
 
-    static @Nullable BlockEntity renderEntity(Level level, BlockPos pos, BlockState look, CompoundTag data) {
-        if (!(look.getBlock() instanceof EntityBlock block)) return null;
-        if (!data.contains("entity", net.minecraft.nbt.Tag.TAG_COMPOUND)) return null;
-        BlockEntity entity = block.newBlockEntity(pos, look);
+    static @Nullable TileEntity renderEntity(World level, BlockPos pos, IBlockState look, NBTTagCompound data) {
+        if (!States.hasBlockEntity(look)) return null;
+        if (!data.hasKey("entity", Constants.NBT.TAG_COMPOUND)) return null;
+        TileEntity entity = look.getBlock().createTileEntity(level, look);
         if (entity != null) {
-            entity.loadWithComponents(data.getCompound("entity"), level.registryAccess());
-            entity.setLevel(level);
+            entity.setPos(pos);
+            Tiles.loadWithComponents(entity, data.getCompoundTag("entity"), Levels.registryAccess(level));
+            entity.setWorld(level);
         }
         return entity;
     }

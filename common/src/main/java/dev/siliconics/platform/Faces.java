@@ -3,22 +3,22 @@ package dev.siliconics.platform;
 import dev.siliconics.core.ResKey;
 import java.util.List;
 import java.util.function.BiConsumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** What a block entity of this mod offers to other mods through a side. The loader turns these into its own interfaces. */
 public final class Faces {
     private Faces() {}
 
-    public interface Items { @Nullable Container itemsAt(@Nullable Direction side); }
-    public interface Energy { @Nullable EnergyPort energyAt(@Nullable Direction side); }
+    public interface Items { @Nullable IInventory itemsAt(@Nullable EnumFacing side); }
+    public interface Energy { @Nullable EnergyPort energyAt(@Nullable EnumFacing side); }
 
     /** Takes things in and gives nothing back. On commit it must take what it said it would, even if it has less room by then. */
     public interface Intake { long insert(ResKey key, long amount, boolean commit); }
-    public interface Intakes { @Nullable Intake intakeAt(@Nullable Direction side); }
+    public interface Intakes { @Nullable Intake intakeAt(@Nullable EnumFacing side); }
 
     /**
      * Network storage as a plate offers it to the pipes of other mods, taking and giving. A change that a pipe has not yet
@@ -49,7 +49,7 @@ public final class Faces {
          */
         default boolean asking() { return false; }
     }
-    public interface Accesses { @Nullable Access accessAt(@Nullable Direction side, boolean fluid); }
+    public interface Accesses { @Nullable Access accessAt(@Nullable EnumFacing side, boolean fluid); }
 
     /** One kind of fluid or chemical, in thousandths of a bucket, that can be put in and taken out. */
     public interface Tank {
@@ -61,6 +61,6 @@ public final class Faces {
     }
 
     /** Stands in for another block: whatever that block offers, this one offers. */
-    public interface Proxy { @Nullable Target proxyAt(@Nullable Direction side); }
-    public record Target(ServerLevel level, BlockPos pos, @Nullable Direction side) {}
+    public interface Proxy { @Nullable Target proxyAt(@Nullable EnumFacing side); }
+    public record Target(WorldServer level, BlockPos pos, @Nullable EnumFacing side) {}
 }

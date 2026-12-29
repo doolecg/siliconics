@@ -4,17 +4,18 @@ import dev.siliconics.block.ModelBox;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.core.Side;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.UUIDUtil;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** A box clipped beside a cable. It reads the run without plugging into it, so the network itself is not changed. */
@@ -38,15 +39,15 @@ final class IntrusionKit extends CablePart {
     @Override public List<ModelBox> boxes() { return LOOK; }
 
     /** The one who placed it may take it back, and so may those whose cables it sits on. */
-    @Override public boolean removableBy(ServerPlayer player) { return player.getUUID().equals(hacker) || Protection.mayRewireCables(player, cable); }
+    @Override public boolean removableBy(EntityPlayerMP player) { return player.getUniqueID().equals(hacker) || Protection.mayRewireCables(player, cable); }
 
-    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
-        if (!player.getUUID().equals(hacker)) return false;
+    @Override public boolean use(EntityPlayerMP player, ItemStack held, BlockHitResult hit) {
+        if (!player.getUniqueID().equals(hacker)) return false;
         String problem = Hacks.resume(player, this);
-        if (problem != null) player.displayClientMessage(Component.translatable(problem), true);
+        if (problem != null) Players.displayClientMessage(player, Component.translatable(problem), true);
         return true;
     }
-    @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty(); }
+    @Override public boolean wants(EntityPlayer player, ItemStack held) { return held.isEmpty(); }
 
     @Override public void save(ValueOutput out) {
         out.storeNullable("hacker", UUIDUtil.CODEC, hacker);

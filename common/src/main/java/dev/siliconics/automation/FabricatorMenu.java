@@ -7,22 +7,23 @@ import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import dev.siliconics.sound.Sounds;
 import dev.siliconics.network.Network;
+import dev.siliconics.sound.Sounds;
 import dev.siliconics.terminal.TerminalWire;
 import dev.siliconics.terminal.Terminals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** What a fabricator makes now, its speed modules, and the stick it can make an order from. */
@@ -50,30 +51,30 @@ public final class FabricatorMenu extends SyncedMenu {
     public long amount = 1;
     public boolean mayCraft;
 
-    public FabricatorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public FabricatorMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(1), null);
         extra.readBlockPos();
     }
-    public FabricatorMenu(int id, Inventory inventory, Fabricator fabricator) { this(id, inventory, fabricator.stick(), fabricator); }
+    public FabricatorMenu(int id, InventoryPlayer inventory, Fabricator fabricator) { this(id, inventory, fabricator.stick(), fabricator); }
 
-    private FabricatorMenu(int id, Inventory inventory, SimpleContainer stick, @Nullable Fabricator fabricator) {
+    private FabricatorMenu(int id, InventoryPlayer inventory, SimpleContainer stick, @Nullable Fabricator fabricator) {
         super(Automation.FABRICATOR_MENU.get(), id, inventory);
         this.fabricator = fabricator;
-        addSlot(new Slot(stick, 0, Layout.MARGIN + 1, STICK_Y + 1) {
-            @Override public boolean mayPlace(ItemStack stack) { return may(Right.CRAFT) && Fabricator.isOwn(stack); }
-            @Override public boolean mayPickup(Player who) { return may(Right.CRAFT); }
-            @Override public int getMaxStackSize() { return 1; }
-            @Override public void setChanged() { super.setChanged(); forget(); }
+        addSlotToContainer(new Slot(stick, 0, Layout.MARGIN + 1, STICK_Y + 1) {
+            @Override public boolean isItemValid(ItemStack stack) { return may(Right.CRAFT) && Fabricator.isOwn(stack); }
+            @Override public boolean canTakeStack(EntityPlayer who) { return may(Right.CRAFT); }
+            @Override public int getSlotStackLimit() { return 1; }
+            @Override public void onSlotChanged() { super.onSlotChanged(); forget(); }
         });
         upgradeSlots(fabricator, WIDTH, false);
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
-    private boolean may(Right right) { return fabricator == null || player instanceof ServerPlayer p && fabricator.allows(p, right); }
+    private boolean may(Right right) { return fabricator == null || player instanceof EntityPlayerMP p && fabricator.allows(p, right); }
     private @Nullable Network network() { return fabricator.device().network(); }
 
-    @Override public boolean stillValid(Player player) {
-        return fabricator == null || !fabricator.isRemoved() && player.canInteractWithBlock(fabricator.getBlockPos(), 4);
+    @Override public boolean canInteractWith(EntityPlayer player) {
+        return fabricator == null || !fabricator.isInvalid() && Players.canInteractWithBlock(player, fabricator.getPos(), 4);
     }
 
     // ------------------------------------------------------------------ the order from its own stick
@@ -108,7 +109,7 @@ public final class FabricatorMenu extends SyncedMenu {
         Plan plan = failed ? null : pending.join();
         pending = null;
         Network n = network();
-        ServerPlayer by = (ServerPlayer) player;
+        EntityPlayerMP by = (EntityPlayerMP) player;
         if (failed || n == null || plan.gaveUp()) {
             order = Order.FAILED;
             Sounds.tell(by, Sounds.BOOP);
@@ -135,7 +136,7 @@ public final class FabricatorMenu extends SyncedMenu {
         order = job == null ? Order.CHANGED : Order.NONE;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (!may(Right.CRAFT)) {
             if (action == START) Sounds.tell(player, Sounds.BOOP);
             return;
@@ -154,9 +155,9 @@ public final class FabricatorMenu extends SyncedMenu {
     }
 
     // ------------------------------------------------------------------ what the screen shows
-    @Override public void broadcastChanges() {
+    @Override public void detectAndSendChanges() {
         if (fabricator != null) finish();
-        super.broadcastChanges();
+        super.detectAndSendChanges();
     }
 
     private @Nullable Current look() {

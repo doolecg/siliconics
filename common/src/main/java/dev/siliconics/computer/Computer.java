@@ -8,44 +8,47 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.os.OsDisks;
-import dev.siliconics.core.sound.Hums;
-import dev.siliconics.core.storage.Wear;
-import dev.siliconics.sound.Sounds;
+import dev.siliconics.core.sim.Advice;
 import dev.siliconics.core.sim.Capacity;
 import dev.siliconics.core.sim.Demand;
-import dev.siliconics.core.sim.Advice;
 import dev.siliconics.core.sim.Diagnose;
 import dev.siliconics.core.sim.Heat;
 import dev.siliconics.core.sim.MachineStats;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
+import dev.siliconics.core.sound.Hums;
 import dev.siliconics.core.storage.Drive;
+import dev.siliconics.core.storage.Wear;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.UUIDUtil;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.nas.Notices;
-import dev.siliconics.network.Owned;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
+import dev.siliconics.network.Owned;
 import dev.siliconics.network.Storage;
 import dev.siliconics.network.Warning;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.NonNullList;
 import org.jspecify.annotations.Nullable;
 
 /** A computer built from parts. A tower case holds one, and a rack holds one for each server in it. */
@@ -77,7 +80,7 @@ public class Computer extends NetDevice implements Slots {
     private @Nullable UUID disk;
 
     /** @param look called on the server when the computer turns on or off, or should sound different */
-    public Computer(BlockEntity host, int slot, Runnable look) { super(host, slot); this.look = look; }
+    public Computer(TileEntity host, int slot, Runnable look) { super(host, slot); this.look = look; }
 
     // ------------------------------------------------------------------ parts
     /** How many slots of a group the board offers, for the group that starts at {@code first}. */
@@ -121,7 +124,7 @@ public class Computer extends NetDevice implements Slots {
         return fits(slot, part, board) && (slot == OS ? OsLabel.refusal(stack) == null : !OsLabel.on(stack));
     }
 
-    private @Nullable PartSpec spec(int slot) { return host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), items.get(slot)); }
+    private @Nullable PartSpec spec(int slot) { return host.getWorld() == null ? null : Part.of(Levels.registryAccess(host.getWorld()), items.get(slot)); }
     public @Nullable PartSpec board() { return spec(BOARD); }
     /** The fitted parts of one type. */
     public List<PartSpec> parts(PartType type) {
@@ -158,7 +161,7 @@ public class Computer extends NetDevice implements Slots {
     }
 
     // ------------------------------------------------------------------ the OS drive
-    private OsDrives osDrives() { return OsDrives.of(level().getServer()); }
+    private OsDrives osDrives() { return OsDrives.of(level().getMinecraftServer()); }
     /** What is on the OS drive, or null without one. */
     public @Nullable OsDisk os() { return id() == 0 ? null : osDrives().disks().at(id()); }
     /** The address of the OS drive, or empty without one. */
@@ -181,7 +184,7 @@ public class Computer extends NetDevice implements Slots {
         if (tasks.disk() != now) dropSignals(tasks.disk());
         if (now != null && tasks.disk() != now) tasks.insert(now, running && !id.equals(disk));
         if (now == null && tasks.disk() != null) tasks.eject();
-        if (!Objects.equals(id, disk)) host.setChanged();
+        if (!Objects.equals(id, disk)) host.markDirty();
         disk = id;
         all.setDirty();
     }
@@ -202,7 +205,7 @@ public class Computer extends NetDevice implements Slots {
 
     private static void label(ItemStack stack, OsDisk disk) {
         OsLabel l = OsLabel.of(disk);
-        if (!l.equals(stack.get(Hardware.OS_LABEL.get()))) stack.set(Hardware.OS_LABEL.get(), l);
+        if (!l.equals(Stacks.get(stack, Hardware.OS_LABEL.get()))) Stacks.set(stack, Hardware.OS_LABEL.get(), l);
     }
 
     /** Brings the tooltips of all drives up to date. */
@@ -217,10 +220,10 @@ public class Computer extends NetDevice implements Slots {
         OsDisk d = os();
         if (d == null) return ItemStack.EMPTY;
         ItemStack out = items.get(OS).copy();
-        out.remove(Hardware.OS_LABEL.get());
+        Stacks.remove(out, Hardware.OS_LABEL.get());
         osDrives().disks().remove(d.id());
         items.set(OS, ItemStack.EMPTY);
-        setChanged();
+        markDirty();
         return out;
     }
 
@@ -240,11 +243,11 @@ public class Computer extends NetDevice implements Slots {
         if (old.isEmpty()) return;
         OsDisk d = osDrives().disks().create(UUID.randomUUID(), networks()::newNumber);
         for (int i = 0; i < Math.min(old.size(), OsDisk.JOBS); i++) d.job(i, old.get(i));
-        ItemStack stack = new ItemStack(Hardware.part("hdd"));
+        ItemStack stack = Stacks.of(Hardware.part("hdd"));
         label(stack, d);
         items.set(OS, stack);
         disk = d.id();
-        host.setChanged();
+        host.markDirty();
     }
 
     private void refit() {
@@ -277,12 +280,12 @@ public class Computer extends NetDevice implements Slots {
     /** The window a player asked for with the switches on the case, while it opens. */
     private @Nullable Boolean desktop;
     /** A computer that runs from an OS drive shows its desktop, and any other the inside of its case. */
-    public AbstractContainerMenu menu(int id, Inventory inventory) {
+    public Container menu(int id, InventoryPlayer inventory) {
         boolean on = desktop == null ? running && os() != null : desktop;
         return on ? new DesktopMenu(id, inventory, this) : new ComputerMenu(id, inventory, this);
     }
     /** Goes from one window to the other. The caller has checked that the player may look. */
-    public boolean turn(ServerPlayer player, boolean desktop) {
+    public boolean turn(EntityPlayerMP player, boolean desktop) {
         this.desktop = desktop;
         try {
             return reopen(player);
@@ -290,9 +293,9 @@ public class Computer extends NetDevice implements Slots {
             this.desktop = null;
         }
     }
-    protected boolean reopen(ServerPlayer player) { return open(player); }
+    protected boolean reopen(EntityPlayerMP player) { return open(player); }
     public boolean switched() { return switched; }
-    public void switched(boolean on) { if (!on && id() != 0) dropSignals(os()); switched = on; pulled = ""; host.setChanged(); check(); changed(); }
+    public void switched(boolean on) { if (!on && id() != 0) dropSignals(os()); switched = on; pulled = ""; host.markDirty(); check(); changed(); }
     /** The kind of slot whose part was pulled out while it ran, which shut it down, or empty. */
     public String pulled() { return pulled; }
     /** Off and on again, which clears nothing but lets a player see it start. */
@@ -383,7 +386,7 @@ public class Computer extends NetDevice implements Slots {
         int next = Math.max(-99, Math.min(99, to));
         if (next == priority) return;
         priority = next;
-        host.setChanged();
+        host.markDirty();
         changed();
     }
     /** Which storage is emptied first. Higher goes first. */
@@ -392,7 +395,7 @@ public class Computer extends NetDevice implements Slots {
         int next = Math.max(-99, Math.min(99, to));
         if (next == take) return;
         take = next;
-        host.setChanged();
+        host.markDirty();
         changed();
     }
     @Override public List<Mount> mounts() { return running ? networks().storage().mounts(this, priority, take, key -> true, 0) : List.of(); }
@@ -407,8 +410,8 @@ public class Computer extends NetDevice implements Slots {
 
     /** An owner who is here hears and sees it; one who is away is told when they join. */
     private void noticeFailure() {
-        if (!(host instanceof Owned o) || o.owner() == null || level().getServer().getPlayerList().getPlayer(o.owner()) != null) return;
-        Notices.of(level().getServer()).keep(o.owner(), Notices.drive(name(), level(), pos()));
+        if (!(host instanceof Owned o) || o.owner() == null || Servers.player(level().getMinecraftServer().getPlayerList(), o.owner()) != null) return;
+        Notices.of(level().getMinecraftServer()).keep(o.owner(), Notices.drive(name(), level(), pos()));
     }
 
     /** Heat, drive wear and how busy it is. */
@@ -432,7 +435,7 @@ public class Computer extends NetDevice implements Slots {
         broken = failed;
         int step = Hums.step(hum, load);
         if (step != hum) { hum = step; look.run(); }
-        host.setChanged();
+        host.markDirty();
     }
 
     @Override public void attached() {
@@ -469,19 +472,19 @@ public class Computer extends NetDevice implements Slots {
     }
 
     // ------------------------------------------------------------------ container
-    @Override public ItemStack removeItem(int slot, int count) {
+    @Override public ItemStack decrStackSize(int slot, int count) {
         if (id() != 0) label();
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
+        if (!out.isEmpty()) markDirty();
         return out;
     }
-    @Override public ItemStack removeItemNoUpdate(int slot) { if (id() != 0) label(); return ContainerHelper.takeItem(items, slot); }
-    @Override public int getMaxStackSize() { return 1; }
-    @Override public void setChanged() { host.setChanged(); refit(); }
+    @Override public ItemStack removeStackFromSlot(int slot) { if (id() != 0) label(); return ContainerHelper.takeItem(items, slot); }
+    @Override public int getInventoryStackLimit() { return 1; }
+    @Override public void markDirty() { host.markDirty(); refit(); }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        PartSpec p = host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), stack);
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return !host.isInvalid() && Containers.stillValidBlockEntity(host, player); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        PartSpec p = host.getWorld() == null ? null : Part.of(Levels.registryAccess(host.getWorld()), stack);
         return p != null && accepts(slot, stack, p, board());
     }
 

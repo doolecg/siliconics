@@ -1,6 +1,7 @@
 getting_started
 power
 energy_stores
+metals
 chips
 first_computer
 parts

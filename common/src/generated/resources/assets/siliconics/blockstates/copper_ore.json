@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "siliconics:block/copper_ore"
+    }
+  }
+}

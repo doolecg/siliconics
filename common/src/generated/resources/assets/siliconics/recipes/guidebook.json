@@ -1,0 +1,15 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    }
+  ],
+  "result": {
+    "item": "siliconics:guidebook"
+  }
+}

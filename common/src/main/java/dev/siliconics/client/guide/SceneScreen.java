@@ -1,21 +1,27 @@
 package dev.siliconics.client.guide;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.core.guide.Playback;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideScene;
-import dev.siliconics.menu.Layout;
-import java.util.List;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.FormattedCharSequence;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import dev.siliconics.mc.InputConstants;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.Screen;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.menu.Layout;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Plays the scenes of one item over the whole screen. The caption stands beside the block it is about, and the bar at the bottom has a piece for each step. */
@@ -26,14 +32,14 @@ final class SceneScreen extends Screen {
     private final GuideIndex book;
     private final List<String> scenes;
     private final ItemStack item;
-    private final @Nullable Screen parent;
+    private final @Nullable GuiScreen parent;
     private int chosen;
     private ScenePlayer player;
     private float partial;
     private boolean turning;
 
     /** @param item what was pointed at, or empty when the scene was opened from its page */
-    SceneScreen(GuideIndex book, List<String> scenes, ItemStack item, @Nullable Screen parent) {
+    SceneScreen(GuideIndex book, List<String> scenes, ItemStack item, @Nullable GuiScreen parent) {
         super(Component.translatable(book.scenes().get(scenes.getFirst()).title()));
         this.book = book;
         this.scenes = scenes;
@@ -59,21 +65,21 @@ final class SceneScreen extends Screen {
             addRenderableWidget(new UiButton(width - MARGIN - WIDE_BUTTON, y, WIDE_BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.other_scene"), () -> choose(chosen + 1))
                     .tip(() -> List.of(Component.translatable(book.scenes().get(scenes.get((chosen + 1) % scenes.size())).title()))));
         }
-        String page = item.isEmpty() ? null : book.page(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
-        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, WIDE_BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.read"), () -> minecraft.setScreen(new GuideScreen(book, page))));
+        String page = item.isEmpty() ? null : book.page(BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
+        if (page != null) addRenderableWidget(new UiButton(MARGIN, y, WIDE_BUTTON, Layout.BUTTON, Component.translatable("siliconics.guide.read"), () -> Clients.setScreen(minecraft, new GuideScreen(book, page))));
     }
 
     private boolean over() { return play().step() == scene().steps().size() - 1 && !play().playing(); }
 
     @Override public void tick() { player.tick(); }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void onClose() { Clients.setScreen(minecraft, parent); }
 
     // ------------------------------------------------------------------ drawing
     @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(gui, mouseX, mouseY, partialTick);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
-        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        partial = Minecraft.getMinecraft().getRenderPartialTicks();
         g.fill(0, 0, width, height, SHADE);
         double[] mark = player.view(g, font, 0, HEAD, width, height - HEAD - FOOT, partial);
         g.nextStratum();
@@ -91,13 +97,13 @@ final class SceneScreen extends Screen {
         }
         Component title = Component.translatable(scene().title()).withStyle(s -> s.withBold(true));
         Theme.text(g, font, title, x, item.isEmpty() ? 14 : 9, Theme.TEXT);
-        if (!item.isEmpty()) Theme.text(g, font, item.getHoverName(), x, 20, Theme.DIM);
+        if (!item.isEmpty()) Theme.text(g, font, Stacks.getHoverName(item), x, 20, Theme.DIM);
         Theme.textRight(g, font, Component.translatable("siliconics.guide.keys"), width - MARGIN, 14, Theme.DIM);
     }
 
     private void caption(GuiGraphicsExtractor g, double @Nullable [] mark) {
-        List<FormattedCharSequence> lines = font.split(Component.translatable(scene().steps().get(play().step()).caption()), CAPTION);
-        int w = lines.stream().mapToInt(font::width).max().orElse(0) + 2 * Layout.PAD, h = Layout.note(lines.size());
+        List<FormattedCharSequence> lines = Fonts.split(font, Component.translatable(scene().steps().get(play().step()).caption()), CAPTION);
+        int w = lines.stream().mapToInt((p0) -> Fonts.width(font, p0)).max().orElse(0) + 2 * Layout.PAD, h = Layout.note(lines.size());
         int x = (width - w) / 2, y = height - FOOT - h - 4;
         if (mark != null) {
             // On the side with more room, and above the block, so that it covers as little of the scene as it can.

@@ -10,6 +10,11 @@ import dev.siliconics.core.comms.Mail;
 import dev.siliconics.core.cron.Clock;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.EditBox;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.FormattedCharSequence;
+import dev.siliconics.mc.GuiEventListener;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.mc.MouseButtonEvent;
@@ -19,11 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.MultiLineEditBox;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
 /** Mail to and from other computers, and the names this one knows them by. */
@@ -41,7 +41,7 @@ final class CommsApp extends App {
     private @Nullable Suggest suggest;
     /** Where the keys go after the click that opened this view, because a button keeps them once it was pressed. */
     private @Nullable GuiEventListener typing;
-    private @Nullable MultiLineEditBox box;
+    private @Nullable PlainTextBox box;
     /** The answers of the server that were there already when this view opened. */
     private int heard = -1;
     private boolean sending;
@@ -55,7 +55,7 @@ final class CommsApp extends App {
 
     // ------------------------------------------------------------------ widgets
     private UiButton tab(Component label, Runnable press) {
-        int wide = font.width(label) + 10;
+        int wide = Fonts.width(font, label) + 10;
         UiButton made = os.put(bar, y, wide, Layout.BUTTON, label, press);
         bar += wide + Layout.SPLIT;
         return made;
@@ -91,7 +91,7 @@ final class CommsApp extends App {
         if (asked()) {
             DesktopMenu.Ask first = menu.asks.getFirst();
             Component yes = Text.of("comms.ask.accept"), no = Text.of("comms.ask.decline");
-            int yesW = font.width(yes) + 10, noW = font.width(no) + 10, top = y + Layout.BUTTON + Layout.GAP + (STRIP - Layout.BUTTON) / 2, right = x + w - 2;
+            int yesW = Fonts.width(font, yes) + 10, noW = Fonts.width(font, no) + 10, top = y + Layout.BUTTON + Layout.GAP + (STRIP - Layout.BUTTON) / 2, right = x + w - 2;
             os.put(right - noW, top, noW, Layout.BUTTON, no, () -> answer(first, false)).usable(first::mine);
             os.put(right - noW - Layout.SPLIT - yesW, top, yesW, Layout.BUTTON, yes, () -> answer(first, true)).usable(first::mine);
         }
@@ -105,14 +105,14 @@ final class CommsApp extends App {
     }
     private UiButton foot(int top, String words, Runnable press) {
         Component label = Text.of(words);
-        int wide = font.width(label) + 12;
+        int wide = Fonts.width(font, label) + 12;
         UiButton made = os.put(bar, top, wide, Layout.BUTTON, label, press);
         bar += wide + Layout.SPLIT;
         return made;
     }
 
     private void write() {
-        int label = font.width(Text.of("comms.to")) + Layout.GAP, room = Math.min(w - label, 180);
+        int label = Fonts.width(font, Text.of("comms.to")) + Layout.GAP, room = Math.min(w - label, 180);
         TextField field = os.type(x + label, bodyY, room, Text.of("comms.to"));
         field.setMaxLength(64);
         field.setHint(Text.of("comms.to.hint"));
@@ -127,7 +127,7 @@ final class CommsApp extends App {
         box.setValue(text);
         box.setValueListener(typed -> text = typed);
         Component send = Text.of("comms.send");
-        int wide = font.width(send) + 24;
+        int wide = Fonts.width(font, send) + 24;
         os.put(x + w - wide, y + h - Layout.BUTTON, wide, Layout.BUTTON, send, this::send).usable(() -> menu.disk != null && !sending && !to.isBlank() && !text.isBlank());
         typing = to.isEmpty() ? field : box;
         os.focus(typing);
@@ -138,7 +138,7 @@ final class CommsApp extends App {
     private void contacts() {
         listW = w;
         Component add = Text.of("comms.contact.save"), write = Text.of("comms.write"), remove = Text.of("comms.contact.remove");
-        int addW = font.width(add) + 12, writeW = font.width(write) + 12, removeW = font.width(remove) + 12, foot = y + h - Layout.BUTTON;
+        int addW = Fonts.width(font, add) + 12, writeW = Fonts.width(font, write) + 12, removeW = Fonts.width(font, remove) + 12, foot = y + h - Layout.BUTTON;
         int room = w - addW - writeW - removeW - 3 * Layout.SPLIT - 2 * Layout.SPLIT, nameW = room / 2;
         TextField first = os.type(x, foot, nameW, Text.of("comms.contact.name.field"));
         first.setMaxLength(32);
@@ -307,7 +307,7 @@ final class CommsApp extends App {
             DesktopMenu.Ask a = menu.asks.getFirst();
             Theme.row(g, x, top, w, STRIP, Theme.WARN, false);
             Component words = menu.asks.size() == 1 ? Text.of("comms.ask", a.owner(), a.address()) : Text.of("comms.ask.more", a.owner(), a.address(), menu.asks.size() - 1);
-            int room = w - Layout.PAD - 2 - 3 * Layout.SPLIT - 20 - font.width(Text.of("comms.ask.accept")) - font.width(Text.of("comms.ask.decline")) - Layout.GAP;
+            int room = w - Layout.PAD - 2 - 3 * Layout.SPLIT - 20 - Fonts.width(font, Text.of("comms.ask.accept")) - Fonts.width(font, Text.of("comms.ask.decline")) - Layout.GAP;
             Theme.text(g, font, Theme.fit(font, words, room), x + Layout.PAD + 2, top + 5, Theme.GOLD);
             if (os.at(x, top, room, STRIP)) {
                 List<Component> lines = new ArrayList<>(List.of(words));
@@ -328,7 +328,7 @@ final class CommsApp extends App {
             if (fresh) Theme.led(g, Theme.Level.OK, x + 6, top + (ROW - 6) / 2);
             Component time = time(l.time());
             Theme.textRight(g, font, time, x + listW - 6, words, Theme.MUTED);
-            Theme.text(g, font, Theme.fit(font, from(l.id(), l.from()), listW - 15 - 6 - font.width(time) - Layout.GAP), x + 15, words, on || fresh ? Theme.TEXT : Theme.DIM);
+            Theme.text(g, font, Theme.fit(font, from(l.id(), l.from()), listW - 15 - 6 - Fonts.width(font, time) - Layout.GAP), x + 15, words, on || fresh ? Theme.TEXT : Theme.DIM);
         }
         bar(g, x + listW - 1, bodyY + 1, bodyH - 2, all.size(), seen(), scroll);
         drawMail(g, x + listW + Layout.GAP, w - listW - Layout.GAP);
@@ -346,11 +346,11 @@ final class CommsApp extends App {
         }
         Component when = JobWords.clock(m.time());
         Theme.textRight(g, font, when, in + room, top, Theme.MUTED);
-        Theme.text(g, font, Theme.fit(font, from(m.id(), m.job() == 0 ? m.player() : m.computer().isEmpty() ? m.address() : m.computer()), room - font.width(when) - Layout.GAP), in, top, Theme.GOLD);
+        Theme.text(g, font, Theme.fit(font, from(m.id(), m.job() == 0 ? m.player() : m.computer().isEmpty() ? m.address() : m.computer()), room - Fonts.width(font, when) - Layout.GAP), in, top, Theme.GOLD);
         g.fill(in, top + 10, in + room, top + 11, Theme.EDGE);
         int body = top + 14, foot = bodyY + bodyH - Layout.PAD - 8;
         // Drawn as it is, so that nothing in it can be clicked or takes on a colour.
-        List<FormattedCharSequence> lines = font.split(Component.literal(m.text()), room - 3);
+        List<FormattedCharSequence> lines = Fonts.split(font, Component.literal(m.text()), room - 3);
         int fits = Math.max(1, (foot - Layout.GAP - body) / Layout.LINE);
         textScroll = Math.clamp(textScroll, 0, Math.max(0, lines.size() - fits));
         for (int i = 0; i < fits && i + textScroll < lines.size(); i++) g.text(font, lines.get(i + textScroll), in, body + i * Layout.LINE, Theme.TEXT, true);
@@ -358,13 +358,13 @@ final class CommsApp extends App {
         Component said = answered() ? menu.answer : server() ? Text.of("comms.by.server") : m.job() > 0 ? Text.of("comms.by.job", m.job(), m.player().isEmpty() ? Text.of("comms.nobody") : m.player(), m.address())
                 : Text.of("comms.by.player", m.computer().isEmpty() ? m.address() : Text.of("comms.at", m.computer(), m.address()));
         Theme.text(g, font, Theme.fit(font, said, room), in, foot, answered() ? menu.answeredWell ? Theme.OK : Theme.WARN : Theme.MUTED);
-        if (os.at(in, foot, room, 9) && font.width(said) > room) os.say(g, List.of(said));
+        if (os.at(in, foot, room, 9) && Fonts.width(font, said) > room) os.say(g, List.of(said));
     }
 
     private void drawWrite(GuiGraphicsExtractor g) {
         Theme.text(g, font, Text.of("comms.to"), x + 1, bodyY + 3, Theme.DIM);
         Theme.draw(g, "inset", x, textY(), w, textH());
-        int foot = y + h - Layout.BUTTON + 3, room = w - font.width(Text.of("comms.send")) - 24 - Layout.GAP;
+        int foot = y + h - Layout.BUTTON + 3, room = w - Fonts.width(font, Text.of("comms.send")) - 24 - Layout.GAP;
         Component count = Text.of("comms.letters", text.length(), Comms.LENGTH.get());
         Component said = answered() ? menu.answer : Comms.LOG.get() ? Text.of("comms.logged") : count;
         os.lines(g, x + 1, foot, room, 1, said, answered() ? menu.answeredWell ? Theme.OK : Theme.WARN : Theme.MUTED);
@@ -382,7 +382,7 @@ final class CommsApp extends App {
             row(g, top, on, os.at(x + 2, top, listW - 4, ROW));
             Component at = Component.literal(c.getValue());
             Theme.textRight(g, font, at, x + w - 6, words, Theme.DIM);
-            Theme.text(g, font, Theme.fit(font, Component.literal(c.getKey()), w - 16 - font.width(at) - Layout.GAP), x + 8, words, Theme.TEXT);
+            Theme.text(g, font, Theme.fit(font, Component.literal(c.getKey()), w - 16 - Fonts.width(font, at) - Layout.GAP), x + 8, words, Theme.TEXT);
         }
         bar(g, x + listW - 1, bodyY + 1, bodyH - 2, all.size(), seen(), scroll);
         if (!answered()) return;

@@ -1,0 +1,23 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " iq",
+    " i ",
+    "w  "
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:access_key"
+  }
+}

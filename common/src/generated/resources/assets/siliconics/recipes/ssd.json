@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gqg",
+    "aqa",
+    "gqg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    }
+  },
+  "result": {
+    "item": "siliconics:ssd"
+  }
+}

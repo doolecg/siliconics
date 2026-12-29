@@ -1,0 +1,27 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "coc",
+    "hqh",
+    "coc"
+  ],
+  "key": {
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "o": {
+      "type": "forge:ore_dict",
+      "ore": "blockCopper"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:quantum_port",
+    "count": 2
+  }
+}

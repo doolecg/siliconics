@@ -3,43 +3,45 @@ package dev.siliconics.computer;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.sound.Hums;
-import dev.siliconics.sound.Audible;
-import dev.siliconics.sound.Sounds;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** A desktop computer. It takes power from a power cable, or straight from any block that gives FE. */
 public final class TowerCase extends MachineEntity implements MenuProvider, Faces.Energy, Audible {
-    private final Buffer energy = new Buffer(2_000, this::setChanged);
+    private final Buffer energy = new Buffer(2_000, this::markDirty);
     /** What a client needs for the sound: the load step and whether there are hard drives. */
     private int hum;
     private boolean disks;
     private final Computer computer = new Computer(this, 0, this::show) {
         @Override public EnergyPort source() { return energy.stored() > 0 ? energy : null; }
-        @Override public boolean open(ServerPlayer player) { return TowerCase.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return TowerCase.this.open(player); }
     };
 
-    public TowerCase(BlockPos pos, BlockState state) { super(Hardware.TOWER.entity().get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public TowerCase() { this(BlockPos.ORIGIN, null); }
+    public TowerCase(BlockPos pos, @Nullable IBlockState state) { super(Hardware.TOWER.entity().get(), pos, state); }
 
     private void show() {
         boolean on = computer.on(), spins = computer.hardDrives();
-        if (MachineBlock.lit(this, on)) Sounds.switched(level, getBlockPos(), on, true, spins);
+        if (MachineBlock.lit(this, on)) Sounds.switched(world, getPos(), on, true, spins);
         if (computer.humStep() != hum || spins != disks) {
             hum = computer.humStep();
             disks = spins;
@@ -59,13 +61,13 @@ public final class TowerCase extends MachineEntity implements MenuProvider, Face
     @Override protected void loadLook(ValueInput in) { hum = in.getIntOr("hum", 0); disks = in.getBooleanOr("disks", false); }
     public Computer computer() { return computer; }
     @Override protected NetDevice device() { return computer; }
-    @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
+    @Override public @Nullable EnergyPort energyAt(@Nullable EnumFacing side) { return energy.intake(); }
 
     @Override protected void save(ValueOutput out) { energy.save(out); }
     @Override protected void load(ValueInput in) { energy.load(in); }
-    @Override protected void breaking(ServerLevel level) { computer.release(); }
-    @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, computer); }
+    @Override protected void breaking(WorldServer level) { computer.release(); }
+    @Override protected void broken(WorldServer level, BlockPos pos) { Containers.dropContents(level, pos, computer); }
 
-    @Override public Component getDisplayName() { return computer.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return computer.menu(id, inventory); }
+    @Override public Component title() { return computer.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return computer.menu(id, inventory); }
 }

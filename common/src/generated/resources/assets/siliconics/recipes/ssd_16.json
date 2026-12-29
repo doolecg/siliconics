@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "cqc",
+    "bdb",
+    "cqc"
+  ],
+  "key": {
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "b": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:ssd_16"
+  }
+}

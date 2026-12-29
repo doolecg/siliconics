@@ -1,11 +1,12 @@
 package dev.siliconics.terminal;
 
-import net.minecraft.core.NonNullList;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 
 /** The recipe being put together in a pattern terminal. Its stacks are samples, so they never drop and nothing is used up. */
 public final class Draft {
@@ -14,8 +15,8 @@ public final class Draft {
     private final Runnable changed;
     /** The inputs, then the outputs of a processing recipe. */
     public final SimpleContainer samples = new SimpleContainer(INPUTS + OUTPUTS) {
-        @Override public void setChanged() {
-            super.setChanged();
+        @Override public void markDirty() {
+            super.markDirty();
             changed.run();
         }
     };
@@ -39,7 +40,7 @@ public final class Draft {
         processing = to;
         if (!to) {
             // A crafting table takes one item in each cell.
-            for (int i = 0; i < INPUTS; i++) if (samples.getItem(i).getCount() > 1) samples.setItem(i, samples.getItem(i).copyWithCount(1));
+            for (int i = 0; i < INPUTS; i++) if (samples.getStackInSlot(i).getCount() > 1) samples.setInventorySlotContents(i, Stacks.copyWithCount(samples.getStackInSlot(i), 1));
         }
         changed.run();
     }
@@ -48,7 +49,7 @@ public final class Draft {
     void maker(String to) { maker = to; changed.run(); }
     void file(String to) { file = to; changed.run(); }
     void clear() {
-        samples.clearContent();
+        samples.clear();
         file = "";
         changed.run();
     }

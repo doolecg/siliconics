@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "wnw",
+    "ere",
+    "www"
+  ],
+  "key": {
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_controller"
+  }
+}

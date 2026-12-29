@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ese",
+    "rrr"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "s": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "r": {
+      "item": "siliconics:ram_16"
+    }
+  },
+  "result": {
+    "item": "siliconics:ram_64"
+  }
+}

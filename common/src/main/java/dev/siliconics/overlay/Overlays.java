@@ -17,6 +17,15 @@ import dev.siliconics.far.LinkEntity;
 import dev.siliconics.far.Links;
 import dev.siliconics.making.Generator;
 import dev.siliconics.making.Lithography;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BlockStateProperties;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DoubleBlockHalf;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.nas.RecoveryBenchEntity;
@@ -31,21 +40,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** What the overlay says about the block somebody is looking at. Built on the server, where the facts and the rights are. */
@@ -55,26 +59,26 @@ public final class Overlays {
     private Overlays() {}
 
     /** Whether a block is one the overlay may have something to say about. */
-    public static boolean ours(BlockState state) {
+    public static boolean ours(IBlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(Siliconics.ID);
     }
 
-    public static List<Component> lines(ServerPlayer player, BlockHitResult hit) {
-        ServerLevel level = player.serverLevel();
+    public static List<Component> lines(EntityPlayerMP player, BlockHitResult hit) {
+        WorldServer level = player.getServerWorld();
         BlockPos pos = hit.getBlockPos();
-        if (!level.isLoaded(pos)) return List.of();
-        BlockState state = level.getBlockState(pos);
+        if (!level.isBlockLoaded(pos)) return List.of();
+        IBlockState state = level.getBlockState(pos);
         if (!ours(state)) return List.of();
         // The upper half of a tall machine has no facts of its own.
-        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) pos = pos.below();
-        BlockEntity be = level.getBlockEntity(pos);
+        if (States.hasProperty(state, BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) pos = pos.down();
+        TileEntity be = level.getTileEntity(pos);
         if (be == null) return List.of();
         List<Component> out = new ArrayList<>();
         say(be, new Look(player, hit), out::add);
         return out.size() <= MOST ? List.copyOf(out) : List.copyOf(out.subList(0, MOST));
     }
 
-    private static void say(BlockEntity be, Look look, Consumer<Component> out) {
+    private static void say(TileEntity be, Look look, Consumer<Component> out) {
         switch (be) {
             case Overlay own -> own.lines(look, out);
             case CableEntity cable -> cable(cable, look, out);
@@ -95,20 +99,20 @@ public final class Overlays {
 
     // ------------------------------------------------------------------ cables and what sits on them
     /** The piece of a cable block somebody points at, as an item, or an empty stack. The whole block has only one name of its own. */
-    public static ItemStack piece(CableEntity cable, Player who) {
+    public static ItemStack piece(CableEntity cable, EntityPlayer who) {
         CableEntity.Target at = cable.target(who);
         if (at == null) return ItemStack.EMPTY;
-        if (at.part() != null) return new ItemStack(at.part().kind.item().get());
+        if (at.part() != null) return Stacks.of(at.part().kind.item().get());
         return at.strand() == null ? ItemStack.EMPTY : CableItem.stack(at.strand().type(), at.strand().colour(), 1);
     }
     /** The name of such a piece. A dyed cable says its colour. */
     public static Component name(ItemStack piece) {
         int colour = CableItem.colour(piece);
-        return colour < 0 ? piece.getHoverName() : Text.of("overlay.cable.coloured", piece.getHoverName(), Component.translatable("color.minecraft." + DyeColor.byId(colour).getName()));
+        return colour < 0 ? Stacks.getHoverName(piece) : Text.of("overlay.cable.coloured", Stacks.getHoverName(piece), Component.translatable("color.minecraft." + EnumDyeColor.byMetadata(colour).getName()));
     }
 
     private static void cable(CableEntity cable, Look look, Consumer<Component> out) {
-        Vec3 eye = look.player().getEyePosition(), spot = look.hit().getLocation();
+        Vec3d eye = Entities.getEyePosition(look.player()), spot = look.hit().getLocation();
         // A little past the spot, so that the ray still meets the thing whose surface it was.
         var target = cable.target(eye, spot.add(spot.subtract(eye).normalize().scale(0.05)));
         if (target == null) return;
@@ -212,7 +216,7 @@ public final class Overlays {
     private static Component progress(double share) { return Text.of("overlay.progress", Text.percent(share)); }
 
     private static void energy(Faces.Energy machine, Consumer<Component> out) {
-        EnergyPort port = machine.energyAt(Direction.UP);
+        EnergyPort port = machine.energyAt(EnumFacing.UP);
         if (port != null) out.accept(Text.of("machine.energy", Text.count(port.stored()), Text.count(port.capacity())));
     }
 
@@ -249,19 +253,19 @@ public final class Overlays {
         if (dish == null) return;
         out.accept(Text.of("dish.status." + dish.status().name().toLowerCase(Locale.ROOT)));
         if (dish.mbps() > 0) out.accept(Text.of("overlay.speed", Text.number(dish.mbps() / 1_000.0)));
-        long partner = Dishes.partner(look.player().level().getServer(), dish.id());
+        long partner = Dishes.partner(look.player().world.getMinecraftServer(), dish.id());
         if (partner != 0) out.accept(Text.of("dish.partner", look.name(partner)));
     }
 
     private static void link(LinkEntity link, Consumer<Component> out) {
-        LinkBlock.State state = link.getBlockState().getValue(LinkBlock.STATE);
-        var bound = Links.bound(((ServerLevel) link.getLevel()).getServer(), link.at());
+        LinkBlock.State state = Tiles.getBlockState(link).getValue(LinkBlock.STATE);
+        var bound = Links.bound(((WorldServer) link.getWorld()).getMinecraftServer(), link.at());
         out.accept(Text.of(bound == null ? "link.unbound" : "link.bound"));
         if (bound == null) return;
         switch (state) {
             case JOINED -> out.accept(Text.of("overlay.link.joined"));
             case JOIN_WAITING -> out.accept(Text.of("overlay.link.join_waiting"));
-            case STANDING -> out.accept(Text.of("overlay.link.standing", BuiltInRegistries.BLOCK.get(bound.block()).getName()));
+            case STANDING -> out.accept(Text.of("overlay.link.standing", States.getName(BuiltInRegistries.BLOCK.get(bound.block()))));
             case STAND_WAITING -> out.accept(Text.of("overlay.link.stand_waiting"));
             case IDLE -> { }
         }

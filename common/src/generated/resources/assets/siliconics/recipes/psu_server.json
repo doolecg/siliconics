@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ene",
+    "pgp",
+    "iii"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "p": {
+      "item": "siliconics:psu_gold"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:psu_server"
+  }
+}

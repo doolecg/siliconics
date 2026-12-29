@@ -6,14 +6,17 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.storage.StorageIndex;
+import dev.siliconics.mc.DataComponents;
+import dev.siliconics.mc.RegistryAccess;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.Network;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,7 +50,7 @@ public final class RecipeFiles {
         StorageIndex index = network.index();
         if (seen.revision == index.markedRevision()) return seen.files;
         seen.revision = index.markedRevision();
-        Keys keys = Keys.in(network.networks.server().registryAccess());
+        Keys keys = Keys.in(Servers.registryAccess(network.networks.server()));
         List<File> out = new ArrayList<>();
         for (ResKey key : index.marked()) {
             ItemStack stack = keys.stack(key, 1);
@@ -62,9 +65,9 @@ public final class RecipeFiles {
     public static boolean save(Network network, RegistryAccess registries, ItemStack stick) {
         Recipe recipe = RecipeStick.read(stick);
         if (recipe == null) return false;
-        ItemStack file = new ItemStack(ITEM.get());
-        file.applyComponents(stick.getComponentsPatch());
-        file.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
+        ItemStack file = Stacks.of(ITEM.get());
+        Stacks.applyComponents(file, Stacks.getComponentsPatch(stick));
+        Stacks.remove(file, DataComponents.MAX_STACK_SIZE);
         ResKey key = Keys.in(registries).of(file);
         if (key == null) return false;
         String name = RecipeStick.file(file);
@@ -94,7 +97,7 @@ public final class RecipeFiles {
             String next = base.substring(0, Math.min(base.length(), RecipeStick.LONGEST - number.length())) + number;
             name = next + RecipeStick.ENDING;
             file = stick.copy();
-            file.set(RecipeStick.FILE.get(), next);
+            Stacks.set(file, RecipeStick.FILE.get(), next);
         }
         return save(network, registries, file);
     }

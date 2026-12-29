@@ -9,9 +9,17 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Browse;
 import dev.siliconics.core.terminal.Mirror;
 import dev.siliconics.mc.CharacterEvent;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.InputConstants;
 import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.Menus;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Screen;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.terminal.Draft;
 import dev.siliconics.terminal.FileRow;
@@ -27,11 +35,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
+import net.minecraft.util.text.TextFormatting;
 
 /** The terminal: a tall grid of everything stored, the crafting grid below it, and pages for craft requests and jobs. */
 final class TerminalScreen extends SyncedScreen<TerminalMenu> {
@@ -45,7 +51,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     /** Kept while the game runs, so a search survives closing the screen. */
     private static String query = "";
 
-    private final Inventory inventory;
+    private final InventoryPlayer inventory;
     private final Pane pane = new Pane();
     private final Map<ResKey, Entries.Entry> cache = new HashMap<>();
     private List<Entries.Entry> shown = List.of();
@@ -62,14 +68,14 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     /** The file whose delete button was pressed once. */
     private String sure = "";
 
-    TerminalScreen(TerminalMenu menu, Inventory inventory, Component title) {
+    TerminalScreen(TerminalMenu menu, InventoryPlayer inventory, Component title) {
         super(menu, inventory, title, TerminalMenu.WIDTH, menu.height());
         this.inventory = inventory;
     }
 
     /** Rows that the player's choice gives in a window of the present height. */
     static int rows(TerminalKind kind) {
-        int room = (Minecraft.getInstance().getWindow().getGuiScaledHeight() - Layout.height(Layout.playerY(TOP + Layout.GAP + kind.height)) - 8) / CELL;
+        int room = (Clients.getWindow(Minecraft.getMinecraft()).getGuiScaledHeight() - Layout.height(Layout.playerY(TOP + Layout.GAP + kind.height)) - 8) / CELL;
         int most = Math.max(2, room), height = TerminalPrefs.HEIGHT.get().intValue();
         return height == 0 ? Math.min(3, most) : height == 1 ? Math.min(6, most) : most;
     }
@@ -148,7 +154,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
     /** Where the row with the name of the file starts under the samples. */
     private int kindFoot() { return menu.kind.height - Layout.BUTTON; }
-    private int endingX() { return TerminalMenu.STICKS_X - Layout.GAP - font.width(RecipeStick.ENDING); }
+    private int endingX() { return TerminalMenu.STICKS_X - Layout.GAP - Fonts.width(font, RecipeStick.ENDING); }
 
     private dev.siliconics.client.ui.UiButton side(int row, java.util.function.Supplier<String> icon, String key, Runnable press) {
         return button(-22, Layout.TOP + row * 24, 24, Layout.TAB, Text.of(key), press).tab().icon(icon).tip(() -> List.of(Text.of(key)));
@@ -182,7 +188,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         super.containerTick();
         if (menu.rows() != rows(menu.kind)) {
             menu.relayout(rows(menu.kind));
-            minecraft.setScreen(new TerminalScreen(menu, inventory, title));
+            Clients.setScreen(minecraft, new TerminalScreen(menu, inventory, title));
             return;
         }
         if (maker != null) {
@@ -236,7 +242,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         for (int i = 0; i < menu.rows() * COLUMNS; i++) Theme.slot(g, LEFT + i % COLUMNS * CELL, TOP + i / COLUMNS * CELL);
         if (!menu.down().isEmpty()) {
             Component why = Text.of("terminal.down." + menu.down());
-            note(g, LEFT, TOP, COLUMNS * CELL, font.split(why, COLUMNS * CELL - 2 * Layout.PAD).size(), why, Theme.WARN);
+            note(g, LEFT, TOP, COLUMNS * CELL, Fonts.split(font, why, COLUMNS * CELL - 2 * Layout.PAD).size(), why, Theme.WARN);
         }
         int height = menu.rows() * CELL;
         Theme.draw(g, "scrollbar_track", BAR, TOP, BAR_WIDE, height);
@@ -255,7 +261,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             Entries.Entry e = at(i);
             if (e != null) e.draw(g, font, LEFT + i % COLUMNS * CELL + 1, TOP + i / COLUMNS * CELL + 1);
         }
-        // Once for all of them. On 1.21.1 each step lifts what follows, and many would lift it over the tooltip and out of view.
+        // Once for all of them. Each step lifts what follows, and many would lift it over the tooltip and out of view.
         g.nextStratum();
         if (menu.kind == TerminalKind.PATTERN) marks(g);
         for (int i = 0; i < cells; i++) {
@@ -273,14 +279,14 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     /** The game draws slots higher than a page could be without covering its own tooltip. */
-    @Override protected void renderSlot(GuiGraphics gui, Slot slot) { if (page == Page.GRID) super.renderSlot(gui, slot); }
+    @Override protected boolean showsSlots() { return page == Page.GRID; }
 
     /** A fluid sample shows its amount, and an input that comes back after every run has a gold frame. */
     private void marks(GuiGraphicsExtractor g) {
-        for (Slot slot : menu.slots) {
-            if (!menu.isSample(slot) || slot.getItem().isEmpty()) continue;
-            Ghost ghost = Ghost.of(slot.getItem());
-            int x = slot.x, y = slot.y;
+        for (Slot slot : menu.inventorySlots) {
+            if (!menu.isSample(slot) || slot.getStack().isEmpty()) continue;
+            Ghost ghost = Ghost.of(slot.getStack());
+            int x = slot.xPos, y = slot.yPos;
             if (ghost.isFluid()) {
                 long mb = ghost.mb();
                 Theme.slotCount(g, font, mb >= 1_000 && mb % 1_000 == 0 ? Text.brief(mb / 1_000) + "B" : Text.brief(mb) + "mB", x, y, 0xFFFFFFFF);
@@ -297,7 +303,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     @Override public void render(GuiGraphics gui, int mx, int my, float partialTick) {
         super.render(gui, mx, my, partialTick);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mx, my);
-        int mouseX = g.mouseX() - leftPos, mouseY = g.mouseY() - topPos;
+        int mouseX = g.mouseX() - guiLeft, mouseY = g.mouseY() - guiTop;
         if (page == Page.GRID) {
             Entries.Entry e = at(cell(mouseX, mouseY));
             int id = e == null ? -1 : e.mirrored.id();
@@ -305,14 +311,14 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 hovered = id;
                 menu.send(TerminalMenu.WHERE, buf -> buf.writeVarInt(id + 1));
             }
-            if (e != null && menu.getCarried().isEmpty()) tip(g, tooltip(e));
+            if (e != null && Menus.getCarried(menu).isEmpty()) tip(g, tooltip(e));
             return;
         }
         pane.clear();
         g.nextStratum();
         g.pose().pushMatrix();
-        g.pose().translate(leftPos, topPos);
-        Theme.window(g, 0, 0, imageWidth, imageHeight, false);
+        g.pose().translate(guiLeft, guiTop);
+        Theme.window(g, 0, 0, xSize, ySize, false);
         switch (page) {
             case AMOUNT -> drawAmount(g, mouseX, mouseY);
             case PLAN -> drawPlan(g, mouseX, mouseY);
@@ -325,7 +331,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     private List<Component> tooltip(Entries.Entry e) {
         List<Component> lines = new ArrayList<>(e.lines());
         lines.add(Text.of("terminal.stored", Entries.amount(e.key(), e.count())));
-        for (TerminalMenu.Place at : menu.places(e.mirrored.id())) lines.add(Text.of("terminal.place", Entries.amount(e.key(), at.count()), at.name()).copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        for (TerminalMenu.Place at : menu.places(e.mirrored.id())) lines.add(Text.of("terminal.place", Entries.amount(e.key(), at.count()), at.name()).copy().withStyle(TextFormatting.DARK_GRAY));
         if (e.craftable()) lines.add(Text.of("terminal.can_craft"));
         return lines;
     }
@@ -348,8 +354,8 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     }
 
     /** The title of a page, and the top of the row of buttons that every page ends with. */
-    private void name(GuiGraphicsExtractor g, Component title) { Theme.title(g, font, title, 0, 0, imageWidth - 2 * Layout.WORDS); }
-    private int foot() { return imageHeight - Layout.MARGIN - Layout.BUTTON; }
+    private void name(GuiGraphicsExtractor g, Component title) { Theme.title(g, font, title, 0, 0, xSize - 2 * Layout.WORDS); }
+    private int foot() { return ySize - Layout.MARGIN - Layout.BUTTON; }
 
     private void add(long delta) {
         // The first button press replaces the starting one, so +64 does not give 65.
@@ -409,7 +415,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 tip(g, List.of(Text.of("craft.ram", Text.size(plan.ramMb() * 1_000), Text.size(plan.freeRamMb() * 1_000)),
                         Text.of("craft.cpu", Text.count((long) plan.operations())), Text.of("craft.batch", Text.count(plan.batch()))));
                 g.pose().pushMatrix();
-                g.pose().translate(leftPos, topPos);
+                g.pose().translate(guiLeft, guiTop);
             }
         }
         pane.button(g, font, Text.of("craft.cancel"), LEFT, bottom, SIDE_BUTTON, mouseX, mouseY, true, () -> {
@@ -462,7 +468,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     private void drawFiles(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         List<FileRow> rows = menu.files();
         name(g, Text.of("terminal.files"));
-        if (rows.isEmpty()) note(g, LEFT, Layout.TOP, WIDE, font.split(Text.of("terminal.files.none"), WIDE - 2 * Layout.PAD).size(), Text.of("terminal.files.none"), Theme.DIM);
+        if (rows.isEmpty()) note(g, LEFT, Layout.TOP, WIDE, Fonts.split(font, Text.of("terminal.files.none"), WIDE - 2 * Layout.PAD).size(), Text.of("terminal.files.none"), Theme.DIM);
         int step = FILE_ROW + Layout.SPLIT, fit = (foot() - Layout.GAP + Layout.SPLIT - Layout.TOP) / step;
         pageScroll = Math.max(0, Math.min(pageScroll, rows.size() - fit));
         for (int i = 0; i < fit && i + pageScroll < rows.size(); i++) {
@@ -482,7 +488,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                     else file(TerminalMenu.DELETE_FILE, index, file);
                 });
             }
-            if (open && row.stack().has(RecipeStick.LAYOUT.get())) {
+            if (open && Stacks.has(row.stack(), RecipeStick.LAYOUT.get())) {
                 right -= 38;
                 pane.button(g, font, Text.of("terminal.files.open"), right, y + 5, 36, mouseX, mouseY, true, () -> {
                     file(TerminalMenu.OPEN_FILE, index, file);
@@ -495,7 +501,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
                 g.pose().popMatrix();
                 tip(g, Screen.getTooltipFromItem(minecraft, row.stack()));
                 g.pose().pushMatrix();
-                g.pose().translate(leftPos, topPos);
+                g.pose().translate(guiLeft, guiTop);
             }
         }
         pane.button(g, font, Text.of("jobs.close"), LEFT + WIDE - SIDE_BUTTON, foot(), SIDE_BUTTON, mouseX, mouseY, true, this::closeFiles);
@@ -526,7 +532,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     // ------------------------------------------------------------------ input
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        double x = event.x() - leftPos, y = event.y() - topPos;
+        double x = event.x() - guiLeft, y = event.y() - guiTop;
         if (page != Page.GRID) {
             pane.click(x, y);
             return true;
@@ -541,7 +547,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         }
         setFocused(null);
         Entries.Entry e = at(cell);
-        boolean empty = menu.getCarried().isEmpty();
+        boolean empty = Menus.getCarried(menu).isEmpty();
         boolean middle = event.button() == 2;
         if (e != null && e.craftable() && empty && (middle || e.count() == 0 && event.isLeftMouse())) {
             wanted = e.mirrored;
@@ -560,9 +566,9 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
 
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        double x = event.x() - leftPos;
+        double x = event.x() - guiLeft;
         if (page == Page.GRID && event.isLeftMouse() && x >= BAR && x < BAR + BAR_WIDE) {
-            drag(event.y() - topPos);
+            drag(event.y() - guiTop);
             return true;
         }
         return page != Page.GRID || super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
@@ -571,14 +577,14 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         // A release over the list must not reach the game, which would read it as putting the cursor stack down.
-        return page != Page.GRID || cell(event.x() - leftPos, event.y() - topPos) >= 0 || super.mouseReleased(event.x(), event.y(), event.button());
+        return page != Page.GRID || cell(event.x() - guiLeft, event.y() - guiTop) >= 0 || super.mouseReleased(event.x(), event.y(), event.button());
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         int by = (int) -Math.signum(scrollY);
         if (page == Page.AMOUNT) add(-by);
         else if (page != Page.GRID) pageScroll = Math.max(0, pageScroll + by);
-        else if (cell(x - leftPos, y - topPos) >= 0 || x - leftPos >= BAR) scroll = Math.max(0, Math.min(maxScroll(), scroll + by));
+        else if (cell(x - guiLeft, y - guiTop) >= 0 || x - guiLeft >= BAR) scroll = Math.max(0, Math.min(maxScroll(), scroll + by));
         else return super.mouseScrolled(x, y, scrollX, scrollY);
         return true;
     }
@@ -595,7 +601,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             }
         } else if (page == Page.AMOUNT && event.isConfirmation()) {
             askPlan();
-        } else if (page == Page.AMOUNT && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+        } else if (page == Page.AMOUNT && event.key() == InputConstants.KEY_BACKSPACE) {
             amount = Math.max(1, amount / 10);
             freshAmount = amount == 1;
         }

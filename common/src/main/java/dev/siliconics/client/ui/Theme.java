@@ -4,16 +4,17 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.siliconics.Siliconics;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.GuiPipeline;
 import dev.siliconics.menu.Layout;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Colours, sizes and pictures shared by all screens. Pictures are named regions of one sheet, listed in {@code textures/gui/widgets.json}.
@@ -38,8 +39,8 @@ public final class Theme {
 
     private static void load() {
         Map<String, Region> out = new HashMap<>();
-        try (Reader in = Minecraft.getInstance().getResourceManager().openAsReader(Siliconics.id("textures/gui/widgets.json"))) {
-            JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
+        try (Reader in = Clients.openAsReader(Siliconics.id("textures/gui/widgets.json"))) {
+            JsonObject root = new JsonParser().parse(in).getAsJsonObject();
             sheetW = root.get("width").getAsInt();
             sheetH = root.get("height").getAsInt();
             for (var e : root.getAsJsonObject("regions").entrySet()) {
@@ -112,7 +113,7 @@ public final class Theme {
         }
     }
     /** The words in the title bar of a window whose corner is at {@code x}, {@code y}. */
-    public static void title(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int room) { text(g, font, fit(font, text, room), x + Layout.WORDS, y + 8, TEXT); }
+    public static void title(GuiGraphicsExtractor g, FontRenderer font, Component text, int x, int y, int room) { text(g, font, fit(font, text, room), x + Layout.WORDS, y + 8, TEXT); }
 
     public static void slot(GuiGraphicsExtractor g, int x, int y) { draw(g, "slot", x, y); }
 
@@ -144,21 +145,21 @@ public final class Theme {
         g.disableScissor();
     }
 
-    public static void text(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int colour) { g.text(font, text, x, y, colour, true); }
-    public static void textRight(GuiGraphicsExtractor g, Font font, Component text, int right, int y, int colour) { g.text(font, text, right - font.width(text), y, colour, true); }
+    public static void text(GuiGraphicsExtractor g, FontRenderer font, Component text, int x, int y, int colour) { g.text(font, text, x, y, colour, true); }
+    public static void textRight(GuiGraphicsExtractor g, FontRenderer font, Component text, int right, int y, int colour) { g.text(font, text, right - Fonts.width(font, text), y, colour, true); }
     /** Cuts text that is too long for its place and ends it with dots. */
-    public static Component fit(Font font, Component text, int width) {
-        if (font.width(text) <= width) return text;
-        return Component.literal(font.plainSubstrByWidth(text.getString(), Math.max(0, width - font.width("..."))) + "...").withStyle(text.getStyle());
+    public static Component fit(FontRenderer font, Component text, int width) {
+        if (Fonts.width(font, text) <= width) return text;
+        return Component.literal(Fonts.plainSubstrByWidth(font, text.getString(), Math.max(0, width - Fonts.width(font, "..."))) + "...").withStyle(text.getStyle());
     }
 
     /** A number on a slot at half size, so that large counts fit. */
-    public static void slotCount(GuiGraphicsExtractor g, Font font, String count, int x, int y, int colour) {
+    public static void slotCount(GuiGraphicsExtractor g, FontRenderer font, String count, int x, int y, int colour) {
         g.pose().pushMatrix();
         g.pose().translate(x + 17, y + 17);
         float scale = count.length() > 3 ? 0.5f : 0.75f;
         g.pose().scale(scale, scale);
-        g.text(font, count, -font.width(count), -8, colour, true);
+        g.text(font, count, -Fonts.width(font, count), -8, colour, true);
         g.pose().popMatrix();
     }
 }

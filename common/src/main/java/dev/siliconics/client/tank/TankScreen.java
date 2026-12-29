@@ -5,18 +5,19 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.tank.TankMenu;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The joined tanks as one, with the fluid that is in them. */
 final class TankScreen extends SyncedScreen<TankMenu> {
     private static final int WIDTH = 176, TANK_X = Layout.MARGIN, TOP = Layout.TOP, LEFT = TANK_X + 12 + 2 * Layout.GAP, WIDE = WIDTH - Layout.MARGIN - LEFT;
 
-    TankScreen(TankMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, TOP + Layout.GAUGE + Layout.MARGIN); }
+    TankScreen(TankMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, TOP + Layout.GAUGE + Layout.MARGIN); }
 
     private static String buckets(long millibuckets) { return Text.number(millibuckets / 1_000.0); }
     private double share() { return menu.capacity <= 0 ? 0 : (double) menu.stored / menu.capacity; }
@@ -26,7 +27,7 @@ final class TankScreen extends SyncedScreen<TankMenu> {
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Diagram.fluid(g, TANK_X, TOP, share(), menu.fluid);
-        line(g, menu.fluid == null ? Text.of("tank.empty") : Keys.in(menu.player.registryAccess()).name(menu.fluid), 0, menu.fluid == null ? Theme.DIM : Theme.LINK);
+        line(g, menu.fluid == null ? Text.of("tank.empty") : Keys.in(Entities.registryAccess(menu.player)).name(menu.fluid), 0, menu.fluid == null ? Theme.DIM : Theme.LINK);
         line(g, Text.of("tank.stored", buckets(menu.stored)), 1, menu.stored > 0 ? Theme.TEXT : Theme.DIM);
         line(g, Text.of("tank.holds", buckets(menu.capacity)), 2, Theme.DIM);
         line(g, menu.joined > 1 ? Text.of("tank.joined", Text.count(menu.joined)) : Text.of("tank.alone"), 3, Theme.DIM);

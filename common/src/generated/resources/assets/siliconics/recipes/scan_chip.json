@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "e",
+    "p"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "p": {
+      "item": "minecraft:chorus_fruit_popped"
+    }
+  },
+  "result": {
+    "item": "siliconics:scan_chip",
+    "count": 2
+  }
+}

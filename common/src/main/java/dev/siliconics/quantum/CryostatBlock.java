@@ -1,83 +1,83 @@
 package dev.siliconics.quantum;
 
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BlockPlaceContext;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.BlockStateProperties;
+import dev.siliconics.mc.DoubleBlockHalf;
+import dev.siliconics.mc.ItemInteractionResult;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.StateDefinition;
+import dev.siliconics.mc.States;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
 /** A machine two blocks tall. The lower block holds everything and draws the whole of it. */
 public final class CryostatBlock extends MachineBlock {
-    public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    public static final PropertyEnum<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-    CryostatBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type) {
-        super(properties, type, true, null);
-        registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));
+    CryostatBlock(BlockProperties properties, Supplier<? extends BlockEntityType<?>> type) {
+        super(properties, type, null);
+        registerDefaultState(getDefaultState().withProperty(HALF, DoubleBlockHalf.LOWER));
     }
 
-    private static boolean upper(BlockState state) { return state.getValue(HALF) == DoubleBlockHalf.UPPER; }
+    private static boolean upper(IBlockState state) { return state.getValue(HALF) == DoubleBlockHalf.UPPER; }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
         b.add(HALF);
     }
 
-    @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+    @Override public @Nullable IBlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        Level level = context.getLevel();
-        return pos.getY() < (level.getMaxBuildHeight() - 1) && level.getBlockState(pos.above()).canBeReplaced(context) ? super.getStateForPlacement(context) : null;
+        World level = context.getLevel();
+        return pos.getY() < (Levels.getMaxBuildHeight(level) - 1) && States.canBeReplaced(level.getBlockState(pos.up()), context) ? super.getStateForPlacement(context) : null;
     }
 
-    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
-        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+    @Override public void setPlacedBy(World level, BlockPos pos, IBlockState state, @Nullable EntityLivingBase by, ItemStack stack) {
+        level.setBlockState(pos.up(), state.withProperty(HALF, DoubleBlockHalf.UPPER), 3);
         super.setPlacedBy(level, pos, state, by, stack);
     }
 
-    @Override public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return upper(state) ? null : super.newBlockEntity(pos, state); }
+    @Override public @Nullable TileEntity newBlockEntity(BlockPos pos, IBlockState state) { return upper(state) ? null : super.newBlockEntity(pos, state); }
 
-    @Override protected BlockState updateShape(BlockState state, Direction toNeighbour, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
-        Direction other = upper(state) ? Direction.DOWN : Direction.UP;
-        if (toNeighbour == other && !(neighbour.is(this) && neighbour.getValue(HALF) != state.getValue(HALF))) return Blocks.AIR.defaultBlockState();
+    @Override protected IBlockState updateShape(IBlockState state, EnumFacing toNeighbour, IBlockState neighbour, World level, BlockPos pos, BlockPos neighbourPos) {
+        EnumFacing other = upper(state) ? EnumFacing.DOWN : EnumFacing.UP;
+        if (toNeighbour == other && !(States.is(neighbour, this) && neighbour.getValue(HALF) != state.getValue(HALF))) return Blocks.AIR.getDefaultState();
         return super.updateShape(state, toNeighbour, neighbour, level, pos, neighbourPos);
     }
 
-    @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    @Override public IBlockState playerWillDestroy(World level, BlockPos pos, IBlockState state, EntityPlayer player) {
         // In creative mode nothing drops, so the lower block has to go before the update would drop it.
-        if (!level.isClientSide() && player.isCreative() && upper(state) && level.getBlockState(pos.below()).is(this)) {
-            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 35);
+        if (!level.isRemote && player.isCreative() && upper(state) && States.is(level.getBlockState(pos.down()), this)) {
+            level.setBlockState(pos.down(), Blocks.AIR.getDefaultState(), 35);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     /** The capacitor and the shell are built against it, so a held block is placed and does not open its screen. */
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return stack.getItem() instanceof BlockItem ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, IBlockState state, World level, BlockPos pos, EntityPlayer player, EnumHand hand, BlockHitResult hit) {
+        return stack.getItem() instanceof ItemBlock ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        BlockPos main = upper(state) ? pos.below() : pos;
-        BlockState at = level.getBlockState(main);
-        return at.is(this) && !upper(at) ? super.useWithoutItem(at, level, main, player, hit) : InteractionResult.PASS;
+    @Override protected EnumActionResult useWithoutItem(IBlockState state, World level, BlockPos pos, EntityPlayer player, BlockHitResult hit) {
+        BlockPos main = upper(state) ? pos.down() : pos;
+        IBlockState at = level.getBlockState(main);
+        return States.is(at, this) && !upper(at) ? super.useWithoutItem(at, level, main, player, hit) : EnumActionResult.PASS;
     }
 }

@@ -4,8 +4,12 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Menus;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.pocket.Pocket;
 import dev.siliconics.pocket.Pockets;
@@ -16,9 +20,8 @@ import dev.siliconics.wifi.Wifi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.util.text.TextFormatting;
 import org.jspecify.annotations.Nullable;
 
 /** The capacitor and the coolant as tanks, the cold parts, and one row for each world. */
@@ -29,7 +32,7 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
             STEP = Layout.BUTTON, NUMBER = 20, STEPS = 2 * STEP + NUMBER, STEPS_X = SWITCH_X - Layout.GAP - STEPS, WORDS_X = STRIP_X + 15, QUBITS = 124,
             REMOTE_X = QuantumMenu.DRIVES_X - 1 + 4 * Layout.SLOT + 3, REMOTE = 44;
 
-    QuantumScreen(QuantumMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(QuantumMenu.PLAYER_Y)); }
+    QuantumScreen(QuantumMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(QuantumMenu.PLAYER_Y)); }
 
     @Override protected boolean quantum() { return true; }
     private static int rowTop(int world) { return QuantumMenu.WORLD_Y - 1 + world * QuantumMenu.ROW; }
@@ -75,9 +78,9 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
 
     private Component qubits() { return Text.of("quantum.qubits", Text.count(menu.total - menu.free), Text.count(menu.total)); }
     private static Component status(WorldBay.Status s) { return Text.of("world." + s.name().toLowerCase(Locale.ROOT)); }
-    private static Component used(Component by, int qubits) { return Text.of("quantum.used_by", by, Text.count(qubits)).copy().withStyle(ChatFormatting.GRAY); }
+    private static Component used(Component by, int qubits) { return Text.of("quantum.used_by", by, Text.count(qubits)).copy().withStyle(TextFormatting.GRAY); }
     private @Nullable Component size(int i) {
-        Pocket p = menu.disk(i).get(Pockets.WORLD.get());
+        Pocket p = Stacks.get(menu.disk(i), Pockets.WORLD.get());
         return p == null ? null : menu.inside[i] > 0 ? Text.of("world.size_people", p.width(), p.depth(), p.height(), menu.inside[i]) : Text.of("world.size", p.width(), p.depth(), p.height());
     }
 
@@ -93,7 +96,7 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
         Theme.row(g, STRIP_X, y, wide, Layout.SLOT, running ? Theme.QUANTUM : Theme.IRON, false);
         Theme.led(g, running ? Theme.Level.QUANTUM : off ? Theme.Level.OFF : Theme.Level.WARN, STRIP_X + Layout.PAD, y + 6);
         Component first = Component.literal(Integer.toString(menu.priority[i])), size = size(i);
-        Theme.text(g, font, first, STEPS_X + (STEPS - font.width(first)) / 2, y + 5, Theme.TEXT);
+        Theme.text(g, font, first, STEPS_X + (STEPS - Fonts.width(font, first)) / 2, y + 5, Theme.TEXT);
         // What keeps a world from running matters more than its size, which the pointer shows too.
         Component words = size == null ? Text.of("world_disk.blank") : running || off ? size : status(s);
         Theme.text(g, font, Theme.fit(font, words, STEPS_X - Layout.GAP - WORDS_X), WORDS_X, y + 5, size == null || off ? Theme.DIM : running ? Theme.TEXT : Theme.WARN);
@@ -101,7 +104,7 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        if (over(COOLANT_X, TANK_Y, 12, Layout.GAUGE) && !menu.getCarried().isEmpty()) { menu.send(QuantumMenu.POUR); return true; }
+        if (over(COOLANT_X, TANK_Y, 12, Layout.GAUGE) && !Menus.getCarried(menu).isEmpty()) { menu.send(QuantumMenu.POUR); return true; }
         return super.mouseClicked(event.x(), event.y(), event.button());
     }
 
@@ -112,11 +115,11 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
             List<Component> lines = new ArrayList<>(List.of(qubits()));
             if (menu.worldQubits > 0) lines.add(used(Text.of("quantum.worlds"), menu.worldQubits));
             for (QuantumMenu.Use u : menu.uses) lines.add(used(u.name(), u.qubits()));
-            lines.add(Text.of("quantum.never_lent").copy().withStyle(ChatFormatting.GRAY));
+            lines.add(Text.of("quantum.never_lent").copy().withStyle(TextFormatting.GRAY));
             tip(g, lines);
         }
         for (int i = 0; i < QuantumMenu.WORLDS; i++) {
-            Pocket p = menu.disk(i).get(Pockets.WORLD.get());
+            Pocket p = Stacks.get(menu.disk(i), Pockets.WORLD.get());
             int row = rowTop(i);
             if (!menu.disk(i).isEmpty() && over(STEPS_X, row, STEPS, Layout.SLOT)) tip(g, List.of(Text.of("world.priority", menu.priority[i]), Text.of("world.priority.tip")));
             if (p == null || !over(STRIP_X, row, STEPS_X - STRIP_X, Layout.SLOT)) continue;

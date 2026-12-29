@@ -8,13 +8,14 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.gear.Gear;
 import dev.siliconics.gear.Switch;
 import dev.siliconics.gear.SwitchMenu;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The front of the switch: one square with a light for each port, lit by how busy it is. */
@@ -27,7 +28,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
     /** True while the text box is filled from the port, which must not count as typing. */
     private boolean filling;
 
-    SwitchScreen(SwitchMenu menu, Inventory inventory, Component title) {
+    SwitchScreen(SwitchMenu menu, InventoryPlayer inventory, Component title) {
         super(menu, inventory, title, SwitchMenu.WIDTH, SwitchMenu.height(menu.model));
     }
 
@@ -76,7 +77,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
 
     private int portLeft(int port) {
         int columns = SwitchMenu.columns(menu.model), step = SwitchMenu.portWidth(menu.model) + Layout.SPLIT;
-        return (imageWidth - columns * step + Layout.SPLIT) / 2 + port % columns * step;
+        return (xSize - columns * step + Layout.SPLIT) / 2 + port % columns * step;
     }
     private int portTop(int port) { return SwitchMenu.GRID_TOP + port / SwitchMenu.columns(menu.model) * (SwitchMenu.portHeight(menu.model) + Layout.SPLIT); }
     private int portAt(double x, double y) {
@@ -102,7 +103,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
             // Fibre ports are blue. Where there is no room for a number a socket stands under the light, as on the front of the block.
             int colour = i == selected ? Theme.GOLD : fibre ? Theme.LINK : Theme.TEXT;
             Component number = Component.literal(Integer.toString(i + 1));
-            if (SwitchMenu.numbered(menu.model)) Theme.text(g, font, number, x + (w + 1 - font.width(number)) / 2, y + 13, colour);
+            if (SwitchMenu.numbered(menu.model)) Theme.text(g, font, number, x + (w + 1 - Fonts.width(font, number)) / 2, y + 13, colour);
             else g.fill(x + 3, y + 9, x + w - 3, y + 10, colour);
         }
         if (menu.model.managed()) {
@@ -112,7 +113,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
                 Theme.text(g, font, Text.of("switch.port", selected + 1), Layout.WORDS, y + 3, Theme.TEXT);
                 Component vlan = port.vlan() == 0 ? Text.of("switch.any.short") : Text.of("switch.vlan", port.vlan());
                 Theme.draw(g, "search_box", VALUE_X, y, VALUE, Layout.BUTTON);
-                Theme.text(g, font, vlan, VALUE_X + (VALUE - font.width(vlan)) / 2, y + 3, Theme.GOLD);
+                Theme.text(g, font, vlan, VALUE_X + (VALUE - Fonts.width(font, vlan)) / 2, y + 3, Theme.GOLD);
                 if (port.vlan() != 0) g.fill(VALUE_X + 1, y + Layout.BUTTON - 2, VALUE_X + VALUE - 1, y + Layout.BUTTON - 1, Theme.dye(port.vlan() - 1));
             } else Theme.text(g, font, Text.of("switch.pick"), Layout.WORDS, y + 3, Theme.DIM);
         }
@@ -155,7 +156,7 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        int port = event.isLeftMouse() && menu.model.managed() ? portAt(event.x() - leftPos, event.y() - topPos) : -1;
+        int port = event.isLeftMouse() && menu.model.managed() ? portAt(event.x() - guiLeft, event.y() - guiTop) : -1;
         if (port >= 0) {
             select(port);
             return true;

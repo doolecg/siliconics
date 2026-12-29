@@ -1,78 +1,84 @@
 package dev.siliconics.far;
 
-import java.util.List;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Reg;
 import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
+import dev.siliconics.mc.TooltipContext;
+import dev.siliconics.mc.TooltipFlag;
+import dev.siliconics.mc.UseOnContext;
+import dev.siliconics.mc.Util;
 import dev.siliconics.network.Networks;
+import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.WorldServer;
 
 /** Use on a block, then on a link. */
 public final class LinkTool extends HandTool {
     /** A block a link may be bound to, as it was when the player pointed at it. */
     public record Target(GlobalPos pos, ResourceLocation block) {
         static final Codec<Target> CODEC = RecordCodecBuilder.create(i -> i.group(
-                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), ResourceLocation.CODEC.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
+                GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), GameCodecs.ID.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Target> STREAM = StreamCodec.composite(
-                GlobalPos.STREAM_CODEC, Target::pos, ResourceLocation.STREAM_CODEC, Target::block, Target::new);
+                GlobalPos.STREAM_CODEC, Target::pos, GameCodecs.ID_STREAM, Target::block, Target::new);
     }
 
     static final Reg.Entry<DataComponentType<Target>> TARGET = Reg.component("link_target", Target.CODEC, Target.STREAM);
 
-    LinkTool(Properties properties) { super(properties); }
+    LinkTool(ItemProperties properties) { super(properties); }
 
     static void register() {}
 
-    @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
-        if (!(context.getPlayer() instanceof ServerPlayer player) || !(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+    @Override protected EnumActionResult apply(ItemStack stack, UseOnContext context) {
+        if (!(context.getPlayer() instanceof EntityPlayerMP player) || !(context.getLevel() instanceof WorldServer level)) return EnumActionResult.SUCCESS;
         BlockPos pos = context.getClickedPos();
-        Target saved = stack.get(TARGET.get());
-        if (level.getBlockEntity(pos) instanceof LinkEntity link) {
-            if (player.isSecondaryUseActive()) {
-                if (Networks.of(level.getServer()).allows(player, link.device().id(), Right.REWIRE) && player.mayInteract(level, pos)) {
-                    Links.unbind(level.getServer(), link.at());
-                    MessageLinks.end(level.getServer(), link.device().id());
-                    MessageLinks.takeBack(level.getServer(), link.device().id());
+        Target saved = Stacks.get(stack, TARGET.get());
+        if (level.getTileEntity(pos) instanceof LinkEntity link) {
+            if (player.isSneaking()) {
+                if (Networks.of(level.getMinecraftServer()).allows(player, link.device().id(), Right.REWIRE) && Players.mayInteract(player, level, pos)) {
+                    Links.unbind(level.getMinecraftServer(), link.at());
+                    MessageLinks.end(level.getMinecraftServer(), link.device().id());
+                    MessageLinks.takeBack(level.getMinecraftServer(), link.device().id());
                     say(player, Text.of("link.unbound"));
                 } else say(player, Text.of("refused.rewire"));
-                return InteractionResult.SUCCESS;
+                return EnumActionResult.SUCCESS;
             }
             if (saved != null) {
                 String problem = Links.bind(player, link, saved);
-                if (problem == null || problem.equals(Links.REQUESTED)) stack.remove(TARGET.get());
+                if (problem == null || problem.equals(Links.REQUESTED)) Stacks.remove(stack, TARGET.get());
                 say(player, Component.translatable(problem == null ? "siliconics.link.bound" : problem));
-                return InteractionResult.SUCCESS;
+                return EnumActionResult.SUCCESS;
             }
         }
-        stack.set(TARGET.get(), Links.targetOf(level, pos));
+        Stacks.set(stack, TARGET.get(), Links.targetOf(level, pos));
         say(player, Text.of("link.saved"));
-        return InteractionResult.SUCCESS;
+        return EnumActionResult.SUCCESS;
     }
 
-    private static void say(ServerPlayer player, Component what) { player.displayClientMessage(what, true); }
+    private static void say(EntityPlayerMP player, Component what) { Players.displayClientMessage(player, what, true); }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
-        Target t = stack.get(TARGET.get());
-        if (t != null) lines.accept(Text.of("link.tool_target", Component.translatable(net.minecraft.Util.makeDescriptionId("block", t.block())),
-                t.pos().pos().getX(), t.pos().pos().getY(), t.pos().pos().getZ()).copy().withStyle(ChatFormatting.GRAY));
+        Target t = Stacks.get(stack, TARGET.get());
+        if (t != null) lines.accept(Text.of("link.tool_target", Component.translatable(Util.makeDescriptionId("block", t.block())),
+                t.pos().pos().getX(), t.pos().pos().getY(), t.pos().pos().getZ()).copy().withStyle(TextFormatting.GRAY));
     }
 }

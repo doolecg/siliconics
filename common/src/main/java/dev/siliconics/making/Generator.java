@@ -1,26 +1,27 @@
 package dev.siliconics.making;
 
-import dev.siliconics.sound.Audible;
-import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.block.Ticks;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Platform;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Burns furnace fuel. A piece burns for as long as in a furnace, but waits while the buffer is full, so nothing is wasted. */
-public final class Generator extends PoweredMachine implements Audible {
+public final class Generator extends PoweredMachine implements Ticks, Audible {
     public static final int FUEL = 0;
 
     private final EnergyPort outlet = energy.outlet();
@@ -35,21 +36,23 @@ public final class Generator extends PoweredMachine implements Audible {
         @Override public EnergyPort source() { return outlet; }
     };
 
-    public Generator(BlockPos pos, BlockState state) { super(Making.GENERATOR.entity().get(), pos, state, 1, Making.GENERATOR_BUFFER.get()); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public Generator() { this(BlockPos.ORIGIN, null); }
+    public Generator(BlockPos pos, @Nullable IBlockState state) { super(Making.GENERATOR.entity().get(), pos, state, 1, Making.GENERATOR_BUFFER.get()); }
 
     @Override protected NetDevice device() { return device; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return outlet; }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return outlet; }
 
     @Override public void hum(Audible.Voices out) {
         if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.GENERATOR_LOOP, 1);
     }
 
     static boolean isFuel(ItemStack stack) { return Platform.GET.burnTime(stack) > 0; }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return isFuel(stack); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return isFuel(stack); }
     /** Only what is left over, such as an empty bucket. */
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return !isFuel(stack); }
+    @Override public boolean canExtractItem(int slot, ItemStack stack, EnumFacing side) { return !isFuel(stack); }
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         if (left <= 0 && energy.stored() < energy.capacity()) light(level);
         long made = energy.insert(Math.min(left, Making.GENERATOR_OUTPUT.get()), true);
         left -= made;
@@ -57,24 +60,24 @@ public final class Generator extends PoweredMachine implements Audible {
         if (energy.stored() > 0) push(level);
     }
 
-    private void light(ServerLevel level) {
-        ItemStack fuel = getItem(FUEL);
+    private void light(WorldServer level) {
+        ItemStack fuel = getStackInSlot(FUEL);
         int ticks = Platform.GET.burnTime(fuel);
         if (ticks <= 0) return;
         left = whole = (long) ticks * Making.GENERATOR_OUTPUT.get();
         ItemStack remainder = Platform.GET.remainder(fuel);
         fuel.shrink(1);
         if (!remainder.isEmpty()) {
-            if (fuel.isEmpty()) setItem(FUEL, remainder);
-            else Containers.dropItemStack(level, getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ(), remainder);
+            if (fuel.isEmpty()) setInventorySlotContents(FUEL, remainder);
+            else Containers.dropItemStack(level, getPos().getX(), getPos().getY(), getPos().getZ(), remainder);
         }
-        setChanged();
+        markDirty();
     }
 
-    private void push(ServerLevel level) {
-        for (Direction d : Direction.values()) {
+    private void push(WorldServer level) {
+        for (EnumFacing d : EnumFacing.values()) {
             int i = d.ordinal();
-            if (around[i] == null) around[i] = Platform.GET.neighbour(level, getBlockPos().relative(d), d.getOpposite());
+            if (around[i] == null) around[i] = Platform.GET.neighbour(level, getPos().offset(d), d.getOpposite());
             EnergyPort to = around[i].energy();
             if (to != null) EnergyPort.move(energy, to, energy.stored());
         }
@@ -94,5 +97,5 @@ public final class Generator extends PoweredMachine implements Audible {
         whole = in.getLongOr("whole", 0);
     }
 
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new GeneratorMenu(id, inventory, this); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new GeneratorMenu(id, inventory, this); }
 }

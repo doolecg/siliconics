@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ene",
+    "gcg",
+    "ddd"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "item": "siliconics:gpu"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "siliconics:gpu_server"
+  }
+}

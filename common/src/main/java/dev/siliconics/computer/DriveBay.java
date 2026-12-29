@@ -4,6 +4,8 @@ import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.Vault;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Storage;
 import java.util.ArrayList;
@@ -11,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Keeps the drives a machine holds as items in step with the drives it has mounted in the world's storage. */
@@ -32,7 +34,7 @@ public final class DriveBay {
         UUID host = Storage.host(device);
         Set<UUID> now = new HashSet<>();
         for (ItemStack stack : drives) {
-            PartSpec spec = Part.of(device.level().registryAccess(), stack);
+            PartSpec spec = Part.of(Levels.registryAccess(device.level()), stack);
             // The slots refuse an OS drive, but something else may set one without asking.
             if (spec == null || spec.type() != PartType.DRIVE || OsLabel.on(stack)) continue;
             UUID id = DriveItem.id(stack);
@@ -57,8 +59,8 @@ public final class DriveBay {
     }
 
     private void label(ItemStack stack, UUID id, Drive d) {
-        DriveItem.Label l = DriveItem.Label.of(vault(), device.level().registryAccess(), id, d);
-        if (!l.equals(stack.get(Hardware.DRIVE_LABEL.get()))) stack.set(Hardware.DRIVE_LABEL.get(), l);
+        DriveItem.Label l = DriveItem.Label.of(vault(), Levels.registryAccess(device.level()), id, d);
+        if (!l.equals(Stacks.get(stack, Hardware.DRIVE_LABEL.get()))) Stacks.set(stack, Hardware.DRIVE_LABEL.get(), l);
     }
 
     /** The machine is gone. Its drives can be fitted elsewhere. Call before the device is removed from the network. */

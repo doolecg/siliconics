@@ -1,29 +1,33 @@
 package dev.siliconics.far;
 
-import dev.siliconics.sound.Sounds;
 import dev.siliconics.Siliconics;
 import dev.siliconics.comms.CommsData;
 import dev.siliconics.comms.CommsMap;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.TagKey;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.platform.Platform;
-import java.util.List;
+import dev.siliconics.sound.Sounds;
 import dev.siliconics.world.Milestones;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import java.util.List;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,8 +43,8 @@ public final class Links {
     private Links() {}
 
     /** The block at a place as the link tool remembers it. */
-    public static LinkTool.Target targetOf(ServerLevel level, BlockPos pos) {
-        return new LinkTool.Target(GlobalPos.of(level.dimension(), pos), BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()));
+    public static LinkTool.Target targetOf(WorldServer level, BlockPos pos) {
+        return new LinkTool.Target(GlobalPos.of(Levels.dimension(level), pos), BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()));
     }
 
     /** What the link at this place is bound to, or null. */
@@ -49,16 +53,16 @@ public final class Links {
     }
 
     /** Binds a loaded link. Returns why not as a translation key, or null when done. */
-    public static @Nullable String bind(ServerPlayer player, LinkEntity link, LinkTool.Target target) {
-        ServerLevel here = (ServerLevel) link.getLevel();
-        MinecraftServer server = here.getServer();
+    public static @Nullable String bind(EntityPlayerMP player, LinkEntity link, LinkTool.Target target) {
+        WorldServer here = (WorldServer) link.getWorld();
+        MinecraftServer server = here.getMinecraftServer();
         Networks n = Networks.of(server);
         GlobalPos at = link.at(), to = target.pos();
         n.attach(link);
-        if (!player.mayInteract(here, at.pos())) return "siliconics.link.protected";
+        if (!Players.mayInteract(player, here, at.pos())) return "siliconics.link.protected";
         if (!n.allows(player, link.device().id(), Right.REWIRE)) return "siliconics.refused.rewire";
         if (to.equals(at)) return "siliconics.link.self";
-        ServerLevel there = server.getLevel(to.dimension());
+        WorldServer there = Servers.getLevel(server, to.dimension());
         if (there == null) return "siliconics.link.gone";
         String far = outOfReach(at, to);
         if (far != null) return far;
@@ -69,9 +73,9 @@ public final class Links {
             if (!FarData.isLink(target.block())) return "siliconics.refused.rewire";
             needsConsent = true;
         }
-        if (!needsConsent && !player.mayInteract(there, to.pos())) return "siliconics.link.protected";
+        if (!needsConsent && !Players.mayInteract(player, there, to.pos())) return "siliconics.link.protected";
         // An unloaded target is trusted to be what the tool saw, and is looked at again once it loads.
-        if (there.isLoaded(to.pos()) && !holds(there, to.pos(), target.block())) return "siliconics.link.changed";
+        if (there.isBlockLoaded(to.pos()) && !holds(there, to.pos(), target.block())) return "siliconics.link.changed";
         if (needsConsent) {
             String refused = MessageLinks.ask(player, link, to);
             return refused == null ? REQUESTED : refused;
@@ -85,7 +89,7 @@ public final class Links {
             unbind(server, at);
             unbind(server, to);
             int bridge = n.newRunId();
-            long partner = there.isLoaded(to.pos()) && there.getBlockEntity(to.pos()) instanceof LinkEntity e ? e.device().id() : 0;
+            long partner = there.isBlockLoaded(to.pos()) && there.getTileEntity(to.pos()) instanceof LinkEntity e ? e.device().id() : 0;
             data.links.put(at, new FarData.Bound(target, bridge, link.device().id()));
             data.links.put(to, new FarData.Bound(new LinkTool.Target(at, target.block()), bridge, partner));
         } else {
@@ -105,7 +109,7 @@ public final class Links {
 
     /** A link has joined. If another mod carried it here, what it is bound to comes along. */
     static void arrived(LinkEntity link) {
-        MinecraftServer server = ((ServerLevel) link.getLevel()).getServer();
+        MinecraftServer server = ((WorldServer) link.getWorld()).getMinecraftServer();
         FarData data = FarData.of(server);
         long id = link.device().id();
         GlobalPos at = link.at();
@@ -154,15 +158,15 @@ public final class Links {
     }
 
     /** The block a link stands in for, if it can be used now. */
-    static Faces.@Nullable Target reach(MinecraftServer server, GlobalPos at, @Nullable Direction side) {
+    static Faces.@Nullable Target reach(MinecraftServer server, GlobalPos at, @Nullable EnumFacing side) {
         FarData.Bound b = FarData.of(server).links.get(at);
         if (b == null || FarData.isLink(b.target().block())) return null;
         GlobalPos to = b.target().pos();
         if (outOfReach(at, to) != null || banned(b.target().block())) return null;
-        ServerLevel there = server.getLevel(to.dimension());
-        if (there == null || !there.isLoaded(to.pos()) || !holds(there, to.pos(), b.target().block())) return null;
+        WorldServer there = Servers.openLevel(server, to.dimension());
+        if (there == null || !there.isBlockLoaded(to.pos()) || !holds(there, to.pos(), b.target().block())) return null;
         // Another stand-in there could lead back here.
-        if (there.getBlockEntity(to.pos()) instanceof Faces.Proxy) return null;
+        if (there.getTileEntity(to.pos()) instanceof Faces.Proxy) return null;
         return new Faces.Target(there, to.pos(), side);
     }
 
@@ -181,8 +185,8 @@ public final class Links {
         for (GlobalPos at : List.copyOf(data.links.keySet())) {
             FarData.Bound b = data.links.get(at);
             if (b == null) continue;
-            ServerLevel here = server.getLevel(at.dimension());
-            if (here != null && here.isLoaded(at.pos()) && !(here.getBlockEntity(at.pos()) instanceof LinkEntity)) {
+            WorldServer here = Servers.openLevel(server, at.dimension());
+            if (here != null && here.isBlockLoaded(at.pos()) && !(here.getTileEntity(at.pos()) instanceof LinkEntity)) {
                 if (!carried(n, at, b)) unbind(server, at);
                 else if (FarData.isLink(b.target().block())) Bridges.cut(n, b.bridge());
                 continue;
@@ -192,8 +196,8 @@ public final class Links {
                 pair(n, at, to, b.bridge());
                 seen(n, device(n, at), device(n, to));
             } else {
-                ServerLevel there = server.getLevel(to.dimension());
-                if (there != null && there.isLoaded(to.pos()) && !holds(there, to.pos(), b.target().block())) { unbind(server, at); continue; }
+                WorldServer there = Servers.openLevel(server, to.dimension());
+                if (there != null && there.isBlockLoaded(to.pos()) && !holds(there, to.pos(), b.target().block())) { unbind(server, at); continue; }
             }
             look(server, at);
         }
@@ -219,45 +223,45 @@ public final class Links {
     }
 
     private static @Nullable NetDevice device(Networks n, GlobalPos at) {
-        ServerLevel level = n.server().getLevel(at.dimension());
-        if (level == null || !level.isLoaded(at.pos()) || !(level.getBlockEntity(at.pos()) instanceof LinkEntity e)) return null;
+        WorldServer level = Servers.openLevel(n.server(), at.dimension());
+        if (level == null || !level.isBlockLoaded(at.pos()) || !(level.getTileEntity(at.pos()) instanceof LinkEntity e)) return null;
         return n.device(e.device().id()) == e.device() ? e.device() : null;
     }
 
-    private static boolean holds(ServerLevel level, BlockPos pos, ResourceLocation block) {
+    private static boolean holds(WorldServer level, BlockPos pos, ResourceLocation block) {
         return BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(block);
     }
 
     private static boolean banned(ResourceLocation block) {
-        return BuiltInRegistries.BLOCK.getOptional(block).map(x -> x.defaultBlockState().is(BANNED)).orElse(true);
+        return BuiltInRegistries.BLOCK.getOptional(block).map(x -> States.is(x.getDefaultState(), BANNED)).orElse(true);
     }
 
     /** Why one place may not lead to the other as a translation key, or null if it may. */
     public static @Nullable String outOfReach(GlobalPos from, GlobalPos to) {
         if (!from.dimension().equals(to.dimension())) return Far.OTHER_DIMENSIONS.get() ? null : "siliconics.link.dimension";
         int max = Far.MAX_DISTANCE.get();
-        return max > 0 && from.pos().distSqr(to.pos()) > (double) max * max ? "siliconics.link.too_far" : null;
+        return max > 0 && from.pos().distanceSq(to.pos()) > (double) max * max ? "siliconics.link.too_far" : null;
     }
 
     /** The lamp of a loaded link. Blocks that use the link look again when it changes. */
     private static void look(MinecraftServer server, GlobalPos at) {
-        ServerLevel level = server.getLevel(at.dimension());
-        if (level == null || !level.isLoaded(at.pos())) return;
-        BlockState s = level.getBlockState(at.pos());
-        if (!(s.getBlock() instanceof LinkBlock)) return;
+        WorldServer level = Servers.openLevel(server, at.dimension());
+        if (level == null || !level.isBlockLoaded(at.pos())) return;
+        if (!(level.getTileEntity(at.pos()) instanceof LinkEntity link)) return;
+        IBlockState s = link.getBlockState();
         FarData.Bound b = FarData.of(server).links.get(at);
         LinkBlock.State now = b == null ? messages(server, level, at)
                 : FarData.isLink(b.target().block()) ? Bridges.open(Networks.of(server), b.bridge()) ? LinkBlock.State.JOINED : LinkBlock.State.JOIN_WAITING
                 : reach(server, at, null) != null ? LinkBlock.State.STANDING : LinkBlock.State.STAND_WAITING;
         if (s.getValue(LinkBlock.STATE) == now) return;
-        level.setBlock(at.pos(), s.setValue(LinkBlock.STATE, now), 3);
+        link.become(s.withProperty(LinkBlock.STATE, now), 3);
         if (now == LinkBlock.State.JOINED || now == LinkBlock.State.STANDING) Sounds.play(level, at.pos(), Sounds.QUANTUM_LINK);
         Platform.GET.facesChanged(level, at.pos());
     }
 
     /** The lamp of a link that is bound to nothing itself, but may have a partner for messages. */
-    private static LinkBlock.State messages(MinecraftServer server, ServerLevel level, GlobalPos at) {
-        if (!(level.getBlockEntity(at.pos()) instanceof LinkEntity e)) return LinkBlock.State.IDLE;
+    private static LinkBlock.State messages(MinecraftServer server, WorldServer level, GlobalPos at) {
+        if (!(level.getTileEntity(at.pos()) instanceof LinkEntity e)) return LinkBlock.State.IDLE;
         long id = e.device().id(), partner = MessageLinks.partner(server, id);
         return partner == 0 ? LinkBlock.State.IDLE : CommsMap.joined(Networks.of(server), id, partner) ? LinkBlock.State.JOINED : LinkBlock.State.JOIN_WAITING;
     }
@@ -265,7 +269,7 @@ public final class Links {
     /** After binding or unbinding, when what the link offers may differ although its lamp does not. */
     private static void changed(MinecraftServer server, GlobalPos at) {
         look(server, at);
-        ServerLevel level = server.getLevel(at.dimension());
-        if (level != null && level.isLoaded(at.pos())) Platform.GET.facesChanged(level, at.pos());
+        WorldServer level = Servers.openLevel(server, at.dimension());
+        if (level != null && level.isBlockLoaded(at.pos())) Platform.GET.facesChanged(level, at.pos());
     }
 }

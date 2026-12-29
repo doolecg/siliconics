@@ -44,6 +44,20 @@ class TaskTest {
         assertEquals(read(WHOLE), read(read(WHOLE).script()));
     }
 
+    @Test void readsItemsWithANumber() throws Problem {
+        assertEquals("minecraft:wool:14", crafted("wool:14"));
+        assertEquals("minecraft:wool:14", crafted("minecraft:wool:14"));
+        assertEquals("create:shaft:2", crafted("create:shaft:2"));
+        assertEquals("create:shaft", crafted("create:shaft"));
+        assertEquals("c:ingots", crafted("#ingots"));
+        fails("thing", 2, "every second do\nmove 1 minecraft:wool:red from store to chest1");
+        fails("thing", 2, "every second do\nmove 1 #wool:14:3 from store to chest1");
+    }
+    private static String crafted(String item) throws Problem {
+        String line = "every second do\nmove 1 " + item + " from store to chest1";
+        return ((Task.Move) ((Task.Do) read(line).steps().getFirst()).command()).what().name();
+    }
+
     @Test void readsTimes() throws Problem {
         assertEquals(10, ((Task.Every) when("every 10 ticks do")).period());
         assertEquals(20, ((Task.Every) when("every second do")).period());

@@ -18,6 +18,10 @@ import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.os.OsDisks;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.StringUtil;
 import dev.siliconics.network.Networks;
 import dev.siliconics.security.Defence;
 import java.io.IOException;
@@ -31,10 +35,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.StringUtil;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -63,7 +65,7 @@ public final class Comms {
     public static void register() {
         CommsMap.register();
         CommsCommands.register();
-        Hooks.SERVER_TICK.add(server -> { if (server.getTickCount() % 20 == 0) tellNews(server); });
+        Hooks.SERVER_TICK.add(server -> { if (server.getTickCounter() % 20 == 0) tellNews(server); });
         Hooks.PLAYER_JOINED.add(Comms::joined);
         Hooks.SERVER_STOPPING.add(server -> {
             computers = new Limiter<>();
@@ -76,11 +78,11 @@ public final class Comms {
 
     // ------------------------------------------------------------------ sending
     /** Mail that a player typed. Returns why not, or null when it is in the other inbox. */
-    public static @Nullable Refusal mail(Computer from, ServerPlayer writer, String to, String text) { return mail(from, 0, writer.getUUID(), writer.getScoreboardName(), to, text); }
+    public static @Nullable Refusal mail(Computer from, EntityPlayerMP writer, String to, String text) { return mail(from, 0, writer.getUniqueID(), writer.getName(), to, text); }
     /** Mail from a job, counted from 1. It comes from whoever placed the computer. */
     public static @Nullable Refusal mail(Computer from, int job, String to, String text) {
         UUID owner = owner(from.networks(), from.id());
-        return mail(from, job, owner, Access.NOBODY.equals(owner) ? "" : Defence.name(from.level().getServer(), owner), to, text);
+        return mail(from, job, owner, Access.NOBODY.equals(owner) ? "" : Defence.name(from.level().getMinecraftServer(), owner), to, text);
     }
 
     private static @Nullable Refusal mail(Computer from, int job, UUID sender, String name, String to, String text) {
@@ -152,7 +154,7 @@ public final class Comms {
         return e == null ? Access.NOBODY : e.owner();
     }
     public static boolean operator(MinecraftServer server, UUID player) {
-        return !Access.NOBODY.equals(player) && server.getPlayerList().isOp(new GameProfile(player, Defence.name(server, player)));
+        return !Access.NOBODY.equals(player) && Servers.isOp(server.getPlayerList(), new GameProfile(player, Defence.name(server, player)));
     }
 
     /** Why this player and their computers may not send at all now, or null. */
@@ -201,10 +203,10 @@ public final class Comms {
             if (n.now() < news.next) return false;
             if (news.count == 0) return true;
             OsDisk disk = disks.disk(e.getKey());
-            ServerPlayer owner = disk == null ? null : server.getPlayerList().getPlayer(owner(n, disk.host()));
+            EntityPlayerMP owner = disk == null ? null : Servers.player(server.getPlayerList(), owner(n, disk.host()));
             // Who is away hears of it at login.
             if (owner == null) return true;
-            owner.sendSystemMessage(Text.of(news.count == 1 ? "comms.new" : "comms.news", news.count, name(n, disk)));
+            Players.sendSystemMessage(owner, Text.of(news.count == 1 ? "comms.new" : "comms.news", news.count, name(n, disk)));
             news.count = 0;
             news.next = n.now() + QUIET;
             return false;
@@ -222,19 +224,19 @@ public final class Comms {
         return e == null || e.name().isEmpty() ? Component.literal(address) : Text.of("comms.at", e.name(), address);
     }
 
-    private static void joined(ServerPlayer player) {
-        MinecraftServer server = player.level().getServer();
+    private static void joined(EntityPlayerMP player) {
+        MinecraftServer server = player.world.getMinecraftServer();
         if (MODE.get() == Mode.OFF) return;
         Networks n = Networks.of(server);
         int unread = 0;
-        for (OsDisk d : OsDrives.of(server).disks().all()) if (d.host() != 0 && player.getUUID().equals(owner(n, d.host()))) unread += d.mail().unread();
-        if (unread > 0) player.sendSystemMessage(Text.of(unread == 1 ? "comms.unread" : "comms.unreads", unread));
+        for (OsDisk d : OsDrives.of(server).disks().all()) if (d.host() != 0 && player.getUniqueID().equals(owner(n, d.host()))) unread += d.mail().unread();
+        if (unread > 0) Players.sendSystemMessage(player, Text.of(unread == 1 ? "comms.unread" : "comms.unreads", unread));
     }
 
     /** Puts a message from the server in every inbox. It needs no way there, and nobody can block it. */
     public static void announce(MinecraftServer server, String text) {
         CommsData data = CommsData.of(server);
-        data.announce(Crontab.clock(server.overworld()), clean(text, LENGTH.get()));
+        data.announce(Crontab.clock(Servers.overworld(server)), clean(text, LENGTH.get()));
         List<Long> kept = data.announcements().stream().map(CommsData.Announcement::id).toList();
         Networks n = Networks.of(server);
         Set<UUID> told = new HashSet<>();
@@ -243,18 +245,18 @@ public final class Comms {
             if (d.host() != 0) told.add(owner(n, d.host()));
         }
         OsDrives.of(server).setDirty();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (told.contains(p.getUUID())) p.sendSystemMessage(Text.of("comms.announced"));
+        for (EntityPlayerMP p : server.getPlayerList().getPlayers()) if (told.contains(p.getUniqueID())) Players.sendSystemMessage(p, Text.of("comms.announced"));
     }
 
     // ------------------------------------------------------------------ the log
     private static boolean logFailed;
     private static void log(Computer from, String sender, OsDisk to, String text) {
         if (!LOG.get()) return;
-        MinecraftServer server = from.level().getServer();
+        MinecraftServer server = from.level().getMinecraftServer();
         String line = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS) + " " + (sender.isEmpty() ? "nobody" : sender) + " at " + from.address() + " to "
                 + OsDisks.address(to.number()) + ": " + text.replace('\n', ' ') + "\n";
         try {
-            Path file = server.getServerDirectory().resolve("logs").resolve("siliconics-comms.log");
+            Path file = Servers.getServerDirectory(server).resolve("logs").resolve("siliconics-comms.log");
             Files.createDirectories(file.getParent());
             Files.writeString(file, line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             logFailed = false;

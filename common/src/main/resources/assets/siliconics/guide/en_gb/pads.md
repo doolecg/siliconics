@@ -27,7 +27,7 @@ Lay soil on the plates and plant on it, up to 16 blocks high. With a [Growth Dis
 
 ## Mobs
 
-Use a [Mob Disk](item:mob_disk) on a mob. Bosses, the warden and villagers cannot be chosen.
+Use a [Mob Disk](item:mob_disk) on a mob. Bosses and villagers cannot be chosen.
 
 - Every 10 seconds the pad makes one mob for each 16 qubits.
 - Each costs 2,000 FE for every point of its health.

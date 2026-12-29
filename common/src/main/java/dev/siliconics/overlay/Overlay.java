@@ -1,7 +1,7 @@
 package dev.siliconics.overlay;
 
+import dev.siliconics.mc.Component;
 import java.util.function.Consumer;
-import net.minecraft.network.chat.Component;
 
 /**
  * A block entity or a cable part that says something when a player looks at it. It is asked on the server.

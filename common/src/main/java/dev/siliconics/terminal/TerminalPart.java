@@ -5,14 +5,14 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.core.Side;
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.BlockHitResult;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.BlockHitResult;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 
 /** A flat terminal screen on one side of a cable block. */
 public final class TerminalPart extends CablePart {
@@ -37,8 +37,8 @@ public final class TerminalPart extends CablePart {
         return List.of(plate);
     }
 
-    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) { return device.open(player); }
-    @Override public boolean wants(Player player, ItemStack held) { return true; }
+    @Override public boolean use(EntityPlayerMP player, ItemStack held, BlockHitResult hit) { return device.open(player); }
+    @Override public boolean wants(EntityPlayer player, ItemStack held) { return true; }
     @Override public List<ItemStack> contents() { return device.takeAll(); }
     @Override public List<ItemStack> drops(boolean careful) {
         List<ItemStack> out = new ArrayList<>(contents());

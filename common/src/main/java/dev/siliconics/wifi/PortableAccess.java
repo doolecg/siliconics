@@ -2,6 +2,10 @@ package dev.siliconics.wifi;
 
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.ItemContainerContents;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
@@ -12,13 +16,11 @@ import dev.siliconics.terminal.TerminalKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.NonNullList;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -28,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 final class PortableAccess implements TerminalAccess {
     private static final int SECOND = 20;
 
-    private final ServerPlayer owner;
+    private final EntityPlayerMP owner;
     private final ItemStack stack;
     private final SimpleContainer cards, grid;
     private int paidUntil;
@@ -37,11 +39,11 @@ final class PortableAccess implements TerminalAccess {
     private @Nullable NetDevice way;
     private @Nullable NetDevice near;
 
-    PortableAccess(ServerPlayer owner, ItemStack stack) {
+    PortableAccess(EntityPlayerMP owner, ItemStack stack) {
         this.owner = owner;
         this.stack = stack;
         NonNullList<ItemStack> kept = NonNullList.withSize(CARDS + CRAFTING_SLOTS, ItemStack.EMPTY);
-        stack.getOrDefault(Wifi.CONTENTS.get(), ItemContainerContents.EMPTY).copyInto(kept);
+        Stacks.getOrDefault(stack, Wifi.CONTENTS.get(), ItemContainerContents.EMPTY).copyInto(kept);
         cards = part(CARDS);
         grid = part(CRAFTING_SLOTS);
         for (int i = 0; i < CARDS; i++) cards.getItems().set(i, kept.get(i));
@@ -50,8 +52,8 @@ final class PortableAccess implements TerminalAccess {
 
     private SimpleContainer part(int size) {
         return new SimpleContainer(size) {
-            @Override public void setChanged() {
-                super.setChanged();
+            @Override public void markDirty() {
+                super.markDirty();
                 keep();
             }
         };
@@ -60,19 +62,19 @@ final class PortableAccess implements TerminalAccess {
     private void keep() {
         List<ItemStack> all = new ArrayList<>(cards.getItems());
         all.addAll(grid.getItems());
-        stack.set(Wifi.CONTENTS.get(), ItemContainerContents.fromItems(all));
+        Stacks.set(stack, Wifi.CONTENTS.get(), ItemContainerContents.fromItems(all));
     }
 
     /** The translation key of why the terminal does not work now, empty if it is no longer carried, or null if it works. */
     @Nullable String problem() {
         if (!carried()) return "";
-        if (!stack.has(Wifi.LINK.get())) return "portable.not_linked";
+        if (!Stacks.has(stack, Wifi.LINK.get())) return "portable.not_linked";
         if (now() >= paidUntil && PortableTerminalItem.energy(stack) < PortableTerminalItem.secondCost()) return "portable.flat";
         way = point();
         return way == null ? remote() : null;
     }
 
-    private int now() { return owner.level().getServer().getTickCount(); }
+    private int now() { return owner.world.getMinecraftServer().getTickCounter(); }
 
     private boolean carried() {
         if (stack.isEmpty()) return false;
@@ -82,7 +84,7 @@ final class PortableAccess implements TerminalAccess {
 
     /** The nearest powered access point in range that is cabled to what the terminal is linked to. */
     private AccessPoint.@Nullable Radio point() {
-        Long link = stack.get(Wifi.LINK.get());
+        Long link = Stacks.get(stack, Wifi.LINK.get());
         if (link == null) return null;
         for (AccessPoint.Radio radio : Coverage.around(owner)) {
             if (radio.networks().graph().networkOf(link).contains(radio.id())) return radio;
@@ -101,15 +103,15 @@ final class PortableAccess implements TerminalAccess {
         if (all.isEmpty()) return "portable.no_signal";
         all = all.stream().filter(k -> k.started() && k.hub() != null).toList();
         if (all.isEmpty()) return "portable.computer_off";
-        Pockets.Keeper by = Lending.lend(all, owner.getUUID(), owner.getName(), Wifi.REMOTE_QUBITS.get());
+        Pockets.Keeper by = Lending.lend(all, owner.getUniqueID(), Players.displayName(owner), Wifi.REMOTE_QUBITS.get());
         if (by == null) return "portable.no_qubits";
         way = by.hub();
         return null;
     }
     /** The loaded part of the network this terminal is linked to, or null. A device of it is remembered, because this is asked several times a tick. */
     private @Nullable Network home() {
-        Networks all = Networks.of(owner.level().getServer());
-        Set<Long> members = all.graph().networkOf(stack.get(Wifi.LINK.get()));
+        Networks all = Networks.of(owner.world.getMinecraftServer());
+        Set<Long> members = all.graph().networkOf(Stacks.get(stack, Wifi.LINK.get()));
         if (near == null || all.device(near.id()) != near || near.network() == null || !members.contains(near.id())) {
             near = null;
             for (long id : members) if (all.device(id) instanceof NetDevice d && d.network() != null) { near = d; break; }
@@ -131,10 +133,10 @@ final class PortableAccess implements TerminalAccess {
     }
     @Override public @Nullable NetDevice device() { return problem() == null ? way : null; }
     @Override public TerminalKind screen() { return TerminalKind.CRAFTING; }
-    @Override public Container cards() { return cards; }
-    @Override public Container grid() { return grid; }
+    @Override public IInventory cards() { return cards; }
+    @Override public IInventory grid() { return grid; }
 
-    @Override public boolean stillValid(Player player) {
+    @Override public boolean stillValid(EntityPlayer player) {
         if (player != owner) return false;
         String problem = problem();
         if (problem == null) {
@@ -143,12 +145,12 @@ final class PortableAccess implements TerminalAccess {
         }
         if (!told && !problem.isEmpty()) {
             told = true;
-            owner.displayClientMessage(Text.of(problem), true);
+            Players.displayClientMessage(owner, Text.of(problem), true);
         }
         return false;
     }
 
     @Override public boolean isOpener(ItemStack other) { return other == stack; }
     /** A terminal inside a terminal would make an item that grows without end. */
-    @Override public boolean accepts(ItemStack other) { return !other.is(Wifi.PORTABLE.get()); }
+    @Override public boolean accepts(ItemStack other) { return !Stacks.is(other, Wifi.PORTABLE.get()); }
 }

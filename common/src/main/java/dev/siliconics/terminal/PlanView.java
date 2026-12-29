@@ -3,13 +3,13 @@ package dev.siliconics.terminal;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Step;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.network.CraftRunner;
 import dev.siliconics.network.Network;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /**
  * A craft plan as the plan screen shows it.

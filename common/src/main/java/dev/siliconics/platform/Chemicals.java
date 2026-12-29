@@ -2,10 +2,10 @@ package dev.siliconics.platform;
 
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Component;
 import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /** The chemicals of another mod, as keys of the kind {@link ResKey.Kind#GAS}. Without such a mod there are none. */

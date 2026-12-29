@@ -4,17 +4,19 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Menus;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.quantum.MatterMachine;
 import dev.siliconics.quantum.MatterMenu;
 import dev.siliconics.quantum.Quantum;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 
 /** The condenser, the scanner and the replicator: slots, a drawing of the work and a line that says how it goes. */
 final class MatterScreen extends SyncedScreen<MatterMenu> {
@@ -24,17 +26,17 @@ final class MatterScreen extends SyncedScreen<MatterMenu> {
     /** For the slots of the machine in their order, but not the last, which is for results. */
     private final List<Hint> hints;
 
-    MatterScreen(MatterMenu menu, Inventory inventory, Component title) {
+    MatterScreen(MatterMenu menu, InventoryPlayer inventory, Component title) {
         super(menu, inventory, title, MatterMenu.WIDTH, Layout.height(MatterMenu.PLAYER_Y));
-        ItemStack chip = new ItemStack(Quantum.SCAN_CHIP.get());
+        ItemStack chip = Stacks.of(Quantum.SCAN_CHIP.get());
         hints = condenser() ? List.of(new Hint(Text.of("matter.slot.junk"), ItemStack.EMPTY))
-                : replicator() ? List.of(new Hint(Text.of("matter.slot.chip"), chip), new Hint(Text.of("matter.slot.pellets"), new ItemStack(Quantum.PELLET.get())))
+                : replicator() ? List.of(new Hint(Text.of("matter.slot.chip"), chip), new Hint(Text.of("matter.slot.pellets"), Stacks.of(Quantum.PELLET.get())))
                 : List.of(new Hint(Text.of("matter.slot.item"), ItemStack.EMPTY), new Hint(Text.of("matter.slot.blank"), chip));
     }
 
     @Override protected boolean quantum() { return true; }
-    private boolean condenser() { return menu.getType() == Quantum.CONDENSER_MENU.get(); }
-    private boolean replicator() { return menu.getType() == Quantum.REPLICATOR_MENU.get(); }
+    private boolean condenser() { return Menus.getType(menu) == Quantum.CONDENSER_MENU.get(); }
+    private boolean replicator() { return Menus.getType(menu) == Quantum.REPLICATOR_MENU.get(); }
 
     private Theme.Level level() {
         return switch (menu.status) {
@@ -71,14 +73,14 @@ final class MatterScreen extends SyncedScreen<MatterMenu> {
     /** What an empty slot is for: its words, and a faint picture if only one kind of thing goes in. */
     private void hint(GuiGraphicsExtractor g, Slot slot, Hint hint) {
         if (!hint.shown.isEmpty()) {
-            g.fakeItem(hint.shown, slot.x, slot.y);
-            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, FAINT);
+            g.fakeItem(hint.shown, slot.xPos, slot.yPos);
+            g.fill(slot.xPos, slot.yPos, slot.xPos + 16, slot.yPos + 16, FAINT);
         }
-        if (over(slot.x, slot.y, 16, 16) && menu.getCarried().isEmpty()) tip(g, List.of(hint.words));
+        if (over(slot.xPos, slot.yPos, 16, 16) && Menus.getCarried(menu).isEmpty()) tip(g, List.of(hint.words));
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        for (int i = 0; i < hints.size(); i++) if (!menu.slots.get(i).hasItem()) hint(g, menu.slots.get(i), hints.get(i));
+        for (int i = 0; i < hints.size(); i++) if (!menu.inventorySlots.get(i).getHasStack()) hint(g, menu.inventorySlots.get(i), hints.get(i));
         if (over(LEFT, MatterMenu.STATUS_Y, wide(), Layout.STATUS)) tip(g, figures());
     }
 }

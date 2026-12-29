@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
 import dev.siliconics.core.comms.Refusal;
 import dev.siliconics.far.Joins;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,9 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jspecify.annotations.Nullable;
 
 /**

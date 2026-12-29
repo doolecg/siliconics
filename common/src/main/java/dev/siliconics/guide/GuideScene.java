@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
 import dev.siliconics.Siliconics;
 import dev.siliconics.cable.PartKind;
@@ -14,6 +13,9 @@ import dev.siliconics.core.Cell;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.cable.End;
 import dev.siliconics.core.cable.Route;
+import dev.siliconics.mc.Flat;
+import dev.siliconics.mc.NbtOps;
+import dev.siliconics.mc.Stacks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,16 +25,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,8 +43,8 @@ import org.jspecify.annotations.Nullable;
 public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire> wires, List<Step> steps, List<String> items, Set<String> unknown) {
     /** {@code yaw} and {@code pitch} are in degrees; {@code zoom} 1 fits the whole scene. */
     public record View(float yaw, float pitch, float zoom) {}
-    public record Cube(String group, BlockPos at, BlockState state, @Nullable CompoundTag data, Map<Direction, String> parts, boolean hidden) {}
-    public record Plug(BlockPos at, Direction side) {}
+    public record Cube(String group, BlockPos at, IBlockState state, @Nullable NBTTagCompound data, Map<EnumFacing, String> parts, boolean hidden) {}
+    public record Plug(BlockPos at, EnumFacing side) {}
     public record Wire(String group, CableType type, int colour, int place, List<BlockPos> cells, List<Plug> plugs, boolean hidden) {
         /** The run as the cable rules see it. */
         public Route route() {
@@ -59,7 +56,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
     public record Move(String item, List<double[]> path) {}
     public record Box(BlockPos from, BlockPos to) {}
     /** {@code ticks} is how long the step plays. {@code caption} is a translation key, drawn at {@code at}. */
-    public record Step(int ticks, String caption, @Nullable BlockPos at, List<String> show, List<String> hide, Map<String, BlockState> change, View camera,
+    public record Step(int ticks, String caption, @Nullable BlockPos at, List<String> show, List<String> hide, Map<String, IBlockState> change, View camera,
                        @Nullable Box highlight, @Nullable Move move) {}
     /** What is in view once a step has been reached. */
     public record Frame(List<Cube> cubes, List<Wire> wires) {}
@@ -69,7 +66,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
 
     public Frame frame(int step) {
         Set<String> shown = new HashSet<>(), hidden = new HashSet<>();
-        Map<String, BlockState> changed = new HashMap<>();
+        Map<String, IBlockState> changed = new HashMap<>();
         for (Step s : steps.subList(0, step + 1)) {
             for (String g : s.show()) { shown.add(g); hidden.remove(g); }
             for (String g : s.hide()) { hidden.add(g); shown.remove(g); }
@@ -78,7 +75,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
         List<Cube> now = new ArrayList<>();
         for (Cube c : cubes) {
             if (hidden.contains(c.group()) || c.hidden() && !shown.contains(c.group())) continue;
-            BlockState state = changed.getOrDefault(c.group(), c.state());
+            IBlockState state = changed.getOrDefault(c.group(), c.state());
             now.add(state == c.state() ? c : new Cube(c.group(), c.at(), state, c.data(), c.parts(), c.hidden()));
         }
         return new Frame(now, wires.stream().filter(w -> !hidden.contains(w.group()) && (!w.hidden() || shown.contains(w.group()))).toList());
@@ -100,7 +97,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
     /** @throws IllegalArgumentException with a message that starts with the file name */
     public static GuideScene parse(String file, String json) {
         try {
-            return new Reader().scene(JsonParser.parseString(json).getAsJsonObject());
+            return new Reader().scene(new JsonParser().parse(json).getAsJsonObject());
         } catch (IllegalArgumentException | IllegalStateException | ClassCastException | JsonParseException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw new IllegalArgumentException(file + ": " + e.getMessage(), e);
         }
@@ -113,7 +110,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
         private final List<Cube> cubes = new ArrayList<>();
 
         private static void only(JsonObject o, String... keys) {
-            for (String k : o.keySet()) if (!List.of(keys).contains(k)) throw new IllegalArgumentException("unknown key \"" + k + "\"");
+            for (var e : o.entrySet()) if (!List.of(keys).contains(e.getKey())) throw new IllegalArgumentException("unknown key \"" + e.getKey() + "\"");
         }
         private static JsonElement need(JsonObject o, String key) {
             JsonElement e = o.get(key);
@@ -138,18 +135,11 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
                     c.has("zoom") ? c.get("zoom").getAsFloat() : before.zoom());
         }
 
-        private BlockState state(String text) {
-            int bracket = text.indexOf('[');
-            ResourceLocation id = ResourceLocation.parse(bracket < 0 ? text : text.substring(0, bracket));
-            if (!BuiltInRegistries.BLOCK.containsKey(id)) {
-                unknown.add(id.toString());
-                return Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-            }
-            try {
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
-            } catch (CommandSyntaxException e) {
-                throw new IllegalArgumentException("bad block state " + text + ": " + e.getMessage());
-            }
+        private IBlockState state(String text) {
+            IBlockState found = Flat.parse(text);
+            if (found != null) return found;
+            unknown.add(text.indexOf('[') < 0 ? text : text.substring(0, text.indexOf('[')));
+            return Flat.state("light_gray_concrete");
         }
 
         private void block(JsonObject o) {
@@ -157,15 +147,15 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             BlockPos from = pos(need(o, "at")), to = o.has("to") ? pos(o.get("to")) : from;
             String group = o.has("id") ? o.get("id").getAsString() : "";
             boolean hidden = flag(o, "hidden");
-            BlockState state = state(need(o, "state").getAsString());
-            CompoundTag data = o.has("data") ? (CompoundTag) JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, o.getAsJsonObject("data")) : null;
-            Map<Direction, String> parts = new LinkedHashMap<>();
+            IBlockState state = state(need(o, "state").getAsString());
+            NBTTagCompound data = o.has("data") ? (NBTTagCompound) JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, o.getAsJsonObject("data")) : null;
+            Map<EnumFacing, String> parts = new LinkedHashMap<>();
             if (o.has("parts")) for (var p : o.getAsJsonObject("parts").entrySet()) {
                 String kind = p.getValue().getAsString();
                 if (PartKind.byId(kind) == null) unknown.add(Siliconics.ID + ":" + kind);
-                parts.put(Direction.valueOf(p.getKey().toUpperCase(Locale.ROOT)), kind);
+                parts.put(EnumFacing.valueOf(p.getKey().toUpperCase(Locale.ROOT)), kind);
             }
-            for (BlockPos p : BlockPos.betweenClosed(from, to)) cubes.add(new Cube(group, p.immutable(), state, data, parts, hidden));
+            for (BlockPos p : BlockPos.getAllInBox(from, to)) cubes.add(new Cube(group, p.toImmutable(), state, data, parts, hidden));
             if (!group.isEmpty()) visible.put(group, !hidden);
         }
 
@@ -177,15 +167,15 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             for (JsonElement c : array(o, "plugs")) {
                 JsonObject p = c.getAsJsonObject();
                 only(p, "at", "side");
-                Plug plug = new Plug(pos(need(p, "at")), Direction.valueOf(need(p, "side").getAsString().toUpperCase(Locale.ROOT)));
+                Plug plug = new Plug(pos(need(p, "at")), EnumFacing.valueOf(need(p, "side").getAsString().toUpperCase(Locale.ROOT)));
                 if (!cells.contains(plug.at())) throw new IllegalArgumentException("a plug is not on its cable");
                 plugs.add(plug);
             }
             int colour = -1, place = o.has("place") ? o.get("place").getAsInt() : 4;
             if (o.has("colour")) {
-                DyeColor dye = DyeColor.byName(o.get("colour").getAsString(), null);
+                EnumDyeColor dye = Stacks.dye(o.get("colour").getAsString(), null);
                 if (dye == null) throw new IllegalArgumentException("unknown colour " + o.get("colour").getAsString());
-                colour = dye.getId();
+                colour = dye.getMetadata();
             }
             if (place < 0 || place > 8) throw new IllegalArgumentException("a place in the bundle is 0 to 8");
             boolean hidden = flag(o, "hidden");
@@ -216,7 +206,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             String caption = need(o, "caption").getAsString();
             if (caption.isBlank()) throw new IllegalArgumentException("a caption has words");
             List<String> show = turn(o, "show", true, number), hide = turn(o, "hide", false, number);
-            Map<String, BlockState> change = new LinkedHashMap<>();
+            Map<String, IBlockState> change = new LinkedHashMap<>();
             for (JsonElement c : array(o, "change")) {
                 JsonObject p = c.getAsJsonObject();
                 only(p, "id", "state");
@@ -235,7 +225,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
                 JsonObject p = o.getAsJsonObject("move");
                 only(p, "item", "path");
                 String item = need(p, "item").getAsString();
-                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item))) unknown.add(item);
+                if (Flat.stack(item, 1).isEmpty()) unknown.add(item);
                 List<double[]> path = new ArrayList<>();
                 for (JsonElement c : need(p, "path").getAsJsonArray()) {
                     JsonArray a = c.getAsJsonArray();
@@ -263,7 +253,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             if (steps.isEmpty()) throw new IllegalArgumentException("a scene has steps");
             List<String> items = new ArrayList<>();
             for (JsonElement e : array(root, "items")) {
-                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(e.getAsString()))) unknown.add(e.getAsString());
+                if (Flat.stack(e.getAsString(), 1).isEmpty()) unknown.add(e.getAsString());
                 items.add(e.getAsString());
             }
             return new GuideScene(title, camera, List.copyOf(cubes), List.copyOf(wires), List.copyOf(steps), List.copyOf(items), Set.copyOf(unknown));

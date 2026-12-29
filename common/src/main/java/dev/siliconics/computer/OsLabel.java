@@ -4,12 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.os.OsDisks;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,12 +27,12 @@ public record OsLabel(UUID id, String address, int jobs, int mails) {
     public static OsLabel of(OsDisk disk) { return new OsLabel(disk.id(), OsDisks.address(disk.number()), disk.written(), disk.mail().mails().size()); }
 
     /** Which OS drive an item is, or null if it is not one. */
-    public static @Nullable UUID id(ItemStack stack) { OsLabel l = stack.get(Hardware.OS_LABEL.get()); return l == null ? null : l.id; }
-    public static boolean on(ItemStack stack) { return stack.has(Hardware.OS_LABEL.get()); }
+    public static @Nullable UUID id(ItemStack stack) { OsLabel l = Stacks.get(stack, Hardware.OS_LABEL.get()); return l == null ? null : l.id; }
+    public static boolean on(ItemStack stack) { return Stacks.has(stack, Hardware.OS_LABEL.get()); }
 
     /** Why a drive cannot become an OS drive, as a translation key, or null if it can. The client can tell too. */
     public static @Nullable String refusal(ItemStack stack) {
-        DriveItem.Label l = stack.get(Hardware.DRIVE_LABEL.get());
+        DriveItem.Label l = Stacks.get(stack, Hardware.DRIVE_LABEL.get());
         if (l == null || on(stack)) return null;
         if (l.failed()) return "siliconics.os.refused.failed";
         if (!l.array().isEmpty()) return "siliconics.os.refused.array";

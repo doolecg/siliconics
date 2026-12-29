@@ -1,6 +1,10 @@
 package dev.siliconics.client.ui;
 
 import dev.siliconics.client.sound.SoundClient;
+import dev.siliconics.mc.AbstractWidget;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import java.util.List;
@@ -8,11 +12,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.audio.SoundHandler;
 import org.jspecify.annotations.Nullable;
 
 /** A button in the look of the mod, with words, a picture, or both. */
@@ -67,7 +67,7 @@ public final class UiButton extends AbstractWidget {
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         // Not every screen refreshes its buttons each tick.
         setMessage(label.get());
-        var font = Minecraft.getInstance().font;
+        var font = Minecraft.getMinecraft().fontRenderer;
         boolean small = getHeight() <= 16 && getWidth() <= 18;
         String state = !active ? "disabled" : on.getAsBoolean() ? "active" : isHoveredOrFocused() ? "hover" : "normal";
         if (swatch != null) {
@@ -80,7 +80,7 @@ public final class UiButton extends AbstractWidget {
                 g.outline(getX(), getY(), getWidth(), getHeight(), 0x50A9B1B9);
             }
             Theme.draw(g, icon.get(), getX() + (getWidth() - 24) / 2, getY() + 4);
-            Theme.text(g, font, getMessage(), getX() + (getWidth() - font.width(getMessage())) / 2, getBottom() - 12, isHoveredOrFocused() ? 0xFFFFFFFF : Theme.TEXT);
+            Theme.text(g, font, getMessage(), getX() + (getWidth() - Fonts.width(font, getMessage())) / 2, getBottom() - 12, isHoveredOrFocused() ? 0xFFFFFFFF : Theme.TEXT);
             finish(g);
             return;
         }
@@ -105,7 +105,7 @@ public final class UiButton extends AbstractWidget {
         if (icon != null) Theme.draw(g, icon.get(), getX() + (getWidth() - 12) / 2, getY() + (getHeight() - 12) / 2);
         else {
             Component text = Theme.fit(font, getMessage(), getWidth() - (small ? 2 : 4));
-            Theme.text(g, font, text, getX() + (getWidth() - font.width(text)) / 2 + (start ? 1 : 0), getY() + (getHeight() - 8) / 2, colour);
+            Theme.text(g, font, text, getX() + (getWidth() - Fonts.width(font, text)) / 2 + (start ? 1 : 0), getY() + (getHeight() - 8) / 2, colour);
         }
         if (start) g.fill(getX() + 2, getY() + 2, getX() + 4, getBottom() - 3, Theme.WARN);
         finish(g);
@@ -113,7 +113,7 @@ public final class UiButton extends AbstractWidget {
 
     private void finish(GuiGraphicsExtractor g) {
         List<Component> lines = isHovered() ? tip.get() : List.of();
-        if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(Minecraft.getInstance().font, lines, g.mouseX(), g.mouseY());
+        if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(Minecraft.getMinecraft().fontRenderer, lines, g.mouseX(), g.mouseY());
     }
 
     private void swatch(GuiGraphicsExtractor g, int colour) {
@@ -126,13 +126,12 @@ public final class UiButton extends AbstractWidget {
     }
 
     @Override public void onClick(double mouseX, double mouseY) { press.run(); }
-    @Override public void playDownSound(SoundManager soundManager) { SoundClient.type(); }
+    @Override public void playDownSound(SoundHandler soundManager) { SoundClient.type(); }
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
         if (!isActive() || !event.isSelection()) return false;
-        playDownSound(Minecraft.getInstance().getSoundManager());
+        playDownSound(Minecraft.getMinecraft().getSoundHandler());
         press.run();
         return true;
     }
-    @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
 }

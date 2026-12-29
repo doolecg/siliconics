@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iii",
+    "pnp",
+    "ccc"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:switch_8"
+  }
+}

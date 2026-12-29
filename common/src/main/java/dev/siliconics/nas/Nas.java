@@ -1,11 +1,9 @@
 package dev.siliconics.nas;
 
-import dev.siliconics.block.Slots;
-import dev.siliconics.core.storage.Wear;
-import dev.siliconics.sound.Sounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Text;
+import dev.siliconics.block.Slots;
 import dev.siliconics.computer.DriveBay;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.computer.OsLabel;
@@ -19,12 +17,23 @@ import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
+import dev.siliconics.core.storage.Wear;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.UUIDUtil;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Owned;
 import dev.siliconics.network.Storage;
 import dev.siliconics.network.Warning;
+import dev.siliconics.sound.Sounds;
+import dev.siliconics.world.Milestones;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -35,17 +44,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import dev.siliconics.world.Milestones;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.NonNullList;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -88,7 +90,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
     private final List<Integer> unsaid = new ArrayList<>();
 
     /** @param look called on the server when the NAS turns on or off, or should sound different */
-    public Nas(BlockEntity host, int slot, int bays, Runnable look) {
+    public Nas(TileEntity host, int slot, int bays, Runnable look) {
         super(host, slot);
         this.bays = bays;
         this.look = look;
@@ -98,12 +100,12 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
 
     public int bays() { return bays; }
     private Vault vault() { return networks().storage().vault(); }
-    private Backups store() { return Backups.of(level().getServer()); }
+    private Backups store() { return Backups.of(level().getMinecraftServer()); }
     private UUID hostId() { return Storage.host(this); }
-    private void dirty() { networks().storage().setDirty(); host.setChanged(); }
+    private void dirty() { networks().storage().setDirty(); host.markDirty(); }
 
     // ------------------------------------------------------------------ drives
-    private @Nullable PartSpec spec(ItemStack stack) { return host.getLevel() == null ? null : Part.of(host.getLevel().registryAccess(), stack); }
+    private @Nullable PartSpec spec(ItemStack stack) { return host.getWorld() == null ? null : Part.of(Levels.registryAccess(host.getWorld()), stack); }
 
     /** The drive in a bay, or null if the bay is empty or holds a copy of a drive that is somewhere else. */
     public @Nullable Drive drive(int slot) {
@@ -323,9 +325,9 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
 
     // ------------------------------------------------------------------ backups
     public Schedule schedule() { return schedule; }
-    public void schedule(Schedule next) { schedule = next; host.setChanged(); }
+    public void schedule(Schedule next) { schedule = next; host.markDirty(); }
     public long target() { return target; }
-    public void target(long device) { target = device; note = ""; host.setChanged(); }
+    public void target(long device) { target = device; note = ""; host.markDirty(); }
     /** Why the last action was refused, as the end of a translation key, or empty. */
     public String note() { return note; }
     void note(String why) { note = why; }
@@ -377,7 +379,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
     /** Takes a backup to the target now. A tape takes a while to hold it. */
     public @Nullable String snapshot() {
         note = attempt();
-        host.setChanged();
+        host.markDirty();
         return note.isEmpty() ? null : note;
     }
 
@@ -415,7 +417,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         long ticks = ticksFor(b.counts());
         job = new Job(target, ticks, ticks, Optional.empty(), Optional.of(id));
         tapeNoise(t);
-        host.setChanged();
+        host.markDirty();
         return 0;
     }
 
@@ -438,7 +440,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         // The tape waits while its library is off or cut off.
         if (t == null) return;
         job = job.passed(ticks);
-        host.setChanged();
+        host.markDirty();
         if (job.ticks > 0) return;
         Job done = job;
         job = null;
@@ -472,7 +474,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         boolean now = arrays().stream().anyMatch(a -> a.state() == RaidArray.State.REBUILDING);
         if (now != rebuilding) { rebuilding = now; look.run(); }
         relight();
-        if (failed && arrays().stream().anyMatch(a -> a.state() == RaidArray.State.DEGRADED || a.state() == RaidArray.State.REBUILDING)) Milestones.reached(level().getServer(), host instanceof Owned o ? o.owner() : null, Milestones.RAID_SURVIVED);
+        if (failed && arrays().stream().anyMatch(a -> a.state() == RaidArray.State.DEGRADED || a.state() == RaidArray.State.REBUILDING)) Milestones.reached(level().getMinecraftServer(), host instanceof Owned o ? o.owner() : null, Milestones.RAID_SURVIVED);
         // A destroyed array is gone altogether; one that moved to another NAS is not this one's concern.
         for (var it = reachable.iterator(); it.hasNext(); ) {
             RaidArray a = vault().array(it.next());
@@ -487,14 +489,14 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         UUID owner = host instanceof Owned o ? o.owner() : null;
         if (owner == null) return;
         // An owner who is away reads it when they join, and by then wants to know where.
-        boolean here = level().getServer().getPlayerList().getPlayer(owner) != null;
+        boolean here = Servers.player(level().getMinecraftServer().getPlayerList(), owner) != null;
         for (int which : unsaid) {
             Component line = !here ? which == 0 ? Notices.array(name(), level(), pos()) : Notices.bay(name(), which, level(), pos())
                     : which == 0 ? Text.of("nas.warn_array", name()) : Text.of("nas.warn_drive", which, name());
-            Notices.tell(level().getServer(), owner, line);
+            Notices.tell(level().getMinecraftServer(), owner, line);
         }
         unsaid.clear();
-        host.setChanged();
+        host.markDirty();
     }
 
     @Override public List<Warning> warnings() {
@@ -546,7 +548,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         int next = Math.max(-99, Math.min(99, to));
         if (next == priority) return;
         priority = next;
-        host.setChanged();
+        host.markDirty();
         changed();
     }
     /** Which storage is emptied first. Higher goes first. */
@@ -555,7 +557,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         int next = Math.max(-99, Math.min(99, to));
         if (next == take) return;
         take = next;
-        host.setChanged();
+        host.markDirty();
         changed();
     }
 
@@ -656,23 +658,23 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
 
     // ------------------------------------------------------------------ container
     public List<ItemStack> contents() { return items; }
-    @Override public ItemStack removeItem(int slot, int count) {
+    @Override public ItemStack decrStackSize(int slot, int count) {
         bay.label(items);
         ItemStack out = ContainerHelper.removeItem(items, slot, count);
-        if (!out.isEmpty()) setChanged();
+        if (!out.isEmpty()) markDirty();
         return out;
     }
-    @Override public ItemStack removeItemNoUpdate(int slot) { bay.label(items); return ContainerHelper.takeItem(items, slot); }
-    @Override public int getMaxStackSize() { return 1; }
-    @Override public void setChanged() {
-        host.setChanged();
+    @Override public ItemStack removeStackFromSlot(int slot) { bay.label(items); return ContainerHelper.takeItem(items, slot); }
+    @Override public int getInventoryStackLimit() { return 1; }
+    @Override public void markDirty() {
+        host.markDirty();
         refit();
     }
     /** Brings the tooltips of the drives up to date. */
     void label() { bay.label(items); }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return !host.isInvalid() && Containers.stillValidBlockEntity(host, player); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
         PartSpec p = spec(stack);
         return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack);
     }

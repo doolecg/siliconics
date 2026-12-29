@@ -3,10 +3,10 @@ package dev.siliconics.pocket;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
+import dev.siliconics.mc.GlobalPos;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 

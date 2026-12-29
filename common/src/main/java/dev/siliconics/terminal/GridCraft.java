@@ -1,27 +1,28 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.CraftingInput;
+import dev.siliconics.mc.CraftingRecipe;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.RecipeHolder;
+import dev.siliconics.mc.RecipeType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** What the crafting grid makes now. */
 record GridCraft(RecipeHolder<CraftingRecipe> recipe, ItemStack result, CraftingInput.Positioned placed) {
-    static @Nullable GridCraft of(ServerLevel level, Container grid) {
+    static @Nullable GridCraft of(WorldServer level, IInventory grid) {
         List<ItemStack> cells = new ArrayList<>(TerminalAccess.GRID);
-        for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getItem(i));
+        for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getStackInSlot(i));
         CraftingInput.Positioned placed = CraftingInput.ofPositioned(3, 3, cells);
         if (placed.input().isEmpty()) return null;
-        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, placed.input(), level);
+        Optional<RecipeHolder<CraftingRecipe>> found = Levels.getRecipeManager(level).getRecipeFor(RecipeType.CRAFTING, placed.input(), level);
         if (found.isEmpty()) return null;
-        ItemStack result = found.get().value().assemble(placed.input(), level.registryAccess());
+        ItemStack result = found.get().value().assemble(placed.input(), Levels.registryAccess(level));
         return result.isEmpty() ? null : new GridCraft(found.get(), result, placed);
     }
 

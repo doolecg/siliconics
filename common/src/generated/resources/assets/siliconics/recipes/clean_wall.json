@@ -1,0 +1,23 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iqi",
+    "qsq",
+    "iqi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "s": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_wall",
+    "count": 16
+  }
+}

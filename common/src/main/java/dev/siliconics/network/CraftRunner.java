@@ -8,6 +8,8 @@ import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Planner;
 import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.craft.Worker;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Util;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.terminal.TerminalWire;
 import java.util.ArrayDeque;
@@ -24,12 +26,11 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
-import net.minecraft.Util;
 import java.util.function.ToIntFunction;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Plans and runs craft jobs with the recipes that the devices of a network offer. */
@@ -146,7 +147,7 @@ public final class CraftRunner {
     public static void holdsNothing(Network n, Maker m) { n.memo(Holders.class, x -> new Holders(new LinkedHashSet<>())).all.remove(m); }
 
     /** Who ordered a job, and where. Not saved: after a restart a job ends without a word. */
-    private record Orderer(UUID player, ServerLevel level, BlockPos pos) {}
+    private record Orderer(UUID player, WorldServer level, BlockPos pos) {}
 
     private final Networks networks;
     private final Map<Job, Orderer> ordered = new WeakHashMap<>();
@@ -238,11 +239,11 @@ public final class CraftRunner {
     }
 
     /** Call for a job that a player ordered, who is then told when it is done. */
-    public void ordered(Job job, ServerPlayer by, ServerLevel level, BlockPos pos) { ordered.put(job, new Orderer(by.getUUID(), level, pos.immutable())); }
+    public void ordered(Job job, EntityPlayerMP by, WorldServer level, BlockPos pos) { ordered.put(job, new Orderer(by.getUniqueID(), level, pos.toImmutable())); }
 
     /** An orderer who has left the game is not there to be told, so the place of the order sounds. */
     private void finished(Job job, Orderer order) {
-        ServerPlayer player = order.level.getServer().getPlayerList().getPlayer(order.player);
+        EntityPlayerMP player = Servers.player(order.level.getMinecraftServer().getPlayerList(), order.player);
         if (player == null) {
             Sounds.play(order.level, order.pos, Sounds.CHIME);
             return;

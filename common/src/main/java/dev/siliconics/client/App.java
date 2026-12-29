@@ -1,12 +1,12 @@
 package dev.siliconics.client;
 
 import dev.siliconics.computer.DesktopMenu;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.mc.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.FontRenderer;
 
 /**
  * A program of the desktop. Its window belongs to {@link DesktopScreen}, which says where the inside of it is: {@link #x} and
@@ -15,13 +15,13 @@ import net.minecraft.network.chat.Component;
 abstract class App {
     protected final DesktopScreen os;
     protected final DesktopMenu menu;
-    protected final Font font;
+    protected final FontRenderer font;
     protected int x, y, w, h;
 
     App(DesktopScreen os) {
         this.os = os;
         menu = os.getMenu();
-        font = Minecraft.getInstance().font;
+        font = Minecraft.getMinecraft().fontRenderer;
     }
 
     /** Adds the buttons and fields. Called each time the window is laid out. */

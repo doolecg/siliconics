@@ -17,6 +17,15 @@ import dev.siliconics.core.comms.Mail;
 import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.far.DishEntity;
 import dev.siliconics.far.Dishes;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BlockStateProperties;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.mc.Flat;
+import dev.siliconics.mc.Fluids;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.network.NetDevice;
@@ -33,19 +42,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ButtonBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * The example stations of the practice world: a street with a bay for each thing the mod can do, all running, with labels and a
@@ -114,7 +117,7 @@ public final class Stations extends Builder {
     }
     private static Bay named(String id) { return BAYS.stream().filter(b -> b.id.equals(id)).findFirst().orElseThrow(); }
 
-    public Stations(ServerPlayer p) { super(p); }
+    public Stations(EntityPlayerMP p) { super(p); }
 
     /** Counts places from the middle line of a bay from now on. */
     final void into(Bay bay) {
@@ -133,11 +136,11 @@ public final class Stations extends Builder {
     static float facing(int stop) { return PLACES.get(stop).bay.left ? 180 : 0; }
 
     public void stage(String name) {
-        from(BlockPos.ZERO, false);
+        from(BlockPos.ORIGIN, false);
         switch (name) {
             case "ground" -> ground();
             case "load" -> load();
-            case "done" -> run("forceload remove %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+            case "done" -> hold(level, pos(WEST, Y, AWAY.getZ() - 20), pos(EAST, Y, SOUTH), false);
             case "fill" -> { fill(); uses.fill(); }
             case "stock" -> { stock(); uses.stock(); }
             case "wall" -> wall();
@@ -159,14 +162,14 @@ public final class Stations extends Builder {
     }
 
     // ------------------------------------------------------------------ the street
-    private static final BlockState STEEL = block("minecraft:polished_deepslate"), TRIM = block("minecraft:waxed_cut_copper"), FLOOR = block("minecraft:smooth_stone"), BACK = block("minecraft:white_concrete"),
+    private static final IBlockState STEEL = block("minecraft:polished_deepslate"), TRIM = block("minecraft:waxed_cut_copper"), FLOOR = block("minecraft:smooth_stone"), BACK = block("minecraft:white_concrete"),
             LAMP = block("minecraft:ochre_froglight"), ROAD = block("minecraft:gray_concrete"), GRASS = block("minecraft:grass_block");
 
     private static BlockPos pos(int x, int y, int z) { return new BlockPos(x, y, z); }
 
     private void ground() {
         // The far ones have to come up as well, however far the player sees.
-        run("forceload add %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+        hold(level, pos(WEST, Y, AWAY.getZ() - 20), pos(EAST, Y, SOUTH), true);
         noWords();
         // Older stations may stand here, and nothing can be built into them.
         empty(pos(WEST, Y, NORTH), pos(Math.max(EAST, 112), HIGH, SOUTH));
@@ -190,8 +193,8 @@ public final class Stations extends Builder {
         board(BEAM - 0.03, LINTEL + 1.6, 0.5, 3, "gate");
         board(BEAM - 0.03, LINTEL + 1.7, -3.3, 1.7, "gate.left");
         board(BEAM - 0.03, LINTEL + 1.7, 4.3, 1.7, "gate.right");
-        fill(block("jump_glass"), ARRIVALS.offset(-2, -1, 0), ARRIVALS.offset(2, -1, 4));
-        fill(block("quantum_plate"), ARRIVALS.offset(-1, -1, 1), ARRIVALS.offset(1, -1, 3));
+        fill(block("jump_glass"), ARRIVALS.add(-2, -1, 0), ARRIVALS.add(2, -1, 4));
+        fill(block("quantum_plate"), ARRIVALS.add(-1, -1, 1), ARRIVALS.add(1, -1, 3));
         machine("world_loader", ARRIVALS);
     }
 
@@ -246,8 +249,8 @@ public final class Stations extends Builder {
         parts(tower, "motherboard", "cpu_dual", "cooler", "psu", "ram_4", "hdd");
         put(tower, Computer.OS, "hdd", 1);
         machine("terminal", screen);
-        power(side(gen, Direction.EAST), side(tower, Direction.WEST));
-        data(CableType.CAT5E, -1, side(tower, Direction.EAST), side(screen, Direction.NORTH));
+        power(side(gen, EnumFacing.EAST), side(tower, EnumFacing.WEST));
+        data(CableType.CAT5E, -1, side(tower, EnumFacing.EAST), side(screen, EnumFacing.NORTH));
         sign(-24, "fuel_generator", 4);
         sign(-22, "tower_case", 4);
         sign(-20, "terminal", 4);
@@ -276,25 +279,25 @@ public final class Stations extends Builder {
         machine("router", router);
         machine("crafting_terminal", screen);
         machine("pattern_terminal", pattern);
-        ((dev.siliconics.terminal.TerminalEntity) entity(pattern)).terminal().grid().setItem(dev.siliconics.terminal.TerminalAccess.STICK, stack("recipe_stick", 16));
+        ((dev.siliconics.terminal.TerminalEntity) entity(pattern)).terminal().grid().setInventorySlotContents(dev.siliconics.terminal.TerminalAccess.STICK, stack("recipe_stick", 16));
         machine("job_monitor", jobs);
         machine("warning_monitor", warn);
         machine("switch_24", small);
         // One power cable along the back serves every machine it passes.
-        power(List.of(at(B), at(B + 1), at(B + 2), tower, sw, nas, tape, router, small).stream().map(b -> side(b, Direction.NORTH)).toArray(LayState.Point[]::new));
+        power(List.of(at(B), at(B + 1), at(B + 2), tower, sw, nas, tape, router, small).stream().map(b -> side(b, EnumFacing.NORTH)).toArray(LayState.Point[]::new));
         // Before the others, so that it can run at the height where the parts on it are easy to reach.
-        List<LayState.Point> way = new ArrayList<>(List.of(side(small, Direction.UP)));
+        List<LayState.Point> way = new ArrayList<>(List.of(side(small, EnumFacing.UP)));
         for (int x = 5; x >= 1; x--) way.add(new LayState.Point(WALL.east(x), Optional.empty(), 0.5));
-        way.add(side(sw, Direction.UP));
+        way.add(side(sw, EnumFacing.UP));
         data(CableType.CAT6A, 3, way.toArray(LayState.Point[]::new));
-        for (int i = 0; i < 2; i++) data(CableType.CAT6A, 11, side(tower, Direction.EAST), side(sw, Direction.WEST));
-        for (int i = 0; i < 2; i++) data(CableType.CAT6A, 5, side(nas, Direction.WEST), side(sw, Direction.EAST));
-        data(CableType.CAT6A, 14, side(tape, Direction.UP), side(sw, Direction.UP));
-        data(CableType.CAT6A, 1, side(router, Direction.UP), side(sw, Direction.UP));
-        data(CableType.CAT6A, 4, side(screen, Direction.NORTH), side(sw, Direction.UP));
-        data(CableType.CAT6A, 4, side(pattern, Direction.NORTH), side(sw, Direction.UP));
-        data(CableType.CAT6A, 0, side(jobs, Direction.NORTH), side(small, Direction.WEST));
-        data(CableType.CAT6A, 0, side(warn, Direction.NORTH), side(small, Direction.WEST));
+        for (int i = 0; i < 2; i++) data(CableType.CAT6A, 11, side(tower, EnumFacing.EAST), side(sw, EnumFacing.WEST));
+        for (int i = 0; i < 2; i++) data(CableType.CAT6A, 5, side(nas, EnumFacing.WEST), side(sw, EnumFacing.EAST));
+        data(CableType.CAT6A, 14, side(tape, EnumFacing.UP), side(sw, EnumFacing.UP));
+        data(CableType.CAT6A, 1, side(router, EnumFacing.UP), side(sw, EnumFacing.UP));
+        data(CableType.CAT6A, 4, side(screen, EnumFacing.NORTH), side(sw, EnumFacing.UP));
+        data(CableType.CAT6A, 4, side(pattern, EnumFacing.NORTH), side(sw, EnumFacing.UP));
+        data(CableType.CAT6A, 0, side(jobs, EnumFacing.NORTH), side(small, EnumFacing.WEST));
+        data(CableType.CAT6A, 0, side(warn, EnumFacing.NORTH), side(small, EnumFacing.WEST));
         sign(B + 1, "generators", 4);
         sign(B + 4, "server_computer", 4);
         sign(B + 6, "port_switch", 4);
@@ -315,26 +318,26 @@ public final class Stations extends Builder {
         machine("memory_reader", reader);
         ItemStack[] sticks = {stick("oak_planks", 4, "", "oak_log", 1), stick("stick", 4, "", "oak_planks", 2), stick("chest", 1, "", "oak_planks", 8), stick("iron_pickaxe", 1, "", "iron_ingot", 3, "stick", 2),
                 stick("hopper", 1, "", "iron_ingot", 5, "chest", 1), stick("torch", 4, "", "coal", 1, "stick", 1), stick("bread", 1, "", "wheat", 3)};
-        for (int i = 0; i < sticks.length; i++) ((MemoryReader) entity(reader)).sticks().setItem(i, sticks[i]);
+        for (int i = 0; i < sticks.length; i++) ((MemoryReader) entity(reader)).sticks().setInventorySlotContents(i, sticks[i]);
         machine("fabricator", fab);
         machine("fabricator", second);
-        ((Fabricator) entity(second)).upgrades().setItem(0, stack("speed_module", 1));
+        ((Fabricator) entity(second)).upgrades().setInventorySlotContents(0, stack("speed_module", 1));
         chest(in);
         chest(stock);
-        stand(Blocks.FURNACE, furnace);
-        stand(Blocks.BARREL, store);
+        stand(Flat.state("furnace"), furnace);
+        stand(Flat.state("barrel"), store);
         // One cable from machine to machine would do for the data as well, but a switch port each keeps the drawing clear.
-        for (BlockPos to : List.of(reader, fab, second)) data(CableType.CAT6A, 9, side(sw, Direction.NORTH), side(to, Direction.NORTH));
-        data(CableType.CAT6A, 13, side(sw, Direction.UP), side(in, Direction.UP));
-        data(CableType.CAT6A, 14, side(sw, Direction.UP), side(furnace, Direction.UP));
-        data(CableType.CAT6A, 10, side(sw, Direction.UP), side(stock, Direction.UP));
-        data(CableType.CAT6A, 2, side(sw, Direction.UP), side(store, Direction.UP));
+        for (BlockPos to : List.of(reader, fab, second)) data(CableType.CAT6A, 9, side(sw, EnumFacing.NORTH), side(to, EnumFacing.NORTH));
+        data(CableType.CAT6A, 13, side(sw, EnumFacing.UP), side(in, EnumFacing.UP));
+        data(CableType.CAT6A, 14, side(sw, EnumFacing.UP), side(furnace, EnumFacing.UP));
+        data(CableType.CAT6A, 10, side(sw, EnumFacing.UP), side(stock, EnumFacing.UP));
+        data(CableType.CAT6A, 2, side(sw, EnumFacing.UP), side(store, EnumFacing.UP));
         plate(in).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.IMPORT), "stack_module"));
         ItemStack smelt = stack("machine_card", 1);
         CardItem.setSticks(smelt, List.of(stick("iron_ingot", 1, "Furnace", "raw_iron", 1), stick("glass", 1, "Furnace", "sand", 1)));
         plate(furnace).fit(smelt);
         // The game takes fuel at the side of a furnace, not at its top.
-        plate(furnace).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("coal"))).withAmount(16).withSide(Optional.of(on(Direction.EAST)))));
+        plate(furnace).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("coal"))).withAmount(16).withSide(Optional.of(on(EnumFacing.EAST)))));
         plate(stock).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STOCK).withFilter(List.of(key("torch"), key("bread"))).withAmount(64)));
         plate(store).fit(card("item_card", CardSettings.DEFAULT.withMode(Mode.STORE)));
         put(store, 0, "minecraft:emerald", 48);
@@ -359,16 +362,16 @@ public final class Stations extends Builder {
         for (int i = 0; i < units.length; i += 2) fine(rack.fit(p, stack(units[i], 1), Integer.parseInt(units[i + 1])));
         Computer c = (Computer) rack.covering(0).device();
         String[] parts = {"motherboard_server", "cpu_server", "cooler_liquid", "psu_server", "ram_64"};
-        for (int i = 0; i < parts.length; i++) c.setItem(i, stack(parts[i], 1));
-        c.setItem(Computer.OS, stack("hdd", 1));
-        c.setItem(Computer.PCIE, stack("nic_10g", 1));
-        c.setItem(Computer.PCIE + 1, stack("gpu_server", 1));
+        for (int i = 0; i < parts.length; i++) c.setInventorySlotContents(i, stack(parts[i], 1));
+        c.setInventorySlotContents(Computer.OS, stack("hdd", 1));
+        c.setInventorySlotContents(Computer.PCIE, stack("nic_10g", 1));
+        c.setInventorySlotContents(Computer.PCIE + 1, stack("gpu_server", 1));
         Nas nas = (Nas) rack.covering(3).device();
-        for (int i = 0; i < 8; i++) nas.setItem(i, stack("ssd", 1));
+        for (int i = 0; i < 8; i++) nas.setInventorySlotContents(i, stack("ssd", 1));
         machine("crafting_terminal", screen);
-        power(side(at(23), Direction.NORTH), side(at(24), Direction.NORTH), side(at(25), Direction.NORTH), entry(at, Direction.WEST, CableType.POWER));
+        power(side(at(23), EnumFacing.NORTH), side(at(24), EnumFacing.NORTH), side(at(25), EnumFacing.NORTH), entry(at, EnumFacing.WEST, CableType.POWER));
         for (int unit : new int[] {0, 3, 5, RackEntity.SOCKET}) lead(at, unit, 6);
-        data(CableType.CAT6A, 4, side(screen, Direction.NORTH), entry(at, Direction.EAST, CableType.CAT6A));
+        data(CableType.CAT6A, 4, side(screen, EnumFacing.NORTH), entry(at, EnumFacing.EAST, CableType.CAT6A));
         sign(24, "generators_2", 3);
         sign(28, "server_rack", 4);
         sign(31, "crafting_terminal_2", 3);
@@ -380,15 +383,15 @@ public final class Stations extends Builder {
     private static final BlockPos CLEAN = new BlockPos(ROOM, Y - 1, -7);
     private void quantum() {
         int x = ROOM;
-        BlockPos roof = CLEAN.offset(3, 6, 3), port = CLEAN.offset(2, 1, 2), wire = CLEAN.offset(0, 1, 1), mains = CLEAN.offset(0, 1, 2);
+        BlockPos roof = CLEAN.add(3, 6, 3), port = CLEAN.add(2, 1, 2), wire = CLEAN.add(0, 1, 1), mains = CLEAN.add(0, 1, 2);
         quantumRoom(CLEAN, true);
         put(core(CLEAN), Cryostat.DRIVES, "quantum_drive", 1);
-        charge(CLEAN.offset(3, 4, 3));
+        charge(CLEAN.add(3, 4, 3));
         // The controller and its 24 filters draw 490 W, so one generator is not enough.
-        BlockPos west = roof.above().west(2), east = roof.above().east(2);
+        BlockPos west = roof.up().west(2), east = roof.up().east(2);
         fuel(west);
         fuel(east);
-        power(side(west, Direction.EAST), side(roof, Direction.UP), side(east, Direction.WEST));
+        power(side(west, EnumFacing.EAST), side(roof, EnumFacing.UP), side(east, EnumFacing.WEST));
         // The tower stands before any cable is laid, so that the cables go round it rather than under it.
         BlockPos tower = new BlockPos(x - 2, Y, -8), screen = new BlockPos(x - 2, Y, 0);
         fuel(tower.west());
@@ -401,16 +404,16 @@ public final class Stations extends Builder {
         machine("wall_socket", second);
         generators(x - 4, 6, bank);
         generators(x + 5, 5, second);
-        data(CableType.HEAVY, -1, side(bank, Direction.EAST), side(mains, Direction.WEST));
-        data(CableType.HEAVY, -1, side(mains, Direction.EAST), side(port, Direction.WEST));
-        power(side(second, Direction.SOUTH), side(copy, Direction.NORTH));
+        data(CableType.HEAVY, -1, side(bank, EnumFacing.EAST), side(mains, EnumFacing.WEST));
+        data(CableType.HEAVY, -1, side(mains, EnumFacing.EAST), side(port, EnumFacing.WEST));
+        power(side(second, EnumFacing.SOUTH), side(copy, EnumFacing.NORTH));
         parts(tower, "motherboard_server", "cpu_server", "cooler_liquid", "psu_gold", "ram_64", "ssd");
         put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.PCIE, "nic_10g", 1);
         machine("crafting_terminal", screen);
-        data(CableType.CAT6A, 10, side(tower, Direction.EAST), side(wire, Direction.WEST));
-        data(CableType.CAT6A, 10, side(wire, Direction.EAST), side(port, Direction.NORTH));
-        data(CableType.CAT6A, 4, side(tower, Direction.SOUTH), side(screen, Direction.NORTH));
+        data(CableType.CAT6A, 10, side(tower, EnumFacing.EAST), side(wire, EnumFacing.WEST));
+        data(CableType.CAT6A, 10, side(wire, EnumFacing.EAST), side(port, EnumFacing.NORTH));
+        data(CableType.CAT6A, 4, side(tower, EnumFacing.SOUTH), side(screen, EnumFacing.NORTH));
         BlockPos crush = at(x + 8), scan = at(x + 10);
         machine("matter_condenser", crush);
         put(crush, 0, "minecraft:cobblestone", 64);
@@ -432,9 +435,9 @@ public final class Stations extends Builder {
         for (int i = 0; i < count; i++) {
             BlockPos g = new BlockPos(x + i, Y, -11);
             fuel(g);
-            points.add(side(g, Direction.SOUTH));
+            points.add(side(g, EnumFacing.SOUTH));
         }
-        for (BlockPos feed : feeds) points.add(side(feed, Direction.NORTH));
+        for (BlockPos feed : feeds) points.add(side(feed, EnumFacing.NORTH));
         power(points.toArray(LayState.Point[]::new));
     }
 
@@ -444,13 +447,13 @@ public final class Stations extends Builder {
     private static final int PAD = 3;
     private void worlds() {
         quantumRoom(LAB, true);
-        BlockPos roof = LAB.offset(3, 6, 3), west = roof.above().west(2), east = roof.above().east(2);
+        BlockPos roof = LAB.add(3, 6, 3), west = roof.up().west(2), east = roof.up().east(2);
         fuel(west);
         fuel(east);
-        power(side(west, Direction.EAST), side(roof, Direction.UP), side(east, Direction.WEST));
+        power(side(west, EnumFacing.EAST), side(roof, EnumFacing.UP), side(east, EnumFacing.WEST));
         // A second port on the other side of the shell serves the pads.
-        machine("quantum_port", LAB.offset(4, 1, 2));
-        machine("wall_socket", LAB.offset(6, 1, 1), Direction.EAST);
+        machine("quantum_port", LAB.add(4, 1, 2));
+        machine("wall_socket", LAB.add(6, 1, 1), EnumFacing.EAST);
         BlockPos tower = new BlockPos(83, Y, -8), sw = tower.east(2), screen = new BlockPos(82, Y, -2), bank = new BlockPos(86, Y, -5);
         fuel(tower.east());
         machine("tower_case", tower);
@@ -461,32 +464,32 @@ public final class Stations extends Builder {
         machine("crafting_terminal", screen);
         machine("battery_bank", bank);
         charge(bank);
-        charge(LAB.offset(3, 4, 3));
+        charge(LAB.add(3, 4, 3));
         generators(79, 8, sw, bank);
-        data(CableType.CAT6A, 11, side(tower, Direction.NORTH), side(sw, Direction.NORTH));
-        data(CableType.CAT6A, 4, side(screen, Direction.NORTH), side(sw, Direction.SOUTH));
-        data(CableType.CAT6A, 10, side(sw, Direction.EAST), side(LAB.offset(0, 1, 1), Direction.WEST));
-        data(CableType.CAT6A, 10, side(LAB.offset(0, 1, 1), Direction.EAST), side(LAB.offset(2, 1, 2), Direction.NORTH));
-        data(CableType.HEAVY, -1, side(bank, Direction.EAST), side(LAB.offset(0, 1, 2), Direction.WEST));
-        data(CableType.HEAVY, -1, side(LAB.offset(0, 1, 2), Direction.EAST), side(LAB.offset(2, 1, 2), Direction.WEST));
+        data(CableType.CAT6A, 11, side(tower, EnumFacing.NORTH), side(sw, EnumFacing.NORTH));
+        data(CableType.CAT6A, 4, side(screen, EnumFacing.NORTH), side(sw, EnumFacing.SOUTH));
+        data(CableType.CAT6A, 10, side(sw, EnumFacing.EAST), side(LAB.add(0, 1, 1), EnumFacing.WEST));
+        data(CableType.CAT6A, 10, side(LAB.add(0, 1, 1), EnumFacing.EAST), side(LAB.add(2, 1, 2), EnumFacing.NORTH));
+        data(CableType.HEAVY, -1, side(bank, EnumFacing.EAST), side(LAB.add(0, 1, 2), EnumFacing.WEST));
+        data(CableType.HEAVY, -1, side(LAB.add(0, 1, 2), EnumFacing.EAST), side(LAB.add(2, 1, 2), EnumFacing.WEST));
 
-        BlockPos store = new BlockPos(103, Y, -8), join = new BlockPos(100, Y, -10), make = FACTORY.offset(-1, 0, 1), mine = MINE.offset(-1, 0, 1);
+        BlockPos store = new BlockPos(103, Y, -8), join = new BlockPos(100, Y, -10), make = FACTORY.add(-1, 0, 1), mine = MINE.add(-1, 0, 1);
         machine("battery_bank", store);
         charge(store);
         machine("switch_8", join);
         generators(102, 4, store, join);
-        for (BlockPos pad : List.of(FACTORY, MINE)) fill(block("quantum_plate"), pad.below(), pad.offset(PAD - 1, -1, PAD - 1));
+        for (BlockPos pad : List.of(FACTORY, MINE)) fill(block("quantum_plate"), pad.down(), pad.add(PAD - 1, -1, PAD - 1));
         for (BlockPos loader : List.of(make, mine)) {
             machine("world_loader", loader);
             charge(loader);
         }
-        data(CableType.CAT6A, 10, side(LAB.offset(4, 1, 2), Direction.NORTH), side(LAB.offset(6, 1, 1), Direction.WEST));
-        data(CableType.CAT6A, 10, side(LAB.offset(6, 1, 1), Direction.EAST), side(join, Direction.WEST));
+        data(CableType.CAT6A, 10, side(LAB.add(4, 1, 2), EnumFacing.NORTH), side(LAB.add(6, 1, 1), EnumFacing.WEST));
+        data(CableType.CAT6A, 10, side(LAB.add(6, 1, 1), EnumFacing.EAST), side(join, EnumFacing.WEST));
         // Round the pads, or they would end up on a disk.
-        data(CableType.CAT6A, 2, side(make, Direction.NORTH), past(make.north(3)), side(join, Direction.SOUTH));
-        data(CableType.CAT6A, 1, side(mine, Direction.NORTH), past(mine.north(3)), side(join, Direction.EAST));
-        data(CableType.HEAVY, -1, side(store, Direction.WEST), past(make.offset(-1, 0, -2)), side(make, Direction.WEST));
-        data(CableType.HEAVY, -1, side(store, Direction.SOUTH), side(mine, Direction.WEST));
+        data(CableType.CAT6A, 2, side(make, EnumFacing.NORTH), past(make.north(3)), side(join, EnumFacing.SOUTH));
+        data(CableType.CAT6A, 1, side(mine, EnumFacing.NORTH), past(mine.north(3)), side(join, EnumFacing.EAST));
+        data(CableType.HEAVY, -1, side(store, EnumFacing.WEST), past(make.add(-1, 0, -2)), side(make, EnumFacing.WEST));
+        data(CableType.HEAVY, -1, side(store, EnumFacing.SOUTH), side(mine, EnumFacing.WEST));
         furnaces();
         post(83, "world_network", 4);
         post(91, "quantum_computer", 4);
@@ -496,15 +499,15 @@ public final class Stations extends Builder {
         book(95, "worlds_book", 4);
     }
     // ------------------------------------------------------------------ what else pads and qubits do
-    private static final BlockPos FIELD = new BlockPos(115, Y, -6), LEAP = new BlockPos(122, Y, -6), GROW = FIELD.offset(-1, 0, 1), JUMP = LEAP.offset(-1, 0, 1), SENSOR = new BlockPos(128, Y, -4);
+    private static final BlockPos FIELD = new BlockPos(115, Y, -6), LEAP = new BlockPos(122, Y, -6), GROW = FIELD.add(-1, 0, 1), JUMP = LEAP.add(-1, 0, 1), SENSOR = new BlockPos(128, Y, -4);
     private static final int FIELD_QUBITS = 64, SENSOR_RANGE = 3;
     /** A field that grows fast, a way back to the gate and a map of the ground, all on the quantum computer of the stored worlds. */
     private void pads() {
         BlockPos join = new BlockPos(100, Y, -10), bank = new BlockPos(118, Y, -8);
-        fill(block("jump_glass"), LEAP.offset(-1, -1, -1), LEAP.offset(PAD, -1, PAD));
-        for (BlockPos pad : List.of(FIELD, LEAP)) fill(block("quantum_plate"), pad.below(), pad.offset(PAD - 1, -1, PAD - 1));
-        fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), FIELD, FIELD.offset(PAD - 1, 0, PAD - 1));
-        fill(Blocks.WATER, FIELD.offset(1, 0, 1), FIELD.offset(1, 0, 1));
+        fill(block("jump_glass"), LEAP.add(-1, -1, -1), LEAP.add(PAD, -1, PAD));
+        for (BlockPos pad : List.of(FIELD, LEAP)) fill(block("quantum_plate"), pad.down(), pad.add(PAD - 1, -1, PAD - 1));
+        fill(Flat.state("farmland").withProperty(BlockStateProperties.MOISTURE, 7), FIELD, FIELD.add(PAD - 1, 0, PAD - 1));
+        fill(Flat.state("water"), FIELD.add(1, 0, 1), FIELD.add(1, 0, 1));
         machine("battery_bank", bank);
         charge(bank);
         for (BlockPos loader : List.of(GROW, JUMP)) {
@@ -515,13 +518,13 @@ public final class Stations extends Builder {
         charge(SENSOR);
         generators(116, 4, bank);
         generators(123, 5, SENSOR);
-        data(CableType.HEAVY, -1, side(bank, Direction.WEST), past(bank.offset(-4, 0, 0)), side(GROW, Direction.NORTH));
-        data(CableType.HEAVY, -1, side(bank, Direction.EAST), past(bank.offset(2, 0, 0)), side(JUMP, Direction.WEST));
+        data(CableType.HEAVY, -1, side(bank, EnumFacing.WEST), past(bank.add(-4, 0, 0)), side(GROW, EnumFacing.NORTH));
+        data(CableType.HEAVY, -1, side(bank, EnumFacing.EAST), past(bank.add(2, 0, 0)), side(JUMP, EnumFacing.WEST));
         // Along the wall behind the generators, and down beside each machine.
         BlockPos behind = join.north(2);
-        data(CableType.CAT6A, 13, side(join, Direction.NORTH), past(behind), past(along(behind, 112)), past(GROW.west(2)), side(GROW, Direction.WEST));
-        data(CableType.CAT6A, 2, side(join, Direction.NORTH), past(behind), past(along(behind, JUMP.getX())), side(JUMP, Direction.NORTH));
-        data(CableType.CAT6A, 9, side(join, Direction.NORTH), past(behind), past(along(behind, SENSOR.getX() + 2)), past(SENSOR.east(2)), side(SENSOR, Direction.EAST));
+        data(CableType.CAT6A, 13, side(join, EnumFacing.NORTH), past(behind), past(along(behind, 112)), past(GROW.west(2)), side(GROW, EnumFacing.WEST));
+        data(CableType.CAT6A, 2, side(join, EnumFacing.NORTH), past(behind), past(along(behind, JUMP.getX())), side(JUMP, EnumFacing.NORTH));
+        data(CableType.CAT6A, 9, side(join, EnumFacing.NORTH), past(behind), past(along(behind, SENSOR.getX() + 2)), past(SENSOR.east(2)), side(SENSOR, EnumFacing.EAST));
         // Something for the sensor to find.
         String[] ores = {"iron", "iron", "copper", "gold", "coal", "redstone", "diamond"};
         int[] where = {98, -14, 133, 17, 121, -20, 141, -9, 109, 21, 88, 4, 126, 9};
@@ -536,12 +539,12 @@ public final class Stations extends Builder {
     /** Plants the field, puts the disks into the pads and lets the sensor look. */
     private void work() {
         // Wheat falls out where it is dark, and the light of the lamps takes a while to reach a new bay.
-        for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Blocks.WHEAT, FIELD.offset(x, 1, z), FIELD.offset(x, 1, z));
+        for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Flat.state("wheat"), FIELD.add(x, 1, z), FIELD.add(x, 1, z));
         ItemStack grow = stack("growth_disk", 1), jump = stack("jump_disk", 1);
-        grow.set(Pockets.PAD_QUBITS.get(), FIELD_QUBITS);
-        jump.set(Pockets.JUMP.get(), GlobalPos.of(level.dimension(), ARRIVALS));
-        ((WorldLoader) entity(GROW)).setItem(0, grow);
-        ((WorldLoader) entity(JUMP)).setItem(0, jump);
+        Stacks.set(grow, Pockets.PAD_QUBITS.get(), FIELD_QUBITS);
+        Stacks.set(jump, Pockets.JUMP.get(), GlobalPos.of(Levels.dimension(level), ARRIVALS));
+        ((WorldLoader) entity(GROW)).setInventorySlotContents(0, grow);
+        ((WorldLoader) entity(JUMP)).setInventorySlotContents(0, jump);
         QuantumSensor sensor = (QuantumSensor) entity(SENSOR);
         sensor.range(SENSOR_RANGE);
         sensor.scan();
@@ -550,22 +553,22 @@ public final class Stations extends Builder {
     /** Two furnaces with ore on top and fuel at the back. The ports for their ingots share the space between them. */
     private void furnaces() {
         for (int x = 0; x < PAD; x += 2) {
-            BlockPos furnace = FACTORY.offset(x, 0, 1);
-            stand(Blocks.FURNACE, furnace);
-            port(furnace.above(), Direction.DOWN, PortMode.INPUT, "ore", "raw_iron");
-            port(furnace.north(), Direction.SOUTH, PortMode.INPUT, "fuel", "coal");
-            port(FACTORY.offset(1, 0, 1), x == 0 ? Direction.WEST : Direction.EAST, PortMode.OUTPUT, "iron").face(Direction.DOWN);
+            BlockPos furnace = FACTORY.add(x, 0, 1);
+            stand(Flat.state("furnace"), furnace);
+            port(furnace.up(), EnumFacing.DOWN, PortMode.INPUT, "ore", "raw_iron");
+            port(furnace.north(), EnumFacing.SOUTH, PortMode.INPUT, "fuel", "coal");
+            port(FACTORY.add(1, 0, 1), x == 0 ? EnumFacing.WEST : EnumFacing.EAST, PortMode.OUTPUT, "iron").face(EnumFacing.DOWN);
         }
     }
     /** Puts the furnaces on a disk and lets the computer run them, and then builds them once more on the pad to look at. */
     private void load() {
         into("worlds");
-        WorldLoader loader = (WorldLoader) entity(FACTORY.offset(-1, 0, 1));
-        loader.setItem(0, stack("world_disk", 1));
+        WorldLoader loader = (WorldLoader) entity(FACTORY.add(-1, 0, 1));
+        loader.setInventorySlotContents(0, stack("world_disk", 1));
         loader.height(PAD);
-        if (!loader.store(level, p.getUUID()) || !loader.send(p)) throw new IllegalStateException("the furnace world was refused: " + loader.said());
+        if (!loader.store(level, p.getUniqueID()) || !loader.send(p)) throw new IllegalStateException("the furnace world was refused: " + loader.said());
         furnaces();
-        ((WorldLoader) entity(MINE.offset(-1, 0, 1))).setItem(0, stack("ore_disk", 1));
+        ((WorldLoader) entity(MINE.add(-1, 0, 1))).setInventorySlotContents(0, stack("ore_disk", 1));
         work();
     }
 
@@ -579,14 +582,14 @@ public final class Stations extends Builder {
         put(tower, Computer.PCIE, "radio_card_basic", 1);
         put(tower, Computer.PCIE + 1, "nic", 1);
         BlockPos dish = tower.east(3), screen = tower.east(6);
-        use(stack("dish", 1), dish.below(), Direction.UP);
+        use(stack("dish", 1), dish.down(), EnumFacing.UP);
         machine("terminal", screen);
-        data(CableType.CAT5E, -1, side(tower, Direction.EAST), side(dish, Direction.WEST));
-        data(CableType.CAT5E, 4, side(tower, Direction.NORTH), side(screen, Direction.NORTH));
+        data(CableType.CAT5E, -1, side(tower, EnumFacing.EAST), side(dish, EnumFacing.WEST));
+        data(CableType.CAT5E, 4, side(tower, EnumFacing.NORTH), side(screen, EnumFacing.NORTH));
     }
     private void relay() {
-        empty(on(AWAY.offset(-4, 0, -8)), on(AWAY.offset(12, 11, 8)));
-        fill(FLOOR, AWAY.offset(-4, -1, -8), AWAY.offset(12, -1, 8));
+        empty(on(AWAY.add(-4, 0, -8)), on(AWAY.add(12, 11, 8)));
+        fill(FLOOR, AWAY.add(-4, -1, -8), AWAY.add(12, -1, 8));
         relayEnd(NEAR, "hdd");
         relayEnd(AWAY, "ssd");
         sign(54, "relay_computer", 4);
@@ -604,22 +607,22 @@ public final class Stations extends Builder {
         put(tower, Computer.OS, "hdd", 1);
         put(tower, Computer.PCIE, "radio_card_basic", 1);
         put(tower, Computer.PCIE + 1, "nic_10g", 1);
-        use(stack("dish", 1), dish.below(), Direction.UP);
-        data(CableType.CAT6A, 4, side(tower, Direction.NORTH), side(dish, Direction.NORTH));
+        use(stack("dish", 1), dish.down(), EnumFacing.UP);
+        data(CableType.CAT6A, 4, side(tower, EnumFacing.NORTH), side(dish, EnumFacing.NORTH));
         Computer computer = (Computer) device(tower);
         computer.rename(name);
         return computer;
     }
     private void messages() {
         BlockPos button = at(4), lamp = at(5), chest = at(13);
-        stand(Blocks.IRON_BLOCK, button);
-        stand(Blocks.STONE_BUTTON, button.south());
-        stand(Blocks.REDSTONE_LAMP, lamp);
+        stand(Flat.state("iron_block"), button);
+        stand(Flat.state("stone_button"), button.south());
+        stand(Flat.state("redstone_lamp"), lamp);
         chest(chest);
         Computer workshop = writer(WORKSHOP, at(1), ASKS, "Workshop"), bakery = writer(BAKERY, at(16), ANSWERS, "Bakery");
-        data(CableType.CAT6A, 5, side(WORKSHOP, Direction.UP), side(button, Direction.UP));
-        data(CableType.CAT6A, 1, side(WORKSHOP, Direction.UP), side(lamp, Direction.UP));
-        data(CableType.CAT6A, 13, side(BAKERY, Direction.UP), side(chest, Direction.UP));
+        data(CableType.CAT6A, 5, side(WORKSHOP, EnumFacing.UP), side(button, EnumFacing.UP));
+        data(CableType.CAT6A, 1, side(WORKSHOP, EnumFacing.UP), side(lamp, EnumFacing.UP));
+        data(CableType.CAT6A, 13, side(BAKERY, EnumFacing.UP), side(chest, EnumFacing.UP));
         plate(button).device().rename("button1");
         plate(lamp).device().rename("lamp1");
         plate(chest).device().rename("chest1");
@@ -631,7 +634,7 @@ public final class Stations extends Builder {
         bakery.tasks().write(0, "# Bread was asked for\nwhen message bread do\n  move 16 bread from store to chest1\n  if failed then\n    mail workshop There is no bread left\n  else\n    send workshop ready\n    mail workshop 16 bread are in the chest\n  end\nend");
         bakery.tasks().write(1, "# Clear the chest\nevery 90 seconds do\n  move all bread from chest1 to store\nend");
         // Something to read before the button was pressed.
-        workshop.os().mail().add(new Mail(0, p.getUUID(), p.getScoreboardName(), "Bakery", bakery.address(), 1, workshop.tasks().clock(), "Press the button beside your computer, and I will put 16 bread in the chest.", false), p.getUUID(), 1);
+        workshop.os().mail().add(new Mail(0, p.getUniqueID(), p.getName(), "Bakery", bakery.address(), 1, workshop.tasks().clock(), "Press the button beside your computer, and I will put 16 bread in the chest.", false), p.getUniqueID(), 1);
         sign(2, "messages_workshop", 4);
         high(4, "messages_button", 4);
         sign(9, "messages_dishes", 4);
@@ -657,12 +660,12 @@ public final class Stations extends Builder {
         into("relay");
         fine(Dishes.pair(p, dish(NEAR.east(3)), dish(AWAY.east(3)).id()));
         into("messages");
-        CommsData.of(level.getServer()).add(new CommsData.MessageLink(networks.newRunId(), true, dish(ASKS).id(), dish(ANSWERS).id()));
+        CommsData.of(level.getMinecraftServer()).add(new CommsData.MessageLink(networks.newRunId(), true, dish(ASKS).id(), dish(ANSWERS).id()));
     }
     private void cool(BlockPos room) {
         Cryostat core = (Cryostat) entity(core(room));
         for (int i = 0; i < 4; i++) core.pour(stack("minecraft:water_bucket", 1));
-        ((CleanController) entity(room.offset(3, 6, 3))).cleanliness(100);
+        ((CleanController) entity(room.add(3, 6, 3))).cleanliness(100);
         core.temperature(0.1);
     }
     private DishEntity.Dish dish(BlockPos at) { return ((DishEntity) entity(at)).dish(); }
@@ -686,22 +689,22 @@ public final class Stations extends Builder {
         into("worlds");
         Network lab = device(new BlockPos(83, Y, -8)).network();
         into(lab, "raw_iron", 2_000, "coal", 600);
-        lab.insert(null, 0, Keys.in(level.registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY), 16_000, true);
+        lab.insert(null, 0, Keys.in(Levels.registryAccess(level)).of(Fluids.WATER, DataComponentPatch.EMPTY), 16_000, true);
         into("quantum");
         into(device(new BlockPos(ROOM - 2, Y, -8)).network(), "netherite_ingot", 9, "stone", 20_000, "emerald", 300);
     }
     private void wall() {
         into("base");
         String[] parts = {"wifi_ap", "item_display", "item_display", "wall_terminal", "crafting_wall_terminal"};
-        for (int i = 0; i < parts.length; i++) use(stack(parts[i], 1), WALL.east(i + 1), Direction.SOUTH);
+        for (int i = 0; i < parts.length; i++) use(stack(parts[i], 1), WALL.east(i + 1), EnumFacing.SOUTH);
     }
     private void show() {
         into("base");
         String[] items = {"siliconics:range_module", "minecraft:iron_ingot", "minecraft:diamond"};
         for (int i = 0; i < items.length; i++) {
             BlockPos at = WALL.east(i + 1);
-            if (!(entity(at) instanceof CableEntity c) || !(c.part(on(Direction.SOUTH)) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
-            part.use(p, stack(items[i], 1), new BlockHitResult(Vec3.atCenterOf(on(at)), on(Direction.SOUTH), on(at), false));
+            if (!(entity(at) instanceof CableEntity c) || !(c.part(on(EnumFacing.SOUTH)) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
+            part.use(p, stack(items[i], 1), new BlockHitResult(Positions.atCenterOf(on(at)), on(EnumFacing.SOUTH), on(at), false));
         }
     }
     void into(Network n, Object... items) {
@@ -728,7 +731,8 @@ public final class Stations extends Builder {
     public void askForBread() {
         into("messages");
         BlockPos button = on(at(4).south());
-        ((ButtonBlock) Blocks.STONE_BUTTON).press(level.getBlockState(button), level, button, p);
+        IBlockState now = level.getBlockState(button);
+        now.getBlock().onBlockActivated(level, button, now, p, EnumHand.MAIN_HAND, EnumFacing.SOUTH, 0.5f, 0.5f, 0.5f);
     }
     /** What the inbox beside that button holds, for tests. */
     public List<String> letters() {
@@ -737,13 +741,13 @@ public final class Stations extends Builder {
     }
 
     /** The chest at a place of a bay, for tests. */
-    public net.minecraft.world.Container chest(String bay, int x) {
+    public IInventory chest(String bay, int x) {
         into(bay);
         return container(at(x));
     }
 
     /** Says how each device is doing, for the log. */
     private void check() {
-        for (NetDevice d : networks.loaded()) System.out.printf("EXAMPLE %s at %s wants %.0f W, has %.0f%%%n", d.kind(), d.host.getBlockPos().toShortString(), d.wants(), d.power() * 100);
+        for (NetDevice d : networks.loaded()) System.out.printf("EXAMPLE %s at %s wants %.0f W, has %.0f%%%n", d.kind(), Positions.toShortString(d.host.getPos()), d.wants(), d.power() * 100);
     }
 }

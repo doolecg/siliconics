@@ -4,19 +4,22 @@ import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Hack;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.SimpleMenuProvider;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The screen of one break-in: how far it has got, and what the player does with it. */
@@ -37,27 +40,27 @@ public final class HackMenu extends SyncedMenu {
 
     private final @Nullable Object session;
 
-    public HackMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, (Object) null); }
-    private HackMenu(int id, Inventory inventory, @Nullable Object session) {
+    public HackMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, (Object) null); }
+    private HackMenu(int id, InventoryPlayer inventory, @Nullable Object session) {
         super(Security.HACK_MENU.get(), id, inventory);
         this.session = session;
     }
 
-    static void open(ServerPlayer player) {
+    static void open(EntityPlayerMP player) {
         Object session = Hacks.session(player);
         Platform.GET.openMenu(player, new SimpleMenuProvider((window, inventory, who) -> new HackMenu(window, inventory, session), Text.of("hack.title")), buf -> {});
     }
 
-    @Override public boolean stillValid(Player who) { return !(who instanceof ServerPlayer p) || Hacks.session(p) == session; }
+    @Override public boolean canInteractWith(EntityPlayer who) { return !(who instanceof EntityPlayerMP p) || Hacks.session(p) == session; }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
-        ServerPlayer p = (ServerPlayer) player;
+        EntityPlayerMP p = (EntityPlayerMP) player;
         Hack hack = Hacks.state(p);
         // Once the session is gone the screen closes on the next tick.
         boolean there = hack != null;
         buf.writeEnum(there ? hack.phase() : Hack.Phase.ENDED);
         buf.writeEnum(there ? hack.goal() : Hack.Goal.VIEW);
-        buf.writeVarLong(there ? seconds(hack.activeAt() - p.level().getServer().overworld().getGameTime()) : 0);
+        buf.writeVarLong(there ? seconds(hack.activeAt() - Servers.overworld(p.world.getMinecraftServer()).getTotalWorldTime()) : 0);
         buf.writeVarLong(seconds(Hacks.takeWait(p)));
         buf.writeVarLong(seconds(Hacks.slowWait(p)));
         List<Map.Entry<ResKey, Long>> stored = Hacks.stored(p);
@@ -66,10 +69,10 @@ public final class HackMenu extends SyncedMenu {
         buf.writeVarInt(page);
         buf.writeVarInt(count);
         List<Map.Entry<ResKey, Long>> shown = stored.subList(Math.min(stored.size(), page * PAGE_SIZE), Math.min(stored.size(), (page + 1) * PAGE_SIZE));
-        Keys keys = Keys.in(p.registryAccess());
+        Keys keys = Keys.in(Entities.registryAccess(p));
         buf.writeVarInt(shown.size());
         for (var e : shown) {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.stack(e.getKey(), 1));
+            GameCodecs.STACK_STREAM.encode(buf, keys.stack(e.getKey(), 1));
             ComponentSerialization.STREAM_CODEC.encode(buf, keys.name(e.getKey()));
             buf.writeVarLong(e.getValue());
             buf.writeInt(e.getKey().hashCode());
@@ -87,11 +90,11 @@ public final class HackMenu extends SyncedMenu {
         page = buf.readVarInt();
         pages = buf.readVarInt();
         List<Entry> in = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Entry(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readInt()));
+        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Entry(GameCodecs.STACK_STREAM.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readInt()));
         entries = in;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == GOAL) {
             int chosen = buf.readByte();
             if (chosen < 0 || chosen >= Hack.Goal.values().length) return;

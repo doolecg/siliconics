@@ -1,0 +1,18 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gag"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "a": {
+      "item": "minecraft:prismarine_shard"
+    }
+  },
+  "result": {
+    "item": "siliconics:glass_fibre",
+    "count": 6
+  }
+}

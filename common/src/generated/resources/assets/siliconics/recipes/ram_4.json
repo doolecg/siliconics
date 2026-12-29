@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "bdb",
+    "www"
+  ],
+  "key": {
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:ram_4"
+  }
+}

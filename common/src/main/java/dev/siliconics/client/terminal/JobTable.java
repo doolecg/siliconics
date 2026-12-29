@@ -3,14 +3,14 @@ package dev.siliconics.client.terminal;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.craft.Job;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.terminal.Jobs;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.FontRenderer;
 
 /** The list of craft jobs, shared by the terminal and the job monitor. */
 final class JobTable {
@@ -24,7 +24,7 @@ final class JobTable {
     static int height(int rows) { return rows * STEP - Layout.SPLIT; }
 
     /** @param cancel called with the number of a job */
-    static void draw(GuiGraphicsExtractor g, Font font, Pane pane, List<Jobs.Row> jobs, int from, int fit, int x, int y, int w, int mouseX, int mouseY, IntConsumer cancel) {
+    static void draw(GuiGraphicsExtractor g, FontRenderer font, Pane pane, List<Jobs.Row> jobs, int from, int fit, int x, int y, int w, int mouseX, int mouseY, IntConsumer cancel) {
         if (jobs.isEmpty()) Theme.text(g, font, Text.of("jobs.none"), x + 1, y + 3, Theme.DIM);
         for (int i = from; i < jobs.size() && i - from < fit; i++) {
             Jobs.Row job = jobs.get(i);

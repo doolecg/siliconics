@@ -5,15 +5,17 @@ import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Ingredient;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Stacks;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Turns what a terminal shows into the recipe that a stick holds. */
@@ -21,16 +23,16 @@ final class RecipeWriter {
     private RecipeWriter() {}
 
     /** The recipe in the crafting grid, for a fabricator. Null if the grid makes nothing that can be stored. */
-    static @Nullable Recipe crafting(ServerLevel level, Container grid) {
+    static @Nullable Recipe crafting(WorldServer level, IInventory grid) {
         GridCraft craft = GridCraft.of(level, grid);
         if (craft == null) return null;
-        Keys keys = Keys.in(level.registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(level));
         ResKey result = keys.of(craft.result());
         if (result == null) return null;
-        List<net.minecraft.world.item.crafting.Ingredient> accepted = craft.recipe().value().getIngredients();
+        List<net.minecraft.item.crafting.Ingredient> accepted = craft.recipe().value().getIngredients();
         Map<List<ResKey>, Long> inputs = new LinkedHashMap<>();
         for (int i = 0; i < TerminalAccess.GRID; i++) {
-            ItemStack stack = grid.getItem(i);
+            ItemStack stack = grid.getStackInSlot(i);
             if (stack.isEmpty()) continue;
             ResKey exact = keys.of(stack);
             if (exact == null) return null;
@@ -48,16 +50,16 @@ final class RecipeWriter {
     }
 
     /** The item in the grid first, then whatever else the recipe takes in its place. */
-    private static List<ResKey> options(Keys keys, List<net.minecraft.world.item.crafting.Ingredient> accepted, ItemStack stack, ResKey exact) {
-        net.minecraft.world.item.crafting.Ingredient narrowest = null;
+    private static List<ResKey> options(Keys keys, List<net.minecraft.item.crafting.Ingredient> accepted, ItemStack stack, ResKey exact) {
+        net.minecraft.item.crafting.Ingredient narrowest = null;
         for (var ingredient : accepted) {
-            if (ingredient.test(stack) && (narrowest == null || ingredient.getItems().length < narrowest.getItems().length)) narrowest = ingredient;
+            if (ingredient.apply(stack) && (narrowest == null || ingredient.getMatchingStacks().length < narrowest.getMatchingStacks().length)) narrowest = ingredient;
         }
         LinkedHashSet<ResKey> out = new LinkedHashSet<>();
         out.add(exact);
         if (narrowest != null) {
-            for (ItemStack option : narrowest.getItems()) {
-                ResKey key = keys.of(new ItemStack(option.getItem()));
+            for (ItemStack option : narrowest.getMatchingStacks()) {
+                ResKey key = keys.of(Kind.of(option).stack(1));
                 if (key != null) out.add(key);
             }
         }
@@ -65,8 +67,8 @@ final class RecipeWriter {
     }
 
     /** A recipe for a machine, set by hand. The first output is the result. Null without a maker, an input and an output. */
-    static @Nullable Recipe processing(ServerLevel level, List<ItemStack> in, List<ItemStack> out, String maker) {
-        Keys keys = Keys.in(level.registryAccess());
+    static @Nullable Recipe processing(WorldServer level, List<ItemStack> in, List<ItemStack> out, String maker) {
+        Keys keys = Keys.in(Levels.registryAccess(level));
         Map<List<ResKey>, Long> inputs = new LinkedHashMap<>();
         Map<ResKey, Long> kept = new LinkedHashMap<>();
         for (ItemStack stack : in) {
@@ -103,9 +105,9 @@ final class RecipeWriter {
     }
     /** The mark says how to read a sample and is no part of the item. */
     private static ItemStack withoutMark(ItemStack stack) {
-        if (!stack.has(Ghost.TYPE.get())) return stack;
+        if (!Stacks.has(stack, Ghost.TYPE.get())) return stack;
         ItemStack plain = stack.copy();
-        plain.remove(Ghost.TYPE.get());
+        Stacks.remove(plain, Ghost.TYPE.get());
         return plain;
     }
 

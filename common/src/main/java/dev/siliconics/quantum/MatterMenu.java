@@ -1,17 +1,17 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The inside of a matter condenser, scanner or replicator: its slots, one bar and one line. */
@@ -28,14 +28,14 @@ public final class MatterMenu extends SyncedMenu {
     /** What the machine has taken in: items in a scanner, pellets in a replicator, counted items in a condenser. */
     public long held, needed;
 
-    private MatterMenu(MenuType<MatterMenu> type, int id, Inventory inventory, @Nullable MatterMachine machine, boolean keeps, int... slotsAt) {
+    private MatterMenu(MenuType<MatterMenu> type, int id, InventoryPlayer inventory, @Nullable MatterMachine machine, boolean keeps, int... slotsAt) {
         super(type, id, inventory);
         this.machine = machine;
         this.keeps = keeps;
-        Container slots = machine == null ? new SimpleContainer(slotsAt.length + 1) : machine;
-        for (int i = 0; i < slotsAt.length; i++) addSlot(new Guarded(slots, i, slotsAt[i]));
-        addSlot(new Guarded(slots, slotsAt.length, OUTPUT_X) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
+        IInventory slots = machine == null ? new SimpleContainer(slotsAt.length + 1) : machine;
+        for (int i = 0; i < slotsAt.length; i++) addSlotToContainer(new Guarded(slots, i, slotsAt[i]));
+        addSlotToContainer(new Guarded(slots, slotsAt.length, OUTPUT_X) {
+            @Override public boolean isItemValid(ItemStack stack) { return false; }
         });
         upgradeSlots(machine, WIDTH, true);
         sides(machine);
@@ -44,31 +44,31 @@ public final class MatterMenu extends SyncedMenu {
 
     private static @Nullable MatterMachine none(RegistryFriendlyByteBuf extra) { extra.readBlockPos(); return null; }
 
-    static MatterMenu condenser(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.CONDENSER_MENU.get(), id, inventory, none(extra), false, 26); }
-    static MatterMenu scanner(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.SCANNER_MENU.get(), id, inventory, none(extra), true, 26, 44); }
-    static MatterMenu replicator(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.REPLICATOR_MENU.get(), id, inventory, none(extra), true, 26, 44); }
-    static MatterMenu condenser(int id, Inventory inventory, Condenser machine) { return new MatterMenu(Quantum.CONDENSER_MENU.get(), id, inventory, machine, false, 26); }
-    static MatterMenu scanner(int id, Inventory inventory, Scanner machine) { return new MatterMenu(Quantum.SCANNER_MENU.get(), id, inventory, machine, true, 26, 44); }
-    static MatterMenu replicator(int id, Inventory inventory, Replicator machine) { return new MatterMenu(Quantum.REPLICATOR_MENU.get(), id, inventory, machine, true, 26, 44); }
+    static MatterMenu condenser(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.CONDENSER_MENU.get(), id, inventory, none(extra), false, 26); }
+    static MatterMenu scanner(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.SCANNER_MENU.get(), id, inventory, none(extra), true, 26, 44); }
+    static MatterMenu replicator(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { return new MatterMenu(Quantum.REPLICATOR_MENU.get(), id, inventory, none(extra), true, 26, 44); }
+    static MatterMenu condenser(int id, InventoryPlayer inventory, Condenser machine) { return new MatterMenu(Quantum.CONDENSER_MENU.get(), id, inventory, machine, false, 26); }
+    static MatterMenu scanner(int id, InventoryPlayer inventory, Scanner machine) { return new MatterMenu(Quantum.SCANNER_MENU.get(), id, inventory, machine, true, 26, 44); }
+    static MatterMenu replicator(int id, InventoryPlayer inventory, Replicator machine) { return new MatterMenu(Quantum.REPLICATOR_MENU.get(), id, inventory, machine, true, 26, 44); }
 
     private class Guarded extends Slot {
-        Guarded(Container from, int index, int x) { super(from, index, x, SLOT_Y); }
-        @Override public boolean mayPlace(ItemStack stack) { return allows(Right.INSERT) && (machine == null || machine.canPlaceItem(getContainerSlot(), stack)); }
-        @Override public boolean mayPickup(Player who) { return allows(Right.TAKE); }
+        Guarded(IInventory from, int index, int x) { super(from, index, x, SLOT_Y); }
+        @Override public boolean isItemValid(ItemStack stack) { return allows(Right.INSERT) && (machine == null || machine.isItemValidForSlot(getSlotIndex(), stack)); }
+        @Override public boolean canTakeStack(EntityPlayer who) { return allows(Right.TAKE); }
     }
 
-    private boolean allows(Right right) { return machine == null || player instanceof ServerPlayer p && machine.allows(p, right); }
+    private boolean allows(Right right) { return machine == null || player instanceof EntityPlayerMP p && machine.allows(p, right); }
 
-    @Override public boolean stillValid(Player player) { return machine == null || machine.stillValid(player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return machine == null || machine.isUsableByPlayer(player); }
 
     /** Server side: what pressing a button does, after checking the right of the player. */
-    public void act(ServerPlayer player, int action) {
-        if (action != EJECT || machine == null || !(player instanceof ServerPlayer p) || !machine.allows(p, Right.TAKE)) return;
+    public void act(EntityPlayerMP player, int action) {
+        if (action != EJECT || machine == null || !(player instanceof EntityPlayerMP p) || !machine.allows(p, Right.TAKE)) return;
         machine.eject(p);
         syncSoon();
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) { act(player, action); }
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) { act(player, action); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         buf.writeEnum(machine.status());

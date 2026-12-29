@@ -1,0 +1,23 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iwi",
+    " r "
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    }
+  },
+  "result": {
+    "item": "siliconics:port_plate",
+    "count": 4
+  }
+}

@@ -4,8 +4,8 @@ import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.cable.PartKind;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.MenuType;
 
 /** Terminals in both forms, the job and warning monitors and the view filter card. */
 public final class Terminals {
@@ -13,10 +13,10 @@ public final class Terminals {
     static final Config.Option<Boolean> NEEDS_COMPUTER = Config.flag("terminal.needsComputer", true, "Whether a terminal only works while a computer runs on its network.");
     public static final Config.Option<Integer> MAX_CRAFT = Config.number("terminal.maxCraftAmount", 1_000_000, 1, 100_000_000, "Most of one item that a player can ask to have crafted at once.");
 
-    public static final MachineBlock.Machine<TerminalEntity> TERMINAL = MachineBlock.machine("terminal", TerminalEntity::plain, false, JobMonitorEntity.SHAPE);
-    public static final MachineBlock.Machine<TerminalEntity> CRAFTING_TERMINAL = MachineBlock.machine("crafting_terminal", TerminalEntity::crafting, false, JobMonitorEntity.SHAPE);
-    public static final MachineBlock.Machine<TerminalEntity> PATTERN_TERMINAL = MachineBlock.machine("pattern_terminal", TerminalEntity::pattern, false, JobMonitorEntity.SHAPE);
-    public static final MachineBlock.Machine<JobMonitorEntity> JOB_MONITOR = MachineBlock.machine("job_monitor", JobMonitorEntity::new, false, JobMonitorEntity.SHAPE);
+    public static final MachineBlock.Machine<TerminalEntity> TERMINAL = MachineBlock.machine("terminal", TerminalEntity.Plain::new, JobMonitorEntity.SHAPE);
+    public static final MachineBlock.Machine<TerminalEntity> CRAFTING_TERMINAL = MachineBlock.machine("crafting_terminal", TerminalEntity.Crafting::new, JobMonitorEntity.SHAPE);
+    public static final MachineBlock.Machine<TerminalEntity> PATTERN_TERMINAL = MachineBlock.machine("pattern_terminal", TerminalEntity.Pattern::new, JobMonitorEntity.SHAPE);
+    public static final MachineBlock.Machine<JobMonitorEntity> JOB_MONITOR = MachineBlock.machine("job_monitor", JobMonitorEntity::new, JobMonitorEntity.SHAPE);
 
     public static final Reg.Entry<WarningMonitorBlock> WARNING_MONITOR = Reg.block("warning_monitor", WarningMonitorBlock::new, () -> MachineBlock.steel().noOcclusion());
     public static final Reg.Entry<BlockEntityType<WarningMonitorEntity>> WARNING_ENTITY = Reg.entity("warning_monitor", WarningMonitorEntity::new, WARNING_MONITOR);

@@ -6,9 +6,9 @@ import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.computer.HardwareItem;
 import dev.siliconics.core.radio.RadioSettings;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.MenuType;
+import net.minecraft.item.Item;
 
 /** Radio relays and entangled links: the two ways to join networks without a cable. */
 public final class Far {
@@ -37,7 +37,7 @@ public final class Far {
 
     public static void register() {
         LinkTool.register();
-        Hooks.SERVER_TICK.add(server -> { if (server.getTickCount() % CLOCK == 0) Relays.tick(server); });
+        Hooks.SERVER_TICK.add(server -> { if (server.getTickCounter() % CLOCK == 0) Relays.tick(server); });
         Hooks.SERVER_STARTED.add(Relays::started);
         Hooks.SERVER_STOPPING.add(server -> Relays.stopping());
     }

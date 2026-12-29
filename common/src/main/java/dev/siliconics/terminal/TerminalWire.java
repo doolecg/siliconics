@@ -3,10 +3,10 @@ package dev.siliconics.terminal;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Listing;
 import dev.siliconics.core.terminal.Mirror;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /** How the item list of a terminal travels to the client. */
 public final class TerminalWire {

@@ -1,17 +1,18 @@
 package dev.siliconics.client.guide;
 
-import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.guide.Playback;
 import dev.siliconics.core.guide.Projection;
 import dev.siliconics.guide.GuideScene;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.FormattedCharSequence;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Levels;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** One scene being played: on a page of the book with its caption and buttons under it, or as the picture of a {@link SceneScreen}. */
@@ -44,7 +45,7 @@ final class ScenePlayer {
     }
 
     /** Draws at {@code x, y} and returns the height used. */
-    int draw(GuiGraphicsExtractor g, Font font, int x, int y, int width, float partial, List<Hit> hits, int top, int bottom, Runnable enlarge) {
+    int draw(GuiGraphicsExtractor g, FontRenderer font, int x, int y, int width, float partial, List<Hit> hits, int top, int bottom, Runnable enlarge) {
         GuideScene.Step step = scene.steps().get(play.step());
         Theme.text(g, font, Component.translatable(scene.title()).withStyle(s -> s.withBold(true)), x, y, Theme.TEXT);
         int viewY = y + 12;
@@ -63,7 +64,7 @@ final class ScenePlayer {
         }
 
         int at = viewY + VIEW + 3;
-        for (FormattedCharSequence line : font.split(Component.translatable(step.caption()), width)) {
+        for (FormattedCharSequence line : Fonts.split(font, Component.translatable(step.caption()), width)) {
             g.text(font, line, x, at, Theme.WARN, true);
             at += 10;
         }
@@ -77,9 +78,9 @@ final class ScenePlayer {
     }
 
     /** A button as wide as its word. Returns its right edge. */
-    private static int button(GuiGraphicsExtractor g, Font font, String name, int x, int y, List<Hit> hits, Runnable press) {
+    private static int button(GuiGraphicsExtractor g, FontRenderer font, String name, int x, int y, List<Hit> hits, Runnable press) {
         Component label = Component.translatable("siliconics.guide." + name);
-        int w = font.width(label) + 10;
+        int w = Fonts.width(font, label) + 10;
         Theme.draw(g, Hit.over(g, x, y, w, BUTTON) ? "button_hover" : "button_normal", x, y, w, BUTTON);
         Theme.text(g, font, label, x + 5, y + 4, Theme.TEXT);
         hits.add(new Hit(x, y, w, BUTTON, press, null));
@@ -92,13 +93,13 @@ final class ScenePlayer {
     }
 
     /** Draws the blocks, marks and moving items. Returns where on the screen the caption belongs to, or null. */
-    double @Nullable [] view(GuiGraphicsExtractor g, Font font, int x, int y, int width, int height, float partial) {
+    double @Nullable [] view(GuiGraphicsExtractor g, FontRenderer font, int x, int y, int width, int height, float partial) {
         GuideScene.Step step = scene.steps().get(play.step());
-        var level = Minecraft.getInstance().level;
+        var level = Minecraft.getMinecraft().world;
         if (level == null) return null;
         if (worldStep != play.step()) {
             worldStep = play.step();
-            world = new SceneWorld(scene.frame(worldStep), worldStep == 0 ? null : scene.frame(worldStep - 1), level.registryAccess());
+            world = new SceneWorld(scene.frame(worldStep), worldStep == 0 ? null : scene.frame(worldStep - 1), Levels.registryAccess(level));
         }
         GuideScene.View from = play.step() == 0 ? scene.camera() : scene.steps().get(play.step() - 1).camera(), to = step.camera();
         float time = play.playing() ? play.time() + partial : play.time(), turn = Math.min(1, time / TURN_TICKS);

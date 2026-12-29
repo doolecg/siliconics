@@ -1,0 +1,24 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ene",
+    "cbc"
+  ],
+  "key": {
+    "e": {
+      "item": "minecraft:ender_pearl"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "b": {
+      "item": "siliconics:radio_card_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:radio_card_advanced"
+  }
+}

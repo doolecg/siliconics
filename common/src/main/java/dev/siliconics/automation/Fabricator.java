@@ -10,6 +10,14 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Ingredient;
 import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.CraftRunner;
@@ -23,19 +31,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -50,11 +54,11 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     /** Ticks between two tries to put old sticks away, and the least between two looks sent to clients. */
     private static final int RETRY_STICKS = 600, LOOK_EVERY = 10;
 
-    private final Upgrades modules = new Upgrades(false, this::setChanged);
+    private final Upgrades modules = new Upgrades(false, this::markDirty);
     private final SimpleContainer stick = new SimpleContainer(1) {
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return isOwn(stack); }
-        @Override public void setChanged() { super.setChanged(); Fabricator.this.setChanged(); }
+        @Override public int getInventoryStackLimit() { return 1; }
+        @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return isOwn(stack); }
+        @Override public void markDirty() { super.markDirty(); Fabricator.this.markDirty(); }
     };
     private final NonNullList<ItemStack> old = NonNullList.withSize(OLD_STICKS, ItemStack.EMPTY);
     private long amount = 1;
@@ -70,7 +74,9 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     private int pace;
     private long since;
 
-    public Fabricator(BlockPos pos, BlockState state) { super(Automation.FABRICATOR.entity().get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public Fabricator() { this(BlockPos.ORIGIN, null); }
+    public Fabricator(BlockPos pos, @Nullable IBlockState state) { super(Automation.FABRICATOR.entity().get(), pos, state); }
 
     @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.FABRICATOR_LOOP, Sounds.AS_MADE); }
 
@@ -84,14 +90,14 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     public SimpleContainer stick() { return stick; }
     /** How much the next order from its own stick makes. */
     public long amount() { return amount; }
-    public void amount(long amount) { this.amount = amount; setChanged(); }
+    public void amount(long amount) { this.amount = amount; markDirty(); }
     /** The recipe on its own stick, or null. */
     public @Nullable Recipe own() {
-        Recipe r = RecipeStick.read(stick.getItem(0));
+        Recipe r = RecipeStick.read(stick.getStackInSlot(0));
         return r == null ? null : withContainers(r);
     }
     /** Puts back a stick as fabricators held them before memory readers. */
-    public void oldStick(int slot, ItemStack stack) { old.set(slot, stack); setChanged(); CraftRunner.changed(device.network()); device.wake(1); }
+    public void oldStick(int slot, ItemStack stack) { old.set(slot, stack); markDirty(); CraftRunner.changed(device.network()); device.wake(1); }
     /** How many of the sticks from before memory readers still wait for room on the drives. */
     int oldSticks() { return (int) old.stream().filter(s -> !s.isEmpty()).count(); }
 
@@ -102,10 +108,10 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     public ItemStack making() { return making; }
     /** Client side: from 0 to 1, how far the thing on the bed has grown. */
     public float grown(float partialTicks) {
-        if (level == null || making.isEmpty()) return 0;
+        if (world == null || making.isEmpty()) return 0;
         // Faster than this it would only flicker.
         int one = Math.max(LOOK_EVERY, pace);
-        return (Math.floorMod(level.getGameTime() - since, one) + partialTicks) / one;
+        return (Math.floorMod(world.getTotalWorldTime() - since, one) + partialTicks) / one;
     }
 
     private float reach, reachedAt;
@@ -121,12 +127,12 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
 
     @Override protected void saveLook(ValueOutput out) {
         if (making.isEmpty()) return;
-        out.store("making", ItemStack.CODEC, making);
+        out.store("making", GameCodecs.STACK, making);
         out.putInt("pace", pace);
         out.putLong("since", since);
     }
     @Override protected void loadLook(ValueInput in) {
-        making = in.read("making", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        making = in.read("making", GameCodecs.STACK).orElse(ItemStack.EMPTY);
         pace = in.getIntOr("pace", 0);
         since = in.getLongOr("since", 0);
     }
@@ -143,27 +149,27 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
         in.child("stick").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), stick.getItems(), i.registries()));
         amount = in.getLongOr("amount", 1);
     }
-    @Override protected void broken(ServerLevel level, BlockPos pos) {
+    @Override protected void broken(WorldServer level, BlockPos pos) {
         Containers.dropContents(level, pos, stick);
         Containers.dropContents(level, pos, old);
     }
 
-    @Override public Component getDisplayName() { return device.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new FabricatorMenu(id, inventory, this); }
+    @Override public Component title() { return device.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new FabricatorMenu(id, inventory, this); }
 
     /** Installs the recipes of the sticks from before memory readers and puts the sticks into storage. What finds no room stays. */
     private void putAway(Network n) {
         boolean changed = false;
         for (int i = 0; i < old.size(); i++) {
             ItemStack stack = old.get(i);
-            if (stack.isEmpty() || isOwn(stack) && !RecipeFiles.install(n, level.registryAccess(), stack)) continue;
-            ResKey key = Keys.in(level.registryAccess()).of(stack);
+            if (stack.isEmpty() || isOwn(stack) && !RecipeFiles.install(n, Levels.registryAccess(world), stack)) continue;
+            ResKey key = Keys.in(Levels.registryAccess(world)).of(stack);
             if (key == null || n.insert(null, 0, key, stack.getCount(), true) < stack.getCount()) continue;
             old.set(i, ItemStack.EMPTY);
             changed = true;
         }
         if (!changed) return;
-        setChanged();
+        markDirty();
         CraftRunner.changed(n);
     }
 
@@ -172,11 +178,11 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
      * buckets. What the stick already lists is not added twice.
      */
     private Recipe withContainers(Recipe r) {
-        Keys keys = Keys.in(level.registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(world));
         Map<ResKey, Long> emptied = new LinkedHashMap<>();
         for (Ingredient in : r.inputs()) {
             var item = Keys.item(in.options().getFirst());
-            ItemStack left = item == null ? ItemStack.EMPTY : Platform.GET.remainder(new ItemStack(item));
+            ItemStack left = item == null ? ItemStack.EMPTY : Platform.GET.remainder(item.stack(1));
             ResKey key = left.isEmpty() ? null : keys.of(left);
             if (key != null) emptied.merge(key, in.count() * left.getCount(), Long::sum);
         }
@@ -213,11 +219,11 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
             lastWork = networks().now();
             if (MachineBlock.lit(Fabricator.this, true)) wake(REST);
             ResAmount result = made.recipe().result();
-            ItemStack shown = Keys.in(level().registryAccess()).shown(result.key());
-            if (ItemStack.isSameItemSameComponents(shown, making) && pace == ticks() || lastWork - lastLook < LOOK_EVERY && lastWork >= lastLook) return;
+            ItemStack shown = Keys.in(Levels.registryAccess(level())).shown(result.key());
+            if (Stacks.isSameItemSameComponents(shown, making) && pace == ticks() || lastWork - lastLook < LOOK_EVERY && lastWork >= lastLook) return;
             making = shown;
             pace = ticks();
-            since = level().getGameTime();
+            since = level().getTotalWorldTime();
             lastLook = lastWork;
             sync();
         }
@@ -240,6 +246,6 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
             return oldSticks() > 0 ? RETRY_STICKS : SLEEP;
         }
 
-        @Override public boolean open(net.minecraft.server.level.ServerPlayer player) { return Fabricator.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return Fabricator.this.open(player); }
     }
 }

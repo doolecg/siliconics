@@ -4,21 +4,21 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.nas.RecoveryBenchEntity;
 import dev.siliconics.nas.RecoveryMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The broken item on the left, the finished one on the right, the materials below. */
-final class BenchScreen extends SyncedScreen<RecoveryMenu> {
+public final class BenchScreen extends SyncedScreen<RecoveryMenu> {
     private static final int X = 39, STATUS_X = Layout.playerX(RecoveryMenu.WIDTH) - 1;
 
-    BenchScreen(RecoveryMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, RecoveryMenu.WIDTH, Layout.height(RecoveryMenu.PLAYER_Y)); }
+    BenchScreen(RecoveryMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, RecoveryMenu.WIDTH, Layout.height(RecoveryMenu.PLAYER_Y)); }
 
     private Theme.Level level() {
         return switch (menu.idle) {
@@ -42,8 +42,8 @@ final class BenchScreen extends SyncedScreen<RecoveryMenu> {
         // A filled slot already has the tooltip of its item.
         boolean emptyMaterial = false;
         for (int i = 0; i < RecoveryBenchEntity.MATERIALS; i++) {
-            var slot = menu.slots.get(RecoveryBenchEntity.INPUT + 1 + i);
-            if (!slot.hasItem() && over(slot.x - 1, slot.y - 1, 18, 18)) emptyMaterial = true;
+            var slot = menu.inventorySlots.get(RecoveryBenchEntity.INPUT + 1 + i);
+            if (!slot.getHasStack() && over(slot.xPos - 1, slot.yPos - 1, 18, 18)) emptyMaterial = true;
         }
         if (!emptyMaterial && !over(X + 33, Layout.TOP + 2, 28, 28) && !over(STATUS_X, RecoveryMenu.STATUS_Y, Layout.NINE, Layout.STATUS)) return;
         List<Component> lines = new ArrayList<>();

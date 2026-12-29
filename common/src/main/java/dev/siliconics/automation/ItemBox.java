@@ -1,12 +1,13 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Container;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.ItemContainerContents;
+import dev.siliconics.mc.Stacks;
 import java.util.function.Supplier;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 import org.jspecify.annotations.Nullable;
 
 /** Things kept on another item, such as the modules of a card, as slots. Reads the item again whenever it changed under it. */
@@ -28,7 +29,7 @@ final class ItemBox implements Container {
 
     private NonNullList<ItemStack> items() {
         ItemStack now = of.get();
-        ItemContainerContents has = now.get(type.get());
+        ItemContainerContents has = Stacks.get(now, type.get());
         if (now != seenOn || has != seen) {
             seenOn = now;
             seen = has;
@@ -38,35 +39,35 @@ final class ItemBox implements Container {
         return items;
     }
 
-    @Override public int getContainerSize() { return items.size(); }
+    @Override public int getSizeInventory() { return items.size(); }
     @Override public boolean isEmpty() { return items().stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return items().get(slot); }
-    @Override public ItemStack removeItem(int slot, int count) {
-        ItemStack out = items().get(slot).split(count);
-        if (!out.isEmpty()) setChanged();
+    @Override public ItemStack getStackInSlot(int slot) { return items().get(slot); }
+    @Override public ItemStack decrStackSize(int slot, int count) {
+        ItemStack out = items().get(slot).splitStack(count);
+        if (!out.isEmpty()) markDirty();
         return out;
     }
-    @Override public ItemStack removeItemNoUpdate(int slot) {
+    @Override public ItemStack removeStackFromSlot(int slot) {
         ItemStack out = items().get(slot);
         items.set(slot, ItemStack.EMPTY);
-        setChanged();
+        markDirty();
         return out;
     }
-    @Override public void setItem(int slot, ItemStack stack) {
+    @Override public void setInventorySlotContents(int slot, ItemStack stack) {
         items().set(slot, stack);
-        setChanged();
+        markDirty();
     }
-    @Override public void setChanged() {
+    @Override public void markDirty() {
         // An item that left its place keeps what it had: writing here would copy it onto another.
         if (seenOn.isEmpty() || seenOn != of.get()) return;
-        if (items.stream().allMatch(ItemStack::isEmpty)) seenOn.remove(type.get());
-        else seenOn.set(type.get(), ItemContainerContents.fromItems(items));
-        seen = seenOn.get(type.get());
+        if (items.stream().allMatch(ItemStack::isEmpty)) Stacks.remove(seenOn, type.get());
+        else Stacks.set(seenOn, type.get(), ItemContainerContents.fromItems(items));
+        seen = Stacks.get(seenOn, type.get());
         changed.run();
     }
-    @Override public boolean stillValid(Player player) { return true; }
-    @Override public void clearContent() {
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return true; }
+    @Override public void clear() {
         items().clear();
-        setChanged();
+        markDirty();
     }
 }

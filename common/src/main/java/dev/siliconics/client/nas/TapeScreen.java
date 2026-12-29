@@ -3,18 +3,18 @@ package dev.siliconics.client.nas;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.nas.TapeMenu;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The tapes in a library and how full they are. */
 final class TapeScreen extends SyncedScreen<TapeMenu> {
     private static final int X = Layout.playerX(TapeMenu.WIDTH) - 1;
 
-    TapeScreen(TapeMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, TapeMenu.WIDTH, Layout.height(TapeMenu.PLAYER_Y)); }
+    TapeScreen(TapeMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, TapeMenu.WIDTH, Layout.height(TapeMenu.PLAYER_Y)); }
 
     private Theme.Level level() { return menu.running ? Theme.Level.OK : Theme.Level.BAD; }
     private Component capacity() { return Text.of("tape.capacity", Text.size(menu.usedKb), Text.size(menu.capacityKb)); }

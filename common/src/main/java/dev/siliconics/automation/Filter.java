@@ -4,18 +4,21 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.TagKey;
 import dev.siliconics.network.GraphCodecs;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,7 +50,7 @@ public final class Filter {
         public boolean tag() { return text.startsWith("#"); }
         public boolean mod() { return text.startsWith("@"); }
         /** The tag it names, or null. */
-        public @Nullable ResourceLocation tagId() { return tag() ? ResourceLocation.tryParse(text.substring(1)) : null; }
+        public @Nullable ResourceLocation tagId() { return tag() ? Ids.tryParse(text.substring(1)) : null; }
         boolean valid() { return keys.isEmpty() ? text.length() <= LONGEST && (mod() && text.length() > 1 || tagId() != null) : text.isEmpty(); }
         boolean same(Line other) { return keys.equals(other.keys) && text.equals(other.text); }
     }
@@ -77,8 +80,10 @@ public final class Filter {
             if (!mods.isEmpty() && mods.contains(key.id().substring(0, Math.max(0, key.id().indexOf(':'))))) return true;
             if (items.isEmpty()) return false;
             if (key.kind() == ResKey.Kind.ITEM) {
-                Item item = Keys.item(key);
-                if (item != null) for (TagKey<Item> tag : items) if (item.builtInRegistryHolder().is(tag)) return true;
+                Kind kind = Keys.item(key);
+                if (kind == null) return false;
+                ItemStack one = kind.stack(1);
+                for (TagKey<Item> tag : items) if (Stacks.is(one, tag)) return true;
             } else if (key.kind() == ResKey.Kind.FLUID) {
                 Fluid fluid = Keys.fluid(key);
                 if (fluid != null) for (TagKey<Fluid> tag : fluids) if (fluid.builtInRegistryHolder().is(tag)) return true;
@@ -114,10 +119,10 @@ public final class Filter {
     }
 
     /** What is written on this item. Nothing for one that is no filter. */
-    public static Filter of(ItemStack stack) { return stack.getOrDefault(Automation.FILTER.get(), EMPTY); }
+    public static Filter of(ItemStack stack) { return Stacks.getOrDefault(stack, Automation.FILTER.get(), EMPTY); }
     public void write(ItemStack stack) {
-        if (equals(EMPTY)) stack.remove(Automation.FILTER.get());
-        else stack.set(Automation.FILTER.get(), this);
+        if (equals(EMPTY)) Stacks.remove(stack, Automation.FILTER.get());
+        else Stacks.set(stack, Automation.FILTER.get(), this);
     }
 
     public List<Line> lines() { return lines; }

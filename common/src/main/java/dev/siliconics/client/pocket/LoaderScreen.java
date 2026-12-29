@@ -4,7 +4,12 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GlobalPos;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.pocket.Disks;
 import dev.siliconics.pocket.LoaderMenu;
@@ -14,11 +19,8 @@ import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.WorldBay;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 
 /** The energy and the disk at the left, and the pad seen from above at the right. */
 final class LoaderScreen extends SyncedScreen<LoaderMenu> {
@@ -26,13 +28,13 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
             LEFT = LoaderMenu.SLOT_X - 1, WIDE = MAP_X - Layout.GAP - LEFT, TEXT_X = LEFT + Layout.SLOT + Layout.GAP, STEP = Layout.DENSE, HEIGHT_Y = TOP + Layout.LINE + 1,
             BUTTON_Y = TOP + MAP - Layout.BUTTON, ABOVE = BUTTON_Y - Layout.LINE - 1, QUBITS_Y = TOP + Layout.SLOT + Layout.GAP;
 
-    LoaderScreen(LoaderMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(LoaderMenu.PLAYER_Y)); }
+    LoaderScreen(LoaderMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(LoaderMenu.PLAYER_Y)); }
 
     @Override protected boolean quantum() { return true; }
 
-    private boolean world() { return menu.disk().is(Pockets.DISK.get()); }
+    private boolean world() { return Stacks.is(menu.disk(), Pockets.DISK.get()); }
     private boolean fills() { return !menu.disk().isEmpty() && !world(); }
-    private Pocket held() { return menu.lost ? null : menu.disk().get(Pockets.WORLD.get()); }
+    private Pocket held() { return menu.lost ? null : Stacks.get(menu.disk(), Pockets.WORLD.get()); }
 
     @Override protected void build() {
         light(Text.of("light.power"), () -> menu.stored <= 0 ? Theme.Level.OFF : fine() ? Theme.Level.QUANTUM : Theme.Level.WARN, () -> List.of(energy()));
@@ -56,7 +58,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
         button(LEFT, BUTTON_Y, WIDE, Layout.BUTTON, Component.empty(), () -> menu.send(LoaderMenu.TOGGLE)).label(() -> Text.of(menu.on ? "quantum.on" : "quantum.off")).on(() -> menu.on).shown(this::fills);
     }
     private List<Component> fetched(int slot) {
-        Pocket p = slot < menu.worlds.size() ? menu.worlds.get(slot).get(Pockets.WORLD.get()) : null;
+        Pocket p = slot < menu.worlds.size() ? Stacks.get(menu.worlds.get(slot), Pockets.WORLD.get()) : null;
         return p == null ? List.of(Text.of("loader.fetch.none")) : List.of(Text.of("world.size", p.width(), p.depth(), p.height()), Text.of("loader.fetch.tip"));
     }
     private void height(int by) { menu.send(LoaderMenu.HEIGHT, buf -> buf.writeVarInt(Math.max(1, menu.height + by))); }
@@ -99,9 +101,9 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
     private Component brings() {
         ItemStack disk = menu.disk();
         int qubits = Disks.qubits(disk);
-        if (disk.is(Pockets.GROWTH_DISK.get())) return Text.of("loader.growth", Text.number(PadGrowth.times(qubits, menu.upgrades().speed())));
-        if (disk.is(Pockets.MOB_DISK.get())) return Text.of("loader.mobs", Text.count(qubits / Pockets.PAD_QUBITS_PER_MOB.get()), Text.number(menu.upgrades().ticks(Pockets.PAD_SECONDS.get() * 20) / 20.0));
-        if (disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return Component.literal(to.pos().toShortString());
+        if (Stacks.is(disk, Pockets.GROWTH_DISK.get())) return Text.of("loader.growth", Text.number(PadGrowth.times(qubits, menu.upgrades().speed())));
+        if (Stacks.is(disk, Pockets.MOB_DISK.get())) return Text.of("loader.mobs", Text.count(qubits / Pockets.PAD_QUBITS_PER_MOB.get()), Text.number(menu.upgrades().ticks(Pockets.PAD_SECONDS.get() * 20) / 20.0));
+        if (Stacks.get(disk, Pockets.JUMP.get()) instanceof GlobalPos to) return Component.literal(Positions.toShortString(to.pos()));
         double percent = menu.share * 100;
         return Text.of("loader.share", percent < 10 ? Text.number(percent) : Math.round(percent));
     }
@@ -115,7 +117,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
         for (int i = 0; i < menu.map.length; i++) {
             int x = x0 + i % menu.width * cell, y = y0 + i / menu.width * cell;
             g.fill(x, y, x + cell, y + cell, Theme.PANEL);
-            int colour = menu.map[i] == 0 ? 0xFF3F2B5C : argb(MapColor.byId(menu.map[i] & 63).calculateRGBColor(MapColor.Brightness.HIGH));
+            int colour = menu.map[i] == 0 ? 0xFF3F2B5C : 0xFF000000 | States.mapColor(menu.map[i] & 63).colorValue;
             int line = cell > 4 ? 1 : 0;
             g.fill(x + line, y + line, x + cell, y + cell, colour);
         }
@@ -126,5 +128,4 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
     }
 
     /** The game gives map colours with red and blue the other way round, as its images keep them. */
-    private static int argb(int abgr) { return abgr & 0xFF00FF00 | (abgr & 0xFF) << 16 | abgr >> 16 & 0xFF; }
 }

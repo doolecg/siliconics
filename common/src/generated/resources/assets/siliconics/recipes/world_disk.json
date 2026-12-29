@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "cec",
+    "sqs",
+    "cec"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:chorus_fruit_popped"
+    },
+    "e": {
+      "item": "minecraft:ender_eye"
+    },
+    "s": {
+      "item": "minecraft:shulker_shell"
+    },
+    "q": {
+      "item": "siliconics:ssd_enterprise"
+    }
+  },
+  "result": {
+    "item": "siliconics:world_disk"
+  }
+}

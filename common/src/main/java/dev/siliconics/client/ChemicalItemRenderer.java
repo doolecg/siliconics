@@ -1,32 +1,33 @@
 package dev.siliconics.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.siliconics.ChemicalItem;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.core.ResKey;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
+import dev.siliconics.mc.MultiBufferSource;
+import dev.siliconics.mc.PoseStack;
+import dev.siliconics.mc.RenderType;
+import dev.siliconics.mc.VertexConsumer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
+import net.minecraft.item.ItemStack;
 
 /** Draws a chemical as a flat square of its own picture and colour. Which one it is, an item model cannot tell. */
-public final class ChemicalItemRenderer extends BlockEntityWithoutLevelRenderer {
-    public ChemicalItemRenderer() { super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels()); }
+public final class ChemicalItemRenderer extends TileEntityItemStackRenderer {
+    private final MultiBufferSource.BufferSource buffers = new MultiBufferSource.BufferSource();
 
-    @Override public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    @Override public void renderByItem(ItemStack stack, float partialTicks) {
         ResKey key = ChemicalItem.key(stack);
         if (key == null) return;
         TextureAtlasSprite sprite = Diagram.sprite(key);
-        VertexConsumer buffer = buffers.getBuffer(Sheets.translucentItemSheet());
+        PoseStack.Pose pose = new PoseStack().last();
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentCull(TextureMap.LOCATION_BLOCKS_TEXTURE));
         int colour = Diagram.colour(key, null, null);
         float[] corners = {0, 1, 0, 0, 1, 0, 1, 1};
         for (int i = 0; i < 8; i += 2) {
             float x = corners[i], y = corners[i + 1];
-            buffer.addVertex(pose.last(), x, y, 0.5f).setColor(colour).setUv(sprite.getU(x), sprite.getV(1 - y)).setOverlay(overlay).setLight(light).setNormal(pose.last(), 0, 0, 1);
+            buffer.addVertex(pose, x, y, 0.5f).setColor(colour).setUv(sprite.getInterpolatedU(x * 16), sprite.getInterpolatedV((1 - y) * 16)).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
         }
+        buffers.endBatch();
     }
 }

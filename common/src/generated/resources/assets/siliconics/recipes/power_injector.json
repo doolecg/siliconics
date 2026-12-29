@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iri",
+    "pxp",
+    "ccc"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:power_injector"
+  }
+}

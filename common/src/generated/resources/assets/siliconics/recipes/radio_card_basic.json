@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "r g",
+    "cbc"
+  ],
+  "key": {
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    },
+    "b": {
+      "item": "siliconics:blank_card"
+    }
+  },
+  "result": {
+    "item": "siliconics:radio_card_basic"
+  }
+}

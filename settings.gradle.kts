@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
         gradlePluginPortal()
-        maven("https://maven.neoforged.net/releases")
+        maven("https://nexus.gtnewhorizons.com/repository/public/") { content { includeGroupByRegex("com\\.gtnewhorizons.*") } }
     }
 }
 
@@ -10,4 +10,4 @@ plugins {
 }
 
 rootProject.name = "siliconics"
-include("core", "common", "neoforge")
+include("core", "forge")

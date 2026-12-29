@@ -10,6 +10,10 @@ import dev.siliconics.core.net.NetMap;
 import dev.siliconics.core.net.Path;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.UseOnContext;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -17,13 +21,11 @@ import dev.siliconics.network.RunInfo;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Reads the cable pointed at. While sneaking it opens the network map instead. */
@@ -35,7 +37,7 @@ public final class CableTester extends HandTool {
      */
     public record Reading(double gb, double load, @Nullable Hop slowest) {}
 
-    public CableTester(Properties properties) { super(properties); }
+    public CableTester(ItemProperties properties) { super(properties); }
 
     /** What the tester shows for one run, or empty if it carries no data. */
     public static Optional<Reading> read(Networks networks, int run) {
@@ -59,14 +61,14 @@ public final class CableTester extends HandTool {
         return Optional.of(new Reading(reading.link().gb(), reading.link().load(), reading.slowestHop().orElse(null)));
     }
 
-    @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
-        Player player = context.getPlayer();
-        if (player == null) return InteractionResult.PASS;
-        var be = context.getLevel().getBlockEntity(context.getClickedPos());
-        boolean map = player.isSecondaryUseActive();
-        if (!(be instanceof CableEntity) && !(map && be instanceof DeviceHost)) return InteractionResult.PASS;
-        if (!(context.getLevel() instanceof ServerLevel level) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-        Networks networks = Networks.of(level.getServer());
+    @Override protected EnumActionResult apply(ItemStack stack, UseOnContext context) {
+        EntityPlayer player = context.getPlayer();
+        if (player == null) return EnumActionResult.PASS;
+        var be = context.getLevel().getTileEntity(context.getClickedPos());
+        boolean map = player.isSneaking();
+        if (!(be instanceof CableEntity) && !(map && be instanceof DeviceHost)) return EnumActionResult.PASS;
+        if (!(context.getLevel() instanceof WorldServer level) || !(player instanceof EntityPlayerMP p)) return EnumActionResult.SUCCESS;
+        Networks networks = Networks.of(level.getMinecraftServer());
         if (be instanceof CableEntity c) {
             CableEntity.Target target = c.target(player);
             Strand strand = target != null && target.strand() != null ? target.strand()
@@ -82,20 +84,20 @@ public final class CableTester extends HandTool {
             NetDevice d = ((DeviceHost) be).deviceAt(context.getClickedFace(), context.getClickLocation().y - context.getClickedPos().getY());
             if (d != null) MapMenu.open(p, d);
         }
-        return InteractionResult.SUCCESS;
+        return EnumActionResult.SUCCESS;
     }
 
-    private static void report(ServerPlayer player, Networks networks, @Nullable Strand strand) {
+    private static void report(EntityPlayerMP player, Networks networks, @Nullable Strand strand) {
         RunInfo info = strand == null ? null : networks.run(strand.run());
-        if (info == null) { player.displayClientMessage(Text.of("tester.empty"), true); return; }
+        if (info == null) { Players.displayClientMessage(player, Text.of("tester.empty"), true); return; }
         if (!networks.allows(player, info.plugs().getFirst().device(), Right.VIEW)) {
-            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
+            Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true);
             return;
         }
         Reading reading = read(networks, info.id()).orElse(null);
-        if (reading == null) player.displayClientMessage(Text.of("tester.power"), true);
-        else if (reading.slowest() == null) player.displayClientMessage(Text.of("tester.idle", Text.number(reading.gb())), true);
-        else player.displayClientMessage(Text.of("tester.reading", Text.number(reading.gb()), Text.percent(reading.load()),
+        if (reading == null) Players.displayClientMessage(player, Text.of("tester.power"), true);
+        else if (reading.slowest() == null) Players.displayClientMessage(player, Text.of("tester.idle", Text.number(reading.gb())), true);
+        else Players.displayClientMessage(player, Text.of("tester.reading", Text.number(reading.gb()), Text.percent(reading.load()),
                 name(networks, reading.slowest().from()), name(networks, reading.slowest().to()), Text.number(reading.slowest().gb())), true);
     }
 

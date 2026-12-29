@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ene",
+    "cec",
+    "ggg"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "c": {
+      "item": "siliconics:cpu_octo"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:cpu_server"
+  }
+}

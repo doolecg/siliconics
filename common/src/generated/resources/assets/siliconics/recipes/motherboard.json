@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "dbd",
+    "wqw",
+    "iii"
+  ],
+  "key": {
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:motherboard"
+  }
+}

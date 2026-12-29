@@ -2,9 +2,9 @@ package dev.siliconics.api;
 
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.RegistryAccess;
 import java.util.Objects;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**

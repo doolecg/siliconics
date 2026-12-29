@@ -2,16 +2,16 @@ package dev.siliconics.computer;
 
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.States;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.item.Item;
 
 /** Registers the tower case and every part that goes in a computer. Their figures are in data files. */
 public final class Hardware {
-    public static final MachineBlock.Machine<TowerCase> TOWER = MachineBlock.machine("tower_case", TowerCase::new, false, Block.box(3, 0, 1, 13, 15.5, 15));
+    public static final MachineBlock.Machine<TowerCase> TOWER = MachineBlock.machine("tower_case", TowerCase::new, States.box(3, 0, 1, 13, 15.5, 15));
     public static final Reg.Entry<MenuType<ComputerMenu>> COMPUTER_MENU = Reg.menu("computer", ComputerMenu::new);
     public static final Reg.Entry<MenuType<DesktopMenu>> DESKTOP_MENU = Reg.menu("desktop", DesktopMenu::new);
 

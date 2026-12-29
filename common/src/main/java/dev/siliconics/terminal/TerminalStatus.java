@@ -2,13 +2,13 @@ package dev.siliconics.terminal;
 
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.Store;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Storage;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.jspecify.annotations.Nullable;
 
 /** The figures behind the four lights of the title bar. */

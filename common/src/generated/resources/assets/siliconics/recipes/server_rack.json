@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ixi",
+    "i i",
+    "ixi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "siliconics:refined_alloy"
+    }
+  },
+  "result": {
+    "item": "siliconics:server_rack"
+  }
+}

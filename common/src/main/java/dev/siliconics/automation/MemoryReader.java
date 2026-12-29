@@ -4,25 +4,26 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Copies the recipes of up to nine sticks to the drives of its network. The sticks stay in it, with what is on them. */
@@ -35,9 +36,9 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
     public enum Slot { EMPTY, NEW, INSTALLED, NO_ROOM }
 
     private final SimpleContainer sticks = new SimpleContainer(STICKS) {
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return RecipeStick.read(stack) != null; }
-        @Override public void setChanged() { super.setChanged(); device.wake(1); MemoryReader.this.setChanged(); }
+        @Override public int getInventoryStackLimit() { return 1; }
+        @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return RecipeStick.read(stack) != null; }
+        @Override public void markDirty() { super.markDirty(); device.wake(1); MemoryReader.this.markDirty(); }
     };
     private final Slot[] shown = new Slot[STICKS];
     /** The slots whose recipe found no room when it was last installed. */
@@ -45,7 +46,9 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
     private long read = Long.MIN_VALUE / 2;
     private final Device device = new Device();
 
-    public MemoryReader(BlockPos pos, BlockState state) {
+    /** For the game, which makes one this way when it reads a chunk. */
+    public MemoryReader() { this(BlockPos.ORIGIN, null); }
+    public MemoryReader(BlockPos pos, @Nullable IBlockState state) {
         super(Automation.MEMORY_READER.entity().get(), pos, state);
         java.util.Arrays.fill(shown, Slot.EMPTY);
     }
@@ -57,7 +60,7 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
     public Slot shown(int slot) { return shown[slot]; }
 
     private Slot look(@Nullable Network n, int slot) {
-        Recipe r = RecipeStick.read(sticks.getItem(slot));
+        Recipe r = RecipeStick.read(sticks.getStackInSlot(slot));
         if (r == null) return Slot.EMPTY;
         if (n != null && RecipeFiles.has(n, r)) return Slot.INSTALLED;
         return (refused & 1 << slot) != 0 ? Slot.NO_ROOM : Slot.NEW;
@@ -80,10 +83,10 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
         int done = 0;
         refused = 0;
         for (int i = 0; i < STICKS; i++) {
-            ItemStack stick = sticks.getItem(i);
+            ItemStack stick = sticks.getStackInSlot(i);
             Recipe r = RecipeStick.read(stick);
             if (r == null || RecipeFiles.has(n, r)) continue;
-            if (RecipeFiles.install(n, level.registryAccess(), stick)) done++;
+            if (RecipeFiles.install(n, Levels.registryAccess(world), stick)) done++;
             else refused |= 1 << i;
         }
         if (done > 0) {
@@ -111,10 +114,10 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
         sticks.getItems().clear();
         ContainerHelper.loadAllItems(in.tag(), sticks.getItems(), in.registries());
     }
-    @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, sticks); }
+    @Override protected void broken(WorldServer level, BlockPos pos) { Containers.dropContents(level, pos, sticks); }
 
-    @Override public Component getDisplayName() { return device.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new MemoryReaderMenu(id, inventory, this); }
+    @Override public Component title() { return device.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new MemoryReaderMenu(id, inventory, this); }
 
     private final class Device extends NetDevice {
         Device() { super(MemoryReader.this, 0); }
@@ -127,6 +130,6 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
             look();
             return reading ? READING : sticks.isEmpty() ? SLEEP : LOOK_EVERY;
         }
-        @Override public boolean open(ServerPlayer player) { return MemoryReader.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return MemoryReader.this.open(player); }
     }
 }

@@ -8,6 +8,10 @@ import dev.siliconics.core.sim.PartType;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.RaidLevel;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
@@ -16,15 +20,12 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The NAS manager. Every change needs the right to manage, checked here because the client may send anything. */
@@ -41,7 +42,7 @@ public final class NasMenu extends SyncedMenu {
     public record BackupView(UUID id, long minutes, String source, double sizeKb) {}
 
     public final int bays;
-    private final Container drives;
+    private final IInventory drives;
     private final @Nullable Nas nas;
     private int labelled;
 
@@ -58,18 +59,18 @@ public final class NasMenu extends SyncedMenu {
     public List<Choice> targets = List.of();
     public List<BackupView> backups = List.of();
 
-    public NasMenu(int bays, int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public NasMenu(int bays, int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(bays, id, inventory, new SimpleContainer(bays), null);
         extra.readBlockPos();
     }
-    public NasMenu(int id, Inventory inventory, Nas nas) { this(nas.bays(), id, inventory, nas, nas); }
+    public NasMenu(int id, InventoryPlayer inventory, Nas nas) { this(nas.bays(), id, inventory, nas, nas); }
 
-    private NasMenu(int bays, int id, Inventory inventory, Container drives, @Nullable Nas nas) {
+    private NasMenu(int bays, int id, InventoryPlayer inventory, IInventory drives, @Nullable Nas nas) {
         super(NasFeature.menu(bays).get(), id, inventory);
         this.bays = bays;
         this.drives = drives;
         this.nas = nas;
-        for (int i = 0; i < bays; i++) addSlot(new BaySlot(i, bayX(bays, i) + 1, bayY(bays, i) + 1));
+        for (int i = 0; i < bays; i++) addSlotToContainer(new BaySlot(i, bayX(bays, i) + 1, bayY(bays, i) + 1));
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
@@ -79,25 +80,25 @@ public final class NasMenu extends SyncedMenu {
 
     private final class BaySlot extends Slot {
         BaySlot(int index, int x, int y) { super(drives, index, x, y); }
-        @Override public boolean mayPlace(ItemStack stack) {
-            PartSpec p = Part.of(player.registryAccess(), stack);
+        @Override public boolean isItemValid(ItemStack stack) {
+            PartSpec p = Part.of(Entities.registryAccess(player), stack);
             return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack) && mayChange();
         }
-        @Override public boolean mayPickup(Player who) { return mayChange(); }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public int getMaxStackSize(ItemStack stack) { return 1; }
-        @Override public boolean isActive() { return tab == 0; }
+        @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+        @Override public int getSlotStackLimit() { return 1; }
+        @Override public int getItemStackLimit(ItemStack stack) { return 1; }
+        @Override public boolean isEnabled() { return tab == 0; }
     }
 
     private boolean mayChange() {
-        return nas == null || player instanceof ServerPlayer p && Networks.of(p.level().getServer()).allows(p, nas.id(), Right.MANAGE) && Remote.near(p, nas.host);
+        return nas == null || player instanceof EntityPlayerMP p && Networks.of(p.world.getMinecraftServer()).allows(p, nas.id(), Right.MANAGE) && Remote.near(p, nas.host);
     }
-    @Override public boolean stillValid(Player player) { return nas == null ? drives.stillValid(player) : Remote.stillValid(player, nas); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return nas == null ? drives.isUsableByPlayer(player) : Remote.stillValid(player, nas); }
 
-    @Override public void broadcastChanges() {
+    @Override public void detectAndSendChanges() {
         // Keeps the figures in the drive tooltips up to date while the player looks.
         if (nas != null && labelled++ % 20 == 0) nas.label();
-        super.broadcastChanges();
+        super.detectAndSendChanges();
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -187,8 +188,8 @@ public final class NasMenu extends SyncedMenu {
 
     private static <E> @Nullable E pick(E[] all, int i) { return i >= 0 && i < all.length ? all[i] : null; }
 
-    @Override public void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
-        if (nas == null || !Networks.of(player.level().getServer()).allows(player, nas.id(), Right.MANAGE)) return;
+    @Override public void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
+        if (nas == null || !Networks.of(player.world.getMinecraftServer()).allows(player, nas.id(), Right.MANAGE)) return;
         switch (action) {
             case MAKE -> {
                 RaidLevel level = pick(RaidLevel.values(), buf.readVarInt());

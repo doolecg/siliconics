@@ -2,6 +2,14 @@ package dev.siliconics.quantum;
 
 import dev.siliconics.core.quantum.Qpu;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.ItemUtils;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.platform.Buffer;
@@ -11,17 +19,12 @@ import dev.siliconics.pocket.WorldBay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** A whole quantum computer: its QPU and drives, its capacitor, and the worlds it runs. */
@@ -53,46 +56,46 @@ public final class QuantumMenu extends SyncedMenu {
     /** The named ways into each running world and out of it. */
     public final List<List<Component>> ports = new ArrayList<>(Collections.nCopies(WORLDS, List.of()));
 
-    public QuantumMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public QuantumMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(Cryostat.SLOTS), null);
         extra.readBlockPos();
     }
-    QuantumMenu(int id, Inventory inventory, Cryostat computer) { this(id, inventory, computer, computer); }
+    QuantumMenu(int id, InventoryPlayer inventory, Cryostat computer) { this(id, inventory, computer, computer); }
 
-    private QuantumMenu(int id, Inventory inventory, Container held, @Nullable Cryostat computer) {
+    private QuantumMenu(int id, InventoryPlayer inventory, IInventory held, @Nullable Cryostat computer) {
         super(Quantum.COMPUTER_MENU.get(), id, inventory);
         this.computer = computer;
         java.util.Arrays.fill(status, WorldBay.Status.EMPTY);
-        addSlot(new Held(held, Cryostat.QPU, QPU_X, SLOT_Y));
-        for (int i = 0; i < Cryostat.WORLDS - Cryostat.DRIVES; i++) addSlot(new Held(held, Cryostat.DRIVES + i, DRIVES_X + i * 18, SLOT_Y));
-        for (int i = 0; i < WORLDS; i++) addSlot(new Held(held, Cryostat.WORLDS + i, WORLD_X, WORLD_Y + i * ROW));
+        addSlotToContainer(new Held(held, Cryostat.QPU, QPU_X, SLOT_Y));
+        for (int i = 0; i < Cryostat.WORLDS - Cryostat.DRIVES; i++) addSlotToContainer(new Held(held, Cryostat.DRIVES + i, DRIVES_X + i * 18, SLOT_Y));
+        for (int i = 0; i < WORLDS; i++) addSlotToContainer(new Held(held, Cryostat.WORLDS + i, WORLD_X, WORLD_Y + i * ROW));
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
     private final class Held extends Slot {
-        private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (computer == null || from.canPlaceItem(getContainerSlot(), stack)); }
-        @Override public boolean mayPickup(Player who) { return mayChange(); }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        private final IInventory from;
+        Held(IInventory from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
+        @Override public boolean isItemValid(ItemStack stack) { return mayChange() && (computer == null || from.isItemValidForSlot(getSlotIndex(), stack)); }
+        @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+        @Override public int getSlotStackLimit() { return 1; }
+        @Override public int getItemStackLimit(ItemStack stack) { return 1; }
     }
 
-    private boolean mayChange() { return computer == null || player instanceof ServerPlayer p && computer.allows(p, Right.MANAGE); }
-    public ItemStack disk(int world) { return slots.get(Cryostat.WORLDS + world).getItem(); }
+    private boolean mayChange() { return computer == null || player instanceof EntityPlayerMP p && computer.allows(p, Right.MANAGE); }
+    public ItemStack disk(int world) { return inventorySlots.get(Cryostat.WORLDS + world).getStack(); }
 
     /** It can be opened at a port, which may be further away than the cryostat inside. */
-    @Override public boolean stillValid(Player player) {
-        return computer == null || !computer.isRemoved() && player.level() == computer.getLevel() && player.blockPosition().closerThan(computer.getBlockPos(), 12);
+    @Override public boolean canInteractWith(EntityPlayer player) {
+        return computer == null || !computer.isInvalid() && player.world == computer.getWorld() && Positions.closerThan(Entities.blockPosition(player), computer.getPos(), 12);
     }
 
-    @Override public void broadcastChanges() {
+    @Override public void detectAndSendChanges() {
         if (computer != null && labelled++ % 20 == 0) computer.label();
-        super.broadcastChanges();
+        super.detectAndSendChanges();
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
-        Qpu qpu = Qpus.of(computer.getLevel().registryAccess(), computer.getItem(Cryostat.QPU));
+        Qpu qpu = Qpus.of(Levels.registryAccess(computer.getWorld()), computer.getStackInSlot(Cryostat.QPU));
         Buffer capacitor = computer.capacitor();
         buf.writeDouble(Math.round(computer.temperature() * 100) / 100.0);
         buf.writeVarInt(Math.max(0, computer.qubits()));
@@ -116,8 +119,8 @@ public final class QuantumMenu extends SyncedMenu {
         for (int i = 0; i < WORLDS; i++) {
             buf.writeEnum(worlds.status(i));
             buf.writeBoolean(worlds.on(i));
-            Pocket p = Pockets.on(computer.getLevel().getServer(), worlds.disk(i));
-            buf.writeVarInt(p == null ? 0 : Pockets.inside(computer.getLevel().getServer(), p));
+            Pocket p = Pockets.on(computer.getWorld().getMinecraftServer(), worlds.disk(i));
+            buf.writeVarInt(p == null ? 0 : Pockets.inside(computer.getWorld().getMinecraftServer(), p));
             buf.writeInt(worlds.priority(i));
             List<Component> named = p == null ? List.of() : Pockets.ports(p);
             int shown = Math.min(named.size(), MOST_PORTS);
@@ -156,7 +159,7 @@ public final class QuantumMenu extends SyncedMenu {
         }
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action < 0 || action > REMOTE || !mayChange()) return;
         if (action == POUR) {
             ItemStack left = computer.pour(getCarried());

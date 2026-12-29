@@ -1,42 +1,40 @@
 package dev.siliconics.client.practice;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Config;
 import dev.siliconics.Packets;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.client.guide.GuideClient;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.AbstractContainerScreen;
+import dev.siliconics.mc.Button;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.FormattedCharSequence;
+import dev.siliconics.mc.GizmoStyle;
+import dev.siliconics.mc.Gizmos;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.InputConstants;
+import dev.siliconics.mc.KeyMapping;
+import dev.siliconics.mc.Rect2i;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.practice.Course;
 import dev.siliconics.practice.Practice;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import dev.siliconics.mc.GizmoStyle;
-import dev.siliconics.mc.Gizmos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
 import org.jspecify.annotations.Nullable;
 
 /** The practice world as its player sees it: the button on the title screen, the task in the corner and the outlines round the blocks it is about. */
@@ -85,35 +83,35 @@ public final class PracticeClient {
     }
 
     static void ask(int what, int which) {
-        var player = Minecraft.getInstance().player;
-        if (player != null) Packets.sendToServer(player.registryAccess(), Practice.CHANNEL, buf -> { buf.writeVarInt(what); buf.writeVarInt(which); });
+        var player = Minecraft.getMinecraft().player;
+        if (player != null) Packets.sendToServer(Entities.registryAccess(player), Practice.CHANNEL, buf -> { buf.writeVarInt(what); buf.writeVarInt(which); });
     }
 
     static Component text(String key, Object... with) { return Component.translatable("siliconics.practice." + key, with); }
     static Component title(int chapter) { return text(Course.CHAPTERS.get(chapter).id() + ".title"); }
 
     private static void tick() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world == null) {
             state = null;
             show = false;
             return;
         }
-        if (show && mc.screen == null) {
+        if (show && mc.currentScreen == null) {
             show = false;
-            mc.setScreen(new PracticeScreen());
+            Clients.setScreen(mc, new PracticeScreen());
         }
-        while (OPEN.consumeClick()) if (state != null && mc.screen == null) mc.setScreen(new PracticeScreen());
-        if (state == null || mc.options.hideGui) return;
-        for (BlockPos at : state.marks) Gizmos.cuboid(new AABB(at).inflate(0.02), GizmoStyle.stroke(Theme.WARN, 3)).setAlwaysOnTop();
+        while (OPEN.consumeClick()) if (state != null && mc.currentScreen == null) Clients.setScreen(mc, new PracticeScreen());
+        if (state == null || mc.gameSettings.hideGUI) return;
+        for (BlockPos at : state.marks) Gizmos.cuboid(new AxisAlignedBB(at).grow(0.02), GizmoStyle.stroke(Theme.WARN, 3)).setAlwaysOnTop();
     }
 
     // ------------------------------------------------------------------ the task
     private static void draw(GuiGraphicsExtractor g) {
-        Minecraft mc = Minecraft.getInstance();
+        Minecraft mc = Minecraft.getMinecraft();
         State s = state;
-        if (s == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
-        Font font = mc.font;
+        if (s == null || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) return;
+        FontRenderer font = mc.fontRenderer;
         Course.Chapter course = s.course();
         Component key = OPEN.getTranslatedKeyMessage();
         Component words = switch (s.phase) {
@@ -121,7 +119,7 @@ public final class PracticeClient {
             case FINISHED -> Course.after(s.chapter) >= 0 ? text("finished", key, title(Course.after(s.chapter))) : text("finished_all");
             default -> text(course.id() + "." + course.steps().get(s.step).id());
         };
-        if (mc.screen instanceof AbstractContainerScreen<?> open) {
+        if (mc.currentScreen instanceof AbstractContainerScreen<?> open) {
             Rect2i window = open instanceof SyncedScreen<?> ours ? ours.window() : new Rect2i((g.guiWidth() - WIDEST_SCREEN) / 2, 0, WIDEST_SCREEN, g.guiHeight());
             // A screen this wide needs the room more than the task does.
             if (window.getX() < WIDTH + MARGIN) {
@@ -129,7 +127,7 @@ public final class PracticeClient {
                 return;
             }
         }
-        List<FormattedCharSequence> lines = font.split(words, WIDTH - 2 * PAD), heading = font.split(title(s.chapter).copy().withStyle(ChatFormatting.BOLD), WIDTH - 2 * PAD);
+        List<FormattedCharSequence> lines = Fonts.split(font, words, WIDTH - 2 * PAD), heading = Fonts.split(font, title(s.chapter).copy().withStyle(TextFormatting.BOLD), WIDTH - 2 * PAD);
         int steps = course.steps().size(), bar = steps > 1 ? BAR + 5 : 0;
         int x = MARGIN + PAD, y = MARGIN, w = WIDTH - 2 * PAD, h = 26 + bar + (heading.size() + lines.size()) * LINE;
         g.fill(MARGIN, y, MARGIN + WIDTH, y + h, BACK);
@@ -152,10 +150,10 @@ public final class PracticeClient {
     }
 
     /** The task alone, below a window that leaves no room beside it. */
-    private static void under(GuiGraphicsExtractor g, Font font, Component words, boolean good, Rect2i window) {
+    private static void under(GuiGraphicsExtractor g, FontRenderer font, Component words, boolean good, Rect2i window) {
         // The longest of them take three lines, for which the window alone is not wide enough.
         int x = Math.max(MARGIN, window.getX() - 20), w = g.guiWidth() - 2 * x;
-        List<FormattedCharSequence> lines = font.split(words, w - 2 * PAD);
+        List<FormattedCharSequence> lines = Fonts.split(font, words, w - 2 * PAD);
         int foot = window.getY() + window.getHeight(), room = g.guiHeight() - foot, h = lines.size() * LINE + PAD - 1;
         if (h > room) return;
         int y = foot + (room - h) / 2;
@@ -165,24 +163,22 @@ public final class PracticeClient {
     }
 
     // ------------------------------------------------------------------ the title screen
-    private static void opened(Screen screen, Consumer<AbstractWidget> add) {
-        if (!(screen instanceof TitleScreen) || !BUTTON.get()) return;
+    private static void opened(GuiScreen screen, Consumer<Button> add) {
+        if (!(screen instanceof GuiMainMenu) || !BUTTON.get()) return;
         // Beside the first row of the menu, where a new player looks. In a narrow window there is only room above it.
         int x = screen.width / 2 - MENU - GAP - BUTTON_WIDTH, y = screen.height / 4 + 32;
         boolean beside = x >= GAP;
-        add.accept(Button.builder(text("button"), b -> enter(screen)).bounds(beside ? x : MARGIN, beside ? y : MARGIN, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        add.accept(new Button(beside ? x : MARGIN, beside ? y : MARGIN, BUTTON_WIDTH, BUTTON_HEIGHT, text("button"), PracticeClient::enter));
     }
 
     /** Opens the practice world, and makes it the first time. */
-    private static void enter(Screen back) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getLevelSource().levelExists(FOLDER)) {
-            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.setScreen(back));
-            return;
+    private static void enter() {
+        Minecraft mc = Minecraft.getMinecraft();
+        WorldSettings settings = null;
+        if (!mc.getSaveLoader().canLoadWorld(FOLDER)) {
+            Practice.making = true;
+            settings = new WorldSettings(1, GameType.SURVIVAL, false, false, WorldType.FLAT).enableCommands();
         }
-        Practice.making = true;
-        LevelSettings settings = new LevelSettings(text("world").getString(), GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(FOLDER, settings, new WorldOptions(1, false, false),
-                r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), back);
+        mc.launchIntegratedServer(FOLDER, text("world").getString(), settings);
     }
 }

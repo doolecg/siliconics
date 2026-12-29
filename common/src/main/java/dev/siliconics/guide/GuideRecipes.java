@@ -1,6 +1,15 @@
 package dev.siliconics.guide;
 
-import dev.siliconics.Text;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.Recipe;
+import dev.siliconics.mc.RecipeHolder;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.ShapedRecipe;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -8,21 +17,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.AbstractCookingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.oredict.OreDictionary;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,7 +49,8 @@ public final class GuideRecipes {
 
     private static final Map<ResourceLocation, Function<Recipe<?>, @Nullable Card>> OWN = new HashMap<>();
     private static final Map<Item, List<RecipeHolder<?>>> BY_RESULT = new HashMap<>();
-    private static @Nullable RecipeManager indexed;
+    /** The list of recipes that was sorted last. It is another object once a recipe changes. */
+    private static @Nullable Object indexed;
 
     private GuideRecipes() {}
 
@@ -63,10 +67,10 @@ public final class GuideRecipes {
 
     /** The cards of one recipe, or of every recipe that makes an item. */
     public static List<Card> cards(MinecraftServer server, boolean byId, ResourceLocation id) {
-        HolderLookup.Provider context = server.registryAccess();
+        HolderLookup.Provider context = Servers.registryAccess(server);
         List<RecipeHolder<?>> found = new ArrayList<>();
         if (byId) {
-            server.getRecipeManager().byKey(id).ifPresent(found::add);
+            Servers.getRecipeManager(server).byKey(id).ifPresent(found::add);
         } else {
             index(server, context);
             BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> found.addAll(BY_RESULT.getOrDefault(item, List.of())));
@@ -76,16 +80,27 @@ public final class GuideRecipes {
             Card card = card(holder.value(), context);
             if (card != null) out.add(card);
         }
+        if (!byId) BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> smelted(item, out));
         return out;
+    }
+
+    /** What a furnace makes is a list of its own in this version, without ids. */
+    private static void smelted(Item item, List<Card> out) {
+        for (var e : FurnaceRecipes.instance().getSmeltingList().entrySet()) {
+            if (e.getValue().getItem() != item) continue;
+            NonNullList<ItemStack> from = NonNullList.create();
+            if (e.getKey().getMetadata() == OreDictionary.WILDCARD_VALUE && e.getKey().getHasSubtypes()) e.getKey().getItem().getSubItems(net.minecraft.creativetab.CreativeTabs.SEARCH, from);
+            else from.add(new ItemStack(e.getKey().getItem(), 1, e.getKey().getMetadata() == OreDictionary.WILDCARD_VALUE ? 0 : e.getKey().getMetadata()));
+            if (!from.isEmpty()) out.add(new Card(new ResourceLocation("smelting"), new ItemStack(Blocks.FURNACE), 1, List.of(from.stream().limit(ALTERNATIVES).toList()), e.getValue(), List.of()));
+        }
     }
 
     /** Which recipes make which item. Built once for each set of recipes, so that asking costs next to nothing. */
     private static void index(MinecraftServer server, HolderLookup.Provider context) {
-        // A reload of data packs makes a new manager.
-        RecipeManager now = server.getRecipeManager();
+        var now = Servers.getRecipeManager(server).getRecipes();
         if (now == indexed) return;
         BY_RESULT.clear();
-        for (RecipeHolder<?> holder : now.getRecipes()) {
+        for (RecipeHolder<?> holder : now) {
             ItemStack made = result(holder.value(), context);
             if (!made.isEmpty()) BY_RESULT.computeIfAbsent(made.getItem(), i -> new ArrayList<>()).add(holder);
         }
@@ -115,22 +130,20 @@ public final class GuideRecipes {
         ItemStack output = recipe.getResultItem(context);
         if (type == null || slots.isEmpty() || output.isEmpty()) return null;
         int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : Math.min(3, (int) Math.ceil(Math.sqrt(slots.size())));
-        List<Component> notes = recipe instanceof AbstractCookingRecipe cooking
-                ? List.of(Component.translatable("siliconics.guide.seconds", Text.number(cooking.getCookingTime() / 20.0))) : List.of();
         List<List<ItemStack>> inputs = new ArrayList<>();
-        for (Ingredient slot : slots) inputs.add(Arrays.stream(slot.getItems()).limit(ALTERNATIVES).toList());
-        return new Card(type, recipe.getToastSymbol(), width, inputs, output, notes);
+        for (Ingredient slot : slots) inputs.add(Arrays.stream(slot.getMatchingStacks()).limit(ALTERNATIVES).toList());
+        return new Card(type, recipe.getToastSymbol(), width, inputs, output, List.of());
     }
 
     public static void write(RegistryFriendlyByteBuf buf, List<Card> cards) {
         buf.writeVarInt(cards.size());
         for (Card c : cards) {
-            ResourceLocation.STREAM_CODEC.encode(buf, c.type());
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, c.station());
+            GameCodecs.ID_STREAM.encode(buf, c.type());
+            GameCodecs.STACK_STREAM.encode(buf, c.station());
             buf.writeVarInt(c.width());
             buf.writeVarInt(c.inputs().size());
-            for (List<ItemStack> slot : c.inputs()) ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(buf, slot);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, c.output());
+            for (List<ItemStack> slot : c.inputs()) GameCodecs.STACK_LIST_STREAM.encode(buf, slot);
+            GameCodecs.STACK_STREAM.encode(buf, c.output());
             buf.writeVarInt(c.notes().size());
             for (Component note : c.notes()) ComponentSerialization.STREAM_CODEC.encode(buf, note);
         }
@@ -139,12 +152,12 @@ public final class GuideRecipes {
     public static List<Card> read(RegistryFriendlyByteBuf buf) {
         List<Card> out = new ArrayList<>();
         for (int n = buf.readVarInt(); n > 0; n--) {
-            ResourceLocation type = ResourceLocation.STREAM_CODEC.decode(buf);
-            ItemStack station = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+            ResourceLocation type = GameCodecs.ID_STREAM.decode(buf);
+            ItemStack station = GameCodecs.STACK_STREAM.decode(buf);
             int width = buf.readVarInt();
             List<List<ItemStack>> inputs = new ArrayList<>();
-            for (int i = buf.readVarInt(); i > 0; i--) inputs.add(ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(buf));
-            ItemStack output = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+            for (int i = buf.readVarInt(); i > 0; i--) inputs.add(GameCodecs.STACK_LIST_STREAM.decode(buf));
+            ItemStack output = GameCodecs.STACK_STREAM.decode(buf);
             List<Component> notes = new ArrayList<>();
             for (int i = buf.readVarInt(); i > 0; i--) notes.add(ComponentSerialization.STREAM_CODEC.decode(buf));
             out.add(new Card(type, station, width, inputs, output, notes));

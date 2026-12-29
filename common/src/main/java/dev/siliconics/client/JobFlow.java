@@ -3,12 +3,12 @@ package dev.siliconics.client;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.cron.Task;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -89,7 +89,7 @@ final class JobFlow {
     }
 
     /** @param chosen the path of the node or the plus that is chosen */
-    void draw(GuiGraphicsExtractor g, Font font, @Nullable List<Integer> chosen, boolean adding, double mouseX, double mouseY) {
+    void draw(GuiGraphicsExtractor g, FontRenderer font, @Nullable List<Integer> chosen, boolean adding, double mouseX, double mouseY) {
         for (Wire w : wires) g.fill(Math.min(w.x0, w.x1), Math.min(w.y0, w.y1), Math.max(w.x0, w.x1) + 1, Math.max(w.y0, w.y1) + 1, Theme.DIM);
         for (Label l : labels) Theme.text(g, font, l.text, l.x, l.y, Theme.DIM);
         Plus onPlus = plusAt(mouseX, mouseY);

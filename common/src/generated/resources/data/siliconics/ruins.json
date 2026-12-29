@@ -1,0 +1,47 @@
+{
+  "office": {
+    "biomes": [
+      "PLAINS",
+      "FOREST",
+      "SAVANNA",
+      "CONIFEROUS",
+      "minecraft:desert"
+    ],
+    "spacing": 64,
+    "separation": 24,
+    "salt": 1460281001,
+    "shapes": 2
+  },
+  "server_room": {
+    "biomes": [
+      "PLAINS",
+      "FOREST",
+      "SAVANNA",
+      "CONIFEROUS",
+      "minecraft:desert"
+    ],
+    "spacing": 64,
+    "separation": 24,
+    "salt": 1460281002,
+    "shapes": 2
+  },
+  "radio_hut": {
+    "biomes": [
+      "HILLS",
+      "MOUNTAIN"
+    ],
+    "spacing": 48,
+    "separation": 16,
+    "salt": 1460281003,
+    "shapes": 2
+  },
+  "buried_data_centre": {
+    "biomes": [],
+    "spacing": 80,
+    "separation": 32,
+    "salt": 1460281004,
+    "low": 8,
+    "high": 40,
+    "shapes": 2
+  }
+}

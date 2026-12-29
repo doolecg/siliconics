@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ngn",
+    "rqr",
+    "nsn"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "g": {
+      "item": "siliconics:clean_glass"
+    },
+    "r": {
+      "item": "minecraft:end_rod"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "s": {
+      "item": "minecraft:shulker_shell"
+    }
+  },
+  "result": {
+    "item": "siliconics:scanner"
+  }
+}

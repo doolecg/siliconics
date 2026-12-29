@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " n ",
+    "cfc",
+    " n "
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "f": {
+      "item": "siliconics:list_filter"
+    }
+  },
+  "result": {
+    "item": "siliconics:advanced_filter"
+  }
+}

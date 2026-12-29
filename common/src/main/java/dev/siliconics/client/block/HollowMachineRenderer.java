@@ -1,8 +1,5 @@
 package dev.siliconics.client.block;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import dev.siliconics.Siliconics;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.automation.Fabricator;
@@ -11,21 +8,27 @@ import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.making.Making;
+import dev.siliconics.mc.Axis;
+import dev.siliconics.mc.BlockEntityRenderer;
+import dev.siliconics.mc.BlockEntityRendererProvider;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.ItemDisplayContext;
+import dev.siliconics.mc.ItemRenderer;
+import dev.siliconics.mc.LevelRenderer;
+import dev.siliconics.mc.MultiBufferSource;
+import dev.siliconics.mc.PoseStack;
+import dev.siliconics.mc.RenderType;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.Tiles;
+import dev.siliconics.mc.VertexConsumer;
 import dev.siliconics.nas.NasFeature;
 import dev.siliconics.quantum.Quantum;
 import java.util.function.BiConsumer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Animates the moving mechanical parts and layered glowing beams inside the hollow working bays
@@ -64,13 +67,13 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         reg(Quantum.CRYOSTAT, Kind.CRYOSTAT);
     }
 
-    private static <T extends MachineEntity> void reg(dev.siliconics.Reg.Entry<net.minecraft.world.level.block.entity.BlockEntityType<T>> type, Kind kind) {
+    private static <T extends MachineEntity> void reg(dev.siliconics.Reg.Entry<BlockEntityType<T>> type, Kind kind) {
         BlockEntityRendererProvider<T> provider = ctx -> new HollowMachineRenderer<>(kind, ctx);
         ClientReg.renderer(type, provider);
     }
 
     private static ResourceLocation tex(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Siliconics.ID, "textures/" + path + ".png");
+        return Ids.of(Siliconics.ID, "textures/" + path + ".png");
     }
 
     /** What the moving parts of one block show at one moment. */
@@ -85,10 +88,10 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
     }
 
     @Override public void render(E entity, float partialTicks, PoseStack pose, MultiBufferSource out, int light, int overlay) {
-        BlockState bs = entity.getBlockState();
-        Direction facing = bs.hasProperty(MachineBlock.FACING) ? bs.getValue(MachineBlock.FACING) : Direction.NORTH;
-        boolean active = bs.hasProperty(MachineBlock.LIT) && bs.getValue(MachineBlock.LIT);
-        long ticks = entity.getLevel() != null ? entity.getLevel().getGameTime() : 0L;
+        IBlockState bs = Tiles.getBlockState(entity);
+        EnumFacing facing = States.hasProperty(bs, MachineBlock.FACING) ? bs.getValue(MachineBlock.FACING) : EnumFacing.NORTH;
+        boolean active = States.hasProperty(bs, MachineBlock.LIT) && bs.getValue(MachineBlock.LIT);
+        long ticks = entity.getWorld() != null ? entity.getWorld().getTotalWorldTime() : 0L;
         float t = (ticks % 24000L) + partialTicks;
         State state = new State();
         state.lit = active;
@@ -101,7 +104,7 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         if (entity instanceof MemoryReader r) {
             for (int i = 0; i < MemoryReader.STICKS; i++) state.sticks[i] = r.shown(i);
             // The block is solid, so it is dark where it stands. Its ports open to the front.
-            if (r.getLevel() != null) light = LevelRenderer.getLightColor(r.getLevel(), r.getBlockPos().relative(facing));
+            if (r.getWorld() != null) light = LevelRenderer.getLightColor(r.getWorld(), r.getPos().offset(facing));
         }
         pose.pushPose();
         pose.translate(0.5f, 0.0f, 0.5f);
@@ -171,10 +174,10 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
             pose.translate(0.5f, BED / 16 + 0.02f, 0.475f);
             pose.mulPose(Axis.XP.rotationDegrees(90));
             pose.scale(size, size, 0.56f);
-            items.renderStatic(s.made, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, out, null, 0);
+            items.renderStatic(s.made, ItemDisplayContext.FIXED, light, pose, out);
             pose.popPose();
             // The beam ends on top of what lies under it. A block stands half out of the plate, and anything else is flat.
-            boolean block = items.getModel(s.made, null, null, 0).usesBlockLight();
+            boolean block = items.solid(s.made);
             float half = size * (block ? 4 : 7);
             if (Math.abs(gx - 8) < half && Math.abs(gz - 7.6f) < half) high = block ? 2.6f : 0.75f;
         }
@@ -353,28 +356,28 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         float uy0 = 0.5f - dy * 0.5f, uy1 = 0.5f + dy * 0.5f;
         float uz0 = 0.5f - dz * 0.5f, uz1 = 0.5f + dz * 0.5f;
         // NORTH (-Z)
-        quad(p, b, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, ux0, uy0, ux1, uy1, shines ? Direction.UP : Direction.NORTH, color, light);
+        quad(p, b, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, ux0, uy0, ux1, uy1, shines ? EnumFacing.UP : EnumFacing.NORTH, color, light);
         // SOUTH (+Z)
-        quad(p, b, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, ux0, uy0, ux1, uy1, shines ? Direction.UP : Direction.SOUTH, color, light);
+        quad(p, b, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, ux0, uy0, ux1, uy1, shines ? EnumFacing.UP : EnumFacing.SOUTH, color, light);
         // WEST (-X)
-        quad(p, b, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, uz0, uy0, uz1, uy1, shines ? Direction.UP : Direction.WEST, color, light);
+        quad(p, b, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, uz0, uy0, uz1, uy1, shines ? EnumFacing.UP : EnumFacing.WEST, color, light);
         // EAST (+X)
-        quad(p, b, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, uz0, uy0, uz1, uy1, shines ? Direction.UP : Direction.EAST, color, light);
+        quad(p, b, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, uz0, uy0, uz1, uy1, shines ? EnumFacing.UP : EnumFacing.EAST, color, light);
         // UP (+Y)
-        quad(p, b, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, ux0, uz0, ux1, uz1, shines ? Direction.UP : Direction.UP, color, light);
+        quad(p, b, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, ux0, uz0, ux1, uz1, shines ? EnumFacing.UP : EnumFacing.UP, color, light);
         // DOWN (-Y)
-        quad(p, b, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, ux0, uz0, ux1, uz1, shines ? Direction.UP : Direction.DOWN, color, light);
+        quad(p, b, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, ux0, uz0, ux1, uz1, shines ? EnumFacing.UP : EnumFacing.DOWN, color, light);
     }
 
     private static void quad(PoseStack.Pose p, VertexConsumer b,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              float u0, float v0, float u1, float v1,
-                             Direction faces, int color, int light) {
-        float nx = faces.getStepX(), ny = faces.getStepY(), nz = faces.getStepZ();
-        b.addVertex(p, x0, y0, z0).setColor(color).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x1, y1, z1).setColor(color).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x2, y2, z2).setColor(color).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x3, y3, z3).setColor(color).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+                             EnumFacing faces, int color, int light) {
+        float nx = faces.getXOffset(), ny = faces.getYOffset(), nz = faces.getZOffset();
+        b.addVertex(p, x0, y0, z0).setColor(color).setUv(u0, v0).setLight(light).setNormal(p, nx, ny, nz);
+        b.addVertex(p, x1, y1, z1).setColor(color).setUv(u0, v1).setLight(light).setNormal(p, nx, ny, nz);
+        b.addVertex(p, x2, y2, z2).setColor(color).setUv(u1, v1).setLight(light).setNormal(p, nx, ny, nz);
+        b.addVertex(p, x3, y3, z3).setColor(color).setUv(u1, v0).setLight(light).setNormal(p, nx, ny, nz);
     }
 }

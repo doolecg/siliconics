@@ -3,12 +3,12 @@ package dev.siliconics.nas;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
 /**

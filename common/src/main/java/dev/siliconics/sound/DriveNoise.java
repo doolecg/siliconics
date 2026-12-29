@@ -22,11 +22,11 @@ final class DriveNoise {
 
     static void tick(MinecraftServer server) {
         Networks networks = Networks.of(server);
-        long now = server.getTickCount();
+        long now = server.getTickCounter();
         for (UUID volume : networks.storage().drainBusy()) {
             NetDevice device = spinning(networks, volume);
             if (device == null || QUIET_UNTIL.getOrDefault(device.id(), 0L) > now) continue;
-            QUIET_UNTIL.put(device.id(), now + REST + device.level().getRandom().nextInt(LONGEST_REST - REST + 1));
+            QUIET_UNTIL.put(device.id(), now + REST + device.level().rand.nextInt(LONGEST_REST - REST + 1));
             Sounds.play(device.level(), device.pos(), Sounds.DRIVE_SEEK);
         }
     }

@@ -4,11 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.storage.Snapshot;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.network.GraphCodecs;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
 
 /**
  * One snapshot as a target keeps it. It is a list of amounts and holds no items.

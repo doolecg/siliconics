@@ -1,13 +1,13 @@
 package dev.siliconics.energy;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.Locale;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** A whole power bank, whichever of its blocks was clicked. */
@@ -20,16 +20,16 @@ public final class BankMenu extends SyncedMenu {
     /** The ends of the translation keys for when it takes and when it gives. */
     public String takes = "always", gives = "always";
 
-    public BankMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public BankMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, (BankEntity) null);
         extra.readBlockPos();
     }
-    BankMenu(int id, Inventory inventory, @Nullable BankEntity bank) {
+    BankMenu(int id, InventoryPlayer inventory, @Nullable BankEntity bank) {
         super(Energy.BANK_MENU.get(), id, inventory);
         this.bank = bank;
     }
 
-    @Override public boolean stillValid(Player player) { return bank == null || Container.stillValidBlockEntity(bank, player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return bank == null || Containers.stillValidBlockEntity(bank, player); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         BankPool pool = bank.pool();
@@ -48,7 +48,7 @@ public final class BankMenu extends SyncedMenu {
         gives = buf.readUtf();
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (bank == null || !bank.allows(player, Right.MANAGE)) return;
         BankPool pool = bank.pool();
         BankSettings s = pool.settings();

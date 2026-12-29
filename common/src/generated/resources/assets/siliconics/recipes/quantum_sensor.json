@@ -1,0 +1,31 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gsg",
+    "cqc",
+    "nhn"
+  ],
+  "key": {
+    "g": {
+      "item": "siliconics:quantum_glass"
+    },
+    "s": {
+      "item": "minecraft:daylight_detector"
+    },
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    }
+  },
+  "result": {
+    "item": "siliconics:quantum_sensor"
+  }
+}

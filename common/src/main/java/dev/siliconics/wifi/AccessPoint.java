@@ -8,19 +8,22 @@ import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.security.Hacks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 
 /** A Wi-Fi access point on one side of a cable block. Portable terminals reach its network while they are in range. */
 public final class AccessPoint extends CablePart {
@@ -41,10 +44,10 @@ public final class AccessPoint extends CablePart {
         @Override public void attached() { Coverage.add(this); }
 
         /** Whether a player is inside the sphere this access point reaches. Walls do not matter. */
-        public boolean covers(Player player) {
-            return player.level() == host.getLevel() && player.position().distanceTo(Vec3.atCenterOf(pos())) <= range();
+        public boolean covers(EntityPlayer player) {
+            return player.world == host.getWorld() && Entities.position(player).distanceTo(Positions.atCenterOf(pos())) <= range();
         }
-        @Override public boolean reaches(ServerPlayer player) { return covers(player); }
+        @Override public boolean reaches(EntityPlayerMP player) { return covers(player); }
     }
 
     private final Radio device = new Radio();
@@ -64,17 +67,17 @@ public final class AccessPoint extends CablePart {
         return List.of(ModelBox.of(3, 3, 0, 13, 13, 2, "block/wifi_ap").with(Side.NORTH, face).with(Side.SOUTH, face));
     }
 
-    @Override public boolean wants(Player player, ItemStack held) {
-        return held.is(Wifi.RANGE_MODULE.get()) || held.isEmpty() && player.getMainHandItem().isEmpty();
+    @Override public boolean wants(EntityPlayer player, ItemStack held) {
+        return Stacks.is(held, Wifi.RANGE_MODULE.get()) || held.isEmpty() && player.getHeldItemMainhand().isEmpty();
     }
 
-    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
+    @Override public boolean use(EntityPlayerMP player, ItemStack held, BlockHitResult hit) {
         // A tool that let the click pass must reach its own use, and not count as an empty hand.
-        if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getMainHandItem().isEmpty()) return false;
-        if (held.is(Wifi.RANGE_MODULE.get())) {
+        if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getHeldItemMainhand().isEmpty()) return false;
+        if (Stacks.is(held, Wifi.RANGE_MODULE.get())) {
             if (!permits(player, Right.REWIRE)) return true;
             if (modules >= Wifi.MAX_MODULES.get()) {
-                player.displayClientMessage(Text.of("wifi.full"), true);
+                Players.displayClientMessage(player, Text.of("wifi.full"), true);
                 return true;
             }
             modules++;
@@ -83,10 +86,10 @@ public final class AccessPoint extends CablePart {
             return true;
         }
         if (!held.isEmpty()) return false;
-        if (player.isSecondaryUseActive() && modules > 0) {
+        if (player.isSneaking() && modules > 0) {
             if (!permits(player, Right.REWIRE)) return true;
             modules--;
-            player.getInventory().placeItemBackInInventory(new ItemStack(Wifi.RANGE_MODULE.get()));
+            Players.giveBack(player.inventory, Stacks.of(Wifi.RANGE_MODULE.get()));
             fitted(player);
             return true;
         }
@@ -94,21 +97,21 @@ public final class AccessPoint extends CablePart {
         return true;
     }
 
-    private boolean permits(ServerPlayer player, Right right) {
+    private boolean permits(EntityPlayerMP player, Right right) {
         if (device.networks().allows(player, device.id(), right)) return true;
-        player.displayClientMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
+        Players.displayClientMessage(player, Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
         return false;
     }
 
-    private void fitted(ServerPlayer player) {
-        cable.setChanged();
+    private void fitted(EntityPlayerMP player) {
+        cable.markDirty();
         tell(player);
     }
-    private void tell(ServerPlayer player) { player.displayClientMessage(Text.of("wifi.range", range(), modules, Wifi.MAX_MODULES.get()), true); }
+    private void tell(EntityPlayerMP player) { Players.displayClientMessage(player, Text.of("wifi.range", range(), modules, Wifi.MAX_MODULES.get()), true); }
 
     @Override public List<ItemStack> contents() {
         if (modules == 0) return List.of();
-        ItemStack out = new ItemStack(Wifi.RANGE_MODULE.get(), modules);
+        ItemStack out = Stacks.of(Wifi.RANGE_MODULE.get(), modules);
         modules = 0;
         return List.of(out);
     }

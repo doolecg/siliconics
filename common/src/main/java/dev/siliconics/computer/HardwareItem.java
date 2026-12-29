@@ -1,24 +1,26 @@
 package dev.siliconics.computer;
 
-import java.util.List;
 import dev.siliconics.Text;
 import dev.siliconics.core.sim.PartSpec;
+import dev.siliconics.mc.BaseItem;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.TooltipContext;
+import dev.siliconics.mc.TooltipFlag;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
 
 /** An item that goes in a computer. Its tooltip gives its figures, which come from its {@link Part} file. */
-public class HardwareItem extends Item {
-    public HardwareItem(Properties properties) { super(properties.stacksTo(16)); }
+public class HardwareItem extends BaseItem {
+    public HardwareItem(ItemProperties properties) { super(properties.stacksTo(16)); }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         PartSpec p = Part.of(context.registries(), stack);
-        if (p != null) describe(p, l -> lines.accept(l.copy().withStyle(ChatFormatting.GRAY)));
+        if (p != null) describe(p, l -> lines.accept(l.copy().withStyle(TextFormatting.GRAY)));
     }
 
     /** One line for each figure, in plain words. */

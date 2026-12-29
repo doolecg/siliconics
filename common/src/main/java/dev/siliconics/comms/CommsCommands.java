@@ -9,12 +9,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.siliconics.Hooks;
 import dev.siliconics.Text;
 import dev.siliconics.far.MessageLinks;
+import dev.siliconics.mc.CommandSourceStack;
+import dev.siliconics.mc.Commands;
+import dev.siliconics.mc.GameProfileArgument;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.GameProfileArgument;
 import org.jspecify.annotations.Nullable;
 
 /** What operators can do about messages. None of these reads anybody's mail. */

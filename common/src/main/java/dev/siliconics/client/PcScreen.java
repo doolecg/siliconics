@@ -5,11 +5,11 @@ import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.computer.PcMenu;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Rect2i;
 import java.util.List;
-import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** A window of a computer: the switches on the side of its case, which turn it on and go from the desktop to the hardware and back, and its lights. */
 abstract class PcScreen<M extends PcMenu> extends SyncedScreen<M> {
@@ -19,7 +19,7 @@ abstract class PcScreen<M extends PcMenu> extends SyncedScreen<M> {
     private static final int ROWS = 5;
     private final boolean desktop;
 
-    PcScreen(M menu, Inventory inventory, Component title, int width, int height, boolean desktop) {
+    PcScreen(M menu, InventoryPlayer inventory, Component title, int width, int height, boolean desktop) {
         super(menu, inventory, title, width, height);
         this.desktop = desktop;
     }
@@ -67,7 +67,7 @@ abstract class PcScreen<M extends PcMenu> extends SyncedScreen<M> {
 
     @Override public List<Rect2i> covered() {
         List<Rect2i> out = super.covered();
-        for (int i = 0; i < 2; i++) out.add(new Rect2i(leftPos + CASE_X, topPos + CASE_Y + i * CASE_STEP, Theme.width("pc_housing"), Theme.height("pc_housing")));
+        for (int i = 0; i < 2; i++) out.add(new Rect2i(guiLeft + CASE_X, guiTop + CASE_Y + i * CASE_STEP, Theme.width("pc_housing"), Theme.height("pc_housing")));
         return out;
     }
 }

@@ -5,9 +5,9 @@ import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.automation.CardItem;
-import dev.siliconics.automation.TrayDrops;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.automation.TaskHost;
+import dev.siliconics.automation.TrayDrops;
 import dev.siliconics.block.ModelBox;
 import dev.siliconics.cable.CableBlock;
 import dev.siliconics.cable.CableEntity;
@@ -21,6 +21,17 @@ import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.far.Bridges;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.CraftRunner;
 import dev.siliconics.network.GraphCodecs;
 import dev.siliconics.network.NetDevice;
@@ -41,20 +52,15 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -76,7 +82,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     private List<ResKey> samples = List.of();
     private final Tray tray = new Tray(this::setChanged);
     /** The side of the block it works on, or null for the one it lies on. A furnace gives its ingots out at the bottom only. */
-    private @Nullable Direction face;
+    private @Nullable EnumFacing face;
     private Platform.@Nullable Neighbour beside;
     /** Whether a computer runs the world it is in. */
     private boolean lit;
@@ -85,10 +91,10 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     private double credit;
 
     private final SimpleContainer card = new SimpleContainer(1) {
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return CardItem.isPower(stack); }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public void setChanged() { WorldSocket.this.setChanged(); }
-        @Override public boolean stillValid(Player player) { return WorldSocket.this.stillValid(player); }
+        @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return CardItem.isPower(stack); }
+        @Override public int getInventoryStackLimit() { return 1; }
+        @Override public void markDirty() { WorldSocket.this.setChanged(); }
+        @Override public boolean isUsableByPlayer(EntityPlayer player) { return WorldSocket.this.stillValid(player); }
     };
     /** Energy on its way from the network to the block. The grid plans half a second ahead, and this has room for that twice over with the best card. */
     private final Buffer energy = new Buffer(20 * CardItem.mostFePerTick(), this::setChanged);
@@ -98,7 +104,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     private final class Link extends NetDevice implements CraftRunner.Maker, TaskHost {
         Link() { super(WorldSocket.this.cable, WorldSocket.this.side.ordinal()); }
         WorldSocket socket() { return WorldSocket.this; }
-        @Override public net.minecraft.core.BlockPos touches() { return target(); }
+        @Override public BlockPos touches() { return target(); }
 
         @Override public String kind() { return "item.siliconics.world_socket"; }
         @Override public Role role() { return Role.SWITCH; }
@@ -118,7 +124,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
             feed();
             if (energy.stored() > 0) wake(BUSY);
         }
-        @Override public List<NetDevice> powerLinks() { return computer == null || computer.isRemoved() || gone() ? List.of() : List.of(computer.link()); }
+        @Override public List<NetDevice> powerLinks() { return computer == null || computer.gone() || gone() ? List.of() : List.of(computer.link()); }
         @Override public void attached() {
             Pockets.arrived(WorldSocket.this);
             // After a move or a restart it stays cut off until a computer says that it runs this world.
@@ -134,7 +140,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
             int next = run(network);
             return energy.stored() <= 0 || card().isEmpty() ? next : next == SLEEP ? BUSY : Math.min(next, BUSY);
         }
-        @Override public boolean open(ServerPlayer player) { WorldSocket.this.open(player); return true; }
+        @Override public boolean open(EntityPlayerMP player) { WorldSocket.this.open(player); return true; }
 
         // -------------------------------------------------------------- orders: recipes whose machine has the name of this port
         private @Nullable List<RecipeFiles.File> from;
@@ -170,7 +176,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         // -------------------------------------------------------------- scripts
         @Override public NetDevice device() { return this; }
         @Override public ResourcePort port(String side, boolean fluid) { wake(1); return tray; }
-        @Override public boolean signalled() { return level().hasNeighborSignal(pos()); }
+        @Override public boolean signalled() { return level().isBlockPowered(pos()); }
         @Override public boolean hold(boolean on) { return false; }
     }
 
@@ -180,11 +186,11 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
 
     @Override public NetDevice device() { return device; }
-    private void setChanged() { cable.setChanged(); }
+    private void setChanged() { cable.markDirty(); }
     /** Whether it has been taken off or unloaded. A part gets no notice of that. */
-    boolean gone() { return cable.isRemoved() || cable.part(side) != this; }
-    boolean stillValid(Player player) { return !gone() && Container.stillValidBlockEntity(cable, player); }
-    boolean allows(ServerPlayer player, Right right) { return device.networks().allows(player, device.id(), right); }
+    boolean gone() { return cable.isInvalid() || cable.part(side) != this; }
+    boolean stillValid(EntityPlayer player) { return !gone() && Containers.stillValidBlockEntity(cable, player); }
+    boolean allows(EntityPlayerMP player, Right right) { return device.networks().allows(player, device.id(), right); }
     Pockets.@Nullable Keeper computer() { return computer; }
     public PortMode mode() { return mode; }
     public List<ResKey> samples() { return samples; }
@@ -194,7 +200,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     /** Whether it is on a network that can work, be it through the computer that runs its world or through a cable. */
     boolean connected() { return device.network() != null && device.network().hasComputer(); }
     /** How urgent its world is. A world that stands on its pad has the usual priority of 0. */
-    int priority() { return computer == null ? 0 : computer.worlds().priorityOf(Pocket.idAt(cable.getBlockPos())); }
+    int priority() { return computer == null ? 0 : computer.worlds().priorityOf(Pocket.idAt(cable.getPos())); }
 
     public void mode(PortMode to) {
         if (to == mode) return;
@@ -210,25 +216,25 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         setChanged();
         device.wake(1);
     }
-    public @Nullable Direction face() { return face; }
-    public void face(@Nullable Direction to) {
+    public @Nullable EnumFacing face() { return face; }
+    public void face(@Nullable EnumFacing to) {
         face = to;
         beside = null;
         setChanged();
         device.wake(1);
     }
-    @Override protected void turned(UnaryOperator<Direction> turn) { if (face != null) face = turn.apply(face); }
+    @Override protected void turned(UnaryOperator<EnumFacing> turn) { if (face != null) face = turn.apply(face); }
     public void rename(String name) {
         String to = Task.host(name);
         if (!to.equals(device.customName())) device.rename(to);
     }
 
-    Container cards() { return card; }
-    ItemStack card() { return card.getItem(0); }
+    IInventory cards() { return card; }
+    ItemStack card() { return card.getStackInSlot(0); }
     /** Fits a power card from a hand. Returns false if it has one. */
     boolean fit(ItemStack held) {
-        if (!card().isEmpty() || !card.canPlaceItem(0, held)) return false;
-        card.setItem(0, held.copyWithCount(1));
+        if (!card().isEmpty() || !card.isItemValidForSlot(0, held)) return false;
+        card.setInventorySlotContents(0, Stacks.copyWithCount(held, 1));
         return true;
     }
     /** Gives the block what has come in. */
@@ -285,8 +291,8 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
 
     /** The block it lies on, or null for another cable block, which would pass things straight back. */
     private Platform.@Nullable Neighbour block() {
-        ServerLevel level = (ServerLevel) cable.getLevel();
-        if (!level.isLoaded(target()) || level.getBlockState(target()).getBlock() instanceof CableBlock) return null;
+        WorldServer level = (WorldServer) cable.getWorld();
+        if (!level.isBlockLoaded(target()) || level.getBlockState(target()).getBlock() instanceof CableBlock) return null;
         if (beside == null) beside = Platform.GET.neighbour(level, target(), face == null ? direction().getOpposite() : face);
         return beside;
     }
@@ -347,7 +353,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         Bridges.cut(device.networks(), bridge);
         if (was != null) {
             device.changed();
-            if (!was.isRemoved()) was.link().changed();
+            if (!was.gone()) was.link().changed();
         }
         lit(false);
     }
@@ -359,7 +365,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
 
     /** What it is called and does, as in "ore (input)". */
     Component label() {
-        Component does = Text.of("port.mode." + mode.getSerializedName());
+        Component does = Text.of("port.mode." + mode.getName());
         return device.customName().isEmpty() ? does : Text.of("port.label", device.customName(), does);
     }
     @Override public void lines(Look look, Consumer<Component> out) {
@@ -369,27 +375,27 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
 
     // ------------------------------------------------------------------ clicks
-    @Override public boolean wants(Player player, ItemStack held) { return held.isEmpty() || CardItem.isPower(held); }
+    @Override public boolean wants(EntityPlayer player, ItemStack held) { return held.isEmpty() || CardItem.isPower(held); }
     /** A power card goes in as it does with a port plate, and comes out with a sneaking click. */
-    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
+    @Override public boolean use(EntityPlayerMP player, ItemStack held, BlockHitResult hit) {
         boolean fits = CardItem.isPower(held);
         if (!fits && !held.isEmpty()) return false;
-        if (!fits && !player.isSecondaryUseActive()) {
+        if (!fits && !player.isSneaking()) {
             open(player);
             return true;
         }
-        if (!allows(player, Right.MANAGE)) player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
+        if (!allows(player, Right.MANAGE)) Players.displayClientMessage(player, Component.translatable("siliconics.refused.manage"), true);
         else if (!fits) {
-            ItemStack out = card.removeItemNoUpdate(0);
+            ItemStack out = card.removeStackFromSlot(0);
             setChanged();
-            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
+            if (!out.isEmpty()) Players.giveBack(player.inventory, out);
         } else if (fit(held)) held.shrink(1);
-        else player.displayClientMessage(Text.of("plate.full"), true);
+        else Players.displayClientMessage(player, Text.of("plate.full"), true);
         return true;
     }
-    private void open(ServerPlayer player) {
-        if (allows(player, Right.VIEW)) Platform.GET.openMenu(player, this, buf -> buf.writeBlockPos(cable.getBlockPos()));
-        else player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
+    private void open(EntityPlayerMP player) {
+        if (allows(player, Right.VIEW)) Platform.GET.openMenu(player, this, buf -> buf.writeBlockPos(cable.getPos()));
+        else Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true);
     }
 
     @Override public List<ItemStack> contents() {
@@ -400,12 +406,12 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
 
     private List<ItemStack> drops(boolean careful, boolean dropSocket) {
         List<ItemStack> out = new ArrayList<>();
-        if (cable.getLevel() == null) return out;
+        if (cable.getWorld() == null) return out;
         if (!card().isEmpty()) out.add(card().copy());
-        Keys keys = Keys.in(cable.getLevel().registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(cable.getWorld()));
         ItemStack socket = super.drops(careful).getFirst();
         TrayDrops.add(keys, tray.held(), socket, out);
-        if (dropSocket || socket.has(Automation.TRAY_CONTENTS.get())) out.add(socket);
+        if (dropSocket || Stacks.has(socket, Automation.TRAY_CONTENTS.get())) out.add(socket);
         return out;
     }
 
@@ -437,22 +443,22 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
     @Override public void save(ValueOutput out) {
         out.putInt("bridge", bridge);
-        out.storeNullable("face", Direction.CODEC, face);
+        out.storeNullable("face", GameCodecs.DIRECTION, face);
         if (!samples.isEmpty()) out.store("samples", GraphCodecs.KEY.listOf(), samples);
         if (!tray.isEmpty()) out.store("tray", Tray.CODEC, tray.held());
-        if (!card().isEmpty()) out.store("card", ItemStack.CODEC, card());
+        if (!card().isEmpty()) out.store("card", GameCodecs.STACK, card());
         energy.save(out);
     }
     @Override public void load(ValueInput in) {
         bridge = in.getIntOr("bridge", 0);
-        face = in.read("face", Direction.CODEC).orElse(null);
+        face = in.read("face", GameCodecs.DIRECTION).orElse(null);
         beside = null;
         samples = in.read("samples", GraphCodecs.KEY.listOf()).orElse(List.of());
         tray.set(in.read("tray", Tray.CODEC).orElse(Map.of()));
-        card.getItems().set(0, in.read("card", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        card.getItems().set(0, in.read("card", GameCodecs.STACK).orElse(ItemStack.EMPTY));
         energy.load(in);
     }
 
-    @Override public Component getDisplayName() { return device.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new PortMenu(id, inventory, this); }
+    @Override public Component title() { return device.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new PortMenu(id, inventory, this); }
 }

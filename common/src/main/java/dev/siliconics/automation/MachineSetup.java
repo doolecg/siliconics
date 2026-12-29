@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import net.minecraft.core.Direction;
+import net.minecraft.util.EnumFacing;
 
 /**
  * How a machine card works its machine.
@@ -28,7 +28,7 @@ public record MachineSetup(List<Use> sides, boolean push, Pull pull, Blocking bl
     public enum Pull { JOBS, ALWAYS, NEVER }
     public enum Blocking { OFF, INGREDIENTS, EMPTY, RESULTS, PULSE }
 
-    private static final int SIDES = Direction.values().length;
+    private static final int SIDES = EnumFacing.values().length;
     public static final MachineSetup DEFAULT = new MachineSetup(List.of(), true, Pull.JOBS, Blocking.OFF);
     public static final Codec<MachineSetup> CODEC = RecordCodecBuilder.create(i -> i.group(
             GraphCodecs.names(Use.class, Use.OFF).listOf().optionalFieldOf("sides", List.of()).forGetter(MachineSetup::sides),
@@ -39,24 +39,24 @@ public record MachineSetup(List<Use> sides, boolean push, Pull pull, Blocking bl
     public MachineSetup { sides = sides.size() == SIDES ? List.copyOf(sides) : List.of(); }
 
     /** What a side is for. Until the player chooses, things go in at the top and come out at the bottom, or both at the one side the card names. */
-    public Use use(Direction side, Optional<Direction> only) {
+    public Use use(EnumFacing side, Optional<EnumFacing> only) {
         if (!sides.isEmpty()) return sides.get(side.ordinal());
         if (only.isPresent()) return only.get() == side ? Use.BOTH : Use.OFF;
-        return side == Direction.UP ? Use.IN : side == Direction.DOWN ? Use.OUT : Use.OFF;
+        return side == EnumFacing.UP ? Use.IN : side == EnumFacing.DOWN ? Use.OUT : Use.OFF;
     }
 
     /** The same with one side moved on to its next use. */
-    MachineSetup next(Direction side, Optional<Direction> only) {
+    MachineSetup next(EnumFacing side, Optional<EnumFacing> only) {
         List<Use> now = new ArrayList<>();
-        for (Direction d : Direction.values()) now.add(use(d, only));
+        for (EnumFacing d : EnumFacing.values()) now.add(use(d, only));
         now.set(side.ordinal(), after(now.get(side.ordinal()), Use.values()));
         return new MachineSetup(now, push, pull, blocking);
     }
-    MachineSetup turned(UnaryOperator<Direction> turn) {
+    MachineSetup turned(UnaryOperator<EnumFacing> turn) {
         if (sides.isEmpty()) return this;
         Use[] now = new Use[SIDES];
         Arrays.fill(now, Use.OFF);
-        for (Direction d : Direction.values()) now[turn.apply(d).ordinal()] = sides.get(d.ordinal());
+        for (EnumFacing d : EnumFacing.values()) now[turn.apply(d).ordinal()] = sides.get(d.ordinal());
         return new MachineSetup(List.of(now), push, pull, blocking);
     }
     MachineSetup withPush(boolean v) { return new MachineSetup(sides, v, pull, blocking); }

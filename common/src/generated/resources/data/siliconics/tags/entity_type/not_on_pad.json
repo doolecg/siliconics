@@ -1,9 +1,7 @@
 {
   "values": [
-    "#c:bosses",
-    "#c:capturing_not_supported",
+    "minecraft:ender_dragon",
     "minecraft:villager",
-    "minecraft:wandering_trader",
-    "minecraft:warden"
+    "minecraft:wither"
   ]
 }

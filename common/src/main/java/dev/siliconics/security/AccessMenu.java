@@ -1,9 +1,17 @@
 package dev.siliconics.security;
 
+import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.LevelResource;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.SimpleMenuProvider;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -21,18 +29,12 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import com.mojang.authlib.GameProfile;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** Who may do what on one network, and what has happened to its security. Every change needs the right to manage. */
@@ -57,8 +59,8 @@ public final class AccessMenu extends SyncedMenu {
 
     private final long device;
 
-    public AccessMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, 0L); }
-    private AccessMenu(int id, Inventory inventory, long device) {
+    public AccessMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, 0L); }
+    private AccessMenu(int id, InventoryPlayer inventory, long device) {
         super(Security.ACCESS_MENU.get(), id, inventory);
         this.device = device;
     }
@@ -67,10 +69,10 @@ public final class AccessMenu extends SyncedMenu {
     static void settings() {}
 
     /** Opens the rights of the network this device is in. Returns false, and says why, if the player may not manage it. */
-    public static boolean open(ServerPlayer player, NetDevice device) {
+    public static boolean open(EntityPlayerMP player, NetDevice device) {
         long id = device.id();
         if (!mayManage(player, id)) {
-            player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
+            Players.displayClientMessage(player, Component.translatable("siliconics.refused.manage"), true);
             return false;
         }
         Platform.GET.openMenu(player, new SimpleMenuProvider((window, inventory, who) -> new AccessMenu(window, inventory, id), Text.of("access.title")), buf -> {});
@@ -78,26 +80,26 @@ public final class AccessMenu extends SyncedMenu {
     }
 
     /** The right to manage, or being an operator where the setting lets them. */
-    public static boolean mayManage(ServerPlayer player, long device) {
-        MinecraftServer server = player.level().getServer();
-        return Networks.of(server).allows(player, device, Right.MANAGE) || OPERATORS.get() && server.getPlayerList().isOp(player.getGameProfile());
+    public static boolean mayManage(EntityPlayerMP player, long device) {
+        MinecraftServer server = player.world.getMinecraftServer();
+        return Networks.of(server).allows(player, device, Right.MANAGE) || OPERATORS.get() && Servers.isOp(server.getPlayerList(), player.getGameProfile());
     }
 
-    @Override public boolean stillValid(Player who) {
-        if (!(who instanceof ServerPlayer p)) return true;
-        return Networks.of(p.level().getServer()).device(device) != null && mayManage(p, device);
+    @Override public boolean canInteractWith(EntityPlayer who) {
+        if (!(who instanceof EntityPlayerMP p)) return true;
+        return Networks.of(p.world.getMinecraftServer()).device(device) != null && mayManage(p, device);
     }
 
     // ------------------------------------------------------------------ view
     @Override protected void write(RegistryFriendlyByteBuf buf) {
-        MinecraftServer server = ((ServerPlayer) player).level().getServer();
+        MinecraftServer server = ((EntityPlayerMP) player).world.getMinecraftServer();
         Networks n = Networks.of(server);
         Access access = n.access(device);
         List<Row> out = new ArrayList<>();
         if (!Access.NOBODY.equals(access.owner())) out.add(new Row(OWNER, access.owner().toString(), Component.literal(Defence.name(server, access.owner())), (1 << Right.values().length) - 1));
         out.add(new Row(EVERYONE, "", Text.of("access.everyone"), bits(access.everyone())));
         Set<String> teams = new TreeSet<>(access.teams().keySet());
-        for (PlayerTeam t : server.getScoreboard().getPlayerTeams()) teams.add(t.getName());
+        for (ScorePlayerTeam t : Servers.getScoreboard(server).getTeams()) teams.add(t.getName());
         for (String t : teams) out.add(new Row(TEAM, t, Text.of("access.team", t), bits(access.teams().getOrDefault(t, Set.of()))));
         access.players().keySet().stream().sorted(Comparator.comparing((UUID id) -> Defence.name(server, id).toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder()))
                 .forEach(id -> out.add(new Row(PLAYER, id.toString(), Component.literal(Defence.name(server, id)), bits(access.players().get(id)))));
@@ -109,7 +111,7 @@ public final class AccessMenu extends SyncedMenu {
             buf.writeByte(r.rights);
         }
         List<SecurityData.Event> events = SecurityData.of(server).log(n, device);
-        long now = server.overworld().getGameTime();
+        long now = Servers.overworld(server).getTotalWorldTime();
         buf.writeVarInt(events.size());
         // Newest first, as it is read.
         for (int i = events.size() - 1; i >= 0; i--) {
@@ -136,17 +138,17 @@ public final class AccessMenu extends SyncedMenu {
     }
 
     // ------------------------------------------------------------------ changes
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (!mayManage(player, device)) return;
-        MinecraftServer server = player.level().getServer();
+        MinecraftServer server = player.world.getMinecraftServer();
         Networks n = Networks.of(server);
         Access access = n.access(device);
-        Component actor = Component.literal(player.getScoreboardName());
+        Component actor = Component.literal(player.getName());
         Access next;
         Component line;
         if (action == ADD) {
             GameProfile found = known(server, buf.readUtf(16).strip());
-            if (found == null) { player.displayClientMessage(Text.of("access.unknown"), true); return; }
+            if (found == null) { Players.displayClientMessage(player, Text.of("access.unknown"), true); return; }
             // The owner holds every right without a grant, and someone listed already keeps what they have.
             if (found.getId().equals(access.owner()) || access.players().containsKey(found.getId())) return;
             next = access.withPlayer(found.getId(), Set.of(Right.VIEW));
@@ -170,7 +172,7 @@ public final class AccessMenu extends SyncedMenu {
                 if (held == null) return;
                 target = Component.literal(Defence.name(server, id));
             } else if (type == TEAM) {
-                if (!access.teams().containsKey(key) && server.getScoreboard().getPlayerTeam(key) == null) return;
+                if (!access.teams().containsKey(key) && Servers.getScoreboard(server).getTeam(key) == null) return;
                 held = access.teams().getOrDefault(key, Set.of());
                 target = Text.of("access.team", key);
             } else if (type == EVERYONE && action == TOGGLE) {
@@ -198,16 +200,16 @@ public final class AccessMenu extends SyncedMenu {
      * save file here are looked up, and by id.
      */
     private static @Nullable GameProfile known(MinecraftServer server, String name) {
-        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        EntityPlayerMP online = server.getPlayerList().getPlayerByUsername(name);
         if (online != null) return online.getGameProfile();
-        var cache = server.getProfileCache();
+        var cache = server.getPlayerProfileCache();
         if (cache == null) return null;
-        Path folder = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        Path folder = Servers.getWorldPath(server, LevelResource.PLAYER_DATA_DIR);
         if (!Files.isDirectory(folder)) return null;
         try (Stream<Path> files = Files.list(folder)) {
             return files.map(f -> f.getFileName().toString()).filter(f -> f.length() == 40 && f.endsWith(".dat"))
                     .map(f -> uuid(f.substring(0, 36))).filter(java.util.Objects::nonNull)
-                    .flatMap(id -> cache.get(id).stream())
+                    .flatMap(id -> Servers.profile(cache, id).stream())
                     .filter(p -> name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

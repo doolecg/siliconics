@@ -1,15 +1,17 @@
 package dev.siliconics.making;
 
-import dev.siliconics.mc.SimpleRecipeSerializer;
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.phys.shapes.Shapes;
+import dev.siliconics.mc.BaseItem;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.RecipeSerializer;
+import dev.siliconics.mc.RecipeType;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Shapes;
+import dev.siliconics.mc.SimpleRecipeSerializer;
+import net.minecraft.item.Item;
 
 /** The chip chain: its items, the lithography machine with its recipe type, and the generator. */
 public final class Making {
@@ -24,10 +26,10 @@ public final class Making {
     }
     public static final Reg.Entry<Item> QUANTUM_MASK = Reg.item("mask_quantum", Making::mask);
 
-    private static Item mask(Item.Properties p) { return new Item(p.stacksTo(1)); }
+    private static Item mask(ItemProperties p) { return new BaseItem(p.stacksTo(1)); }
 
-    public static final MachineBlock.Machine<Lithography> LITHOGRAPHY = MachineBlock.machine("lithography", Lithography::new, true, Shapes.block());
-    public static final MachineBlock.Machine<Generator> GENERATOR = MachineBlock.machine("generator", Generator::new, true, null);
+    public static final MachineBlock.Machine<Lithography> LITHOGRAPHY = MachineBlock.machine("lithography", Lithography::new, Shapes.block());
+    public static final MachineBlock.Machine<Generator> GENERATOR = MachineBlock.machine("generator", Generator::new, null);
     public static final Reg.Entry<MenuType<LithographyMenu>> LITHOGRAPHY_MENU = Reg.menu("lithography", LithographyMenu::new);
     public static final Reg.Entry<MenuType<GeneratorMenu>> GENERATOR_MENU = Reg.menu("generator", GeneratorMenu::new);
 

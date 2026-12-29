@@ -1,4 +1,4 @@
 {
-  "block": "#minecraft:diamond_ores",
+  "block": "#c:ores/diamond",
   "weight": 3
 }

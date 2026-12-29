@@ -2,15 +2,16 @@ package dev.siliconics.rack;
 
 import dev.siliconics.Packets;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The front of a rack: what is in each place. A click on a unit opens its own screen. */
@@ -22,19 +23,19 @@ public final class RackMenu extends SyncedMenu {
     public List<View> units = List.of();
     private final @Nullable RackEntity rack;
 
-    public RackMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public RackMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, (RackEntity) null);
         extra.readBlockPos();
     }
-    public RackMenu(int id, Inventory inventory, @Nullable RackEntity rack) {
+    public RackMenu(int id, InventoryPlayer inventory, @Nullable RackEntity rack) {
         super(Rack.MENU.get(), id, inventory);
         this.rack = rack;
     }
 
-    @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    @Override public ItemStack transferStackInSlot(EntityPlayer player, int index) { return ItemStack.EMPTY; }
 
-    @Override public boolean stillValid(Player player) {
-        return rack == null || Container.stillValidBlockEntity(rack, player) && (!(player instanceof ServerPlayer p) || rack.allows(p, Right.VIEW));
+    @Override public boolean canInteractWith(EntityPlayer player) {
+        return rack == null || Containers.stillValidBlockEntity(rack, player) && (!(player instanceof EntityPlayerMP p) || rack.allows(p, Right.VIEW));
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -55,12 +56,12 @@ public final class RackMenu extends SyncedMenu {
         units = out;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == OPEN && rack != null) rack.openUnit(player, buf.readVarInt());
     }
 
     /** Server side: does what the screen asked, as if the client had. */
-    public void perform(ServerPlayer player, int action, java.util.function.Consumer<RegistryFriendlyByteBuf> arguments) {
-        action(player, action, Packets.unpack(player.registryAccess(), Packets.pack(player.registryAccess(), arguments)));
+    public void perform(EntityPlayerMP player, int action, java.util.function.Consumer<RegistryFriendlyByteBuf> arguments) {
+        action(player, action, Packets.unpack(Entities.registryAccess(player), Packets.pack(Entities.registryAccess(player), arguments)));
     }
 }

@@ -1,0 +1,22 @@
+{
+  "parent": "siliconics:root",
+  "display": {
+    "icon": {
+      "item": "siliconics:ruined_rack"
+    },
+    "title": {
+      "translate": "advancements.siliconics.ruins_found.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.ruins_found.description"
+    }
+  },
+  "criteria": {
+    "found": {
+      "trigger": "siliconics:event",
+      "conditions": {
+        "id": "ruins_found"
+      }
+    }
+  }
+}

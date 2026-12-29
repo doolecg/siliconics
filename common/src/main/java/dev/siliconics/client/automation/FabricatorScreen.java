@@ -14,16 +14,18 @@ import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Screen;
+import dev.siliconics.mc.Util;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.Util;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** A fabricator at work: what goes in, the arm that welds it, and what comes out. Under it the order from its own stick. */
@@ -42,11 +44,11 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
     private @Nullable ResKey making;
     private long since;
 
-    public FabricatorScreen(FabricatorMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, FabricatorMenu.WIDTH, Layout.height(FabricatorMenu.PLAYER_Y)); }
+    public FabricatorScreen(FabricatorMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, FabricatorMenu.WIDTH, Layout.height(FabricatorMenu.PLAYER_Y)); }
 
-    private Keys keys() { return Keys.in(minecraft.level.registryAccess()); }
+    private Keys keys() { return Keys.in(Levels.registryAccess(minecraft.world)); }
     private Component name(ResKey key) { return keys().name(key); }
-    private @Nullable Recipe own() { return RecipeStick.read(menu.slots.getFirst().getItem()); }
+    private @Nullable Recipe own() { return RecipeStick.read(menu.inventorySlots.getFirst().getStack()); }
     private boolean ready() { return menu.mayCraft && menu.state != State.NO_NETWORK && (menu.order == Order.RUNNING || own() != null && menu.order != Order.PLANNING); }
 
     @Override protected void build() {
@@ -66,7 +68,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
     /** One more craft or one less, and sixteen with shift. */
     private void step(int x, String sign, int direction) {
         button(x, CONTROLS_Y, STEP, Layout.BUTTON, Component.literal(sign), () -> {
-            long each = own() == null ? 1 : own().result().amount(), by = each * (hasShiftDown() ? 16 : 1), now = Math.max(0, parsed(amount.getValue()));
+            long each = own() == null ? 1 : own().result().amount(), by = each * (isShiftKeyDown() ? 16 : 1), now = Math.max(0, parsed(amount.getValue()));
             // From 1 a step up leads to a whole craft and not to one item more than it.
             long to = direction > 0 ? now / each * each + by : (now + each - 1) / each * each - by;
             amount.setValue(Long.toString(Math.clamp(to, 1, 999_999)));
@@ -199,7 +201,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
         int room = X + W - SAY_X;
         if (menu.order == Order.NONE && own != null) {
             // Its picture says more in this place than half of its name.
-            int at = SAY_X + Math.min(font.width(words) + Layout.GAP, room - 16);
+            int at = SAY_X + Math.min(Fonts.width(font, words) + Layout.GAP, room - 16);
             g.item(keys().shown(own.result().key()), at, FabricatorMenu.STICK_Y + 1);
             if (own.result().amount() > 1) Theme.slotCount(g, font, Text.brief(own.result().amount()), at - 1, FabricatorMenu.STICK_Y, Theme.TEXT);
             more.add(Text.of("fabricator.times", Text.count(own.result().amount())));
@@ -207,6 +209,6 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
             room = at - Layout.SPLIT - SAY_X;
         }
         Theme.text(g, font, Theme.fit(font, words, room), SAY_X, CONTROLS_Y + 3, colour);
-        if (over(SAY_X, CONTROLS_Y, room, Layout.BUTTON)) tip(g, more.isEmpty() ? font.width(words) > room ? List.of(words) : List.of() : more);
+        if (over(SAY_X, CONTROLS_Y, room, Layout.BUTTON)) tip(g, more.isEmpty() ? Fonts.width(font, words) > room ? List.of(words) : List.of() : more);
     }
 }

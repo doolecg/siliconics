@@ -1,0 +1,26 @@
+{
+  "parent": "siliconics:first_terminal",
+  "display": {
+    "icon": {
+      "item": "siliconics:chip_advanced"
+    },
+    "title": {
+      "translate": "advancements.siliconics.advanced_chip.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.advanced_chip.description"
+    }
+  },
+  "criteria": {
+    "chip_advanced": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:chip_advanced"
+          }
+        ]
+      }
+    }
+  }
+}

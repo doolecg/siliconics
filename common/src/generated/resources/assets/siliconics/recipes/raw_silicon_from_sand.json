@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "q",
+    "s"
+  ],
+  "key": {
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "s": {
+      "type": "forge:ore_dict",
+      "ore": "sand"
+    }
+  },
+  "result": {
+    "item": "siliconics:raw_silicon"
+  }
+}

@@ -1,7 +1,7 @@
 package dev.siliconics.cable;
 
-import dev.siliconics.block.ModelBox;
 import dev.siliconics.block.ModelBox.Face;
+import dev.siliconics.block.ModelBox;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.cable.Aabb;
@@ -16,15 +16,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.DyeColor;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.util.math.BlockPos;
 
 /** Textures of cables. */
 public final class StrandLook {
     private StrandLook() {}
 
     public static String texture(CableType type, int colour) {
-        return "block/part/strand_" + (colour < 0 ? type.id : "dyed_" + DyeColor.byId(colour).getName());
+        return "block/part/strand_" + (colour < 0 ? type.id : "dyed_" + EnumDyeColor.byMetadata(colour).getName());
     }
 
     static ModelBox box(Box b, Strand s) {

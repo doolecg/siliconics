@@ -4,26 +4,29 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.computer.DriveItem;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.ExtraCodecs;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Holder;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Recipe;
+import dev.siliconics.mc.RecipeHolder;
+import dev.siliconics.mc.RecipeInput;
+import dev.siliconics.mc.RecipeSerializer;
+import dev.siliconics.mc.RecipeType;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
 import dev.siliconics.mc.StreamCodecs;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.ExtraCodecs;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.world.World;
 
 /**
  * One job of the lithography machine, read from a data file.
@@ -39,13 +42,13 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
 
     public record Portion(Ingredient ingredient, int count) {
         static final Codec<Portion> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Ingredient.CODEC.fieldOf("item").forGetter(Portion::ingredient),
+                GameCodecs.INGREDIENT.fieldOf("item").forGetter(Portion::ingredient),
                 ExtraCodecs.intRange(1, 64).optionalFieldOf("count", 1).forGetter(Portion::count)).apply(i, Portion::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Portion> STREAM_CODEC = StreamCodec.composite(
-                Ingredient.CONTENTS_STREAM_CODEC, Portion::ingredient, ByteBufCodecs.VAR_INT, Portion::count, Portion::new);
+                GameCodecs.INGREDIENT_STREAM, Portion::ingredient, ByteBufCodecs.VAR_INT, Portion::count, Portion::new);
 
         /** A drive that still holds something would lose it, so only an empty one will do. */
-        boolean takes(ItemStack stack) { return ingredient.test(stack) && DriveItem.empty(stack); }
+        boolean takes(ItemStack stack) { return ingredient.apply(stack) && DriveItem.empty(stack); }
         boolean isIn(ItemStack stack) { return takes(stack) && stack.getCount() >= count; }
     }
 
@@ -58,11 +61,11 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
     static final MapCodec<LithographyRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Portion.CODEC.fieldOf("input").forGetter(LithographyRecipe::input),
             Portion.CODEC.optionalFieldOf("second").forGetter(LithographyRecipe::second),
-            ItemStack.ITEM_NON_AIR_CODEC.fieldOf("mask").forGetter(LithographyRecipe::mask),
+            GameCodecs.ITEM.fieldOf("mask").forGetter(LithographyRecipe::mask),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("energy").forGetter(LithographyRecipe::energy),
             ExtraCodecs.POSITIVE_INT.fieldOf("ticks").forGetter(LithographyRecipe::ticks),
             Codec.BOOL.optionalFieldOf("clean", false).forGetter(LithographyRecipe::clean),
-            ItemStack.CODEC.fieldOf("result").forGetter(LithographyRecipe::result)).apply(i, LithographyRecipe::new));
+            GameCodecs.STACK.fieldOf("result").forGetter(LithographyRecipe::result)).apply(i, LithographyRecipe::new));
 
     static final StreamCodec<RegistryFriendlyByteBuf, LithographyRecipe> STREAM_CODEC = StreamCodecs.composite(
             Portion.STREAM_CODEC, LithographyRecipe::input,
@@ -71,17 +74,17 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
             ByteBufCodecs.VAR_INT, LithographyRecipe::energy,
             ByteBufCodecs.VAR_INT, LithographyRecipe::ticks,
             ByteBufCodecs.BOOL, LithographyRecipe::clean,
-            ItemStack.STREAM_CODEC, LithographyRecipe::result,
+            GameCodecs.STACK_STREAM, LithographyRecipe::result,
             LithographyRecipe::new);
 
     private static Collection<RecipeHolder<?>> seen;
     private static List<RecipeHolder<LithographyRecipe>> found = List.of();
 
-    /** Every lithography recipe known on this side. On 1.21.1 the client is sent every recipe, so both sides look alike. */
+    /** Every lithography recipe known on this side. Both sides read the same files. */
     @SuppressWarnings("unchecked")
-    public static synchronized Collection<RecipeHolder<LithographyRecipe>> all(Level level) {
+    public static synchronized Collection<RecipeHolder<LithographyRecipe>> all(World level) {
         // Hoppers ask often, so the list is picked out of all recipes only once for each load of the data.
-        Collection<RecipeHolder<?>> loaded = level.getRecipeManager().getRecipes();
+        Collection<RecipeHolder<?>> loaded = Levels.getRecipeManager(level).getRecipes();
         if (loaded != seen) {
             found = loaded.stream().filter(h -> h.value() instanceof LithographyRecipe).map(h -> (RecipeHolder<LithographyRecipe>) (RecipeHolder<?>) h).toList();
             seen = loaded;
@@ -89,8 +92,8 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
         return found;
     }
 
-    @Override public boolean matches(Input in, Level level) {
-        return input.isIn(in.wafer()) && in.mask().is(mask) && second.map(p -> p.isIn(in.extra())).orElse(in.extra().isEmpty());
+    @Override public boolean matches(Input in, World level) {
+        return input.isIn(in.wafer()) && Stacks.is(in.mask(), mask) && second.map(p -> p.isIn(in.extra())).orElse(in.extra().isEmpty());
     }
     @Override public ItemStack assemble(Input in, HolderLookup.Provider registries) { return result.copy(); }
     @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return result; }

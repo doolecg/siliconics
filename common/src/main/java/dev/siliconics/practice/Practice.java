@@ -6,6 +6,11 @@ import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
 import dev.siliconics.Saves;
 import dev.siliconics.Siliconics;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.practice.Course.Chapter;
 import dev.siliconics.practice.Course.Step;
@@ -19,12 +24,13 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Runs the practice world: which chapter and step it has reached, whether the step is done, and what its player is told. Does nothing in any other world. */
@@ -88,14 +94,16 @@ public final class Practice extends Saves.Data {
             of(server).begin(server);
         });
         Hooks.PLAYER_JOINED.add(player -> {
-            Practice p = of(player.level().getServer());
+            Practice p = of(player.world.getMinecraftServer());
             if (p.active) p.joined(player);
         });
         Hooks.SERVER_TICK.add(server -> {
             Practice p = of(server);
             if (p.active) p.tick(server);
         });
-        Packets.onServer(CHANNEL, (player, buf) -> of(player.level().getServer()).asked(player, buf.readVarInt(), buf.readVarInt()));
+        // A click opens the book on a stand, and must not turn it as well.
+        Hooks.ENTITY_USED.add((player, entity, hand) -> Builder.reads(entity).isEmpty() ? null : EnumActionResult.SUCCESS);
+        Packets.onServer(CHANNEL, (player, buf) -> of(player.world.getMinecraftServer()).asked(player, buf.readVarInt(), buf.readVarInt()));
     }
 
     private void begin(MinecraftServer server) {
@@ -104,18 +112,19 @@ public final class Practice extends Saves.Data {
         chapter = Course.STREET;
         setDirty();
         Platform.GET.trust(server);
-        var source = server.createCommandSourceStack().withSuppressedOutput();
+        server.setDifficultyForAllWorlds(EnumDifficulty.PEACEFUL);
+        var source = Servers.createCommandSourceStack(server).withSuppressedOutput();
         for (String rule : List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamerule keepInventory true",
-                "gamerule sendCommandFeedback false", "time set 4000")) server.getCommands().performPrefixedCommand(source, rule);
+                "gamerule sendCommandFeedback false", "time set 4000")) Servers.getCommands(server).performPrefixedCommand(source, rule);
     }
 
-    private void joined(ServerPlayer player) {
+    private void joined(EntityPlayerMP player) {
         sent = new byte[0];
         if (room == null && (!built || tour() && stations != Stations.VERSION)) start(player, chapter);
     }
 
     /** Nothing is done for a player of an ordinary world, whatever they send. */
-    private void asked(ServerPlayer player, int what, int which) {
+    private void asked(EntityPlayerMP player, int what, int which) {
         // Nobody leaves while the stations are built, because they are built by the player.
         if (!active || phase == Phase.BUILDING && tour()) return;
         switch (what) {
@@ -138,32 +147,32 @@ public final class Practice extends Saves.Data {
     private Chapter course() { return Course.CHAPTERS.get(chapter); }
     private Step now() { return course().steps().get(step); }
     private boolean tour() { return course().id().equals(Course.TOUR); }
-    private static void visit(ServerPlayer player, int stop) { stand(player, Stations.before(stop), Stations.facing(stop), 5); }
+    private static void visit(EntityPlayerMP player, int stop) { stand(player, Stations.before(stop), Stations.facing(stop), 5); }
     private static BlockPos origin(int chapter) { return new BlockPos(chapter * APART, Builder.Y, ROW); }
 
-    private void start(ServerPlayer player, int which) {
-        player.closeContainer();
+    private void start(EntityPlayerMP player, int which) {
+        player.closeScreen();
         boolean again = chapter == which && built;
         chapter = which;
         step = 0;
         stop = -1;
         built = false;
         room = new Room(player, origin(which));
-        player.getInventory().clearContent();
-        ServerLevel level = player.level().getServer().overworld();
+        player.inventory.clear();
+        WorldServer level = Servers.overworld(player.world.getMinecraftServer());
         BlockPos stand = tour() ? Stations.START : room.spot(Room.WIDE / 2, Room.DEEP - 2);
         // The example stations stand along a street, and the chapters in a room with its back to the north.
         float yaw = tour() ? -90 : 180;
         stand(player, stand, yaw, tour() ? 0 : 10);
-        player.setRespawnPosition(level.dimension(), stand, yaw, true, false);
+        Players.setRespawnPosition(player, Levels.dimension(level), stand, yaw, true, false);
         // They stay as they are when the player comes back, until the player asks for them anew.
         stages = tour() && (again || stations != Stations.VERSION) ? new ArrayList<>(Stations.STAGES) : List.of();
         if (!stages.isEmpty()) stations = 0;
         become(Phase.BUILDING);
     }
 
-    private static void stand(ServerPlayer player, BlockPos at, float yaw, float pitch) {
-        player.teleportTo(player.level().getServer().overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, pitch);
+    private static void stand(EntityPlayerMP player, BlockPos at, float yaw, float pitch) {
+        Players.teleportTo(player, Servers.overworld(player.world.getMinecraftServer()), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), yaw, pitch);
     }
 
     private void become(Phase next) {
@@ -173,17 +182,17 @@ public final class Practice extends Saves.Data {
         setDirty();
     }
 
-    private static void give(ServerPlayer player, List<String> items) {
+    private static void give(EntityPlayerMP player, List<String> items) {
         for (String item : items) {
             String[] part = item.split(" ");
             ItemStack stack = Builder.stack(part[0], Integer.parseInt(part[1]));
-            if (stack.is(Wifi.PORTABLE.get())) PortableTerminalItem.setEnergy(stack, Wifi.capacity());
-            player.getInventory().placeItemBackInInventory(stack);
+            if (Stacks.is(stack, Wifi.PORTABLE.get())) PortableTerminalItem.setEnergy(stack, Wifi.capacity());
+            Players.giveBack(player.inventory, stack);
         }
     }
 
     private void tick(MinecraftServer server) {
-        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        List<EntityPlayerMP> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         // The room belongs to whoever started the chapter, and goes to another player once they have left or come back to life.
         if (room == null || !players.contains(room.p)) room = new Room(players.getFirst(), origin(chapter));
@@ -248,7 +257,7 @@ public final class Practice extends Saves.Data {
             // A part that went wrong leaves a gap in the example, which is better than taking the world down with it.
             Siliconics.LOG.warn("Part {} of the example stations is not complete", stage, e);
         }
-        room.p.getInventory().clearContent();
+        room.p.inventory.clear();
     }
 
     private void begin() {
@@ -269,7 +278,7 @@ public final class Practice extends Saves.Data {
     }
 
     /** Sends where the course has got to, if that is news. */
-    private void tell(List<ServerPlayer> players) {
+    private void tell(List<EntityPlayerMP> players) {
         List<BlockPos> marks = phase == Phase.DOING ? now().marks().apply(room) : List.of();
         Consumer<RegistryFriendlyByteBuf> write = out -> {
             out.writeVarInt(chapter);
@@ -280,10 +289,10 @@ public final class Practice extends Saves.Data {
             marks.forEach(out::writeBlockPos);
             out.writeBoolean(show);
         };
-        byte[] now = Packets.pack(room.level.registryAccess(), write);
+        byte[] now = Packets.pack(Levels.registryAccess(room.level), write);
         if (Arrays.equals(now, sent)) return;
         sent = now;
-        for (ServerPlayer p : players) Packets.send(p, CHANNEL, write);
+        for (EntityPlayerMP p : players) Packets.send(p, CHANNEL, write);
         show = false;
     }
 }

@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ene",
+    "fcf",
+    "ggg"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "f": {
+      "item": "siliconics:glass_fibre"
+    },
+    "c": {
+      "item": "siliconics:nic_10g"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:nic_100g"
+  }
+}

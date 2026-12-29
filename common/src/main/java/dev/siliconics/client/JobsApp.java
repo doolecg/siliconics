@@ -1,6 +1,5 @@
 package dev.siliconics.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
 import dev.siliconics.client.guide.GuideClient;
@@ -11,7 +10,11 @@ import dev.siliconics.core.cron.Edit;
 import dev.siliconics.core.cron.Problem;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.EditBox;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.InputConstants;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
@@ -24,10 +27,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.GuiScreen;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -121,7 +121,7 @@ final class JobsApp extends App {
     /** The next button of the row at the top, as wide as its words. */
     private dev.siliconics.client.ui.UiButton tool(String words, Runnable press) {
         Component label = Text.of("tasks." + words);
-        int wide = font.width(label) + 10;
+        int wide = Fonts.width(font, label) + 10;
         var made = os.put(bar, y, wide, Layout.BUTTON, label, press);
         bar += wide + Layout.SPLIT;
         return made;
@@ -164,7 +164,7 @@ final class JobsApp extends App {
         }
         if (job().text.isBlank()) {
             Component words = Text.of("tasks.new");
-            int wide = font.width(words) + 20;
+            int wide = Fonts.width(font, words) + 20;
             os.put(viewX + (viewW - wide) / 2, viewY() + (viewH - Layout.BUTTON) / 2, wide, Layout.BUTTON, words, () -> { change(FIRST); choose(List.of(), false); });
         } else if (adding && flow != null) kinds(this::add);
         else if (form != null) fields();
@@ -174,11 +174,11 @@ final class JobsApp extends App {
     private void kinds(Consumer<String> press) {
         // Each as wide as its word, with what is left shared among them, so that the long words are not cut.
         int left = viewX - 1, words = 0;
-        for (String[] kind : KINDS) words += font.width(Text.of("tasks.kind." + kind[0]));
+        for (String[] kind : KINDS) words += Fonts.width(font, Text.of("tasks.kind." + kind[0]));
         int spare = viewW + 2 - words - Layout.SPLIT * (KINDS.length - 1);
         for (int i = 0; i < KINDS.length; i++) {
             String[] kind = KINDS[i];
-            int wide = font.width(Text.of("tasks.kind." + kind[0])) + spare * (i + 1) / KINDS.length - spare * i / KINDS.length;
+            int wide = Fonts.width(font, Text.of("tasks.kind." + kind[0])) + spare * (i + 1) / KINDS.length - spare * i / KINDS.length;
             os.put(left, formY + WORDS, wide, Layout.BUTTON, Text.of("tasks.kind." + kind[0]), () -> press.accept(kind[1])).tip(() -> List.of(Text.of("tasks.kind." + kind[0] + ".tip")));
             left += wide + Layout.SPLIT;
         }
@@ -196,7 +196,7 @@ final class JobsApp extends App {
             JobForm.Cell c = form.cells.get(i);
             if (!c.options.isEmpty()) {
                 os.put(left, formY + WORDS, widths[i], Layout.BUTTON, Component.empty(), () -> {
-                    int step = Screen.hasShiftDown() ? -1 : 1;
+                    int step = GuiScreen.isShiftKeyDown() ? -1 : 1;
                     c.value = c.options.get(Math.floorMod(c.options.indexOf(c.value) + step, c.options.size()));
                     // Another unit or condition can have other fields.
                     if (apply()) os.rebuild();
@@ -494,7 +494,7 @@ final class JobsApp extends App {
             return true;
         }
         if (!onView(mx, my)) return false;
-        if (Screen.hasShiftDown()) pan(scrollY * 16, 0);
+        if (GuiScreen.isShiftKeyDown()) pan(scrollY * 16, 0);
         else pan(scrollX * 16, scrollY * 16);
         return true;
     }
@@ -602,7 +602,7 @@ final class JobsApp extends App {
         Component said = reading(d);
         boolean wrong = formProblem != null || d.problem.isPresent() || d.unknown.isPresent();
         os.lines(g, left + Layout.PAD, noteY + Layout.PAD, room, wrong ? 2 : 1, said, wrong ? Theme.WARN : Theme.TEXT);
-        if (wrong && font.width(said) > room) return;
+        if (wrong && Fonts.width(font, said) > room) return;
         int low = noteY + Layout.PAD + Layout.LINE;
         if (menu.log.isEmpty()) {
             Theme.text(g, font, Text.of("tasks.log.empty"), left + Layout.PAD, low, Theme.MUTED);

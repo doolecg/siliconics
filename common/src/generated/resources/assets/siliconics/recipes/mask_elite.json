@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " d ",
+    "nmn",
+    " d "
+  ],
+  "key": {
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "m": {
+      "item": "siliconics:mask_advanced"
+    }
+  },
+  "result": {
+    "item": "siliconics:mask_elite"
+  }
+}

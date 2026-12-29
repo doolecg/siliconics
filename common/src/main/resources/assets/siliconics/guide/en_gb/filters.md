@@ -19,9 +19,10 @@ Use the filter in the air, or put it in a card and press **Set up filter**. Clic
 | Write | For |
 |---|---|
 | `iron_ingot` | One item |
+| `wool:14` | One kind of an item: red wool |
 | `water` | A fluid |
 | `#c:ingots` | Every ingot of every mod |
-| `@create` | Everything of one mod |
+| `@ic2` | Everything of one mod |
 
 Click **Allow** on a line to change it to **Not**, which always wins. `#c:ingots` on Allow and `gold_ingot` on Not lets in every ingot but gold. With only Not lines, everything else passes.
 

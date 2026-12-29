@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "cpc",
+    "sqs",
+    "ccc"
+  ],
+  "key": {
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "p": {
+      "item": "minecraft:chorus_fruit_popped"
+    },
+    "s": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:quantum_plate",
+    "count": 4
+  }
+}

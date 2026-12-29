@@ -1,18 +1,18 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The parts in a cryostat whose shell is not whole, and what the shell lacks. */
@@ -27,35 +27,35 @@ public final class CryostatMenu extends SyncedMenu {
     /** What the shell lacks, or nothing while it is not known. */
     public Component fault = Component.empty();
 
-    public CryostatMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public CryostatMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(Cryostat.WORLDS), null);
         extra.readBlockPos();
     }
-    CryostatMenu(int id, Inventory inventory, Cryostat cryostat) { this(id, inventory, cryostat, cryostat); }
+    CryostatMenu(int id, InventoryPlayer inventory, Cryostat cryostat) { this(id, inventory, cryostat, cryostat); }
 
-    private CryostatMenu(int id, Inventory inventory, Container held, @Nullable Cryostat cryostat) {
+    private CryostatMenu(int id, InventoryPlayer inventory, IInventory held, @Nullable Cryostat cryostat) {
         super(Quantum.CRYOSTAT_MENU.get(), id, inventory);
         this.cryostat = cryostat;
-        for (int i = 0; i < Cryostat.WORLDS; i++) addSlot(new Held(held, i, i == Cryostat.QPU ? QPU_X : DRIVES_X + (i - Cryostat.DRIVES) * 18, SLOT_Y));
+        for (int i = 0; i < Cryostat.WORLDS; i++) addSlotToContainer(new Held(held, i, i == Cryostat.QPU ? QPU_X : DRIVES_X + (i - Cryostat.DRIVES) * 18, SLOT_Y));
         playerSlots(inventory, 8, PLAYER_Y);
     }
 
     private final class Held extends Slot {
-        private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (cryostat == null || from.canPlaceItem(getContainerSlot(), stack)); }
-        @Override public boolean mayPickup(Player who) { return mayChange(); }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        private final IInventory from;
+        Held(IInventory from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
+        @Override public boolean isItemValid(ItemStack stack) { return mayChange() && (cryostat == null || from.isItemValidForSlot(getSlotIndex(), stack)); }
+        @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+        @Override public int getSlotStackLimit() { return 1; }
+        @Override public int getItemStackLimit(ItemStack stack) { return 1; }
     }
 
-    private boolean mayChange() { return cryostat == null || player instanceof ServerPlayer p && cryostat.allows(p, Right.MANAGE); }
+    private boolean mayChange() { return cryostat == null || player instanceof EntityPlayerMP p && cryostat.allows(p, Right.MANAGE); }
 
-    @Override public boolean stillValid(Player player) { return cryostat == null || cryostat.stillValid(player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return cryostat == null || cryostat.isUsableByPlayer(player); }
 
-    @Override public void broadcastChanges() {
+    @Override public void detectAndSendChanges() {
         if (cryostat != null && labelled++ % 20 == 0) cryostat.label();
-        super.broadcastChanges();
+        super.detectAndSendChanges();
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -68,5 +68,5 @@ public final class CryostatMenu extends SyncedMenu {
         fault = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {}
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {}
 }

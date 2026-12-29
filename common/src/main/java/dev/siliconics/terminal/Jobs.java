@@ -8,13 +8,13 @@ import dev.siliconics.core.sim.Capacity;
 import dev.siliconics.core.sim.Demand;
 import dev.siliconics.core.sim.Diagnose;
 import dev.siliconics.core.sim.Part;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.network.Network;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.jspecify.annotations.Nullable;
 
 /** The craft jobs of a network as players see them. */

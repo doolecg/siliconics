@@ -6,6 +6,10 @@ import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Networks;
@@ -13,14 +17,12 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The front of a switch or router: its ports, what is at the other end of each, and the settings of the managed ones. */
@@ -36,7 +38,7 @@ public final class SwitchMenu extends SyncedMenu {
     public record Listed(String name, String kind, String address) {}
 
     public final Switch.Model model;
-    private final Container parts;
+    private final IInventory parts;
     private final @Nullable Switch unit;
 
     public final List<Port> ports = new ArrayList<>();
@@ -45,12 +47,12 @@ public final class SwitchMenu extends SyncedMenu {
     /** Bit 1 to 16 set for each VLAN a router was told to join. */
     public int joins;
 
-    public SwitchMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public SwitchMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, extra.readEnum(Switch.Model.class), null);
     }
-    public SwitchMenu(int id, Inventory inventory, Switch unit) { this(id, inventory, unit.model(), unit); }
+    public SwitchMenu(int id, InventoryPlayer inventory, Switch unit) { this(id, inventory, unit.model(), unit); }
 
-    private SwitchMenu(int id, Inventory inventory, Switch.Model model, @Nullable Switch unit) {
+    private SwitchMenu(int id, InventoryPlayer inventory, Switch.Model model, @Nullable Switch unit) {
         super(Gear.SWITCH_MENU.get(), id, inventory);
         this.model = model;
         this.unit = unit;
@@ -58,7 +60,7 @@ public final class SwitchMenu extends SyncedMenu {
         for (int i = 0; i < model.slots(); i++) {
             // A router keeps its firewall modules apart from its transceivers.
             int x = i < model.fibre ? Layout.MARGIN + i * Layout.SLOT : WIDTH - Layout.MARGIN - Layout.SLOT * (model.slots() - i);
-            addSlot(new PartSlot(i, x + 1, slotsTop(model) + 1));
+            addSlotToContainer(new PartSlot(i, x + 1, slotsTop(model) + 1));
         }
         for (int i = 0; i < model.ports(); i++) ports.add(Port.EMPTY);
         playerSlots(inventory, Layout.playerX(WIDTH), inventoryTop(model));
@@ -85,25 +87,25 @@ public final class SwitchMenu extends SyncedMenu {
 
     private final class PartSlot extends Slot {
         PartSlot(int index, int x, int y) { super(parts, index, x, y); }
-        @Override public boolean mayPlace(ItemStack stack) {
-            if (unit == null) return getContainerSlot() < model.fibre ? stack.is(Gear.TRANSCEIVER.get()) || stack.is(Gear.FAST_TRANSCEIVER.get()) : stack.is(Gear.FIREWALL_MODULE.get());
-            return mayHandle(player) && unit.canPlaceItem(getContainerSlot(), stack);
+        @Override public boolean isItemValid(ItemStack stack) {
+            if (unit == null) return getSlotIndex() < model.fibre ? Stacks.is(stack, Gear.TRANSCEIVER.get()) || Stacks.is(stack, Gear.FAST_TRANSCEIVER.get()) : Stacks.is(stack, Gear.FIREWALL_MODULE.get());
+            return mayHandle(player) && unit.isItemValidForSlot(getSlotIndex(), stack);
         }
-        @Override public boolean mayPickup(Player who) {
+        @Override public boolean canTakeStack(EntityPlayer who) {
             if (unit == null) return true;
             // A transceiver stays in while a fibre cable is plugged into it.
-            return mayHandle(who) && !(getContainerSlot() < model.fibre && unit.plugged(model.copper + getContainerSlot()));
+            return mayHandle(who) && !(getSlotIndex() < model.fibre && unit.plugged(model.copper + getSlotIndex()));
         }
-        @Override public int getMaxStackSize() { return 1; }
-        @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        @Override public int getSlotStackLimit() { return 1; }
+        @Override public int getItemStackLimit(ItemStack stack) { return 1; }
     }
 
-    private boolean mayHandle(Player who) { return allows(who, Right.MANAGE) && Remote.near(who, unit.host); }
-    private boolean allows(Player who, Right right) {
-        return who instanceof ServerPlayer p && Networks.of(p.level().getServer()).allows(p, unit.id(), right);
+    private boolean mayHandle(EntityPlayer who) { return allows(who, Right.MANAGE) && Remote.near(who, unit.host); }
+    private boolean allows(EntityPlayer who, Right right) {
+        return who instanceof EntityPlayerMP p && Networks.of(p.world.getMinecraftServer()).allows(p, unit.id(), right);
     }
 
-    @Override public boolean stillValid(Player who) { return unit == null || Remote.stillValid(who, unit); }
+    @Override public boolean canInteractWith(EntityPlayer who) { return unit == null || Remote.stillValid(who, unit); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         Networks networks = unit.networks();
@@ -162,14 +164,14 @@ public final class SwitchMenu extends SyncedMenu {
         for (int i = buf.readVarInt(); i > 0; i--) devices.add(new Listed(buf.readUtf(), buf.readUtf(), buf.readUtf()));
     }
 
-    @Override protected void action(ServerPlayer from, int action, RegistryFriendlyByteBuf buf) { handle(from, action, buf); }
+    @Override protected void action(EntityPlayerMP from, int action, RegistryFriendlyByteBuf buf) { handle(from, action, buf); }
 
     /** Server side: does what a screen asked. Returns false if it was refused. */
-    public boolean perform(ServerPlayer from, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
-        return handle(from, action, Packets.unpack(from.registryAccess(), Packets.pack(from.registryAccess(), arguments)));
+    public boolean perform(EntityPlayerMP from, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
+        return handle(from, action, Packets.unpack(Entities.registryAccess(from), Packets.pack(Entities.registryAccess(from), arguments)));
     }
 
-    private boolean handle(ServerPlayer from, int action, RegistryFriendlyByteBuf buf) {
+    private boolean handle(EntityPlayerMP from, int action, RegistryFriendlyByteBuf buf) {
         if (unit == null) return false;
         switch (action) {
             case VLAN -> {
@@ -199,7 +201,7 @@ public final class SwitchMenu extends SyncedMenu {
         return true;
     }
 
-    private boolean mayConfigure(Player who, int port) {
+    private boolean mayConfigure(EntityPlayer who, int port) {
         return model.managed() && port >= 0 && port < model.ports() && allows(who, Right.MANAGE);
     }
 }

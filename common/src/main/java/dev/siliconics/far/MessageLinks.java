@@ -10,17 +10,17 @@ import dev.siliconics.core.comms.Address;
 import dev.siliconics.core.comms.Refusal;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.far.DishEntity.Dish;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GlobalPos;
 import dev.siliconics.network.Networks;
 import dev.siliconics.security.Defence;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -52,7 +52,7 @@ public final class MessageLinks {
      * also sent when no dish has that address, or none that is free and in range: another answer would tell a stranger where a
      * base is.
      */
-    public static @Nullable String ask(ServerPlayer player, Dish dish, String address) {
+    public static @Nullable String ask(EntityPlayerMP player, Dish dish, String address) {
         Networks n = dish.networks();
         if (!n.allows(player, dish.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         if (taken(n, dish.id())) return "siliconics.dish.taken";
@@ -70,7 +70,7 @@ public final class MessageLinks {
     }
 
     /** The same for two entangled links. The player has stood at the other one, so there is nothing to hide. */
-    static @Nullable String ask(ServerPlayer player, LinkEntity link, GlobalPos target) {
+    static @Nullable String ask(EntityPlayerMP player, LinkEntity link, GlobalPos target) {
         Networks n = link.device().networks();
         long to = n.entries().stream().filter(e -> e.pos().equals(target) && e.kind().equals(LinkEntity.KIND)).mapToLong(Networks.Entry::id).findFirst().orElse(0);
         if (to == 0) return "siliconics.link.gone";
@@ -78,16 +78,16 @@ public final class MessageLinks {
         return send(n, player, false, link.device().id(), to, "");
     }
 
-    private static @Nullable String send(Networks n, ServerPlayer player, boolean radio, long from, long to, String address) {
+    private static @Nullable String send(Networks n, EntityPlayerMP player, boolean radio, long from, long to, String address) {
         MinecraftServer server = n.server();
-        Refusal why = Comms.may(server, player.getUUID());
-        if (why == null && !Comms.take(n, player.getUUID())) why = Refusal.TOO_FAST;
+        Refusal why = Comms.may(server, player.getUniqueID());
+        if (why == null && !Comms.take(n, player.getUniqueID())) why = Refusal.TOO_FAST;
         if (why != null) return "siliconics." + Comms.key(why);
         // Those that nobody sees count too, or the limit would tell which are which.
-        if (requests(server).stream().filter(r -> r.player().equals(player.getUUID()) && r.from() != from).count() >= OPEN) return "siliconics.comms.ask.many";
+        if (requests(server).stream().filter(r -> r.player().equals(player.getUniqueID()) && r.from() != from).count() >= OPEN) return "siliconics.comms.ask.many";
         CommsData data = CommsData.of(server);
         data.removeRequests(r -> r.from() == from);
-        data.add(new Request(n.newRunId(), radio, from, to, address, player.getUUID(), System.currentTimeMillis()));
+        data.add(new Request(n.newRunId(), radio, from, to, address, player.getUniqueID(), System.currentTimeMillis()));
         return null;
     }
 
@@ -106,7 +106,7 @@ public final class MessageLinks {
     }
 
     /** Agrees to a request or turns it down. Returns why not as a translation key, or null when done. */
-    public static @Nullable String answer(ServerPlayer player, Computer at, int id, boolean yes) {
+    public static @Nullable String answer(EntityPlayerMP player, Computer at, int id, boolean yes) {
         Networks n = at.networks();
         Request r = open(at).stream().filter(x -> x.id() == id).findFirst().orElse(null);
         if (r == null) return "siliconics.comms.ask.gone";

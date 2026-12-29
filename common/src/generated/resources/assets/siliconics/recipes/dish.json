@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " i ",
+    "ini",
+    " c "
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "n": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    }
+  },
+  "result": {
+    "item": "siliconics:dish"
+  }
+}

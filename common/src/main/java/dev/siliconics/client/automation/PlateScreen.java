@@ -15,19 +15,22 @@ import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Rect2i;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 
 /**
  * A port plate: a tab for each cable, its four cards, the chosen card's mode, filter, priority and channel, and its other
@@ -38,8 +41,8 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             DYE_W = 8, DYE_X = RIGHT - 17 * DYE_W, STEPS_X = RIGHT - 86, MORE = 34, HALF_X = 89, HALF = RIGHT - HALF_X, PAGE = 54;
     /** The six sides of the block laid out flat, with north in the middle and its neighbours around it. */
     private static final int SIDE_X = LEFT, SIDE_Y = PlateMenu.AMOUNT_Y, SIDE_W = 18, SIDE_H = ROW;
-    private static final Map<Direction, int[]> CROSS = Map.of(Direction.UP, new int[] {1, 0}, Direction.WEST, new int[] {0, 1}, Direction.NORTH, new int[] {1, 1},
-            Direction.EAST, new int[] {2, 1}, Direction.SOUTH, new int[] {3, 1}, Direction.DOWN, new int[] {1, 2});
+    private static final Map<EnumFacing, int[]> CROSS = Map.of(EnumFacing.UP, new int[] {1, 0}, EnumFacing.WEST, new int[] {0, 1}, EnumFacing.NORTH, new int[] {1, 1},
+            EnumFacing.EAST, new int[] {2, 1}, EnumFacing.SOUTH, new int[] {3, 1}, EnumFacing.DOWN, new int[] {1, 2});
     /** The second page has its order or its priority where the first one has its filter. */
     private static final int ORDER_Y = PlateMenu.MODE_Y + ROW + Layout.GAP;
     /** Blue goes in, orange comes out, and purple does both. */
@@ -54,7 +57,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
     private int naming;
     private static final int NAME_PAUSE = 12;
 
-    public PlateScreen(PlateMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(PlateMenu.PLAYER_Y) - menu.up); }
+    public PlateScreen(PlateMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(PlateMenu.PLAYER_Y) - menu.up); }
 
     @Override protected Component heading() { return menu.target; }
 
@@ -119,7 +122,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         for (boolean page : new boolean[] {false, true}) for (int i = 0; i < CardItem.MODULES; i++) {
             int module = i;
             UiButton open = button(LEFT, y(page ? PlateMenu.MODULE_Y : PlateMenu.AMOUNT_Y) + (page ? 2 : 0), HALF, ROW, Component.empty(), () -> menu.send(PlateMenu.SET_FILTER, buf -> buf.writeVarInt(module)))
-                    .label(() -> fitters().size() == 1 ? Text.of("plate.set_filter") : Text.of("plate.set_filter.one", fitters().indexOf(module) + 1)).tip(() -> List.of(menu.filterIn(module).getHoverName()))
+                    .label(() -> fitters().size() == 1 ? Text.of("plate.set_filter") : Text.of("plate.set_filter.one", fitters().indexOf(module) + 1)).tip(() -> List.of(Stacks.getHoverName(menu.filterIn(module))))
                     .shown(() -> fitters().contains(module) && (page ? second() : filtering() && !amounted() && !watching()));
             filters.add(open);
         }
@@ -189,7 +192,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         if (at >= menu.tabs.size()) return List.of();
         PlateMenu.Tab t = menu.tabs.get(at);
         if (t.type() == null) return List.of(Text.of("plate.tab.cut"), Text.of("plate.tab.cut.tip"));
-        return List.of(Text.of("plate.tab", Cables.item(t.type()).getDefaultInstance().getHoverName(), t.to()), Text.of("plate.tab.tip"));
+        return List.of(Text.of("plate.tab", Stacks.getHoverName(Stacks.of(Cables.item(t.type()))), t.to()), Text.of("plate.tab.tip"));
     }
 
     /** The module slots with a filter in them. */
@@ -206,7 +209,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             if (at < 0) continue;
             boolean page = i >= CardItem.MODULES;
             int from = page ? HALF_X : LEFT, wide = page ? HALF : WIDE;
-            filters.get(i).setX(leftPos + from + Layout.part(at, in.size(), wide));
+            filters.get(i).setX(guiLeft + from + Layout.part(at, in.size(), wide));
             filters.get(i).setWidth(Layout.partWidth(at, in.size(), wide));
         }
     }
@@ -214,16 +217,16 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
     /** The button for the page is only there for a longer filter. The other two then make room for it. */
     private void placeRules() {
         int right = pages() > 1 ? RIGHT - PAGE - Layout.SPLIT : RIGHT;
-        kindOnly.setX(leftPos + right - PAGE);
+        kindOnly.setX(guiLeft + right - PAGE);
         rule.setWidth(right - PAGE - Layout.SPLIT - LEFT);
     }
 
     /** Together they fill the row. Each mode gets the width of its word, and an equal share of what is left. */
     private void placeModes() {
         if (menu.kind == null || menu.kind.modes().isEmpty()) return;
-        var names = menu.kind.modes().stream().map(mode -> font.width(Component.translatable(menu.kind.modeKey(mode)))).toList();
+        var names = menu.kind.modes().stream().map(mode -> Fonts.width(font, Component.translatable(menu.kind.modeKey(mode)))).toList();
         int spare = WIDE - (names.size() - 1) * Layout.SPLIT - names.stream().mapToInt(Integer::intValue).sum();
-        int x = leftPos + LEFT;
+        int x = guiLeft + LEFT;
         for (int i = 0; i < names.size(); i++) {
             var b = modes.get(menu.kind.modes().get(i));
             b.setX(x);
@@ -247,11 +250,11 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
     private static String lower(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
 
     /** A machine card gives each side a use. Any other card picks one side, and a second click goes back to the side of the plate. */
-    private void side(Direction side, Direction chosen) {
+    private void side(EnumFacing side, EnumFacing chosen) {
         if (is(CardKind.MACHINE)) menu.send(PlateMenu.USE, buf -> buf.writeByte(side.ordinal()));
         else menu.send(PlateMenu.SIDE, buf -> buf.writeByte(side == chosen ? -1 : side.ordinal()));
     }
-    private MachineSetup.Use use(Direction side) {
+    private MachineSetup.Use use(EnumFacing side) {
         if (is(CardKind.MACHINE)) return menu.settings.machine().use(side, menu.settings.side());
         if (menu.settings.side().orElse(menu.own) != side) return MachineSetup.Use.OFF;
         return switch (menu.settings.mode()) {
@@ -260,16 +263,16 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             default -> MachineSetup.Use.BOTH;
         };
     }
-    private int colour(Direction side) {
+    private int colour(EnumFacing side) {
         return switch (use(side)) { case OFF -> 0; case IN -> IN; case OUT -> OUT; case BOTH -> BOTH; };
     }
-    private List<Component> about(Direction side) {
+    private List<Component> about(EnumFacing side) {
         List<Component> out = new ArrayList<>(List.of(side(side), Text.of("plate.use." + lower(use(side)))));
         if (side == menu.own) out.add(Text.of("plate.side.here"));
         return out;
     }
 
-    private static Component side(Direction side) {
+    private static Component side(EnumFacing side) {
         return Text.of("plate.side." + (side == null ? "own" : side.getName()));
     }
 
@@ -315,12 +318,12 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
 
     @Override public List<Rect2i> covered() {
         List<Rect2i> out = super.covered();
-        if (menu.holder) out.add(new Rect2i(leftPos + CASE_X, topPos + caseY(), CASE_W, CASE_H));
+        if (menu.holder) out.add(new Rect2i(guiLeft + CASE_X, guiTop + caseY(), CASE_W, CASE_H));
         return out;
     }
     /** Without this a click in the holder would throw what is held into the world. */
     @Override protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
-        return super.hasClickedOutside(x, y, left, top, button) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
+        return super.hasClickedOutside(x, y, left, top, button) && !(menu.holder && x >= guiLeft + CASE_X && x < guiLeft && y >= guiTop + caseY() && y < guiTop + caseY() + CASE_H);
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -329,7 +332,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             Theme.text(g, font, Theme.fit(font, Text.of("card_holder.title"), 54), PlateMenu.HOLDER_X + 1, caseY() + Layout.MARGIN, Theme.TEXT);
         }
         if (!onPlate()) Theme.text(g, font, Text.of(menu.count == 1 ? "plate.in_hand" : "plate.in_hand.more", menu.count), Layout.WORDS, y(PlateMenu.CARD_Y) + 5, Theme.DIM);
-        if (hosting()) Theme.text(g, font, Text.of("plate.host"), HALF_X + 1, host.getY() - topPos - Layout.LINE, Theme.DIM);
+        if (hosting()) Theme.text(g, font, Text.of("plate.host"), HALF_X + 1, host.getY() - guiTop - Layout.LINE, Theme.DIM);
         if (menu.kind == null) {
             Theme.text(g, font, Text.of(menu.tab == 0 ? "plate.fit_card" : "plate.tab.empty"), Layout.WORDS, y(PlateMenu.MODE_Y) + 3, Theme.DIM);
             return;
@@ -370,9 +373,9 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         List<Drop> out = new ArrayList<>();
         for (int i = 0; i < CardSettings.SAMPLES; i++) {
             int at = menu.page * CardSettings.SAMPLES + i;
-            out.add(new Drop(new Rect2i(leftPos + FILTER_X + i * 18 + 1, topPos + y(PlateMenu.STICK_Y) + 1, 16, 16), stack -> menu.send(PlateMenu.SAMPLE, buf -> {
+            out.add(new Drop(new Rect2i(guiLeft + FILTER_X + i * 18 + 1, guiTop + y(PlateMenu.STICK_Y) + 1, 16, 16), stack -> menu.send(PlateMenu.SAMPLE, buf -> {
                 buf.writeVarInt(at);
-                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack.copyWithCount(1));
+                GameCodecs.STACK_STREAM.encode(buf, Stacks.copyWithCount(stack, 1));
             })));
         }
         return out;
@@ -387,12 +390,12 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         }
         if (machine() || sided()) CROSS.forEach((side, at) -> {
             Component letter = Text.of("plate.letter." + side.getName());
-            Theme.text(g, font, letter, SIDE_X + at[0] * SIDE_W + (SIDE_W - 1 - font.width(letter)) / 2, y(SIDE_Y) + at[1] * TAB_STEP + 3, colour(side) == 0 ? Theme.DIM : 0xFFFFFFFF);
+            Theme.text(g, font, letter, SIDE_X + at[0] * SIDE_W + (SIDE_W - 1 - Fonts.width(font, letter)) / 2, y(SIDE_Y) + at[1] * TAB_STEP + 3, colour(side) == 0 ? Theme.DIM : 0xFFFFFFFF);
         });
         int at = filterAt();
         if (at < 0) return;
         ItemStack shown = at < menu.filter.size() ? menu.filter.get(at) : ItemStack.EMPTY;
-        tip(g, List.of(shown.isEmpty() ? Text.of("plate.filter.tip") : shown.getHoverName()));
+        tip(g, List.of(shown.isEmpty() ? Text.of("plate.filter.tip") : Stacks.getHoverName(shown)));
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {

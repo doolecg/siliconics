@@ -1,0 +1,16 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "sss"
+  ],
+  "key": {
+    "s": {
+      "type": "forge:ore_dict",
+      "ore": "itemSilicon"
+    }
+  },
+  "result": {
+    "item": "siliconics:wafer",
+    "count": 2
+  }
+}

@@ -4,19 +4,19 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.quantum.CryostatMenu;
 import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The slots of a cryostat without a whole shell, and what is missing. */
 final class CryostatScreen extends SyncedScreen<CryostatMenu> {
     private static final int WIDTH = 176;
 
-    CryostatScreen(CryostatMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(CryostatMenu.PLAYER_Y)); }
+    CryostatScreen(CryostatMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.height(CryostatMenu.PLAYER_Y)); }
 
     @Override protected boolean quantum() { return true; }
 

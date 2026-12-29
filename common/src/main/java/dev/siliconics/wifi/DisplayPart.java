@@ -11,6 +11,18 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.storage.StorageIndex;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.Platform;
@@ -18,18 +30,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumHand;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -102,8 +107,8 @@ public final class DisplayPart extends CablePart {
     public boolean lit() { return lit; }
 
     private @Nullable ResKey shown() {
-        if (cable.getLevel() == null) return null;
-        Keys keys = Keys.in(cable.getLevel().registryAccess());
+        if (cable.getWorld() == null) return null;
+        Keys keys = Keys.in(Levels.registryAccess(cable.getWorld()));
         return fluid != null ? keys.of(fluid, patch) : keys.of(item);
     }
 
@@ -115,51 +120,51 @@ public final class DisplayPart extends CablePart {
     }
 
     // ------------------------------------------------------------------ clicks
-    @Override public boolean wants(Player player, ItemStack held) {
-        return !(held.getItem() instanceof HandTool) && (!held.isEmpty() || player.getMainHandItem().isEmpty());
+    @Override public boolean wants(EntityPlayer player, ItemStack held) {
+        return !(held.getItem() instanceof HandTool) && (!held.isEmpty() || player.getHeldItemMainhand().isEmpty());
     }
 
-    @Override public boolean use(ServerPlayer player, ItemStack held, BlockHitResult hit) {
+    @Override public boolean use(EntityPlayerMP player, ItemStack held, BlockHitResult hit) {
         // A tool that let the click pass must reach its own use, and not count as an empty hand.
-        if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getMainHandItem().isEmpty()) return false;
+        if (held.getItem() instanceof HandTool || held.isEmpty() && !player.getHeldItemMainhand().isEmpty()) return false;
         Network network = device.network();
         if (network == null) {
-            player.displayClientMessage(Text.of("display.off"), true);
+            Players.displayClientMessage(player, Text.of("display.off"), true);
             return true;
         }
         ResKey key = shown();
         if (key == null) {
-            if (held.isEmpty()) player.displayClientMessage(Text.of("display.blank"), true);
+            if (held.isEmpty()) Players.displayClientMessage(player, Text.of("display.blank"), true);
             else set(player, network, held);
         } else if (fluid != null) {
             useFluid(player, network, key, held);
         } else {
-            long now = player.level().getGameTime();
-            boolean same = !held.isEmpty() && key.equals(Keys.in(player.registryAccess()).of(held));
+            long now = player.world.getTotalWorldTime();
+            boolean same = !held.isEmpty() && key.equals(Keys.in(Entities.registryAccess(player)).of(held));
             // The first of the two clicks has often emptied the hand. Anything else in it is not a second click.
-            boolean twice = (held.isEmpty() || same) && player.getUUID().equals(insertedBy) && now - insertedAt <= DOUBLE_CLICK;
+            boolean twice = (held.isEmpty() || same) && player.getUniqueID().equals(insertedBy) && now - insertedAt <= DOUBLE_CLICK;
             if (twice) insertAll(player, network, key);
-            else if (held.isEmpty()) take(player, network, key, player.isSecondaryUseActive());
+            else if (held.isEmpty()) take(player, network, key, player.isSneaking());
             else if (same) insert(player, network, key, held, now);
             else set(player, network, held);
         }
         return true;
     }
 
-    private boolean permits(ServerPlayer player, Right right) {
+    private boolean permits(EntityPlayerMP player, Right right) {
         if (device.networks().allows(player, device.id(), right)) return true;
-        player.displayClientMessage(Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
+        Players.displayClientMessage(player, Component.translatable("siliconics.refused." + right.name().toLowerCase(Locale.ROOT)), true);
         return false;
     }
 
-    private void set(ServerPlayer player, Network network, ItemStack held) {
+    private void set(EntityPlayerMP player, Network network, ItemStack held) {
         if (!permits(player, Right.REWIRE)) return;
-        var liquid = Platform.GET.drain(held.copyWithCount(1));
-        Keys keys = Keys.in(player.registryAccess());
+        var liquid = Platform.GET.drain(Stacks.copyWithCount(held, 1));
+        Keys keys = Keys.in(Entities.registryAccess(player));
         ResKey key = liquid != null ? keys.of(liquid.fluid(), liquid.patch()) : keys.of(held);
         // Data that cannot be written cannot be counted either.
         if (key == null) return;
-        item = liquid != null ? ItemStack.EMPTY : held.copyWithCount(1);
+        item = liquid != null ? ItemStack.EMPTY : Stacks.copyWithCount(held, 1);
         fluid = liquid != null ? liquid.fluid() : null;
         patch = liquid != null ? liquid.patch() : DataComponentPatch.EMPTY;
         insertedBy = null;
@@ -168,41 +173,41 @@ public final class DisplayPart extends CablePart {
         sync();
     }
 
-    private void take(ServerPlayer player, Network network, ResKey key, boolean one) {
+    private void take(EntityPlayerMP player, Network network, ResKey key, boolean one) {
         if (!permits(player, Right.TAKE)) return;
         int want = (int) Math.min(network.count(key), one ? 1 : item.getMaxStackSize());
         int got = want <= 0 ? 0 : (int) network.extract(null, 0, key, want, true);
-        if (got > 0) player.setItemInHand(InteractionHand.MAIN_HAND, item.copyWithCount(got));
+        if (got > 0) player.setHeldItem(EnumHand.MAIN_HAND, Stacks.copyWithCount(item, got));
     }
 
-    private void insert(ServerPlayer player, Network network, ResKey key, ItemStack held, long now) {
+    private void insert(EntityPlayerMP player, Network network, ResKey key, ItemStack held, long now) {
         if (!permits(player, Right.INSERT)) return;
         held.shrink((int) network.insert(null, 0, key, held.getCount(), true));
-        insertedBy = player.getUUID();
+        insertedBy = player.getUniqueID();
         insertedAt = now;
     }
 
-    private void insertAll(ServerPlayer player, Network network, ResKey key) {
+    private void insertAll(EntityPlayerMP player, Network network, ResKey key) {
         insertedBy = null;
         if (!permits(player, Right.INSERT)) return;
-        Keys keys = Keys.in(player.registryAccess());
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        Keys keys = Keys.in(Entities.registryAccess(player));
+        InventoryPlayer inventory = player.inventory;
+        for (int i = 0; i < inventory.getSizeInventory(); i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
             if (key.equals(keys.of(stack))) stack.shrink((int) network.insert(null, 0, key, stack.getCount(), true));
         }
     }
 
     /** Empties one held container of the fluid shown into the network, or fills one from it. Others change what is shown. */
-    private void useFluid(ServerPlayer player, Network network, ResKey key, ItemStack held) {
+    private void useFluid(EntityPlayerMP player, Network network, ResKey key, ItemStack held) {
         if (held.isEmpty()) {
-            player.displayClientMessage(Text.of("display.fluid"), true);
+            Players.displayClientMessage(player, Text.of("display.fluid"), true);
             return;
         }
-        ItemStack one = held.copyWithCount(1);
+        ItemStack one = Stacks.copyWithCount(held, 1);
         var inside = Platform.GET.drain(one);
         if (inside != null) {
-            if (!key.equals(Keys.in(player.registryAccess()).of(inside.fluid(), inside.patch()))) set(player, network, held);
+            if (!key.equals(Keys.in(Entities.registryAccess(player)).of(inside.fluid(), inside.patch()))) set(player, network, held);
             // Only all of what one container holds is taken, so none of it is lost.
             else if (permits(player, Right.INSERT) && network.insertWhole(key, inside.amount())) swap(player, held, inside.left());
             return;
@@ -218,16 +223,16 @@ public final class DisplayPart extends CablePart {
     }
 
     /** One of the held containers becomes {@code into}. */
-    private static void swap(ServerPlayer player, ItemStack held, ItemStack into) {
-        InteractionHand hand = held == player.getOffhandItem() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    private static void swap(EntityPlayerMP player, ItemStack held, ItemStack into) {
+        EnumHand hand = held == player.getHeldItemOffhand() ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND;
         held.shrink(1);
-        if (held.isEmpty()) player.setItemInHand(hand, into);
-        else player.getInventory().placeItemBackInInventory(into);
+        if (held.isEmpty()) player.setHeldItem(hand, into);
+        else Players.giveBack(player.inventory, into);
     }
 
     // ------------------------------------------------------------------ look
     @Override public void saveLook(ValueOutput out) {
-        if (!item.isEmpty()) out.store("item", ItemStack.CODEC, item);
+        if (!item.isEmpty()) out.store("item", GameCodecs.STACK, item);
         if (fluid != null) {
             out.store("fluid", BuiltInRegistries.FLUID.byNameCodec(), fluid);
             out.store("patch", DataComponentPatch.CODEC, patch);
@@ -237,7 +242,7 @@ public final class DisplayPart extends CablePart {
     }
 
     @Override public void loadLook(ValueInput in) {
-        item = in.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        item = in.read("item", GameCodecs.STACK).orElse(ItemStack.EMPTY);
         fluid = in.read("fluid", BuiltInRegistries.FLUID.byNameCodec()).orElse(null);
         patch = in.read("patch", DataComponentPatch.CODEC).orElse(DataComponentPatch.EMPTY);
         count = in.getLongOr("count", 0);

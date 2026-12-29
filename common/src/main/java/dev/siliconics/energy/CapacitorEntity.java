@@ -1,6 +1,10 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.block.Ticks;
 import dev.siliconics.core.sound.Hums;
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.mc.DataComponentMap;
+import dev.siliconics.mc.States;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
@@ -13,19 +17,17 @@ import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** A store that gives all it holds at once. A quantum computer needs one to start. */
-public final class CapacitorEntity extends EnergyStore implements Audible {
+public final class CapacitorEntity extends EnergyStore implements Ticks, Audible {
     private final Buffer energy = new Buffer(Energy.CAPACITOR_FE.get(), this::filled);
     private final Flow flow = new Flow();
     /** The load step of its hum, which clients are told. */
@@ -71,31 +73,33 @@ public final class CapacitorEntity extends EnergyStore implements Audible {
     /** The quantum computer this is built into, which then has all of its energy to itself. */
     private @Nullable Cryostat core;
 
-    CapacitorEntity(BlockPos pos, BlockState state) { super(Energy.CAPACITOR_TYPE.get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public CapacitorEntity() { this(BlockPos.ORIGIN, null); }
+    CapacitorEntity(BlockPos pos, @Nullable IBlockState state) { super(Energy.CAPACITOR_TYPE.get(), pos, state); }
 
-    private @Nullable Cryostat core() { return core != null && core.isRemoved() ? null : core; }
+    private @Nullable Cryostat core() { return core != null && core.isInvalid() ? null : core; }
     public void core(@Nullable Cryostat computer) { core = computer; }
     @Override protected boolean taken() { return core() != null; }
     @Override protected NetDevice device() { return device; }
     @Override public Buffer energy() { return energy; }
     @Override long[] stake() { return new long[] {energy.stored(), energy.capacity()}; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return port; }
-    long[] flow() { return flow.rates(level.getGameTime()); }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return port; }
+    long[] flow() { return flow.rates(world.getTotalWorldTime()); }
 
     private void filled() {
-        setChanged();
-        if (level == null || level.isClientSide()) return;
-        BlockState state = getBlockState();
-        if (!state.hasProperty(StoreBlock.CHARGE)) return;
+        markDirty();
+        if (world == null || world.isRemote) return;
+        IBlockState state = getBlockState();
+        if (!States.hasProperty(state, StoreBlock.CHARGE)) return;
         int shown = state.getValue(StoreBlock.CHARGE);
         double bars = energy.stored() * 4.0 / energy.capacity();
         // A bar goes out a little later than it comes on, so that a level near its edge does not flicker.
         int next = bars >= shown + 1 || bars < shown - 0.05 ? (int) Math.min(4, bars) : shown;
-        if (next != shown) level.setBlock(getBlockPos(), state.setValue(StoreBlock.CHARGE, next), 2);
+        if (next != shown) become(state.withProperty(StoreBlock.CHARGE, next), 2);
     }
 
-    @Override public void serverTick(ServerLevel level) {
-        if (level.getGameTime() % 20 != 0) return;
+    @Override public void serverTick(WorldServer level) {
+        if (level.getTotalWorldTime() % 20 != 0) return;
         int step = humStep(hum, flow(), Energy.CAPACITOR_RATE.get());
         if (step == hum) return;
         hum = step;
@@ -105,11 +109,11 @@ public final class CapacitorEntity extends EnergyStore implements Audible {
     @Override protected void saveLook(ValueOutput out) { out.putInt("hum", hum); }
     @Override protected void loadLook(ValueInput in) { hum = in.getIntOr("hum", 0); }
 
-    @Override protected void broken(ServerLevel level, BlockPos pos) { Frame.changed(level, pos); }
+    @Override protected void broken(WorldServer level, BlockPos pos) { Frame.changed(level, pos); }
     @Override protected void save(ValueOutput out) { energy.save(out); }
     @Override protected void load(ValueInput in) { energy.load(in); }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         long charge = components.getOrDefault(Energy.CHARGE.get(), 0L);
         if (charge > energy.stored()) energy.insert(charge - energy.stored(), true);
@@ -119,5 +123,5 @@ public final class CapacitorEntity extends EnergyStore implements Audible {
         if (energy.stored() > 0) components.set(Energy.CHARGE.get(), energy.stored());
     }
 
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new StoreMenu(id, inventory, this); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new StoreMenu(id, inventory, this); }
 }

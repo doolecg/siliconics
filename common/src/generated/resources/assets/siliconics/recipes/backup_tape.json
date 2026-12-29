@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "III",
+    "KSK",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:reeds"
+    },
+    "S": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:backup_tape"
+  }
+}

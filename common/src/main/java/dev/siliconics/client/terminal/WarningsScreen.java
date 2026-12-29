@@ -3,20 +3,20 @@ package dev.siliconics.client.terminal;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.terminal.Warnings;
 import dev.siliconics.terminal.WarningsMenu;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The warning monitor's screen: one row for each thing that is wrong, the faults first. */
 final class WarningsScreen extends SyncedScreen<WarningsMenu> {
     private static final int WIDTH = 230, LEFT = Layout.MARGIN, WIDE = WIDTH - 2 * LEFT, ROWS = 6, ROW = 24, STEP = ROW + Layout.SPLIT, NAME = LEFT + Layout.PAD + 6 + Layout.GAP;
     private int scroll;
 
-    WarningsScreen(WarningsMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.TOP + ROWS * STEP - Layout.SPLIT + Layout.MARGIN); }
+    WarningsScreen(WarningsMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, Layout.TOP + ROWS * STEP - Layout.SPLIT + Layout.MARGIN); }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         List<Warnings.Row> rows = menu.rows();

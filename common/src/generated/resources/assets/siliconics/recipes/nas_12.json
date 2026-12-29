@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "SCS",
+    "CAC",
+    "SNS"
+  ],
+  "key": {
+    "C": {
+      "item": "siliconics:chip_elite"
+    },
+    "A": {
+      "item": "siliconics:nas_8"
+    },
+    "S": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
+  },
+  "result": {
+    "item": "siliconics:nas_12"
+  }
+}

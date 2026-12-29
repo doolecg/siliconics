@@ -11,7 +11,18 @@ import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.RegistryAccess;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
 import dev.siliconics.mc.StreamCodecs;
+import dev.siliconics.mc.TooltipContext;
+import dev.siliconics.mc.TooltipFlag;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Storage;
 import java.util.ArrayList;
@@ -20,19 +31,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** A drive. What it holds is saved with the world under its id, so the item itself stays small. */
@@ -81,22 +83,22 @@ public final class DriveItem extends HardwareItem {
         }
     }
 
-    public DriveItem(Item.Properties properties) { super(properties); }
+    public DriveItem(ItemProperties properties) { super(properties); }
 
     /** A blank drive stacks. One that has been used has its own id and does not. */
-    public static @Nullable UUID id(ItemStack stack) { Label l = stack.get(Hardware.DRIVE_LABEL.get()); return l == null ? null : l.id; }
+    public static @Nullable UUID id(ItemStack stack) { Label l = Stacks.get(stack, Hardware.DRIVE_LABEL.get()); return l == null ? null : l.id; }
 
     /** Whether nothing is lost with this item: it is no drive, or one without contents, jobs and array. */
     public static boolean empty(ItemStack stack) {
-        Label l = stack.get(Hardware.DRIVE_LABEL.get());
-        return !stack.has(Hardware.OS_LABEL.get()) && (l == null || l.usedKb == 0 && l.array.isEmpty());
+        Label l = Stacks.get(stack, Hardware.DRIVE_LABEL.get());
+        return !Stacks.has(stack, Hardware.OS_LABEL.get()) && (l == null || l.usedKb == 0 && l.array.isEmpty());
     }
 
     /** A drive item that burns or blows up is gone for good, so what it held becomes something a backup can bring back. */
-    @Override @SuppressWarnings("deprecation") public void onDestroyed(ItemEntity entity) {
+    @Override @SuppressWarnings("deprecation") public void onDestroyed(EntityItem entity) {
         UUID id = id(entity.getItem());
-        if (entity.level() instanceof ServerLevel level) {
-            Storage storage = Networks.of(level.getServer()).storage();
+        if (entity.world instanceof WorldServer level) {
+            Storage storage = Networks.of(level.getMinecraftServer()).storage();
             Drive d = id == null ? null : storage.vault().drive(id);
             // A drive that is mounted means the destroyed item was only a copy of it.
             if (d != null && d.host() == null) {
@@ -104,7 +106,7 @@ public final class DriveItem extends HardwareItem {
                 storage.setDirty();
             }
             UUID os = OsLabel.id(entity.getItem());
-            OsDrives all = OsDrives.of(level.getServer());
+            OsDrives all = OsDrives.of(level.getMinecraftServer());
             OsDisk disk = os == null ? null : all.disks().disk(os);
             if (disk != null && disk.host() == 0) {
                 all.disks().remove(os);
@@ -116,26 +118,26 @@ public final class DriveItem extends HardwareItem {
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
-        Label l = stack.get(Hardware.DRIVE_LABEL.get());
-        OsLabel os = stack.get(Hardware.OS_LABEL.get());
+        Label l = Stacks.get(stack, Hardware.DRIVE_LABEL.get());
+        OsLabel os = Stacks.get(stack, Hardware.OS_LABEL.get());
         if (os != null) {
-            lines.accept(Text.of("os.drive").copy().withStyle(ChatFormatting.GOLD));
-            lines.accept(Text.of("os.address", os.address()).copy().withStyle(ChatFormatting.GRAY));
-            lines.accept(Text.of("os.holds", os.jobs(), os.mails()).copy().withStyle(ChatFormatting.GRAY));
-            lines.accept(Text.of("os.not_storage").copy().withStyle(ChatFormatting.DARK_GRAY));
+            lines.accept(Text.of("os.drive").copy().withStyle(TextFormatting.GOLD));
+            lines.accept(Text.of("os.address", os.address()).copy().withStyle(TextFormatting.GRAY));
+            lines.accept(Text.of("os.holds", os.jobs(), os.mails()).copy().withStyle(TextFormatting.GRAY));
+            lines.accept(Text.of("os.not_storage").copy().withStyle(TextFormatting.DARK_GRAY));
         } else if (l != null) {
-            if (l.failed) lines.accept(Text.of("drive.failed").copy().withStyle(ChatFormatting.RED));
-            else lines.accept(Text.of("drive.health", Text.percent(l.health)).copy().withStyle(l.health > 0.5 ? ChatFormatting.GREEN : l.health > 0.2 ? ChatFormatting.YELLOW : ChatFormatting.RED));
-            if (!l.array.isEmpty()) lines.accept(Text.of("drive.member", Text.of("nas.level." + l.array)).copy().withStyle(ChatFormatting.GRAY));
-            lines.accept(Text.of(l.array.isEmpty() ? "drive.stored" : "drive.array_stored", Text.size(l.usedKb), Text.count(l.types)).copy().withStyle(ChatFormatting.GRAY));
+            if (l.failed) lines.accept(Text.of("drive.failed").copy().withStyle(TextFormatting.RED));
+            else lines.accept(Text.of("drive.health", Text.percent(l.health)).copy().withStyle(l.health > 0.5 ? TextFormatting.GREEN : l.health > 0.2 ? TextFormatting.YELLOW : TextFormatting.RED));
+            if (!l.array.isEmpty()) lines.accept(Text.of("drive.member", Text.of("nas.level." + l.array)).copy().withStyle(TextFormatting.GRAY));
+            lines.accept(Text.of(l.array.isEmpty() ? "drive.stored" : "drive.array_stored", Text.size(l.usedKb), Text.count(l.types)).copy().withStyle(TextFormatting.GRAY));
             for (Held h : l.most) {
                 String count = h.fluid ? Text.number(h.count / 1_000.0) + " B" : Text.count(h.count);
-                lines.accept(Text.of("drive.holds", count, h.name).copy().withStyle(ChatFormatting.DARK_GRAY));
+                lines.accept(Text.of("drive.holds", count, h.name).copy().withStyle(TextFormatting.DARK_GRAY));
             }
-            if (l.types > l.most.size() && !l.most.isEmpty()) lines.accept(Text.of("drive.more", Text.count(l.types - l.most.size())).copy().withStyle(ChatFormatting.DARK_GRAY));
+            if (l.types > l.most.size() && !l.most.isEmpty()) lines.accept(Text.of("drive.more", Text.count(l.types - l.most.size())).copy().withStyle(TextFormatting.DARK_GRAY));
         }
         super.appendHoverText(stack, context, tooltip, flag);
         PartSpec p = Part.of(context.registries(), stack);
-        if (os == null && p != null && Computer.canBeOs(p) && OsLabel.refusal(stack) == null) lines.accept(Text.of("os.can_be").copy().withStyle(ChatFormatting.DARK_GRAY));
+        if (os == null && p != null && Computer.canBeOs(p) && OsLabel.refusal(stack) == null) lines.accept(Text.of("os.can_be").copy().withStyle(TextFormatting.DARK_GRAY));
     }
 }

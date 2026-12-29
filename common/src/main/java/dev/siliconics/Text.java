@@ -1,7 +1,7 @@
 package dev.siliconics;
 
+import dev.siliconics.mc.Component;
 import java.util.Locale;
-import net.minecraft.network.chat.Component;
 
 /** Numbers as players read them. */
 public final class Text {

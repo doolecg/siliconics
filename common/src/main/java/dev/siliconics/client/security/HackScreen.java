@@ -4,21 +4,21 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.security.Hack;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.security.HackMenu;
 import java.util.ArrayList;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** How far the break-in has got, the three things to do with it, and what the network holds. */
 final class HackScreen extends SyncedScreen<HackMenu> {
     private static final int WIDTH = 186, LEFT = Layout.playerX(WIDTH) - 1, WIDE = Layout.NINE, COLUMNS = 9, STATUS_Y = Layout.TOP + Layout.BUTTON + Layout.GAP, TOP = STATUS_Y + Layout.STATUS + Layout.GAP,
             PAGE_Y = TOP + HackMenu.PAGE_SIZE / COLUMNS * Layout.SLOT + Layout.GAP;
 
-    HackScreen(HackMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, PAGE_Y + Layout.BUTTON + Layout.MARGIN); }
+    HackScreen(HackMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, PAGE_Y + Layout.BUTTON + Layout.MARGIN); }
 
     @Override protected void build() {
         goal(0, "hack.look", Hack.Goal.VIEW);
@@ -81,7 +81,7 @@ final class HackScreen extends SyncedScreen<HackMenu> {
             if (!e.icon().isEmpty()) g.item(e.icon(), x, y);
             Theme.slotCount(g, font, Text.brief(e.amount()), x - 1, y - 1, Theme.TEXT);
         }
-        if (menu.pages > 1) g.centeredText(font, Text.of("hack.page", menu.page + 1, menu.pages), imageWidth / 2, PAGE_Y + 3, Theme.TEXT);
+        if (menu.pages > 1) g.centeredText(font, Text.of("hack.page", menu.page + 1, menu.pages), xSize / 2, PAGE_Y + 3, Theme.TEXT);
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {

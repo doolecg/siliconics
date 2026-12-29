@@ -2,19 +2,21 @@ package dev.siliconics.automation;
 
 import dev.siliconics.Packets;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Network;
 import dev.siliconics.terminal.FileRow;
 import dev.siliconics.terminal.TerminalStatus;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The sticks of a memory reader and the recipes on the drives of its network. */
@@ -37,30 +39,30 @@ public final class MemoryReaderMenu extends SyncedMenu {
     private @Nullable List<RecipeFiles.File> packedFrom;
     private byte[] packed = {};
 
-    public MemoryReaderMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public MemoryReaderMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(MemoryReader.STICKS), null);
         extra.readBlockPos();
     }
-    public MemoryReaderMenu(int id, Inventory inventory, MemoryReader reader) { this(id, inventory, reader.sticks(), reader); }
+    public MemoryReaderMenu(int id, InventoryPlayer inventory, MemoryReader reader) { this(id, inventory, reader.sticks(), reader); }
 
-    private MemoryReaderMenu(int id, Inventory inventory, SimpleContainer sticks, @Nullable MemoryReader reader) {
+    private MemoryReaderMenu(int id, InventoryPlayer inventory, SimpleContainer sticks, @Nullable MemoryReader reader) {
         super(Automation.MEMORY_READER_MENU.get(), id, inventory);
         this.reader = reader;
         java.util.Arrays.fill(lights, MemoryReader.Slot.EMPTY);
         for (int i = 0; i < MemoryReader.STICKS; i++) {
-            addSlot(new Slot(sticks, i, Layout.MARGIN + i % 3 * STEP + 1, Layout.TOP + i / 3 * (Layout.SLOT + Layout.GAP) + 1) {
-                @Override public boolean mayPlace(ItemStack stack) { return may(Right.CRAFT) && RecipeStick.read(stack) != null; }
-                @Override public boolean mayPickup(Player who) { return may(Right.CRAFT); }
-                @Override public int getMaxStackSize() { return 1; }
+            addSlotToContainer(new Slot(sticks, i, Layout.MARGIN + i % 3 * STEP + 1, Layout.TOP + i / 3 * (Layout.SLOT + Layout.GAP) + 1) {
+                @Override public boolean isItemValid(ItemStack stack) { return may(Right.CRAFT) && RecipeStick.read(stack) != null; }
+                @Override public boolean canTakeStack(EntityPlayer who) { return may(Right.CRAFT); }
+                @Override public int getSlotStackLimit() { return 1; }
             });
         }
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
-    private boolean may(Right right) { return reader == null || player instanceof ServerPlayer p && reader.allows(p, right); }
+    private boolean may(Right right) { return reader == null || player instanceof EntityPlayerMP p && reader.allows(p, right); }
 
-    @Override public boolean stillValid(Player player) {
-        return reader == null || !reader.isRemoved() && player.canInteractWithBlock(reader.getBlockPos(), 4);
+    @Override public boolean canInteractWith(EntityPlayer player) {
+        return reader == null || !reader.isInvalid() && Players.canInteractWithBlock(player, reader.getPos(), 4);
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -76,7 +78,7 @@ public final class MemoryReaderMenu extends SyncedMenu {
         List<RecipeFiles.File> now = n == null ? List.of() : RecipeFiles.of(n);
         // The list of files stays the same object until one of them changes.
         if (now != packedFrom) {
-            packed = Packets.pack(player.registryAccess(), b -> FileRow.write(b, n == null ? List.of() : FileRow.onDrives(n)));
+            packed = Packets.pack(Entities.registryAccess(player), b -> FileRow.write(b, n == null ? List.of() : FileRow.onDrives(n)));
             packedFrom = now;
         }
         buf.writeBytes(packed);
@@ -91,7 +93,7 @@ public final class MemoryReaderMenu extends SyncedMenu {
         files = FileRow.read(buf);
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         Network n = reader.device().network();
         if (n == null) return;
         switch (action) {

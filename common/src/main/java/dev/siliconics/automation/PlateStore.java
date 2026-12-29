@@ -9,13 +9,13 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
 /** A block that a card makes part of network storage. It remembers what the network was told, to report later changes. */
 final class PlateStore implements Store {
-    private static @Nullable Level closedLevel;
+    private static @Nullable World closedLevel;
     private static @Nullable BlockPos closedAt;
 
     private final CardRun card;
@@ -46,7 +46,7 @@ final class PlateStore implements Store {
     }
 
     private @Nullable ResourcePort open() {
-        return closedAt != null && plate.cable.getLevel() == closedLevel && plate.target().equals(closedAt) || plate.stopped(card) ? null : at();
+        return closedAt != null && plate.cable.getWorld() == closedLevel && plate.target().equals(closedAt) || plate.stopped(card) ? null : at();
     }
 
     /** Which card reads each of the networks of other mods, for all cards of one of ours. */

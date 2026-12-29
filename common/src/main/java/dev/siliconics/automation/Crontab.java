@@ -16,6 +16,16 @@ import dev.siliconics.core.cron.Program;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.os.OsDisk;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.TagKey;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.ResourcePort;
 import dev.siliconics.terminal.Terminals;
@@ -28,16 +38,9 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.material.Fluid;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -127,7 +130,7 @@ public final class Crontab {
         if (now.equals(jobs[job].text)) return;
         jobs[job].read(now);
         disk.job(job, now);
-        OsDrives.of(computer.level().getServer()).setDirty();
+        OsDrives.of(computer.level().getMinecraftServer()).setDirty();
         computer.wake(1);
     }
     /** Starts a job at once, whatever its schedule says. */
@@ -139,8 +142,8 @@ public final class Crontab {
 
     /** The clock of the world. Where the sun stands still the computer counts by itself. */
     public long clock() { return clock(computer.level()); }
-    public static long clock(ServerLevel level) {
-        return level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? level.getDayTime() : level.getGameTime();
+    public static long clock(WorldServer level) {
+        return level.getGameRules().getBoolean("doDaylightCycle") ? level.getWorldTime() : level.getTotalWorldTime();
     }
 
     // ------------------------------------------------------------------ running
@@ -257,7 +260,7 @@ public final class Crontab {
                     // While it still runs the word waits for the next run.
                     if (run != null) yield 1;
                     box.waiting().remove(number - 1);
-                    OsDrives.of(computer.level().getServer()).setDirty();
+                    OsDrives.of(computer.level().getMinecraftServer()).setDirty();
                     if (Comms.stillAccepted(network.networks, disk, word)) start();
                     yield 0;
                 }
@@ -468,7 +471,7 @@ public final class Crontab {
             ResKey lacks = p == null ? null : p.missing().keySet().stream().findFirst().orElse(null);
             return fail(lacks == null ? Text.of("tasks.log.cannot", name) : Text.of("tasks.log.lacks", name, name(lacks)));
         }
-        private Component name(ResKey key) { return Keys.in(computer.level().registryAccess()).name(key); }
+        private Component name(ResKey key) { return Keys.in(Levels.registryAccess(computer.level())).name(key); }
     }
 
     // ------------------------------------------------------------------ things and places
@@ -484,7 +487,7 @@ public final class Crontab {
                 yield key -> key.id().startsWith(start);
             }
             case TAG -> {
-                ResourceLocation id = ResourceLocation.tryParse(what.name());
+                ResourceLocation id = Ids.tryParse(what.name());
                 if (id == null) yield key -> false;
                 if (what.fluid()) {
                     TagKey<Fluid> tag = TagKey.create(Registries.FLUID, id);
@@ -495,8 +498,8 @@ public final class Crontab {
                 }
                 TagKey<Item> tag = TagKey.create(Registries.ITEM, id);
                 yield key -> {
-                    Item i = Keys.item(key);
-                    return i != null && i.builtInRegistryHolder().is(tag);
+                    Kind k = Keys.item(key);
+                    return k != null && Stacks.is(k.stack(1), tag);
                 };
             }
         };

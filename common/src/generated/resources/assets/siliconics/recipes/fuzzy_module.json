@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "qwq",
+    " c "
+  ],
+  "key": {
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:fuzzy_module"
+  }
+}

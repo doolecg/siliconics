@@ -7,23 +7,24 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Browse;
 import dev.siliconics.core.terminal.Mirror;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Screen;
+import dev.siliconics.mc.Stacks;
 import java.util.List;
 import java.util.stream.Collectors;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
 
 /** How keys look on the client: their pictures, names and the words a search can find them by. */
 final class Entries {
     private Entries() {}
 
-    private static Keys keys() { return Keys.in(Minecraft.getInstance().level.registryAccess()); }
+    private static Keys keys() { return Keys.in(Levels.registryAccess(Minecraft.getMinecraft().world)); }
 
     /** True for an item or fluid that this game cannot make, for instance because its mod was removed. */
     static boolean unknown(ResKey key) {
@@ -41,10 +42,10 @@ final class Entries {
         if (Keys.chemical(key)) return keys().shown(key);
         Fluid fluid = Keys.fluid(key);
         if (fluid == null) return keys().stack(key, 1);
-        return java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return fluid.bucket();
     }
 
-    static void draw(GuiGraphicsExtractor g, Font font, ResKey key, int x, int y) {
+    static void draw(GuiGraphicsExtractor g, FontRenderer font, ResKey key, int x, int y) {
         ItemStack icon = icon(key);
         if (!icon.isEmpty()) g.item(icon, x, y);
         else Theme.text(g, font, Component.literal(name(key).getString(1)), x + 5, y + 4, Theme.TEXT);
@@ -72,7 +73,7 @@ final class Entries {
             return icon;
         }
 
-        void draw(GuiGraphicsExtractor g, Font font, int x, int y) {
+        void draw(GuiGraphicsExtractor g, FontRenderer font, int x, int y) {
             ItemStack stack = icon();
             if (!stack.isEmpty()) g.item(stack, x, y);
             else {
@@ -92,7 +93,7 @@ final class Entries {
         @Override public List<String> tags() {
             if (tags == null) {
                 ItemStack stack = key().kind() == ResKey.Kind.ITEM && !Entries.unknown(key()) ? icon() : ItemStack.EMPTY;
-                tags = stack.isEmpty() ? List.of() : stack.getItemHolder().tags().map(t -> t.location().toString()).toList();
+                tags = stack.isEmpty() ? List.of() : Stacks.getTags(stack).map(t -> t.location().toString()).toList();
             }
             return tags;
         }
@@ -102,9 +103,9 @@ final class Entries {
         }
         /** What the thing itself says when a player points at it. */
         List<Component> lines() {
-            if (key().kind() == ResKey.Kind.ITEM) return Screen.getTooltipFromItem(Minecraft.getInstance(), icon());
+            if (key().kind() == ResKey.Kind.ITEM) return Screen.getTooltipFromItem(Minecraft.getMinecraft(), icon());
             Component name = Entries.name(key());
-            return Entries.unknown(key()) ? List.of(name, UnknownItem.why(key()).copy().withStyle(ChatFormatting.GRAY)) : List.of(name);
+            return Entries.unknown(key()) ? List.of(name, UnknownItem.why(key()).copy().withStyle(TextFormatting.GRAY)) : List.of(name);
         }
         @Override public long count() { return mirrored.count(); }
         @Override public boolean craftable() { return mirrored.craftable(); }

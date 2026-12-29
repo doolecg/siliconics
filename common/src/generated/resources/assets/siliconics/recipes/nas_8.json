@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "SCS",
+    "IAI",
+    "SNS"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "siliconics:chip_elite"
+    },
+    "A": {
+      "item": "siliconics:nas_4"
+    },
+    "S": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
+  },
+  "result": {
+    "item": "siliconics:nas_8"
+  }
+}

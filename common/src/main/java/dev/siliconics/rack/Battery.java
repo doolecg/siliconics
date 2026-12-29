@@ -1,11 +1,11 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import java.util.List;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,7 +26,7 @@ public final class Battery extends NetDevice {
     Battery(RackEntity rack, int slot) {
         super(rack, slot);
         this.rack = rack;
-        energy = new Buffer(Rack.BATTERY_FE.get(), rack::setChanged);
+        energy = new Buffer(Rack.BATTERY_FE.get(), rack::markDirty);
         outlet = new EnergyPort() {
             @Override public long stored() { return energy.stored(); }
             @Override public long capacity() { return energy.capacity(); }

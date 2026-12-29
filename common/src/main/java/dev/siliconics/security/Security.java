@@ -3,7 +3,8 @@ package dev.siliconics.security;
 import dev.siliconics.Hooks;
 import dev.siliconics.Reg;
 import dev.siliconics.cable.PartKind;
-import net.minecraft.world.inventory.MenuType;
+import dev.siliconics.mc.MenuType;
+import net.minecraft.entity.player.EntityPlayerMP;
 
 /** Registers the rights screen, the access key and the intrusion kit. */
 public final class Security {
@@ -13,7 +14,7 @@ public final class Security {
     public static final Reg.Entry<MenuType<HackMenu>> HACK_MENU = Reg.menu("hack", HackMenu::new);
 
     /** What using a kit in the air does, set by the feature that can reach a network from afar. True if it did something. */
-    public static java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> airUse = player -> false;
+    public static java.util.function.Predicate<EntityPlayerMP> airUse = player -> false;
 
     private Security() {}
 

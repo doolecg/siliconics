@@ -1,11 +1,10 @@
 package dev.siliconics.making;
 
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
 import org.jspecify.annotations.Nullable;
 
 public final class LithographyMenu extends MachineMenu {
@@ -20,18 +19,18 @@ public final class LithographyMenu extends MachineMenu {
     public double progress;
     public Lithography.State state = Lithography.State.IDLE;
 
-    public LithographyMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public LithographyMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(Lithography.SLOTS), null);
         extra.readBlockPos();
     }
-    LithographyMenu(int id, Inventory inventory, Lithography machine) { this(id, inventory, machine, machine); }
+    LithographyMenu(int id, InventoryPlayer inventory, Lithography machine) { this(id, inventory, machine, machine); }
 
-    private LithographyMenu(int id, Inventory inventory, Container inside, @Nullable Lithography machine) {
+    private LithographyMenu(int id, InventoryPlayer inventory, IInventory inside, @Nullable Lithography machine) {
         super(Making.LITHOGRAPHY_MENU.get(), id, inventory, inside, machine);
         this.machine = machine;
         for (int i = 0; i < Lithography.SLOTS; i++) {
             int slot = i;
-            machineSlot(i, AT[i][0], AT[i][1], stack -> Lithography.takes(inventory.player.level(), slot, stack));
+            machineSlot(i, AT[i][0], AT[i][1], stack -> Lithography.takes(inventory.player.world, slot, stack));
         }
         upgradeSlots(machine, WIDTH, true);
         sides(machine);

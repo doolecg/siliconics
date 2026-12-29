@@ -6,25 +6,27 @@ import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Platform;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.NonNullList;
 
 /**
  * A switch, whether it is a block or a unit in a rack. Ports are numbered copper first, then the fibre slots. Its container
@@ -65,7 +67,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     private boolean running;
 
     /** @param look called on the server when the switch turns on or off, and once when it loads */
-    public Switch(BlockEntity host, int slot, Model model, Runnable look) {
+    public Switch(TileEntity host, int slot, Model model, Runnable look) {
         super(host, slot);
         this.model = model;
         this.look = look;
@@ -82,7 +84,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     @Override public boolean takesCopper(int port) { return port < model.copper; }
     @Override public double portGb(int port) {
         if (port < model.copper) return model.gb;
-        return items.get(port - model.copper).is(Gear.FAST_TRANSCEIVER.get()) ? FAST_GB : SFP_GB;
+        return Stacks.is(items.get(port - model.copper), Gear.FAST_TRANSCEIVER.get()) ? FAST_GB : SFP_GB;
     }
     /** The speeds of the two transceivers. */
     public static final double SFP_GB = 100, FAST_GB = 800;
@@ -108,7 +110,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
         if (text.length() > LABEL_LENGTH) text = text.substring(0, LABEL_LENGTH);
         if (text.isEmpty()) labels.remove(port);
         else labels.put(port, text);
-        host.setChanged();
+        host.markDirty();
     }
 
     /** Whether a cable is in this port. */
@@ -118,14 +120,14 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
         return false;
     }
 
-    @Override public boolean open(ServerPlayer player) {
-        if (!networks().allows(player, id(), Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return true; }
+    @Override public boolean open(EntityPlayerMP player) {
+        if (!networks().allows(player, id(), Right.VIEW)) { Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true); return true; }
         Platform.GET.openMenu(player, this, buf -> buf.writeEnum(model));
         SyncedMenu.opened(player, this);
         return true;
     }
-    @Override public Component getDisplayName() { return name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new SwitchMenu(id, inventory, this); }
+    @Override public Component title() { return name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new SwitchMenu(id, inventory, this); }
 
     @Override public void save(ValueOutput out) {
         super.save(out);
@@ -152,11 +154,11 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     }
 
     // ------------------------------------------------------------------ container
-    @Override public int getMaxStackSize() { return 1; }
-    @Override public void setChanged() { host.setChanged(); changed(); }
+    @Override public int getInventoryStackLimit() { return 1; }
+    @Override public void markDirty() { host.markDirty(); changed(); }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return !host.isRemoved() && Container.stillValidBlockEntity(host, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot < model.fibre ? stack.is(Gear.TRANSCEIVER.get()) || stack.is(Gear.FAST_TRANSCEIVER.get()) : stack.is(Gear.FIREWALL_MODULE.get());
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return !host.isInvalid() && Containers.stillValidBlockEntity(host, player); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return slot < model.fibre ? Stacks.is(stack, Gear.TRANSCEIVER.get()) || Stacks.is(stack, Gear.FAST_TRANSCEIVER.get()) : Stacks.is(stack, Gear.FIREWALL_MODULE.get());
     }
 }

@@ -2,9 +2,8 @@ package dev.siliconics.mc;
 
 import com.mojang.datafixers.util.Function7;
 import java.util.function.Function;
-import net.minecraft.network.codec.StreamCodec;
 
-/** 1.21.1 builds stream codecs of up to six parts; newer lines go further. */
+/** Stream codecs of more parts than {@link StreamCodec} builds. */
 public final class StreamCodecs {
     private StreamCodecs() {}
 

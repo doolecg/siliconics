@@ -3,16 +3,16 @@ package dev.siliconics.client.rack;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.rack.RackEntity;
 import dev.siliconics.rack.RackMenu;
 import dev.siliconics.rack.UnitType;
 import java.util.ArrayList;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The front view: twelve places from the top down, each unit as tall as it is in the rack, with its lights. */
@@ -20,7 +20,7 @@ final class RackScreen extends SyncedScreen<RackMenu> {
     private static final int LEFT = Layout.MARGIN + Layout.PAD, TOP = Layout.TOP + Layout.PAD, ROW = Layout.BUTTON + Layout.SPLIT, WIDE = Layout.NINE - 2 * Layout.PAD, BAY = RackEntity.UNITS * ROW - Layout.SPLIT + 2 * Layout.PAD,
             LIGHT_X = LEFT + 23, NAME_X = LIGHT_X + 10, VENTS = 23;
 
-    RackScreen(RackMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 176, Layout.TOP + BAY + Layout.MARGIN); }
+    RackScreen(RackMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, 176, Layout.TOP + BAY + Layout.MARGIN); }
 
     private RackMenu.@Nullable View at(int place) {
         for (RackMenu.View v : menu.units) if (place >= v.at() && place < v.at() + v.type().height) return v;
@@ -31,7 +31,7 @@ final class RackScreen extends SyncedScreen<RackMenu> {
     }
 
     private static Component name(RackMenu.View v) {
-        return v.name().isEmpty() ? Component.translatable(v.type().item().getDescriptionId()) : Component.literal(v.name());
+        return v.name().isEmpty() ? Component.translatable(v.type().item().getTranslationKey()) : Component.literal(v.name());
     }
     private static Theme.Level level(int light) {
         return switch (light) { case 1 -> Theme.Level.OK; case 2 -> Theme.Level.WARN; case 3 -> Theme.Level.BAD; default -> Theme.Level.OFF; };
@@ -79,7 +79,7 @@ final class RackScreen extends SyncedScreen<RackMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        int place = event.isLeftMouse() ? placeAt(event.x() - leftPos, event.y() - topPos) : -1;
+        int place = event.isLeftMouse() ? placeAt(event.x() - guiLeft, event.y() - guiTop) : -1;
         RackMenu.View v = place < 0 ? null : at(place);
         if (v != null && hasScreen(v.type())) {
             menu.send(RackMenu.OPEN, buf -> buf.writeVarInt(v.at()));

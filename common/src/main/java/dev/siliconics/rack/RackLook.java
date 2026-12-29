@@ -18,7 +18,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
-import net.minecraft.core.Direction;
+import net.minecraft.util.EnumFacing;
 
 /**
  * What one unit looks like from outside, and the boxes a rack is drawn from. Heights are in sixteenths of a block above the
@@ -50,7 +50,7 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
     static final int SOCKETS = 8;
     private static final String[] LEDS = {"led_off", "led_green", "led_amber", "led_red"};
 
-    static List<ModelBox> boxes(List<RackLook> looks, List<Lead> leads, Direction facing, boolean upper) {
+    static List<ModelBox> boxes(List<RackLook> looks, List<Lead> leads, EnumFacing facing, boolean upper) {
         double floor = upper ? 16 : 0;
         List<ModelBox> out = new ArrayList<>();
         for (double x : new double[] {0, 14.5}) for (double z : new double[] {0, 14.5}) box(out, floor, x, 1, z, x + 1.5, 31, z + 1.5, all(FRAME));

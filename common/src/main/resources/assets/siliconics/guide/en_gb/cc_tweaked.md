@@ -29,7 +29,7 @@ All methods use the server thread. A computer can make eight calls per server ti
 | `cancel(id)` | Whether a job with this ID was found and cancelled. |
 | `help([method])` | Method names or help for one method. |
 
-Names such as `minecraft:stone` look up items without extra data. Prefix fluid or gas names with `fluid:` or `gas:`, as in `fluid:minecraft:water`. Fluids and gases are counted in thousandths of a bucket. Transfers support items and fluids. Storage rows also include the kind and any data components.
+Names such as `minecraft:stone` look up items without extra data. Kinds of one item have a number at the end, such as `minecraft:wool:14`. Prefix fluid or gas names with `fluid:` or `gas:`, as in `fluid:minecraft:water`. Fluids and gases are counted in thousandths of a bucket. Transfers support items and fluids. CC: Tweaked gives chests and tanks no name of their own on this version: that takes an addon such as Plethora. Storage rows also include the kind and any extra data.
 
 Events carry the peripheral attachment name first:
 
@@ -42,7 +42,7 @@ This program asks to craft four planks and prints the resulting job number:
 ```lua
 local net = peripheral.find("siliconics_network")
 assert(net, "Connect a Siliconics network first")
-local request = net.craft("minecraft:oak_planks", 4)
+local request = net.craft("minecraft:planks", 4)
 while true do
   local event, side, id, detail = os.pullEvent()
   if side == peripheral.getName(net) and id == request then

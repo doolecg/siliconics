@@ -5,6 +5,19 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.LevelResource;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.NbtOps;
+import dev.siliconics.mc.SavedData;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.SharedConstants;
+import dev.siliconics.mc.Tiles;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,22 +29,11 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import net.minecraft.SharedConstants;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.DimensionDataStorage;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -67,7 +69,7 @@ public final class Saves {
 
         @Override public void setDirty(boolean dirty) { if (refusal == null) super.setDirty(dirty); }
 
-        @Override public final CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        @Override public final NBTTagCompound save(NBTTagCompound tag, HolderLookup.Provider registries) {
             if (file == null) throw new IllegalStateException("Saved data written before it was given its file");
             return file.write(this, tag, registries);
         }
@@ -94,12 +96,12 @@ public final class Saves {
     }
 
     /** Whether a file that the networks of this world rest on was refused. They then stay off, so that nothing is built on an empty state. */
-    public static boolean halted(MinecraftServer server) { return !HALTED.isEmpty() && halted(server.overworld().getDataStorage()); }
+    public static boolean halted(MinecraftServer server) { return !HALTED.isEmpty() && halted(Levels.getDataStorage(Servers.overworld(server))); }
     public static boolean halted(DimensionDataStorage files) { return HALTED.contains(files); }
 
     /** Where the game keeps the saved data of a world. */
     public static Path folder(MinecraftServer server) {
-        return DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(LevelResource.ROOT)).resolve("data");
+        return Servers.getWorldPath(server, LevelResource.ROOT).resolve("data");
     }
 
     /**
@@ -149,11 +151,11 @@ public final class Saves {
      * block from a newer version of the mod is reported once for its kind. It is still read as well as this version can,
      * because a block entity that fails to load is removed by the game with all it holds.
      */
-    public static void read(ValueInput in, BlockEntity block, Runnable load) {
+    public static void read(ValueInput in, TileEntity block, Runnable load) {
         int format = in.getIntOr(FORMAT, 0);
-        if (format > BLOCK_FORMAT && NEWER.add(block.getType())) {
+        if (format > BLOCK_FORMAT && NEWER.add(Tiles.getType(block))) {
             Siliconics.LOG.error("{} at {} was saved by a newer version of Siliconics (format {}, this version reads up to {}). It may have lost settings.",
-                    BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(block.getType()), block.getBlockPos(), format, BLOCK_FORMAT);
+                    BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(Tiles.getType(block)), block.getPos(), format, BLOCK_FORMAT);
         }
         Reading before = READING.get();
         READING.set(new Reading(in.getIntOr(GAME, currentGame()), null));
@@ -191,9 +193,9 @@ public final class Saves {
         }
 
         @SuppressWarnings("unchecked")
-        private CompoundTag write(Data data, CompoundTag tag, HolderLookup.Provider registries) {
-            Tag out = new Versioned().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), (T) data).getOrThrow();
-            if (out instanceof CompoundTag c) tag.merge(c);
+        private NBTTagCompound write(Data data, NBTTagCompound tag, HolderLookup.Provider registries) {
+            NBTBase out = new Versioned().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), (T) data).getOrThrow();
+            if (out instanceof NBTTagCompound c) tag.merge(c);
             return tag;
         }
 
@@ -206,7 +208,7 @@ public final class Saves {
         }
 
         public T of(MinecraftServer server) {
-            DimensionDataStorage files = server.overworld().getDataStorage();
+            DimensionDataStorage files = Levels.getDataStorage(Servers.overworld(server));
             T data = files.computeIfAbsent(type, name);
             if (!((Data) data).settled) settle(data, files, folder(server));
             return data;

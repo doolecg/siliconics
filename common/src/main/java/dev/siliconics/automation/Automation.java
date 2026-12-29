@@ -7,15 +7,16 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Laying;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.ItemContainerContents;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.Shapes;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.GraphCodecs;
 import java.util.Map;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 /** Port plates, the cards that go in them, the fabricator, the memory reader, the card holder, the config stick and the cable cover. */
 public final class Automation {
@@ -53,8 +54,8 @@ public final class Automation {
     public static final Reg.Entry<ConfigStick> CONFIG_STICK = Reg.item("config_stick", p -> new ConfigStick(p.stacksTo(1)));
     public static final Reg.Entry<CardHolder> CARD_HOLDER = Reg.item("card_holder", p -> new CardHolder(p.stacksTo(1)));
     public static final Reg.Entry<CableCover> COVER = Reg.item("cable_cover", CableCover::new);
-    public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, Shapes.block());
-    public static final MachineBlock.Machine<MemoryReader> MEMORY_READER = MachineBlock.machine("memory_reader", MemoryReader::new, false, null);
+    public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, Shapes.block());
+    public static final MachineBlock.Machine<MemoryReader> MEMORY_READER = MachineBlock.machine("memory_reader", MemoryReader::new, null);
 
     public static final Reg.Entry<MenuType<PlateMenu>> PLATE_MENU = Reg.menu("port_plate", PlateMenu::new);
     public static final Reg.Entry<MenuType<FilterMenu>> FILTER_MENU = Reg.menu("filter", FilterMenu::new);
@@ -67,12 +68,12 @@ public final class Automation {
     private static Reg.Entry<CardItem> card(String name, CardKind kind) { return Reg.item(name, p -> new CardItem(p, kind)); }
 
     static boolean isModule(ItemStack stack) {
-        return stack.is(SPEED_MODULE.get()) || stack.is(STACK_MODULE.get()) || stack.is(FUZZY_MODULE.get()) || stack.is(EXTRA_FILTER_MODULE.get()) || FilterItem.is(stack);
+        return Stacks.is(stack, SPEED_MODULE.get()) || Stacks.is(stack, STACK_MODULE.get()) || Stacks.is(stack, FUZZY_MODULE.get()) || Stacks.is(stack, EXTRA_FILTER_MODULE.get()) || FilterItem.is(stack);
     }
 
     public static void register() {
         RecipeFiles.register();
         Laying.plate = () -> PLATE;
-        CableEntity.coverItem = () -> new ItemStack(COVER.get());
+        CableEntity.coverItem = () -> Stacks.of(COVER.get());
     }
 }

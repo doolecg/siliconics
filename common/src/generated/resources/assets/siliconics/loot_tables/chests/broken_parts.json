@@ -1,0 +1,49 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": {
+        "min": 1,
+        "max": 2
+      },
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.5
+        }
+      ],
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:broken_cpu",
+          "entryName": "0_broken_cpu",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_ram",
+          "entryName": "1_broken_ram",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_board",
+          "entryName": "2_broken_board",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_psu",
+          "entryName": "3_broken_psu",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_drive",
+          "entryName": "4_broken_drive",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

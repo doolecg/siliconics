@@ -3,6 +3,11 @@ package dev.siliconics.security;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Servers;
 import dev.siliconics.network.GraphCodecs;
 import dev.siliconics.network.Networks;
 import java.util.ArrayList;
@@ -13,11 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * The security log of each network and the wait after a slowdown, saved with the world. A log is kept for the devices
@@ -31,7 +33,7 @@ public final class SecurityData extends Saves.Data {
     public record Event(long id, long time, Component line, BlockPos pos) {
         static final Codec<Event> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.fieldOf("id").forGetter(Event::id), Codec.LONG.fieldOf("time").forGetter(Event::time),
-                ComponentSerialization.CODEC.fieldOf("line").forGetter(Event::line), BlockPos.CODEC.fieldOf("pos").forGetter(Event::pos)).apply(i, Event::new));
+                ComponentSerialization.CODEC.fieldOf("line").forGetter(Event::line), GameCodecs.BLOCK_POS.fieldOf("pos").forGetter(Event::pos)).apply(i, Event::new));
     }
 
     private record Log(Set<Long> members, List<Event> events) {
@@ -78,7 +80,7 @@ public final class SecurityData extends Saves.Data {
         if (n.graph().device(device) == null) return;
         Set<Long> network = n.graph().networkOf(device);
         List<Event> events = new ArrayList<>(merged(network));
-        events.add(new Event(next++, n.server().overworld().getGameTime(), line, pos));
+        events.add(new Event(next++, Servers.overworld(n.server()).getTotalWorldTime(), line, pos));
         if (events.size() > KEPT) events.removeFirst();
         // These devices now have their log here. Any that are no longer joined to them keep the old one.
         for (Log log : logs) log.members.removeAll(network);

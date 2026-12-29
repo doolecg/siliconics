@@ -2,6 +2,10 @@ package dev.siliconics.energy;
 
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.bank.Windows;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import java.util.ArrayDeque;
@@ -14,11 +18,10 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,7 +49,7 @@ final class BankPool {
         /** What this is likely to need yet in this tick, going by the last one. */
         long due(long time) { at(time); return Math.max(0, before - now); }
     }
-    private record Target(BankEntity block, Direction side) {}
+    private record Target(BankEntity block, EnumFacing side) {}
 
     /** From the lowest position to the highest, so that shares come out the same however the pool was found. */
     final List<BankEntity> blocks;
@@ -78,7 +81,7 @@ final class BankPool {
 
     private BankPool(List<BankEntity> found) {
         blocks = found;
-        blocks.sort(Comparator.comparing(BlockEntity::getBlockPos));
+        blocks.sort(Comparator.comparing(TileEntity::getPos));
         tier = blocks.getFirst().tier();
         Map<BankSettings, Integer> votes = new HashMap<>();
         Set<Long> seen = new HashSet<>();
@@ -88,7 +91,7 @@ final class BankPool {
             stored += b.share;
             cells.add(b.at());
             if (b.settings != null) votes.merge(b.settings, 1, Integer::sum);
-            if (seen.add(ChunkPos.asLong(b.getBlockPos()))) chunks.add(b);
+            if (seen.add(Positions.chunkLong(b.getPos()))) chunks.add(b);
         }
         // Each block remembers the settings of the bank it was in, so most votes are those of the larger one. New blocks have none.
         settings = BankSettings.DEFAULT;
@@ -120,7 +123,7 @@ final class BankPool {
     BankSettings settings() { return settings; }
     void settings(BankSettings next) {
         settings = next;
-        for (BankEntity b : blocks) { b.settings = next; b.setChanged(); }
+        for (BankEntity b : blocks) { b.settings = next; b.markDirty(); }
     }
     long limitIn() { return BankSettings.limit(settings.in(), most()); }
     long limitOut() { return BankSettings.limit(settings.out(), most()); }
@@ -189,7 +192,7 @@ final class BankPool {
         stored += n;
         if (moved) return;
         moved = true;
-        for (BankEntity b : chunks) b.setChanged();
+        for (BankEntity b : chunks) b.markDirty();
     }
 
     /** Shares the energy out evenly, to the last FE. */
@@ -210,33 +213,33 @@ final class BankPool {
 
     // ------------------------------------------------------------------ each tick
     /** Called by every block, because any one of them may stand in a chunk that is loaded but does not tick. */
-    void tick(ServerLevel world) {
-        long now = world.getGameTime();
+    void tick(WorldServer world) {
+        long now = world.getTotalWorldTime();
         if (now == ticked) return;
         ticked = now;
         if (level < 0 || now % SHOW_EVERY == 0) show(world);
         push(world, now);
     }
 
-    private void show(ServerLevel world) {
+    private void show(WorldServer world) {
         double exact = (double) stored / capacity() * plan.rows();
         int next = Windows.level(stored, capacity(), plan.rows());
         // A level near the edge of a row stays where it is, so that it does not flicker.
         if (level < 0 || next != level && (next == 0 || next == plan.rows() || level == 0 || level == plan.rows() || Math.abs(exact - level) > 0.6)) {
             level = next;
-            for (BankEntity b : blocks) b.show(plan.panes().getOrDefault(b.at(), Map.of()), Windows.lit(plan, level, b.getBlockPos().getY()));
+            for (BankEntity b : blocks) b.show(plan.panes().getOrDefault(b.at(), Map.of()), Windows.lit(plan, level, b.getPos().getY()));
         }
-        int sound = EnergyStore.humStep(blocks.getFirst().humming(), flow.rates(world.getGameTime()), most());
+        int sound = EnergyStore.humStep(blocks.getFirst().humming(), flow.rates(world.getTotalWorldTime()), most());
         for (BankEntity b : blocks) b.humming(sound);
         int power = signal();
         if (power == comparator) return;
         comparator = power;
-        for (BankEntity b : blocks) world.updateNeighbourForOutputSignal(b.getBlockPos(), b.getBlockState().getBlock());
+        for (BankEntity b : blocks) Levels.updateNeighbourForOutputSignal(world, b.getPos(), Tiles.getBlockState(b).getBlock());
     }
     /** What a comparator reads: 0 only when empty and 15 only when full. */
     int signal() { return Windows.level(stored, capacity(), SIGNALS); }
 
-    private void push(ServerLevel world, long now) {
+    private void push(WorldServer world, long now) {
         if (stored <= 0 || !allows(settings.gives())) return;
         // Now and then anew, because a chunk beside the bank may have been loaded since, which tells nobody.
         if (targets == null || now - targetsFrom >= LOOK_EVERY) { targets = targets(world); targetsFrom = now; }
@@ -248,18 +251,18 @@ final class BankPool {
             long left = push.extract(Long.MAX_VALUE, false);
             if (left <= 0) return;
             Target t = targets.get((turn + i) % n);
-            if (now - t.block.gave(t.side) < GAVE || !world.isLoaded(t.block.getBlockPos().relative(t.side))) continue;
+            if (now - t.block.gave(t.side) < GAVE || !world.isBlockLoaded(t.block.getPos().offset(t.side))) continue;
             EnergyPort to = t.block.neighbour(world, t.side).energy();
             if (to != null) EnergyPort.move(push, to, Math.ceilDiv(left, n - i));
         }
     }
-    private List<Target> targets(ServerLevel world) {
+    private List<Target> targets(WorldServer world) {
         List<Target> found = new ArrayList<>();
-        for (BankEntity b : blocks) for (Direction side : Direction.values()) {
-            BlockPos next = b.getBlockPos().relative(side);
-            if (!world.isLoaded(next) || world.getBlockState(next).isAir()) continue;
+        for (BankEntity b : blocks) for (EnumFacing side : EnumFacing.values()) {
+            BlockPos next = b.getPos().offset(side);
+            if (!world.isBlockLoaded(next) || States.isAir(world.getBlockState(next))) continue;
             // Stores never fill each other, and the far end of a link may be a store, even this one.
-            BlockEntity there = world.getBlockEntity(next);
+            TileEntity there = world.getTileEntity(next);
             if (there instanceof EnergyStore || there instanceof Faces.Proxy) continue;
             if (there != null || b.neighbour(world, side).energy() != null) found.add(new Target(b, side));
         }

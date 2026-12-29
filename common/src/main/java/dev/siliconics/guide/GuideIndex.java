@@ -4,6 +4,7 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.core.guide.GuideBlock;
 import dev.siliconics.core.guide.GuidePage;
 import dev.siliconics.core.guide.GuideParser;
+import dev.siliconics.mc.BuiltInRegistries;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -18,8 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.Item;
+import net.minecraft.item.Item;
 import org.jspecify.annotations.Nullable;
 
 /** The pages and scenes of the book, read from {@code assets/siliconics/guide/}. Pages are in the order the book lists them. */

@@ -16,6 +16,12 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.far.MessageLinks;
 import dev.siliconics.gear.Router;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Remote;
 import dev.siliconics.security.Defence;
@@ -29,13 +35,10 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The desktop of a computer that runs from an OS drive. One of its programs is open at a time, and only what that one shows is sent. */
@@ -92,10 +95,10 @@ public final class DesktopMenu extends PcMenu {
     /** Server side: the message that is open, or 0. */
     private long opened;
 
-    public DesktopMenu(int id, Inventory inventory, @Nullable RegistryFriendlyByteBuf extra) { this(id, inventory, (Computer) null); }
-    public DesktopMenu(int id, Inventory inventory, @Nullable Computer computer) { super(Hardware.DESKTOP_MENU.get(), id, inventory, computer); }
+    public DesktopMenu(int id, InventoryPlayer inventory, @Nullable RegistryFriendlyByteBuf extra) { this(id, inventory, (Computer) null); }
+    public DesktopMenu(int id, InventoryPlayer inventory, @Nullable Computer computer) { super(Hardware.DESKTOP_MENU.get(), id, inventory, computer); }
 
-    @Override public boolean stillValid(Player player) { return computer == null || Remote.stillValid(player, computer) && allows(Right.VIEW); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return computer == null || Remote.stillValid(player, computer) && allows(Right.VIEW); }
 
     @Override protected void writeMore(RegistryFriendlyByteBuf buf) {
         OsDisk disk = computer.os();
@@ -126,7 +129,7 @@ public final class DesktopMenu extends PcMenu {
             }
             case SETTINGS -> {
                 buf.writeUtf(computer.customName());
-                ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, computer.getItem(Computer.OS).getHoverName());
+                ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Stacks.getHoverName(computer.getStackInSlot(Computer.OS)));
                 buf.writeVarInt(disk == null ? 0 : disk.written());
                 buf.writeVarInt(disk == null ? 0 : disk.mail().mails().size());
                 Mailbox box = disk == null ? new Mailbox() : disk.mail();
@@ -141,15 +144,15 @@ public final class DesktopMenu extends PcMenu {
     private List<Fitted> fitted() {
         List<Fitted> out = new ArrayList<>();
         for (int i = Computer.M2; i < Computer.SLOTS; i++) {
-            ItemStack stack = computer.getItem(i);
+            ItemStack stack = computer.getStackInSlot(i);
             Drive d = i == Computer.OS ? null : computer.bay().drive(stack);
             if (stack.isEmpty()) continue;
-            out.add(d == null ? new Fitted(i, stack.getHoverName(), Drive.State.HEALTHY, 1, 0, 0) : new Fitted(i, stack.getHoverName(), d.state(), Math.round(d.health() * 100) / 100.0, d.usedKb(), d.capacityKb()));
+            out.add(d == null ? new Fitted(i, Stacks.getHoverName(stack), Drive.State.HEALTHY, 1, 0, 0) : new Fitted(i, Stacks.getHoverName(stack), d.state(), Math.round(d.health() * 100) / 100.0, d.usedKb(), d.capacityKb()));
         }
         return out;
     }
     // ------------------------------------------------------------------ comms
-    private static boolean operator(Player player) { return player instanceof ServerPlayer p && p.server.getPlayerList().isOp(p.getGameProfile()); }
+    private static boolean operator(EntityPlayer player) { return player instanceof EntityPlayerMP p && Servers.isOp(p.server.getPlayerList(), p.getGameProfile()); }
     /** The announcements of the server that were not put away here. */
     private Stream<CommsData.Announcement> announcements(OsDisk disk) {
         return Comms.MODE.get() == Comms.Mode.OFF ? Stream.empty() : CommsData.of(computer.networks().server()).announcements().stream().filter(a -> !disk.mail().hidden().contains(a.id()));
@@ -301,7 +304,7 @@ public final class DesktopMenu extends PcMenu {
     }
     private void saved() { OsDrives.of(computer.networks().server()).setDirty(); }
 
-    @Override protected boolean own(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected boolean own(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == OPEN) {
             app = buf.readEnum(App.class);
             return true;
@@ -373,7 +376,7 @@ public final class DesktopMenu extends PcMenu {
             // The drive goes to the player, so not from a screen opened far away.
             case ERASE -> {
                 if (!Remote.near(player, computer.host)) return false;
-                player.getInventory().placeItemBackInInventory(computer.erase());
+                Players.giveBack(player.inventory, computer.erase());
             }
             default -> { return false; }
         }

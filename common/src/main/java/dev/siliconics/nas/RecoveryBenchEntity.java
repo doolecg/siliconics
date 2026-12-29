@@ -1,14 +1,26 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.block.MachineBlock;
-import dev.siliconics.block.Slots;
-import dev.siliconics.block.Upgrades;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Slots;
+import dev.siliconics.block.Ticks;
+import dev.siliconics.block.Upgrades;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.computer.Hardware;
 import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.Vault;
 import dev.siliconics.core.storage.Wreck;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.RecipeHolder;
+import dev.siliconics.mc.SingleRecipeInput;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.PowerGrid;
@@ -18,36 +30,28 @@ import dev.siliconics.platform.Faces;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Repairs failed drives and broken parts for materials. It starts by itself when all it needs is there. */
-public final class RecoveryBenchEntity extends MachineEntity implements Slots, MenuProvider, Faces.Energy, Audible {
+public final class RecoveryBenchEntity extends MachineEntity implements Ticks, Slots, MenuProvider, Faces.Energy, Audible {
     public static final int INPUT = 0, MATERIALS = 3, OUTPUT = 4, SLOTS = 5;
 
     /** What the bench is doing, or why it is not working. */
     public enum Idle { EMPTY, WORKING, NO_NEED, MATERIALS, BLOCKED, NO_POWER }
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
-    private final Buffer energy = new Buffer(2_000, this::setChanged);
-    private final Upgrades modules = new Upgrades(true, this::setChanged);
+    private final Buffer energy = new Buffer(2_000, this::markDirty);
+    private final Upgrades modules = new Upgrades(true, this::markDirty);
     private int progress, needed;
     private Idle idle = Idle.EMPTY;
 
@@ -67,7 +71,9 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         }
     };
 
-    public RecoveryBenchEntity(BlockPos pos, BlockState state) { super(NasFeature.BENCH.entity().get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public RecoveryBenchEntity() { this(BlockPos.ORIGIN, null); }
+    public RecoveryBenchEntity(BlockPos pos, @Nullable IBlockState state) { super(NasFeature.BENCH.entity().get(), pos, state); }
 
     @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.BENCH_LOOP, Sounds.AS_MADE); }
 
@@ -76,24 +82,24 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
     public double progress() { return needed <= 0 ? 0 : (double) progress / needed; }
     @Override protected NetDevice device() { return device; }
     @Override public Upgrades upgrades() { return modules; }
-    @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
+    @Override public @Nullable EnergyPort energyAt(@Nullable EnumFacing side) { return energy.intake(); }
 
-    public @Nullable RecoveryRecipe recipe(ServerLevel level) {
+    public @Nullable RecoveryRecipe recipe(WorldServer level) {
         if (items.get(INPUT).isEmpty()) return null;
-        return level.getRecipeManager().getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).map(RecipeHolder::value).orElse(null);
+        return Levels.getRecipeManager(level).getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).map(RecipeHolder::value).orElse(null);
     }
 
-    private static @Nullable Drive drive(ServerLevel level, ItemStack stack) {
+    private static @Nullable Drive drive(WorldServer level, ItemStack stack) {
         UUID id = DriveItem.id(stack);
-        return id == null ? null : Networks.of(level.getServer()).storage().vault().drive(id);
+        return id == null ? null : Networks.of(level.getMinecraftServer()).storage().vault().drive(id);
     }
 
     /** A drive needs the bench if it has failed, or if something lost with it can still be saved. */
-    private static boolean worthRepairing(ServerLevel level, Drive d) {
+    private static boolean worthRepairing(WorldServer level, Drive d) {
         // A drive that is mounted somewhere means this stack is a copy of it.
         if (d.host() != null) return false;
         if (d.state() == Drive.State.FAILED) return true;
-        Wreck w = d.wreck() == null ? null : Networks.of(level.getServer()).storage().vault().wreck(d.wreck());
+        Wreck w = d.wreck() == null ? null : Networks.of(level.getMinecraftServer()).storage().vault().wreck(d.wreck());
         return w != null && !w.salvageOffer().isEmpty();
     }
 
@@ -104,7 +110,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         for (RecoveryRecipe.Material m : recipe.materials()) {
             int want = m.count();
             for (int i = 0; i < MATERIALS && want > 0; i++) {
-                if (!m.item().test(items.get(1 + i))) continue;
+                if (!m.item().apply(items.get(1 + i))) continue;
                 int n = Math.min(want, left[i]);
                 left[i] -= n;
                 want -= n;
@@ -115,7 +121,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         return true;
     }
 
-    private Idle check(ServerLevel level, @Nullable RecoveryRecipe recipe) {
+    private Idle check(WorldServer level, @Nullable RecoveryRecipe recipe) {
         if (items.get(INPUT).isEmpty()) return Idle.EMPTY;
         if (recipe == null) return Idle.NO_NEED;
         if (recipe.repairs()) {
@@ -127,7 +133,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         return modules.affords(energy) < NasFeature.BENCH_FE.get() ? Idle.NO_POWER : Idle.WORKING;
     }
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         if (items.get(INPUT).isEmpty()) {
             idle = Idle.EMPTY;
             progress = 0;
@@ -144,25 +150,25 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         }
         needed = recipe.ticks();
         int fe = NasFeature.BENCH_FE.get();
-        for (int i = modules.steps(level.getGameTime()); i > 0 && progress < needed && modules.affords(energy) >= fe; i--) {
+        for (int i = modules.steps(level.getTotalWorldTime()); i > 0 && progress < needed && modules.affords(energy) >= fe; i--) {
             modules.pay(energy, fe);
             progress++;
         }
         if (progress >= needed) finish(level, recipe);
-        setChanged();
+        markDirty();
     }
 
-    private void finish(ServerLevel level, RecoveryRecipe recipe) {
+    private void finish(WorldServer level, RecoveryRecipe recipe) {
         progress = 0;
         use(recipe, true);
         ItemStack in = items.get(INPUT);
-        ItemStack out = recipe.repairs() ? repair(level, in) : recipe.pick(level.getRandom());
+        ItemStack out = recipe.repairs() ? repair(level, in) : recipe.pick(level.rand);
         in.shrink(1);
         items.set(OUTPUT, out);
     }
 
-    private ItemStack repair(ServerLevel level, ItemStack in) {
-        Vault vault = Networks.of(level.getServer()).storage().vault();
+    private ItemStack repair(WorldServer level, ItemStack in) {
+        Vault vault = Networks.of(level.getMinecraftServer()).storage().vault();
         Drive d = drive(level, in);
         d.repair();
         Wreck w = d.wreck() == null ? null : vault.wreck(d.wreck());
@@ -171,26 +177,26 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
             long fits = d.insert(key, w.collect(key, n, false), false);
             d.insert(key, w.collect(key, fits, true), true);
         });
-        Networks.of(level.getServer()).storage().setDirty();
-        ItemStack out = in.copyWithCount(1);
-        out.set(Hardware.DRIVE_LABEL.get(), DriveItem.Label.of(Networks.of(level.getServer()).storage().vault(), level.registryAccess(), d.id(), d));
+        Networks.of(level.getMinecraftServer()).storage().setDirty();
+        ItemStack out = Stacks.copyWithCount(in, 1);
+        Stacks.set(out, Hardware.DRIVE_LABEL.get(), DriveItem.Label.of(Networks.of(level.getMinecraftServer()).storage().vault(), Levels.registryAccess(level), d.id(), d));
         return out;
     }
 
     @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true, out.registries()); energy.save(out); out.putInt("progress", progress); }
     @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); progress = in.getIntOr("progress", 0); }
-    @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
+    @Override protected void broken(WorldServer level, BlockPos pos) { Containers.dropContents(level, pos, (IInventory) this); }
 
-    @Override public void setItem(int slot, ItemStack stack) {
+    @Override public void setInventorySlotContents(int slot, ItemStack stack) {
         // Another item starts the work again.
-        if (slot == INPUT && !ItemStack.isSameItemSameComponents(stack, items.get(INPUT))) progress = 0;
+        if (slot == INPUT && !Stacks.isSameItemSameComponents(stack, items.get(INPUT))) progress = 0;
         items.set(slot, stack);
-        setChanged();
+        markDirty();
     }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot != OUTPUT; }
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return Containers.stillValidBlockEntity(this, player); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return slot != OUTPUT; }
 
-    @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new RecoveryMenu(id, inventory, this); }
+    @Override public Component title() { return States.getName(getBlockState().getBlock()); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new RecoveryMenu(id, inventory, this); }
 }

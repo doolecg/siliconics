@@ -12,9 +12,15 @@ import dev.siliconics.core.radio.Weather;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.core.sim.PartType;
 import dev.siliconics.far.DishEntity.Dish;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.world.Milestones;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,12 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import dev.siliconics.world.Milestones;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.WorldServer;
 
 /**
  * The slow clock of the radio links. Once a second it gives radio cards to dishes, joins or splits networks as power, cards
@@ -76,8 +78,8 @@ public final class Relays {
     }
 
     private static void load(MinecraftServer server, GlobalPos owner, long chunk, boolean on) {
-        ServerLevel level = server.getLevel(owner.dimension());
-        if (level != null) Platform.GET.loadChunk(level, owner.pos(), new ChunkPos(chunk), on);
+        WorldServer level = Servers.getLevel(server, owner.dimension());
+        if (level != null) Platform.GET.loadChunk(level, owner.pos(), Positions.chunk(chunk), on);
     }
 
     static void tick(MinecraftServer server) {
@@ -158,13 +160,13 @@ public final class Relays {
         for (Computer c : computers) {
             if (!c.on() || radios(c).isEmpty()) continue;
             Networks.Entry entry = n.entry(c.id());
-            Relay relay = relays.computeIfAbsent(GlobalPos.of(c.level().dimension(), c.pos()),
-                    at -> new Relay(entry.owner(), new HashSet<>(Set.of(ChunkPos.asLong(at.pos()))), new ArrayList<>()));
+            Relay relay = relays.computeIfAbsent(GlobalPos.of(Levels.dimension(c.level()), c.pos()),
+                    at -> new Relay(entry.owner(), new HashSet<>(Set.of(Positions.chunkLong(at.pos()))), new ArrayList<>()));
             relay.dishes().addAll(dishes);
             // The dish may stand in the next chunk, and the link needs it as much as the computer.
             for (Dish d : dishes) {
                 Card card = serving.get(d.id());
-                if (card != null && card.computer() == c) relay.chunks().add(ChunkPos.asLong(d.pos()));
+                if (card != null && card.computer() == c) relay.chunks().add(Positions.chunkLong(d.pos()));
             }
         }
     }
@@ -226,12 +228,12 @@ public final class Relays {
         double range = Math.min(one.stat("range"), two.stat("range"));
         long full = Math.round(Math.min(one.stat("link"), two.stat("link")) * 1_000);
         RadioSettings settings = new RadioSettings(range, full, range, full, Far.RAIN.get(), Far.THUNDER.get(), Far.RELAYS.get());
-        return Radio.mbps(CardTier.BASIC, Math.sqrt(a.pos().distSqr(b.pos())), weather(a), weather(b), settings);
+        return Radio.mbps(CardTier.BASIC, Math.sqrt(a.pos().distanceSq(b.pos())), weather(a), weather(b), settings);
     }
 
     static Weather weather(Dish d) {
-        ServerLevel level = d.level();
-        return Weather.at(level.isRaining(), level.isThundering(), !level.getBiome(d.pos()).value().hasPrecipitation());
+        WorldServer level = d.level();
+        return Weather.at(level.isRaining(), level.isThundering(), !(level.getBiome(d.pos()).canRain() || level.getBiome(d.pos()).getEnableSnow()));
     }
 
     /** How far the dish can be paired, in blocks: the best card wired to it, or the best card there is while none is. */
@@ -239,8 +241,8 @@ public final class Relays {
         double best = cabled(n, dish).stream().map(n::device).filter(d -> d instanceof Computer)
                 .flatMap(d -> radios((Computer) d).stream()).mapToDouble(p -> p.stat("range")).max().orElse(0);
         if (best > 0) return best;
-        var registries = n.server().registryAccess();
-        return List.of(Far.RADIO_BASIC, Far.RADIO_ADVANCED).stream().map(item -> Part.of(registries, new ItemStack(item.get())))
+        var registries = Servers.registryAccess(n.server());
+        return List.of(Far.RADIO_BASIC, Far.RADIO_ADVANCED).stream().map(item -> Part.of(registries, Stacks.of(item.get())))
                 .mapToDouble(p -> p == null ? 0 : p.stat("range")).max().orElse(0);
     }
 

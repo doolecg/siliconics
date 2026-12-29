@@ -9,13 +9,13 @@ import dev.siliconics.core.Side;
 import dev.siliconics.core.Turn;
 import dev.siliconics.core.cable.End;
 import dev.siliconics.core.cable.Route;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.ResourceKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * @param cells  every block it passes through, in order
  * @param plugs  the devices it plugs into: both ends first, then taps
  */
-public record RunInfo(int id, CableType type, int colour, ResourceKey<Level> level, List<Cell> cells, List<Plug> plugs, int place) {
+public record RunInfo(int id, CableType type, int colour, ResourceKey<World> level, List<Cell> cells, List<Plug> plugs, int place) {
     /** @param side null where the run ends at a joint with other cables, inside the block */
     public record Plug(long device, Cell cell, @Nullable Side side) {
         static final Codec<Plug> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -33,7 +33,7 @@ public record RunInfo(int id, CableType type, int colour, ResourceKey<Level> lev
                 SIDE.optionalFieldOf("side").forGetter(p -> Optional.ofNullable(p.side()))).apply(i, (d, c, s) -> new Plug(d, c, s.orElse(null))));
     }
 
-    static final Codec<Cell> CELL = Codec.LONG.xmap(l -> cell(BlockPos.of(l)), c -> pos(c).asLong());
+    static final Codec<Cell> CELL = Codec.LONG.xmap(l -> cell(BlockPos.fromLong(l)), c -> pos(c).toLong());
     static final Codec<Side> SIDE = Codec.intRange(0, 5).xmap(i -> Side.ALL[i], Side::ordinal);
     /** The cable with this id, or null if this version has none. */
     public static @Nullable CableType type(String id) {
@@ -72,7 +72,7 @@ public record RunInfo(int id, CableType type, int colour, ResourceKey<Level> lev
     public boolean lead() { return cells.isEmpty(); }
 
     /** The same run in another place. */
-    public RunInfo moved(ResourceKey<Level> to, Turn by) {
+    public RunInfo moved(ResourceKey<World> to, Turn by) {
         return new RunInfo(id, type, colour, to, cells.stream().map(by::apply).toList(),
                 plugs.stream().map(p -> new Plug(p.device(), by.apply(p.cell()), p.side() == null ? null : by.apply(p.side()))).toList(), place);
     }

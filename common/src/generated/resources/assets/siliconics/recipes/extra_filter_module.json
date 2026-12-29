@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "qpq",
+    " c "
+  ],
+  "key": {
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "p": {
+      "item": "minecraft:paper"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:extra_filter_module"
+  }
+}

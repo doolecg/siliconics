@@ -1,8 +1,9 @@
 package dev.siliconics;
 
-import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
-import org.slf4j.Logger;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.LogUtils;
+import net.minecraft.util.ResourceLocation;
+import org.apache.logging.log4j.Logger;
 
 public final class Siliconics {
     public static final String ID = "siliconics";
@@ -10,7 +11,7 @@ public final class Siliconics {
 
     private Siliconics() {}
 
-    public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
+    public static ResourceLocation id(String path) { return Ids.of(ID, path); }
 
     /** Called once by the loader before any registry opens. */
     public static void init() {

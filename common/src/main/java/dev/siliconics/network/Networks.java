@@ -6,6 +6,7 @@ import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Saves;
 import dev.siliconics.Siliconics;
+import dev.siliconics.core.craft.JobBoard;
 import dev.siliconics.core.net.Device;
 import dev.siliconics.core.net.LinkMeter;
 import dev.siliconics.core.net.NetGraph;
@@ -14,7 +15,12 @@ import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.SimSettings;
-import dev.siliconics.core.craft.JobBoard;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -24,14 +30,12 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.UUIDUtil;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Every network of one world: the cabling, who owns what, and the running {@link Network}s of the loaded part. */
@@ -76,7 +80,7 @@ public final class Networks extends Saves.Data {
     private final Map<Long, NetDevice> live = new HashMap<>();
     private final Map<Long, Network> running = new HashMap<>();
     private final Set<Long> stale = new LinkedHashSet<>();
-    private final List<BlockEntity> arriving = new ArrayList<>();
+    private final List<TileEntity> arriving = new ArrayList<>();
     private LinkMeter meter = new LinkMeter(ITEMS_PER_GB.get(), 40);
     private SimSettings sim = SimSettings.DEFAULT;
     private MinecraftServer server;
@@ -166,7 +170,7 @@ public final class Networks extends Saves.Data {
 
     private void reloadConfig() {
         if (Saves.halted(server)) return;
-        meter.itemsPerGb(ITEMS_PER_GB.get(), server.overworld().getGameTime());
+        meter.itemsPerGb(ITEMS_PER_GB.get(), Servers.overworld(server).getTotalWorldTime());
         storage.vault().settings(Balance.storage());
         SimSettings next = Balance.sim();
         if (!next.equals(sim)) {
@@ -178,16 +182,16 @@ public final class Networks extends Saves.Data {
     }
 
     /** Call from {@code setLevel} of a block entity with devices. They join at the next tick, when the chunk is complete. */
-    public static void arrive(BlockEntity host) {
-        if (host.getLevel() instanceof ServerLevel level) {
-            Networks n = of(level.getServer());
+    public static void arrive(TileEntity host) {
+        if (host.getWorld() instanceof WorldServer level) {
+            Networks n = of(level.getMinecraftServer());
             synchronized (n.arriving) { n.arriving.add(host); }
         }
     }
 
     /** Joins all devices of a block entity right away. Calling it twice does no harm. */
-    public void attach(BlockEntity host) {
-        if (!(host instanceof DeviceHost h) || host.isRemoved() || !(host.getLevel() instanceof ServerLevel)) return;
+    public void attach(TileEntity host) {
+        if (!(host instanceof DeviceHost h) || host.isInvalid() || !(host.getWorld() instanceof WorldServer)) return;
         h.devices(this::attach);
     }
 
@@ -196,7 +200,7 @@ public final class Networks extends Saves.Data {
         if (Saves.halted(server)) return;
         NetDevice there = live.get(d.id);
         if (there == d) return;
-        GlobalPos pos = GlobalPos.of(d.level().dimension(), d.pos());
+        GlobalPos pos = GlobalPos.of(Levels.dimension(d.level()), d.pos());
         Entry known = entries.get(d.id);
         // A copied block carries the id of the original. The copy starts afresh.
         if (d.id == 0 || there != null || known == null || !known.pos.equals(pos) && !left(d.id, known.pos) || known.slot != d.slot && known.slot != d.formerSlot) {
@@ -208,7 +212,7 @@ public final class Networks extends Saves.Data {
         live.put(d.id, d);
         entries.put(d.id, new Entry(d.id, pos, d.slot, d.kind(), d.customName(), known == null ? owner(d.host) : known.owner));
         graph.setUp(d.id, d.on());
-        d.host.setChanged();
+        d.host.markDirty();
         touched(d.id);
         power.changed();
         d.attached();
@@ -217,10 +221,10 @@ public final class Networks extends Saves.Data {
 
     /** Whether a device has gone from a place that can be looked at: the block was moved, not copied. */
     private boolean left(long id, GlobalPos was) {
-        ServerLevel level = server.getLevel(was.dimension());
-        if (level == null || !level.isLoaded(was.pos())) return false;
+        WorldServer level = Servers.openLevel(server, was.dimension());
+        if (level == null || !level.isBlockLoaded(was.pos())) return false;
         boolean[] there = {false};
-        if (level.getBlockEntity(was.pos()) instanceof DeviceHost h) h.devices(d -> there[0] |= d.id == id);
+        if (level.getTileEntity(was.pos()) instanceof DeviceHost h) h.devices(d -> there[0] |= d.id == id);
         return !there[0];
     }
 
@@ -230,11 +234,11 @@ public final class Networks extends Saves.Data {
         setDirty();
     }
 
-    private static UUID owner(BlockEntity host) { return host instanceof Owned o && o.owner() != null ? o.owner() : Access.NOBODY; }
+    private static UUID owner(TileEntity host) { return host instanceof Owned o && o.owner() != null ? o.owner() : Access.NOBODY; }
 
     /** Call from {@code setRemoved}: the block left the world or its chunk was unloaded. Cables stay. */
-    public static void leave(BlockEntity host) {
-        if (current == null || !(host.getLevel() instanceof ServerLevel) || !(host instanceof DeviceHost h)) return;
+    public static void leave(TileEntity host) {
+        if (current == null || !(host.getWorld() instanceof WorldServer) || !(host instanceof DeviceHost h)) return;
         h.devices(current::detach);
     }
 
@@ -480,7 +484,7 @@ public final class Networks extends Saves.Data {
     }
 
     /** Removes a run, its strands in every block, and drops the cable at {@code at} if asked. */
-    public @Nullable RunInfo cut(int run, @Nullable ServerLevel level, net.minecraft.core.@Nullable BlockPos at, boolean drop) {
+    public @Nullable RunInfo cut(int run, @Nullable WorldServer level, BlockPos at, boolean drop) {
         RunInfo info = runs.remove(run);
         Run joined = graph.run(run);
         if (joined != null) {
@@ -507,20 +511,20 @@ public final class Networks extends Saves.Data {
     /** The cable blocks tell the networks how to show and drop a run, so this package does not depend on them. */
     public interface BlockSide {
         void refresh(Networks networks, RunInfo run);
-        void drop(ServerLevel level, net.minecraft.core.BlockPos at, RunInfo run);
+        void drop(WorldServer level, BlockPos at, RunInfo run);
         /** The block is in the world and its devices have joined. */
-        void arrived(Networks networks, BlockEntity host);
+        void arrived(Networks networks, TileEntity host);
         /** Blocks are about to join. Those that another mod carried here may have been turned round on the way. */
-        void arriving(Networks networks, List<BlockEntity> in);
+        void arriving(Networks networks, List<TileEntity> in);
         /** Blocks joined, and some of their devices came from another place: where each of those was. */
-        void moved(Networks networks, List<BlockEntity> in, Map<Long, net.minecraft.core.BlockPos> devices);
+        void moved(Networks networks, List<TileEntity> in, Map<Long, BlockPos> devices);
     }
     public static BlockSide blocks = new BlockSide() {
         @Override public void refresh(Networks networks, RunInfo run) {}
-        @Override public void drop(ServerLevel level, net.minecraft.core.BlockPos at, RunInfo run) {}
-        @Override public void arrived(Networks networks, BlockEntity host) {}
-        @Override public void arriving(Networks networks, List<BlockEntity> in) {}
-        @Override public void moved(Networks networks, List<BlockEntity> in, Map<Long, net.minecraft.core.BlockPos> devices) {}
+        @Override public void drop(WorldServer level, BlockPos at, RunInfo run) {}
+        @Override public void arrived(Networks networks, TileEntity host) {}
+        @Override public void arriving(Networks networks, List<TileEntity> in) {}
+        @Override public void moved(Networks networks, List<TileEntity> in, Map<Long, BlockPos> devices) {}
     };
 
     /** Told of what happens to devices, for what must be known of them while they are not loaded. */
@@ -544,13 +548,13 @@ public final class Networks extends Saves.Data {
     public void setAccess(long device, Access rights) { access.put(graph.networkId(device), rights); setDirty(); }
 
     /** Checks a right on the server. A device without an owner, such as one placed by a machine, is open to all. */
-    public boolean allows(Player player, long device, Right right) {
+    public boolean allows(EntityPlayer player, long device, Right right) {
         if (device == 0) return true;
         Access a = access(device);
         if (Access.NOBODY.equals(a.owner())) return true;
-        if (player instanceof ServerPlayer p && p.isCreative() && server.getPlayerList().isOp(p.getGameProfile())) return true;
-        var team = player.getTeam();
-        return a.allows(player.getUUID(), team == null ? null : team.getName(), right);
+        if (player instanceof EntityPlayerMP p && p.isCreative() && Servers.isOp(server.getPlayerList(), p.getGameProfile())) return true;
+        var team = Entities.getTeam(player);
+        return a.allows(player.getUniqueID(), team == null ? null : team.getName(), right);
     }
 
     /** For what acts with no player at hand, such as a pipe at a plate: the rights of whoever owns it. */
@@ -559,8 +563,8 @@ public final class Networks extends Saves.Data {
         Access a = access(device);
         if (Access.NOBODY.equals(a.owner())) return true;
         if (player == null) return false;
-        ServerPlayer here = server.getPlayerList().getPlayer(player);
-        var team = here == null ? null : here.getTeam();
+        EntityPlayerMP here = Servers.player(server.getPlayerList(), player);
+        var team = here == null ? null : Entities.getTeam(here);
         return a.allows(player, team == null ? null : team.getName(), right);
     }
 
@@ -606,12 +610,12 @@ public final class Networks extends Saves.Data {
 
     private void tick() {
         long began = System.nanoTime();
-        now = server.overworld().getGameTime();
+        now = Servers.overworld(server).getTotalWorldTime();
         if (Saves.halted(server)) {
             synchronized (arriving) { arriving.clear(); }
             return;
         }
-        List<BlockEntity> in = List.of();
+        List<TileEntity> in = List.of();
         synchronized (arriving) { if (!arriving.isEmpty()) { in = List.copyOf(new LinkedHashSet<>(arriving)); arriving.clear(); } }
         if (!in.isEmpty()) join(in);
         if (!stale.isEmpty()) rebuild();
@@ -657,18 +661,18 @@ public final class Networks extends Saves.Data {
         }
     }
 
-    private void join(List<BlockEntity> in) {
+    private void join(List<TileEntity> in) {
         Map<Long, GlobalPos> from = new HashMap<>();
         blocks.arriving(this, in);
-        for (BlockEntity host : in) if (host instanceof DeviceHost h) h.devices(d -> { Entry e = entries.get(d.id); if (e != null) from.put(d.id, e.pos); });
-        for (BlockEntity host : in) attach(host);
-        Map<Long, net.minecraft.core.BlockPos> moved = new HashMap<>();
+        for (TileEntity host : in) if (host instanceof DeviceHost h) h.devices(d -> { Entry e = entries.get(d.id); if (e != null) from.put(d.id, e.pos); });
+        for (TileEntity host : in) attach(host);
+        Map<Long, BlockPos> moved = new HashMap<>();
         from.forEach((id, was) -> {
             NetDevice d = live.get(id);
             if (d != null && !was.equals(entries.get(id).pos) && in.contains(d.host)) moved.put(id, was.pos());
         });
         blocks.moved(this, in, moved);
-        for (BlockEntity host : in) if (!host.isRemoved()) blocks.arrived(this, host);
+        for (TileEntity host : in) if (!host.isInvalid()) blocks.arrived(this, host);
     }
 
     private long nanos;

@@ -11,6 +11,17 @@ import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.CardClock;
 import dev.siliconics.core.sim.SimSettings;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.FluidState;
+import dev.siliconics.mc.FluidTags;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Liquids;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.Util;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
@@ -20,9 +31,9 @@ import dev.siliconics.platform.ResourcePort;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,33 +42,21 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.Util;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BucketPickup;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.block.BlockChest;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyInteger;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** What one card slot of a plate does, and what it remembers between runs. */
@@ -107,12 +106,15 @@ final class CardRun {
     GlobalPos at() {
         BlockPos at = plate.target();
         // Both halves of a double chest show all of it, so they count as one block.
-        BlockState state = plate.level().isLoaded(at) ? plate.level().getBlockState(at) : null;
-        if (state != null && state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            BlockPos other = at.relative(ChestBlock.getConnectedDirection(state));
-            if (other.compareTo(at) < 0) at = other;
+        IBlockState state = plate.level().isBlockLoaded(at) ? plate.level().getBlockState(at) : null;
+        if (state != null && state.getBlock() instanceof BlockChest) {
+            // The game itself takes any chest of the same kind beside this one for its other half.
+            for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+                BlockPos other = at.offset(d);
+                if (plate.level().getBlockState(other).getBlock() == state.getBlock() && other.compareTo(at) < 0) { at = other; break; }
+            }
         }
-        return GlobalPos.of(plate.level().dimension(), at);
+        return GlobalPos.of(Levels.dimension(plate.level()), at);
     }
     private @Nullable CardRule rule;
     private CardRule rule() {
@@ -142,7 +144,7 @@ final class CardRun {
     /** Whether the redstone setting lets the card work now. */
     boolean enabled() {
         CardSettings.Redstone rule = settings().redstone();
-        if (rule == CardSettings.Redstone.IGNORED || plate.cable.getLevel() == null) return true;
+        if (rule == CardSettings.Redstone.IGNORED || plate.cable.getWorld() == null) return true;
         return (plate.inputSignal() > 0) == (rule == CardSettings.Redstone.NEEDS);
     }
 
@@ -298,7 +300,7 @@ final class CardRun {
         CardSettings.Order order = settings().order();
         if (order == CardSettings.Order.FIRST || all.size() < 2) return all;
         List<T> out = new ArrayList<>(all);
-        if (order == CardSettings.Order.RANDOM) Util.shuffle(out, plate.level().getRandom());
+        if (order == CardSettings.Order.RANDOM) Util.shuffle(out, plate.level().rand);
         else Collections.rotate(out, -(out.indexOf(last) + 1));
         return out;
     }
@@ -399,7 +401,7 @@ final class CardRun {
         int size = kinds.size(), put = 0;
         long left = max;
         CardSettings.Order order = settings().order();
-        if (order == CardSettings.Order.RANDOM && fruitless == 0 && size > 0) next = plate.level().getRandom().nextInt(size);
+        if (order == CardSettings.Order.RANDOM && fruitless == 0 && size > 0) next = plate.level().rand.nextInt(size);
         for (int i = 0; i < Math.min(size, MOST_SEEN) && put < MOST_PUT && left > 0; i++) {
             ResKey key = kinds.get(next % size);
             long moved = 0;
@@ -714,29 +716,29 @@ final class CardRun {
 
     /** Stores items that came out of the world. What does not fit drops in front of the plate. */
     private void keep(Network network, List<ItemStack> items) {
-        Keys keys = Keys.in(plate.level().registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(plate.level()));
         for (ItemStack item : items) {
             if (item.isEmpty()) continue;
             ResKey key = keys.of(item);
             long left = item.getCount() - (key == null ? 0 : network.insert(device(), port(), settings().vlan(), key, item.getCount(), true));
-            if (left > 0) Block.popResource(plate.level(), plate.target(), item.copyWithCount((int) left));
+            if (left > 0) States.popResource(plate.level(), plate.target(), Stacks.copyWithCount(item, (int) left));
         }
     }
 
     private boolean breakBlock(Network network) {
-        ServerLevel level = plate.level();
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
         UUID owner = plate.cable.owner();
         if (owner == null) { why = Why.NO_RIGHT; return false; }
-        if (!level.isLoaded(at)) return false;
-        BlockState state = level.getBlockState(at);
-        if (state.liquid()) return pump(network, state, owner);
-        if (state.isAir() || state.getBlock() instanceof CableBlock || state.getDestroySpeed(level, at) < 0) return false;
+        if (!level.isBlockLoaded(at)) return false;
+        IBlockState state = level.getBlockState(at);
+        if (States.liquid(state)) return pump(network, state, owner);
+        if (States.isAir(state) || state.getBlock() instanceof CableBlock || States.getDestroySpeed(state, level, at) < 0) return false;
         // The card mines as a diamond pickaxe would.
-        ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
-        if (state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state)) return false;
-        List<ItemStack> drops = Block.getDrops(state, level, at, level.getBlockEntity(at), null, tool).stream().filter(s -> !s.isEmpty()).toList();
-        Keys keys = Keys.in(level.registryAccess());
+        ItemStack tool = Stacks.of(Items.DIAMOND_PICKAXE);
+        if (States.requiresCorrectToolForDrops(state) && !Stacks.isCorrectToolForDrops(tool, state)) return false;
+        List<ItemStack> drops = States.getDrops(state, level, at, level.getTileEntity(at), null, tool).stream().filter(s -> !s.isEmpty()).toList();
+        Keys keys = Keys.in(Levels.registryAccess(level));
         int vlan = settings().vlan();
         for (ItemStack drop : drops) {
             ResKey key = keys.of(drop);
@@ -746,7 +748,7 @@ final class CardRun {
         if (!Platform.GET.mayBreak(level, at, owner)) { why = Why.NO_RIGHT; return false; }
         // A chest spills what it holds as it goes, and that is stored as well.
         boolean[] gone = {false};
-        List<ItemStack> spilled = Platform.GET.catching(() -> gone[0] = level.destroyBlock(at, false));
+        List<ItemStack> spilled = Platform.GET.catching(() -> gone[0] = Levels.destroyBlock(level, at, false));
         keep(network, spilled);
         if (!gone[0]) return false;
         keep(network, drops);
@@ -755,11 +757,11 @@ final class CardRun {
     }
 
     /** Takes in the fluid in front of the plate. One that would fill up again by itself is never used up. */
-    private boolean pump(Network network, BlockState state, UUID owner) {
-        ServerLevel level = plate.level();
+    private boolean pump(Network network, IBlockState state, UUID owner) {
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
-        FluidState fluid = state.getFluidState();
-        ResKey key = fluid.isSource() ? Keys.in(level.registryAccess()).of(fluid.getType(), DataComponentPatch.EMPTY) : null;
+        FluidState fluid = States.getFluidState(state);
+        ResKey key = fluid.isSource() ? Keys.in(Levels.registryAccess(level)).of(fluid.getType(), DataComponentPatch.EMPTY) : null;
         if (key == null || !passes(key)) return false;
         int vlan = settings().vlan();
         if (endless(level, at, fluid)) {
@@ -767,34 +769,33 @@ final class CardRun {
             network.worked((in + BUCKET - 1) / BUCKET);
             return in > 0;
         }
-        if (!(state.getBlock() instanceof BucketPickup source) || network.insert(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner)) return false;
-        if (source.pickupBlock(null, level, at, state).isEmpty()) return false;
+        if (!Liquids.canPickUp(level, at, state) || network.insert(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner)) return false;
+        if (!Liquids.pickUp(level, at, state)) return false;
         network.insert(device(), port(), vlan, key, BUCKET, true);
         network.worked(1);
         return true;
     }
 
     /** The rule by which the game refills a spring: two more of the same beside it. */
-    private static boolean endless(ServerLevel level, BlockPos at, FluidState fluid) {
-        boolean refills = fluid.is(FluidTags.WATER) ? level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION) : fluid.is(FluidTags.LAVA) && level.getGameRules().getBoolean(GameRules.RULE_LAVA_SOURCE_CONVERSION);
-        if (!refills) return false;
+    private static boolean endless(WorldServer level, BlockPos at, FluidState fluid) {
+        if (!fluid.is(FluidTags.WATER)) return false;
         int sources = 0;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            FluidState beside = level.getFluidState(at.relative(d));
+        for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+            FluidState beside = Levels.getFluidState(level, at.offset(d));
             if (beside.isSource() && beside.getType() == fluid.getType()) sources++;
         }
         return sources >= 2;
     }
 
     private boolean placeBlock(Network network) {
-        ServerLevel level = plate.level();
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
         UUID owner = plate.cable.owner();
         // Placing needs samples: a card must not build with whatever the network happens to hold.
         if (owner == null) { why = Why.NO_RIGHT; return false; }
         if (rule().broad()) { why = Why.FILTER; return false; }
-        if (!level.isLoaded(at) || !level.getBlockState(at).canBeReplaced()) { why = Why.TARGET_FULL; return false; }
-        Keys keys = Keys.in(level.registryAccess());
+        if (!level.isBlockLoaded(at) || !States.canBeReplaced(level.getBlockState(at))) { why = Why.TARGET_FULL; return false; }
+        Keys keys = Keys.in(Levels.registryAccess(level));
         int vlan = settings().vlan();
         for (ResKey key : wanted(network)) {
             if (key.kind() == ResKey.Kind.FLUID) {
@@ -802,7 +803,7 @@ final class CardRun {
                 network.worked(1);
                 return true;
             }
-            if (!(Keys.item(key) instanceof BlockItem) || network.extract(device(), port(), vlan, key, 1, true) < 1) continue;
+            if (!(Keys.item(key) instanceof Kind k && k.item() instanceof ItemBlock) || network.extract(device(), port(), vlan, key, 1, true) < 1) continue;
             ItemStack stack = keys.stack(key, 1);
             boolean placed = Platform.GET.place(level, at, plate.direction(), stack, owner);
             // Whatever was not used up goes back.
@@ -815,26 +816,26 @@ final class CardRun {
     }
 
     private boolean pour(Network network, ResKey key, UUID owner) {
-        ServerLevel level = plate.level();
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
         Fluid fluid = Keys.fluid(key);
-        if (fluid == null || level.getFluidState(at).isSource() || !(java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).orElse(null) instanceof BucketItem bucket)) return false;
+        if (fluid == null || Levels.getFluidState(level, at).isSource() || !Liquids.canPour(level, at, fluid)) return false;
         int vlan = settings().vlan();
-        if (network.extract(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner) || !bucket.emptyContents(null, level, at, null)) return false;
+        if (network.extract(device(), port(), vlan, key, BUCKET, false) < BUCKET || !Platform.GET.mayBreak(level, at, owner) || !Liquids.pour(level, at, fluid)) return false;
         network.extract(device(), port(), vlan, key, BUCKET, true);
         return true;
     }
 
     /** Clicks the block with a sample from storage, or with an empty hand if the card has no samples. */
     private boolean useBlock(Network network) {
-        ServerLevel level = plate.level();
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
         UUID owner = plate.cable.owner();
         if (owner == null) { why = Why.NO_RIGHT; return false; }
-        if (settings().deny() || !level.isLoaded(at) || level.getBlockState(at).isAir() || level.getBlockState(at).getBlock() instanceof CableBlock) { why = Why.NO_BLOCK; return false; }
+        if (settings().deny() || !level.isBlockLoaded(at) || States.isAir(level.getBlockState(at)) || level.getBlockState(at).getBlock() instanceof CableBlock) { why = Why.NO_BLOCK; return false; }
         if (rule().open()) return click(network, ItemStack.EMPTY, owner);
         if (rule().broad()) { why = Why.FILTER; return false; }
-        Keys keys = Keys.in(level.registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(level));
         for (ResKey key : wanted(network)) {
             if (key.kind() != ResKey.Kind.ITEM || network.extract(device(), port(), settings().vlan(), key, 1, true) < 1) continue;
             if (click(network, keys.stack(key, 1), owner)) return true;
@@ -860,41 +861,41 @@ final class CardRun {
     }
 
     /** What was in front of the plate at the last look. */
-    private @Nullable BlockState seen;
+    private @Nullable IBlockState seen;
 
     /** Sets the signal from what is in front of the plate. */
     private void look() {
-        ServerLevel level = plate.level();
+        WorldServer level = plate.level();
         BlockPos at = plate.target();
-        if (!level.isLoaded(at)) return;
-        BlockState state = level.getBlockState(at);
+        if (!level.isBlockLoaded(at)) return;
+        IBlockState state = level.getBlockState(at);
         signal = switch (Sight.of(settings())) {
-            case BLOCK -> !state.isAir() && matches(state) ? 15 : 0;
-            case LEVEL -> state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, at) : 0;
+            case BLOCK -> !States.isAir(state) && matches(state) ? 15 : 0;
+            case LEVEL -> States.hasAnalogOutputSignal(state) ? States.getAnalogOutputSignal(state, level, at) : 0;
             case GROWN -> grown(state) ? 15 : 0;
             case CHANGE -> seen != null && seen != state && (matches(state) || matches(seen)) ? 15 : 0;
-            case CREATURES -> count(level.getEntitiesOfClass(LivingEntity.class, new AABB(at), e -> e.isAlive() && !(e instanceof Player) && !(e instanceof ArmorStand)).size());
-            case PLAYERS -> count(level.getEntitiesOfClass(Player.class, new AABB(at), e -> e.isAlive() && !e.isSpectator()).size());
+            case CREATURES -> count(Levels.getEntitiesOfClass(level, EntityLivingBase.class, new AxisAlignedBB(at), e -> e.isEntityAlive() && !(e instanceof EntityPlayer) && !(e instanceof EntityArmorStand)).size());
+            case PLAYERS -> count(Levels.getEntitiesOfClass(level, EntityPlayer.class, new AxisAlignedBB(at), e -> e.isEntityAlive() && !e.isSpectator()).size());
             case ITEMS -> {
-                Keys keys = Keys.in(level.registryAccess());
-                yield count(level.getEntitiesOfClass(ItemEntity.class, new AABB(at), e -> keys.of(e.getItem()) instanceof ResKey key && passes(key)).stream().mapToInt(e -> e.getItem().getCount()).sum());
+                Keys keys = Keys.in(Levels.registryAccess(level));
+                yield count(Levels.getEntitiesOfClass(level, EntityItem.class, new AxisAlignedBB(at), e -> keys.of(e.getItem()) instanceof ResKey key && passes(key)).stream().mapToInt(e -> e.getItem().getCount()).sum());
             }
         };
         seen = state;
         working = true;
     }
     private static int count(int n) { return Math.min(15, n); }
-    private static boolean grown(BlockState state) {
-        for (Property<?> p : state.getProperties()) {
-            if (p instanceof IntegerProperty age && age.getName().equals("age")) return state.getValue(age).equals(Collections.max(age.getPossibleValues()));
+    private static boolean grown(IBlockState state) {
+        for (IProperty<?> p : state.getPropertyKeys()) {
+            if (p instanceof PropertyInteger age && age.getName().equals("age")) return state.getValue(age).equals(Collections.max(age.getAllowedValues()));
         }
         return false;
     }
     /** Whether the filter lets this block through, by the item it is or the fluid it is made of. */
-    private boolean matches(BlockState state) {
+    private boolean matches(IBlockState state) {
         if (rule().open()) return true;
-        Keys keys = Keys.in(plate.level().registryAccess());
-        ResKey key = state.liquid() ? keys.of(state.getFluidState().getType(), DataComponentPatch.EMPTY) : keys.of(new ItemStack(state.getBlock()));
+        Keys keys = Keys.in(Levels.registryAccess(plate.level()));
+        ResKey key = States.liquid(state) ? keys.of(States.getFluidState(state).getType(), DataComponentPatch.EMPTY) : keys.of(States.item(state, plate.level(), plate.target()));
         return key != null && passes(key);
     }
 
@@ -909,7 +910,7 @@ final class CardRun {
     List<Recipe> known() {
         ItemStack card = card();
         if (kind() != CardKind.MACHINE) return List.of();
-        Object sticks = card.get(Automation.STICKS.get());
+        Object sticks = Stacks.get(card, Automation.STICKS.get());
         String group = settings().maker();
         Network network = device().network();
         List<RecipeFiles.File> files = network == null || group.isBlank() ? List.of() : RecipeFiles.of(network);
@@ -957,10 +958,10 @@ final class CardRun {
     private List<Platform.Neighbour> sides(Predicate<MachineSetup.Use> used) {
         CardSettings s = settings();
         List<Platform.Neighbour> out = new ArrayList<>();
-        for (Direction d : ORDER) if (used.test(s.machine().use(d, s.side()))) out.add(plate.neighbour(d));
+        for (EnumFacing d : ORDER) if (used.test(s.machine().use(d, s.side()))) out.add(plate.neighbour(d));
         return out;
     }
-    private static final List<Direction> ORDER = List.of(Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.DOWN);
+    private static final List<EnumFacing> ORDER = List.of(EnumFacing.UP, EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.DOWN);
     private static List<ResourcePort> items(List<Platform.Neighbour> sides) { return sides.stream().map(Platform.Neighbour::items).filter(Objects::nonNull).toList(); }
     private static List<ResourcePort> fluids(List<Platform.Neighbour> sides) { return sides.stream().map(Platform.Neighbour::fluids).filter(Objects::nonNull).toList(); }
 
@@ -987,12 +988,12 @@ final class CardRun {
         }
         if (runs <= 0) return 0;
         pulsed = false;
-        sentAt = plate.level().getGameTime();
+        sentAt = plate.level().getTotalWorldTime();
         if (setup.blocking() == Blocking.RESULTS) {
             long n = runs;
             owed.merge(recipe.result().key(), recipe.result().amount() * n, Long::sum);
             recipe.extras().forEach(e -> owed.merge(e.key(), e.amount() * n, Long::sum));
-            plate.cable.setChanged();
+            plate.cable.markDirty();
         }
         return runs;
     }
@@ -1008,7 +1009,7 @@ final class CardRun {
             }
             case RESULTS -> {
                 // The job notes what it waits for only once the send is over, so a send in this tick says nothing yet.
-                if (!owed.isEmpty() && sentAt == plate.level().getGameTime()) yield true;
+                if (!owed.isEmpty() && sentAt == plate.level().getTotalWorldTime()) yield true;
                 // What no job waits for any more, as after a job was called off, is not worth holding up the machine.
                 Network network = device().network();
                 owed.keySet().removeIf(key -> network == null || !network.jobs().awaits(key));

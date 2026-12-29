@@ -9,34 +9,31 @@ import dev.siliconics.core.Side;
 import dev.siliconics.core.cable.Curve;
 import dev.siliconics.core.cable.Route;
 import dev.siliconics.guide.GuideScene;
+import dev.siliconics.mc.EntityBlock;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.Tiles;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.chunk.LightChunk;
-import net.minecraft.world.level.chunk.LightChunkGetter;
-import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Biomes;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldType;
+import net.minecraft.world.biome.Biome;
 import org.jspecify.annotations.Nullable;
 
 /** The blocks of one moment of a scene, as the block models see a world. */
-final class SceneWorld implements BlockAndTintGetter {
-    final Map<BlockPos, BlockState> states = new LinkedHashMap<>();
-    private final Map<BlockPos, BlockEntity> entities = new HashMap<>();
+final class SceneWorld implements IBlockAccess {
+    final Map<BlockPos, IBlockState> states = new LinkedHashMap<>();
+    private final Map<BlockPos, TileEntity> entities = new HashMap<>();
     /** When each block that is new in this step comes into view, in ticks after the step began. */
     private final Map<BlockPos, Integer> arrivals = new HashMap<>();
     private static final int FALL = 6;
@@ -47,16 +44,16 @@ final class SceneWorld implements BlockAndTintGetter {
             states.put(cube.at(), cube.state());
             if (!cube.parts().isEmpty()) {
                 // Parts are read as a client reads them from the server.
-                CompoundTag tag = cube.data() == null ? new CompoundTag() : cube.data().copy();
+                NBTTagCompound tag = cube.data() == null ? new NBTTagCompound() : cube.data().copy();
                 cube.parts().forEach((side, kind) -> {
                     if (PartKind.byId(kind) == null) return;
-                    CompoundTag part = tag.getCompound("part_" + side.getName());
-                    part.putString("kind", kind);
-                    tag.put("part_" + side.getName(), part);
+                    NBTTagCompound part = tag.getCompoundTag("part_" + side.getName());
+                    part.setString("kind", kind);
+                    tag.setTag("part_" + side.getName(), part);
                 });
                 load(cable(cube.at()), tag, registries);
             } else if (cube.data() != null && cube.state().getBlock() instanceof EntityBlock block) {
-                BlockEntity entity = block.newBlockEntity(cube.at(), cube.state());
+                TileEntity entity = block.newBlockEntity(cube.at(), cube.state());
                 if (entity != null) {
                     load(entity, cube.data(), registries);
                     entities.put(cube.at(), entity);
@@ -71,7 +68,7 @@ final class SceneWorld implements BlockAndTintGetter {
                 BlockPos at = wire.cells().get(i);
                 CableEntity entity = cable(at);
                 entity.strands().add(new Strand(run, wire.type(), wire.colour(), wire.place(), Curve.ways(route, i, (cell, side) -> depth(entity, cell, side)), 0));
-                states.putIfAbsent(at, entity.getBlockState());
+                states.putIfAbsent(at, Tiles.getBlockState(entity));
             }
         }
         if (before != null) arrive(frame, before);
@@ -102,37 +99,21 @@ final class SceneWorld implements BlockAndTintGetter {
         return part == null || !cell.equals(entity.cell()) ? 0 : CableEntity.depth(part);
     }
 
-    private static void load(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) {
-        entity.loadWithComponents(tag, registries);
+    private static void load(TileEntity entity, NBTTagCompound tag, HolderLookup.Provider registries) {
+        Tiles.loadWithComponents(entity, tag, registries);
     }
 
     private CableEntity cable(BlockPos at) {
-        return (CableEntity) entities.computeIfAbsent(at, p -> new CableEntity(p, Cables.BLOCK.get().defaultBlockState()));
+        return (CableEntity) entities.computeIfAbsent(at, p -> new CableEntity(p, Cables.BLOCK.get().getDefaultState()));
     }
 
-    @Override public @Nullable BlockEntity getBlockEntity(BlockPos pos) { return entities.get(pos); }
-    @Override public BlockState getBlockState(BlockPos pos) { return states.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
-    @Override public FluidState getFluidState(BlockPos pos) { return Fluids.EMPTY.defaultFluidState(); }
-    @Override public int getHeight() { return 32; }
-    @Override public int getMinBuildHeight() { return 0; }
-    /** The shading of the overworld, so that blocks look as they do in a world under the sky. */
-    @Override public float getShade(Direction side, boolean shade) {
-        if (!shade) return 1;
-        return switch (side) {
-            case DOWN -> 0.5f;
-            case UP -> 1;
-            case NORTH, SOUTH -> 0.8f;
-            case WEST, EAST -> 0.6f;
-        };
-    }
-    /** Without block or sky light of its own: {@link #getBrightness} gives every place full light. */
-    private final LevelLightEngine light = new LevelLightEngine(new LightChunkGetter() {
-        @Override public @Nullable LightChunk getChunkForLighting(int x, int z) { return null; }
-        @Override public BlockGetter getLevel() { return SceneWorld.this; }
-    }, false, false);
-    @Override public LevelLightEngine getLightEngine() { return light; }
+    @Override public @Nullable TileEntity getTileEntity(BlockPos pos) { return entities.get(pos); }
+    @Override public IBlockState getBlockState(BlockPos pos) { return states.getOrDefault(pos, Blocks.AIR.getDefaultState()); }
+    @Override public boolean isAirBlock(BlockPos pos) { return States.isAir(getBlockState(pos)); }
     /** In full light, as if the scene stood in the sun. */
-    @Override public int getBrightness(LightLayer layer, BlockPos pos) { return 15; }
-    @Override public int getRawBrightness(BlockPos pos, int darkening) { return 15; }
-    @Override public int getBlockTint(BlockPos pos, ColorResolver color) { return -1; }
+    @Override public int getCombinedLight(BlockPos pos, int least) { return 0xF000F0; }
+    @Override public Biome getBiome(BlockPos pos) { return Biomes.PLAINS; }
+    @Override public int getStrongPower(BlockPos pos, EnumFacing side) { return 0; }
+    @Override public WorldType getWorldType() { return WorldType.DEFAULT; }
+    @Override public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean otherwise) { return getBlockState(pos).isSideSolid(this, pos, side); }
 }

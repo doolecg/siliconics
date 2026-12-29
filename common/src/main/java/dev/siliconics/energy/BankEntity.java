@@ -1,10 +1,13 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.block.Ticks;
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.bank.Windows.Pane;
 import dev.siliconics.core.bank.Windows;
 import dev.siliconics.core.sound.Hums;
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.mc.DataComponentMap;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
@@ -19,19 +22,17 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** One block of a power bank. What it holds is its share of a {@link BankPool}, and only up to date while it is in none or that has settled. */
-public final class BankEntity extends EnergyStore implements Audible {
+public class BankEntity extends EnergyStore implements Ticks, Audible {
     /** Pixels that the frame of a window is wide. */
     public static final int RING = 1;
     private static final int PANE = 4;
@@ -83,7 +84,11 @@ public final class BankEntity extends EnergyStore implements Audible {
         }
     };
 
-    BankEntity(BankTier tier, BlockPos pos, BlockState state) {
+    /** The game tells kinds of block entities apart by their classes, so each tier has one. */
+    public static final class Basic extends BankEntity { public Basic() { this(BlockPos.ORIGIN, null); } Basic(BlockPos pos, @Nullable IBlockState state) { super(BankTier.BASIC, pos, state); } }
+    public static final class Advanced extends BankEntity { public Advanced() { this(BlockPos.ORIGIN, null); } Advanced(BlockPos pos, @Nullable IBlockState state) { super(BankTier.ADVANCED, pos, state); } }
+
+    private BankEntity(BankTier tier, BlockPos pos, @Nullable IBlockState state) {
         super((tier == BankTier.BASIC ? Energy.BANK_TYPE : Energy.ADVANCED_BANK_TYPE).get(), pos, state);
         this.tier = tier;
         Arrays.fill(gave, -BankPool.GAVE);
@@ -109,7 +114,7 @@ public final class BankEntity extends EnergyStore implements Audible {
     @Override protected NetDevice device() { return device; }
     @Override public Buffer energy() { return whole; }
     @Override long[] stake() { return pool().blocks.getFirst() == this ? new long[] {pool().stored(), pool().capacity()} : new long[2]; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return sides[side == null ? 6 : side.ordinal()]; }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return sides[side == null ? 6 : side.ordinal()]; }
 
     // ------------------------------------------------------------------ the pool
     BankPool pool() { return pool == null ? BankPool.around(this) : pool; }
@@ -118,9 +123,9 @@ public final class BankEntity extends EnergyStore implements Audible {
     /** The same kind of bank on its six sides. */
     List<BankEntity> touching() {
         List<BankEntity> out = new ArrayList<>(6);
-        if (level != null && !level.isClientSide() && !leaving) for (Direction d : Direction.values()) {
-            BlockPos at = getBlockPos().relative(d);
-            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof BankEntity b && b.tier == tier && !b.isRemoved() && !b.leaving) out.add(b);
+        if (world != null && !world.isRemote && !leaving) for (EnumFacing d : EnumFacing.values()) {
+            BlockPos at = getPos().offset(d);
+            if (world.isBlockLoaded(at) && world.getTileEntity(at) instanceof BankEntity b && b.tier == tier && !b.isInvalid() && !b.leaving) out.add(b);
         }
         return out;
     }
@@ -133,27 +138,27 @@ public final class BankEntity extends EnergyStore implements Audible {
     void give(long fe) {
         if (share == fe) return;
         share = fe;
-        setChanged();
+        markDirty();
     }
 
-    Cell at() { return new Cell(getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()); }
-    long time() { return level == null ? 0 : level.getGameTime(); }
-    long gave(Direction side) { return gave[side.ordinal()]; }
-    boolean signalled() { return level != null && level.hasNeighborSignal(getBlockPos()); }
-    Platform.Neighbour neighbour(ServerLevel level, Direction side) {
+    Cell at() { return new Cell(getPos().getX(), getPos().getY(), getPos().getZ()); }
+    long time() { return world == null ? 0 : world.getTotalWorldTime(); }
+    long gave(EnumFacing side) { return gave[side.ordinal()]; }
+    boolean signalled() { return world != null && world.isBlockPowered(getPos()); }
+    Platform.Neighbour neighbour(WorldServer level, EnumFacing side) {
         int i = side.ordinal();
-        if (around[i] == null) around[i] = Platform.GET.neighbour(level, getBlockPos().relative(side), side.getOpposite());
+        if (around[i] == null) around[i] = Platform.GET.neighbour(level, getPos().offset(side), side.getOpposite());
         return around[i];
     }
     void neighbourChanged() { if (pool != null) pool.neighboursChanged(); }
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         if (!arrived) { arrived = true; regroup(); }
         pool().tick(level);
     }
-    @Override public void setRemoved() { leave(); leaving = true; super.setRemoved(); }
-    @Override public void clearRemoved() { leaving = false; arrived = false; super.clearRemoved(); }
-    @Override protected void breaking(ServerLevel level) { leave(); leaving = true; }
+    @Override public void invalidate() { leave(); leaving = true; super.invalidate(); }
+    @Override public void validate() { leaving = false; arrived = false; super.validate(); }
+    @Override protected void breaking(WorldServer level) { leave(); leaving = true; }
 
     // ------------------------------------------------------------------ the look
     /** The window on each side that has part of one, as seen from this block. */
@@ -207,7 +212,7 @@ public final class BankEntity extends EnergyStore implements Audible {
         lit = in.getIntOr("lit", 0);
         hum = in.getIntOr("hum", 0);
         // The windows are part of the chunk. The level is not, so a change to it alone rebuilds nothing.
-        if (other && level != null && level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 8);
+        if (other && world != null && world.isRemote) world.notifyBlockUpdate(getPos(), getBlockState(), getBlockState(), 8);
     }
     @Override protected void beforeSave() { if (pool != null) pool.settle(); }
     @Override protected void save(ValueOutput out) {
@@ -219,7 +224,7 @@ public final class BankEntity extends EnergyStore implements Audible {
         settings = in.read("bank", BankSettings.CODEC).orElse(null);
     }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         long charge = components.getOrDefault(Energy.CHARGE.get(), 0L);
         if (charge == brought) return;
@@ -234,5 +239,5 @@ public final class BankEntity extends EnergyStore implements Audible {
         if (share > 0) components.set(Energy.CHARGE.get(), share);
     }
 
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new BankMenu(id, inventory, this); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new BankMenu(id, inventory, this); }
 }

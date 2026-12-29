@@ -4,13 +4,13 @@ import com.mojang.serialization.Codec;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,7 +39,7 @@ public class PatchPanel extends NetDevice {
     /** Sets the unit a port leads to, or -1 for none, and moves the cable there. */
     void link(int port, int unit) {
         to[port] = unit;
-        host.setChanged();
+        host.markDirty();
         reconcile();
     }
 
@@ -78,14 +78,14 @@ public class PatchPanel extends NetDevice {
         if (free.isEmpty() || !networks().repatch(landed, id(), new PortRef(unit.id(), free.getAsInt()))) return;
         run[port] = landed;
         holder[port] = unit.id();
-        host.setChanged();
+        host.markDirty();
     }
 
     /** Brings one cable back from its unit to its port. */
     private void back(int port) {
         if (moved(port)) networks().repatch(run[port], holder[port], new PortRef(id(), port));
         run[port] = 0;
-        host.setChanged();
+        host.markDirty();
     }
 
     /** Takes every cable back from a unit, or from all units for null. The links stay. */
@@ -95,7 +95,7 @@ public class PatchPanel extends NetDevice {
     /** The unit is gone, so no port leads there any more. */
     void forget(int unit) {
         for (int port = 0; port < PORTS; port++) if (to[port] == unit) to[port] = -1;
-        host.setChanged();
+        host.markDirty();
     }
 
     /** 0 with nothing plugged in, 1 when every cable has reached its unit, 2 while one waits. */

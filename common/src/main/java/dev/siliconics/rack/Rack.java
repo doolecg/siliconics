@@ -6,18 +6,19 @@ import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.CableType;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.server.level.ServerPlayer;
-import dev.siliconics.mc.ProblemReporter;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.CustomData;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Stacks;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
 
 /** Registers the server rack, the units that only go in a rack, and what a unit item remembers. */
 public final class Rack {
@@ -59,18 +60,18 @@ public final class Rack {
         Hooks.SERVER_STOPPING.add(server -> RackEntity.forget(null));
     }
 
-    public static ItemStack lead(CableType type) { return new ItemStack(type == CableType.FIBRE ? FIBRE_LEAD.get() : LEAD.get()); }
+    public static ItemStack lead(CableType type) { return Stacks.of(type == CableType.FIBRE ? FIBRE_LEAD.get() : LEAD.get()); }
 
     /** What a unit item holds in its slots. */
     public static NonNullList<ItemStack> inside(ItemStack stack, HolderLookup.Provider registries) {
         NonNullList<ItemStack> items = NonNullList.withSize(32, ItemStack.EMPTY);
-        CustomData data = stack.get(UNIT.get());
+        CustomData data = Stacks.get(stack, UNIT.get());
         if (data != null) ContainerHelper.loadAllItems(data.copyTag(), items, registries);
         return items;
     }
 
     /** A unit used up as an ingredient gives back what was inside it, so that no drive or module is lost. */
-    public static void handBack(ServerPlayer player, ItemStack used) {
-        for (ItemStack stack : inside(used, player.registryAccess())) if (!stack.isEmpty()) player.getInventory().placeItemBackInInventory(stack.copy());
+    public static void handBack(EntityPlayerMP player, ItemStack used) {
+        for (ItemStack stack : inside(used, Entities.registryAccess(player))) if (!stack.isEmpty()) Players.giveBack(player.inventory, stack.copy());
     }
 }

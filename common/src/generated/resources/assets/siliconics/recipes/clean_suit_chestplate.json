@@ -1,0 +1,20 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "w w",
+    "wsw",
+    "www"
+  ],
+  "key": {
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    },
+    "s": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_suit_chestplate"
+  }
+}

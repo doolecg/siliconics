@@ -6,7 +6,8 @@
   "materials": [
     {
       "item": {
-        "item": "minecraft:copper_ingot"
+        "type": "forge:ore_dict",
+        "ore": "ingotCopper"
       },
       "count": 4
     },

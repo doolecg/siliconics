@@ -8,6 +8,7 @@ import dev.siliconics.api.Permission;
 import dev.siliconics.api.Resource;
 import dev.siliconics.api.SiliconicsApi;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Ids;
 import dev.siliconics.platform.ResourcePort;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -17,10 +18,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
 
 /** Server-thread operations shared by computer integrations. Results contain only values a script can read. */
 public final class ComputerNetwork {
@@ -41,23 +42,23 @@ public final class ComputerNetwork {
         public Refused(String reason) { super("cc." + reason); }
     }
 
-    private final ServerLevel level;
-    private final BlockEntity block;
+    private final WorldServer level;
+    private final TileEntity block;
 
-    public ComputerNetwork(ServerLevel level, BlockEntity block) {
+    public ComputerNetwork(WorldServer level, TileEntity block) {
         this.level = level;
         this.block = block;
     }
 
     private Budget budget() {
         synchronized (BUDGETS) {
-            return BUDGETS.computeIfAbsent(level.getServer(), server -> new Budget());
+            return BUDGETS.computeIfAbsent(level.getMinecraftServer(), server -> new Budget());
         }
     }
 
     public void call(int computer) {
         Budget budget = budget();
-        int tick = level.getServer().getTickCount();
+        int tick = level.getMinecraftServer().getTickCounter();
         if (budget.tick != tick) {
             budget.tick = tick;
             budget.calls.clear();
@@ -130,8 +131,8 @@ public final class ComputerNetwork {
         budget.pending.merge(computer, 1, Integer::sum);
         long request = budget.nextRequest++;
         long network = access.networkId();
-        MinecraftServer server = level.getServer();
-        access.planAsync(resource, count).whenComplete((result, failure) -> server.execute(() -> {
+        MinecraftServer server = level.getMinecraftServer();
+        access.planAsync(resource, count).whenComplete((result, failure) -> server.addScheduledTask(() -> {
             budget.pending.computeIfPresent(computer, (id, pending) -> pending == 1 ? null : pending - 1);
             Optional<NetworkAccess> current = find().filter(n -> n.networkId() == network && n.may(Permission.CRAFT));
             if (current.isEmpty() || failure != null || result.isEmpty()) {
@@ -169,7 +170,7 @@ public final class ComputerNetwork {
             kind = name.startsWith("fluid:") ? Resource.Kind.FLUID : Resource.Kind.GAS;
             name = name.substring(name.indexOf(':') + 1);
         }
-        ResourceLocation id = name.length() <= 256 ? ResourceLocation.tryParse(name) : null;
+        ResourceLocation id = name.length() <= 256 ? Ids.tryParse(name) : null;
         if (id == null || id.getPath().isEmpty()) throw new Refused("resource");
         return new Resource(kind, id.toString(), "");
     }

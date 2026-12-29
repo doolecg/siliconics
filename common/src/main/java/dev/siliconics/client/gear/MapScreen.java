@@ -8,14 +8,14 @@ import dev.siliconics.core.net.Role;
 import dev.siliconics.gear.Gear;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.gear.MapView;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The network as a tree. Line thickness shows speed, and colour appears only where something needs attention. */
@@ -28,7 +28,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
     private double panX = 8, panY = 8, zoom = 1;
     private boolean pressed, dragged, moved;
 
-    MapScreen(MapMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WINDOW, TOP + HEIGHT + Layout.MARGIN); }
+    MapScreen(MapMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WINDOW, TOP + HEIGHT + Layout.MARGIN); }
 
     @Override protected void build() {
         light(Text.of("light.network"), () -> slow() > 0 || faults() > 0 ? Theme.Level.WARN : Theme.Level.OK,
@@ -213,7 +213,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        if (event.isLeftMouse() && onMap(event.x() - leftPos, event.y() - topPos)) {
+        if (event.isLeftMouse() && onMap(event.x() - guiLeft, event.y() - guiTop)) {
             pressed = true;
             dragged = false;
             return true;
@@ -236,13 +236,13 @@ final class MapScreen extends SyncedScreen<MapMenu> {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (!pressed) return super.mouseReleased(event.x(), event.y(), event.button());
         pressed = false;
-        MapView.Node node = dragged ? null : nodeAt(event.x() - leftPos, event.y() - topPos);
+        MapView.Node node = dragged ? null : nodeAt(event.x() - guiLeft, event.y() - guiTop);
         if (node != null) menu.send(MapMenu.OPEN, buf -> buf.writeVarLong(node.id()));
         return true;
     }
 
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        double wx = x - leftPos, wy = y - topPos;
+        double wx = x - guiLeft, wy = y - guiTop;
         if (!onMap(wx, wy)) return super.mouseScrolled(x, y, scrollX, scrollY);
         moved = true;
         double atX = mapX(wx), atY = mapY(wy);

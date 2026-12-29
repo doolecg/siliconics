@@ -3,17 +3,17 @@ package dev.siliconics.client.automation;
 import dev.siliconics.Text;
 import dev.siliconics.automation.FilterMenu;
 import dev.siliconics.client.ui.SyncedScreen;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The samples of a list filter, and what it does with them. */
 final class ListFilterScreen extends SyncedScreen<FilterMenu> {
     private static final int KIND = 64;
 
-    ListFilterScreen(FilterMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, menu.width(), Layout.height(menu.playerY())); }
+    ListFilterScreen(FilterMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, menu.width(), Layout.height(menu.playerY())); }
 
     @Override protected void build() {
         int wide = menu.width() - 2 * Layout.MARGIN, rule = wide - KIND - Layout.SPLIT;

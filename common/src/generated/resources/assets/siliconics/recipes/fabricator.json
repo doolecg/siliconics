@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "igi",
+    "ctc",
+    "igi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "result": {
+    "item": "siliconics:fabricator"
+  }
+}

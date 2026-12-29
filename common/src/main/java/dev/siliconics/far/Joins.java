@@ -1,7 +1,8 @@
 package dev.siliconics.far;
 
-import dev.siliconics.comms.CommsData;
 import dev.siliconics.comms.CommsData.Served;
+import dev.siliconics.comms.CommsData;
+import dev.siliconics.mc.GlobalPos;
 import dev.siliconics.network.Networks;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,7 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 
 /**

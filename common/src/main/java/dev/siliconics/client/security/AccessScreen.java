@@ -5,14 +5,14 @@ import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.security.AccessMenu;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** A row for each player and team with a switch for each right, and the log on a second tab. */
 final class AccessScreen extends SyncedScreen<AccessMenu> {
@@ -24,7 +24,7 @@ final class AccessScreen extends SyncedScreen<AccessMenu> {
     private int rowsFrom, linesFrom;
     private TextField name;
 
-    AccessScreen(AccessMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, ADD_Y + Layout.BUTTON + Layout.MARGIN); }
+    AccessScreen(AccessMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, ADD_Y + Layout.BUTTON + Layout.MARGIN); }
 
     @Override protected void build() {
         tab(0, Text.of("access.tab.rights"), () -> logTab = false).on(() -> !logTab);

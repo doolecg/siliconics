@@ -5,6 +5,10 @@ import dev.siliconics.Text;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.core.craft.Job;
 import dev.siliconics.gear.MapView;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Warning;
@@ -12,10 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** Everything wrong on a network: what its devices report, and what only shows in the network as a whole. */
@@ -45,7 +46,7 @@ public final class Warnings {
         if (s.capacityKb() == 0) out.add(new Row(false, Text.of("warning.no_drives"), net, null));
         else if (s.usedKb() >= s.capacityKb() * NEARLY_FULL) out.add(new Row(s.usedKb() >= s.capacityKb() * 0.99, Text.of("warning.full", Text.percent((double) s.usedKb() / s.capacityKb())), net, null));
 
-        Keys keys = Keys.in(self.level().registryAccess());
+        Keys keys = Keys.in(Levels.registryAccess(self.level()));
         for (Jobs.Row job : Jobs.rows(n)) {
             if (job.reason() != Job.Reason.STORAGE_FULL && job.reason() != Job.Reason.NO_FABRICATOR && job.reason() != Job.Reason.WAITING_FOR_MACHINE) continue;
             Component why = Text.of("jobs.state." + job.reason().name().toLowerCase(Locale.ROOT), job.machine(), "");

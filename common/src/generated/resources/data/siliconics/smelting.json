@@ -1,0 +1,12 @@
+[
+  {
+    "input": "siliconics:raw_silicon",
+    "result": "siliconics:silicon",
+    "experience": 0.2
+  },
+  {
+    "input": "siliconics:copper_ore",
+    "result": "siliconics:copper_ingot",
+    "experience": 0.7
+  }
+]

@@ -43,7 +43,7 @@ public final class CommsMap {
             @Override public void changed(Networks networks, NetDevice device) { look(networks, device); }
             @Override public void removed(Networks networks, long device) { forget(networks, device); }
         };
-        Hooks.SERVER_TICK.add(server -> { if (server.getTickCount() % LOOK == 0) settle(server); });
+        Hooks.SERVER_TICK.add(server -> { if (server.getTickCounter() % LOOK == 0) settle(server); });
         // Distance and dimensions of entangled links are settings.
         Hooks.SERVER_CONFIG_RELOADED.add(server -> CommsData.of(server).version++);
     }

@@ -2,23 +2,24 @@ package dev.siliconics.making;
 
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Slots;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.mc.WorldlyContainer;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.Faces;
 import java.util.stream.IntStream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -30,15 +31,15 @@ abstract class PoweredMachine extends MachineEntity implements WorldlyContainer,
     private final int[] slots;
     protected final Buffer energy;
 
-    PoweredMachine(BlockEntityType<?> type, BlockPos pos, BlockState state, int size, long capacity) {
+    PoweredMachine(BlockEntityType<?> type, BlockPos pos, IBlockState state, int size, long capacity) {
         super(type, pos, state);
         items = NonNullList.withSize(size, ItemStack.EMPTY);
         slots = IntStream.range(0, size).toArray();
-        energy = new Buffer(capacity, this::setChanged);
+        energy = new Buffer(capacity, this::markDirty);
     }
 
-    @Override public Component getDisplayName() { return Component.translatable(getBlockState().getBlock().getDescriptionId()); }
-    @Override public @Nullable Container itemsAt(@Nullable Direction side) { return this; }
+    @Override public Component title() { return Component.translatable(getBlockState().getBlock().getTranslationKey()); }
+    @Override public @Nullable IInventory itemsAt(@Nullable EnumFacing side) { return this; }
 
     @Override protected void save(ValueOutput out) {
         energy.save(out);
@@ -50,14 +51,14 @@ abstract class PoweredMachine extends MachineEntity implements WorldlyContainer,
         ContainerHelper.loadAllItems(in.tag(), items, in.registries());
     }
 
-    @Override public void setItem(int slot, ItemStack stack) {
+    @Override public void setInventorySlotContents(int slot, ItemStack stack) {
         items.set(slot, stack);
-        setChanged();
+        markDirty();
     }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public void clearContent() { items.clear(); }
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return Containers.stillValidBlockEntity(this, player); }
+    @Override public void clear() { items.clear(); }
 
-    @Override public int[] getSlotsForFace(Direction side) { return slots; }
-    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return canPlaceItem(slot, stack); }
+    @Override public int[] getSlotsForFace(EnumFacing side) { return slots; }
+    @Override public boolean canInsertItem(int slot, ItemStack stack, @Nullable EnumFacing side) { return isItemValidForSlot(slot, stack); }
 }

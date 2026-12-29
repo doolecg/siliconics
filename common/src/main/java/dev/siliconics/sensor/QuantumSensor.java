@@ -4,8 +4,13 @@ import com.mojang.serialization.Codec;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.block.Ticks;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.sensor.Survey;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Positions;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
@@ -23,35 +28,32 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.Chunk;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Maps the ground round it, one slice of a chunk after another, with qubits of a quantum computer on its network. It reads only
  * land that is loaded, so it never makes the server load or create any.
  */
-public final class QuantumSensor extends MachineEntity implements MenuProvider, Faces.Energy, Overlay, Audible {
+public final class QuantumSensor extends MachineEntity implements Ticks, MenuProvider, Faces.Energy, Overlay, Audible {
     private static final long STORE = 2_000_000, RATE = 40_000;
 
     /** What it does or waits for. The name is part of a translation key. */
     public enum Status { IDLE, WORKING, DONE, SWITCHED_OFF, NO_COMPUTER, NO_QUBITS, NO_POWER, LOST }
 
-    private final Buffer energy = new Buffer(STORE, this::setChanged);
+    private final Buffer energy = new Buffer(STORE, this::markDirty);
     private final PowerFeed feed = new PowerFeed(this, "block.siliconics.quantum_sensor", energy, () -> RATE) {
         @Override public int ports() { return 1; }
         @Override public boolean accepts(CableType type) { return true; }
-        @Override public boolean open(ServerPlayer player) { return QuantumSensor.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return QuantumSensor.this.open(player); }
     };
     private int range = 1;
     private boolean scanning;
@@ -67,7 +69,9 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     private static final int GRACE = 100;
     private int grace;
 
-    public QuantumSensor(BlockPos pos, BlockState state) { super(Sensing.SENSOR.entity().get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public QuantumSensor() { this(BlockPos.ORIGIN, null); }
+    public QuantumSensor(BlockPos pos, @Nullable IBlockState state) { super(Sensing.SENSOR.entity().get(), pos, state); }
 
     @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.SENSOR_LOOP, Sounds.AS_MADE); }
 
@@ -79,7 +83,7 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     public void range(int chunks) {
         if (scanning) return;
         range = Math.clamp(chunks, 1, Math.max(1, Sensing.MOST_CHUNKS.get()));
-        setChanged();
+        markDirty();
     }
     int qubits() { return range() * Sensing.QUBITS_PER_CHUNK.get(); }
     /** What it has read so far or read last, or null. */
@@ -90,18 +94,18 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     /** Starts a new scan, which takes the place of the last one. */
     public boolean scan() {
         if (Sensing.MOST_CHUNKS.get() == 0 || scanning) return false;
-        begin(new Survey(SectionPos.blockToSectionCoord(getBlockPos().getX()), SectionPos.blockToSectionCoord(getBlockPos().getZ()), range()));
+        begin(new Survey(Positions.blockToSectionCoord(getPos().getX()), Positions.blockToSectionCoord(getPos().getZ()), range()));
         scanning = true;
         status = Status.WORKING;
         revision++;
-        setChanged();
+        markDirty();
         return true;
     }
     public void stop() {
         if (!scanning) return;
         scanning = false;
         status = Status.IDLE;
-        setChanged();
+        markDirty();
     }
     private void begin(@Nullable Survey with) {
         survey = with;
@@ -113,19 +117,19 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     }
     private void next() { while (at < order.size() && survey.read(order.get(at)[0], order.get(at)[1]) != Survey.Read.WAITING) at++; }
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         if (scanning) status = Sensing.MOST_CHUNKS.get() == 0 ? Status.WORKING : work(level);
         MachineBlock.lit(this, scanning && status() == Status.WORKING);
     }
 
-    private Status work(ServerLevel level) {
+    private Status work(WorldServer level) {
         Network n = feed.network();
         if (n == null || Lending.seats(n).stream().noneMatch(s -> s.keeper().started())) return Status.NO_COMPUTER;
         if (Lending.lend(n, feed.id(), feed.name(), survey.range() * Sensing.QUBITS_PER_CHUNK.get()) == null) return Status.NO_QUBITS;
         if (grace > 0) { grace--; return Status.WORKING; }
         for (int i = Sensing.SLICES.get(); i > 0 && at < order.size(); i--) {
             int x = order.get(at)[0], z = order.get(at)[1];
-            LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+            Chunk chunk = Levels.getChunkNow(level, x, z);
             Survey.Read how = Survey.Read.MISSING;
             if (chunk != null) {
                 if (slice == 0 && !pay()) return Status.NO_POWER;
@@ -138,10 +142,10 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
             ground = new boolean[GroundReader.COLUMNS];
         }
         revision++;
-        setChanged();
+        markDirty();
         if (at < order.size()) return Status.WORKING;
         scanning = false;
-        Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
+        Sounds.play(level, getPos(), Sounds.QUANTUM_LINK);
         return Status.DONE;
     }
     private boolean pay() {
@@ -151,7 +155,7 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
 
     // ------------------------------------------------------------------ block entity
     @Override protected NetDevice device() { return feed; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return energy.intake(); }
 
     @Override protected void save(ValueOutput out) {
         energy.save(out);
@@ -193,6 +197,6 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
         out.accept(Text.of("machine.energy", Text.count(energy.stored()), Text.count(energy.capacity())));
     }
 
-    @Override public Component getDisplayName() { return feed.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new SensorMenu(id, inventory, this); }
+    @Override public Component title() { return feed.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new SensorMenu(id, inventory, this); }
 }

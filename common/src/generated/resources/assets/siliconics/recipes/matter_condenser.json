@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ncn",
+    "epe",
+    "nqn"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "c": {
+      "item": "siliconics:chip_quantum"
+    },
+    "e": {
+      "item": "minecraft:chorus_fruit_popped"
+    },
+    "p": {
+      "item": "minecraft:piston"
+    },
+    "q": {
+      "item": "minecraft:quartz"
+    }
+  },
+  "result": {
+    "item": "siliconics:matter_condenser"
+  }
+}

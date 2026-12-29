@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " a ",
+    "cec",
+    " x "
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:range_module"
+  }
+}

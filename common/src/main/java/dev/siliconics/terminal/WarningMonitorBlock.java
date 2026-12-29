@@ -1,27 +1,31 @@
 package dev.siliconics.terminal;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.StateDefinition;
 import java.util.Locale;
-import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
+import java.util.Set;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.IStringSerializable;
 
 /** A desk monitor whose screen shows from afar how bad things are. */
 public final class WarningMonitorBlock extends MachineBlock {
-    public enum Alarm implements StringRepresentable {
+    public enum Alarm implements IStringSerializable {
         NONE, WARNING, FAULT;
-        @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+        @Override public String getName() { return name().toLowerCase(Locale.ROOT); }
     }
-    public static final EnumProperty<Alarm> ALARM = EnumProperty.create("alarm", Alarm.class);
+    public static final PropertyEnum<Alarm> ALARM = PropertyEnum.create("alarm", Alarm.class);
 
-    WarningMonitorBlock(Properties properties) {
-        super(properties, () -> Terminals.WARNING_ENTITY.get(), false, JobMonitorEntity.SHAPE);
-        registerDefaultState(defaultBlockState().setValue(ALARM, Alarm.NONE));
+    WarningMonitorBlock(BlockProperties properties) {
+        super(properties, () -> Terminals.WARNING_ENTITY.get(), JobMonitorEntity.SHAPE);
+        registerDefaultState(getDefaultState().withProperty(ALARM, Alarm.NONE));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    @Override protected Set<IProperty<?>> shown() { return Set.of(ALARM); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
         b.add(ALARM);
     }

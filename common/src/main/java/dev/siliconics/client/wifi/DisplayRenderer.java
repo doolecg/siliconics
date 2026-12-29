@@ -1,11 +1,21 @@
 package dev.siliconics.client.wifi;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.siliconics.Text;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.core.Side;
+import dev.siliconics.mc.Axis;
+import dev.siliconics.mc.BlockEntityRenderer;
+import dev.siliconics.mc.BlockEntityRendererProvider;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.FormattedCharSequence;
+import dev.siliconics.mc.ItemDisplayContext;
+import dev.siliconics.mc.ItemRenderer;
+import dev.siliconics.mc.MultiBufferSource;
+import dev.siliconics.mc.PoseStack;
 import dev.siliconics.wifi.DisplayPart;
 import dev.siliconics.wifi.Wifi;
 import java.util.ArrayList;
@@ -13,20 +23,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.Vec3d;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -40,7 +40,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     private static final float ICON = 0.42f, FLAT = 0.004f, LETTERS = 0.013f;
 
     /** One screen: an icon, or a letter for a fluid that has no bucket, and the number under it. */
-    private record Shown(Direction side, ItemStack icon, @Nullable FormattedCharSequence letter, FormattedCharSequence count) {}
+    private record Shown(EnumFacing side, ItemStack icon, @Nullable FormattedCharSequence letter, FormattedCharSequence count) {}
 
     /** Cached per display part so unchanged screens do not rebuild their icon or formatted text every frame. */
     private static final class Cached {
@@ -53,7 +53,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     }
 
     private final ItemRenderer items;
-    private final Font font;
+    private final FontRenderer font;
     private final Map<DisplayPart, Cached> cache = new WeakHashMap<>();
     private final List<Shown> screens = new ArrayList<>();
 
@@ -63,7 +63,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     }
 
     @Override public int getViewDistance() { return Wifi.DISPLAY_DISTANCE.get().intValue(); }
-    @Override public boolean shouldRender(CableEntity cable, Vec3 camera) {
+    @Override public boolean shouldRender(CableEntity cable, Vec3d camera) {
         for (CablePart part : cable.parts()) {
             if (part instanceof DisplayPart display && shows(display)) return BlockEntityRenderer.super.shouldRender(cable, camera);
         }
@@ -84,9 +84,9 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
             Cached c = cache.computeIfAbsent(display, d -> new Cached());
             Fluid fluid = display.fluid();
             ItemStack item = display.item();
-            if (c.icon == null || c.fluid != fluid || !ItemStack.matches(c.item, item)) {
+            if (c.icon == null || c.fluid != fluid || !ItemStack.areItemStacksEqual(c.item, item)) {
                 ItemStack stack = fluid == null ? item
-                        : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+                        : fluid.bucket();
                 c.item = item.copy();
                 c.fluid = fluid;
                 c.icon = stack;
@@ -97,7 +97,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
             if (c.shown == null || c.count != display.count()) {
                 c.count = display.count();
                 String count = fluid == null ? Text.brief(c.count) : buckets(c.count);
-                c.shown = new Shown(Direction.values()[side.ordinal()], c.icon, c.letter, text(count));
+                c.shown = new Shown(EnumFacing.values()[side.ordinal()], c.icon, c.letter, text(count));
             }
             screens.add(c.shown);
         }
@@ -127,7 +127,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
             pose.pushPose();
             pose.translate(0, 0.07f, 0);
             pose.scale(ICON, ICON, FLAT);
-            items.renderStatic(shown.icon(), ItemDisplayContext.GUI, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, cable.getLevel(), (int) cable.getBlockPos().asLong());
+            items.renderStatic(shown.icon(), ItemDisplayContext.GUI, FULL_BRIGHT, pose, buffers);
             pose.popPose();
         } else line(pose, buffers, shown.letter(), 0.14f, LETTERS * 2);
         line(pose, buffers, shown.count(), -0.16f, LETTERS);
@@ -139,7 +139,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
         pose.pushPose();
         pose.translate(0, top, 0.002f);
         pose.scale(scale, -scale, scale);
-        font.drawInBatch(line, -font.width(line) / 2f, 0, WHITE, false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
+        Fonts.drawInWorld(font, line, -Fonts.width(font, line) / 2f, 0, WHITE, pose, buffers);
         pose.popPose();
     }
 }

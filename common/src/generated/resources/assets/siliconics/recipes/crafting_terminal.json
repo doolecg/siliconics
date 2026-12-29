@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gbg",
+    "ata",
+    "gwg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "b": {
+      "item": "minecraft:crafting_table"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "siliconics:terminal"
+    },
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:crafting_terminal"
+  }
+}

@@ -2,6 +2,19 @@ package dev.siliconics.automation;
 
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.SimpleMenuProvider;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
+import dev.siliconics.mc.TagKey;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.platform.Platform;
@@ -10,22 +23,14 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.ClickType;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /** Sets up a filter in a hand or in a card. Samples are copies, so nothing is used up. */
@@ -48,17 +53,17 @@ public final class FilterMenu extends SyncedMenu {
      * @param may     whether the player may change it
      * @param back    opens the screen it was reached from, or null
      */
-    record Source(Supplier<ItemStack> stack, Runnable changed, Predicate<Player> valid, Predicate<Player> may, @Nullable Consumer<ServerPlayer> back) {
-        static Source hand(ServerPlayer player, InteractionHand hand) {
-            ItemStack held = player.getItemInHand(hand);
-            return new Source(() -> held, () -> player.getInventory().setChanged(), p -> p.getItemInHand(hand) == held && !held.isEmpty(), p -> true, null);
+    record Source(Supplier<ItemStack> stack, Runnable changed, Predicate<EntityPlayer> valid, Predicate<EntityPlayer> may, @Nullable Consumer<EntityPlayerMP> back) {
+        static Source hand(EntityPlayerMP player, EnumHand hand) {
+            ItemStack held = player.getHeldItem(hand);
+            return new Source(() -> held, () -> player.inventory.markDirty(), p -> p.getHeldItem(hand) == held && !held.isEmpty(), p -> true, null);
         }
     }
 
-    static void open(ServerPlayer player, Source source) {
+    static void open(EntityPlayerMP player, Source source) {
         ItemStack filter = source.stack.get();
         if (!(filter.getItem() instanceof FilterItem item)) return;
-        Platform.GET.openMenu(player, new SimpleMenuProvider((id, inventory, who) -> new FilterMenu(id, inventory, source, item.advanced), filter.getHoverName()),
+        Platform.GET.openMenu(player, new SimpleMenuProvider((id, inventory, who) -> new FilterMenu(id, inventory, source, item.advanced), Stacks.getHoverName(filter)),
                 buf -> { buf.writeBoolean(item.advanced); buf.writeBoolean(source.back != null); });
     }
 
@@ -71,19 +76,19 @@ public final class FilterMenu extends SyncedMenu {
     public Filter filter = Filter.EMPTY;
 
     /** The client's copy. */
-    public FilterMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, extra.readBoolean(), extra.readBoolean()); }
-    private FilterMenu(int id, Inventory inventory, Source source, boolean advanced) { this(id, inventory, source, advanced, source.back != null); }
+    public FilterMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, extra.readBoolean(), extra.readBoolean()); }
+    private FilterMenu(int id, InventoryPlayer inventory, Source source, boolean advanced) { this(id, inventory, source, advanced, source.back != null); }
 
-    private FilterMenu(int id, Inventory inventory, @Nullable Source source, boolean advanced, boolean returns) {
+    private FilterMenu(int id, InventoryPlayer inventory, @Nullable Source source, boolean advanced, boolean returns) {
         super(Automation.FILTER_MENU.get(), id, inventory);
         this.source = source;
         this.advanced = advanced;
         this.returns = returns;
         shown = new SimpleContainer(advanced ? 1 : Filter.SAMPLES);
-        for (int i = 0; i < shown.getContainerSize(); i++) {
-            addSlot(new Slot(shown, i, Layout.MARGIN + i % 9 * Layout.SLOT + 1, Layout.TOP + i / 9 * Layout.SLOT + 1) {
-                @Override public boolean mayPlace(ItemStack stack) { return false; }
-                @Override public boolean mayPickup(Player player) { return false; }
+        for (int i = 0; i < shown.getSizeInventory(); i++) {
+            addSlotToContainer(new Slot(shown, i, Layout.MARGIN + i % 9 * Layout.SLOT + 1, Layout.TOP + i / 9 * Layout.SLOT + 1) {
+                @Override public boolean isItemValid(ItemStack stack) { return false; }
+                @Override public boolean canTakeStack(EntityPlayer player) { return false; }
             });
         }
         playerSlots(inventory, advanced ? width() - Layout.MARGIN - Layout.NINE + 1 : Layout.playerX(width()), playerY());
@@ -96,14 +101,14 @@ public final class FilterMenu extends SyncedMenu {
     public int playerY() { return advanced ? LINES_RULE_Y + 1 : Layout.playerY(LIST_RULE_Y + Layout.BUTTON); }
 
     /** The example of an advanced filter, whose names the player chooses from. */
-    public ItemStack example() { return advanced ? shown.getItem(0) : ItemStack.EMPTY; }
+    public ItemStack example() { return advanced ? shown.getStackInSlot(0) : ItemStack.EMPTY; }
 
     private void showSamples() {
         if (advanced) return;
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(Entities.registryAccess(player));
         for (int i = 0; i < Filter.SAMPLES; i++) {
             List<ResKey> of = i < filter.lines().size() ? filter.lines().get(i).keys() : List.of();
-            shown.setItem(i, of.isEmpty() ? ItemStack.EMPTY : keys.shown(of.getFirst()));
+            shown.setInventorySlotContents(i, of.isEmpty() ? ItemStack.EMPTY : keys.shown(of.getFirst()));
         }
     }
 
@@ -116,9 +121,9 @@ public final class FilterMenu extends SyncedMenu {
         showSamples();
         syncSoon();
     }
-    @Override public void broadcastChanges() {
+    @Override public void detectAndSendChanges() {
         fresh();
-        super.broadcastChanges();
+        super.detectAndSendChanges();
     }
 
     private void change(Filter to) {
@@ -132,9 +137,9 @@ public final class FilterMenu extends SyncedMenu {
     }
 
     // ------------------------------------------------------------------ samples
-    @Override public void clicked(int slot, int button, ClickType input, Player who) {
-        if (slot >= 0 && slot < shown.getContainerSize()) {
-            if (source == null || input != ClickType.PICKUP && input != ClickType.QUICK_MOVE || !stillValid(who)) return;
+    @Override public void clicked(int slot, int button, ClickType input, EntityPlayer who) {
+        if (slot >= 0 && slot < shown.getSizeInventory()) {
+            if (source == null || input != ClickType.PICKUP && input != ClickType.QUICK_MOVE || !canInteractWith(who)) return;
             ItemStack held = input == ClickType.PICKUP ? getCarried() : ItemStack.EMPTY;
             give(slot, held);
             return;
@@ -142,15 +147,15 @@ public final class FilterMenu extends SyncedMenu {
         // The filter being set up stays where it is.
         ItemStack mine = source == null ? ItemStack.EMPTY : source.stack.get();
         if (!mine.isEmpty()) {
-            if (slot >= 0 && slot < slots.size() && slots.get(slot).getItem() == mine) return;
-            if (input == ClickType.SWAP && button >= 0 && button < who.getInventory().getContainerSize() && who.getInventory().getItem(button) == mine) return;
+            if (slot >= 0 && slot < inventorySlots.size() && inventorySlots.get(slot).getStack() == mine) return;
+            if (input == ClickType.SWAP && button >= 0 && button < who.inventory.getSizeInventory() && who.inventory.getStackInSlot(button) == mine) return;
         }
         super.clicked(slot, button, input, who);
     }
 
     /** What a filter slot does with what it is given. */
     private void give(int slot, ItemStack held) {
-        if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
+        if (advanced) shown.setInventorySlotContents(0, held.isEmpty() ? ItemStack.EMPTY : Stacks.copyWithCount(held, 1));
         else sample(slot, held);
     }
 
@@ -172,26 +177,26 @@ public final class FilterMenu extends SyncedMenu {
     }
     /** An item, with the fluid it holds if it holds one. */
     private Filter.@Nullable Line line(ItemStack stack) {
-        ResKey item = Keys.in(player.registryAccess()).of(stack), fluid = Platform.GET.fluidIn(player.registryAccess(), stack);
+        ResKey item = Keys.in(Entities.registryAccess(player)).of(stack), fluid = Platform.GET.fluidIn(Entities.registryAccess(player), stack);
         return item == null ? null : fluid == null ? Filter.Line.of(item) : Filter.Line.of(item, fluid);
     }
 
     /** Shift-click makes an item of the inventory a sample. */
-    @Override public ItemStack quickMoveStack(Player who, int index) {
-        ItemStack stack = slots.get(index).getItem();
+    @Override public ItemStack transferStackInSlot(EntityPlayer who, int index) {
+        ItemStack stack = inventorySlots.get(index).getStack();
         if (source == null || stack.isEmpty()) return ItemStack.EMPTY;
-        if (advanced) shown.setItem(0, stack.copyWithCount(1));
+        if (advanced) shown.setInventorySlotContents(0, Stacks.copyWithCount(stack, 1));
         else sample(Filter.SAMPLES, stack);
         return ItemStack.EMPTY;
     }
 
-    @Override public boolean stillValid(Player who) { return source == null || source.valid.test(who); }
+    @Override public boolean canInteractWith(EntityPlayer who) { return source == null || source.valid.test(who); }
 
     // ------------------------------------------------------------------ the screen
     @Override protected void write(RegistryFriendlyByteBuf buf) { STREAM.encode(buf, filter); }
     @Override public void read(RegistryFriendlyByteBuf buf) { filter = STREAM.decode(buf); }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         fresh();
         List<Filter.Line> lines = new ArrayList<>(filter.lines());
         switch (action) {
@@ -207,14 +212,14 @@ public final class FilterMenu extends SyncedMenu {
             }
             case ADD -> add(lines, read(buf.readUtf(Filter.LONGEST)));
             case ADD_EXAMPLE -> {
-                ResKey key = Keys.in(player.registryAccess()).of(example());
+                ResKey key = Keys.in(Entities.registryAccess(player)).of(example());
                 add(lines, key == null ? null : Filter.Line.of(key));
             }
             case SAMPLE -> {
                 int slot = buf.readVarInt();
-                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                ItemStack sent = GameCodecs.STACK_STREAM.decode(buf);
                 // Something dragged onto a slot never takes a sample out.
-                if (slot >= 0 && slot < shown.getContainerSize() && !sent.isEmpty()) give(slot, sent);
+                if (slot >= 0 && slot < shown.getSizeInventory() && !sent.isEmpty()) give(slot, sent);
             }
             default -> {}
         }
@@ -230,13 +235,14 @@ public final class FilterMenu extends SyncedMenu {
         String name = text.strip();
         if (name.startsWith("@")) return mod(name.substring(1)) ? Filter.Line.of(name) : null;
         boolean tag = name.startsWith("#");
-        ResourceLocation id = ResourceLocation.tryParse(tag ? name.substring(1) : name);
+        // As in a task, a group without an owner is one of the ore dictionary.
+        ResourceLocation id = Ids.tryParse(tag ? (name.contains(":") ? "" : "c:") + name.substring(1) : name);
         if (id == null) return null;
         if (tag) {
             boolean known = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).isPresent() || BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).isPresent();
             return known ? Filter.Line.of("#" + id) : null;
         }
-        if (BuiltInRegistries.ITEM.containsKey(id) && !id.equals(BuiltInRegistries.ITEM.getDefaultKey())) return Filter.Line.of(ResKey.item(id.toString()));
+        if (!Kind.of(id).isEmpty()) return Filter.Line.of(ResKey.item(Kind.of(id).id().toString()));
         List<ResKey> named = new ArrayList<>();
         if (BuiltInRegistries.FLUID.containsKey(id) && !id.equals(BuiltInRegistries.FLUID.getDefaultKey())) named.add(ResKey.fluid(id.toString()));
         if (Keys.chemical(ResKey.gas(id.toString()))) named.add(ResKey.gas(id.toString()));

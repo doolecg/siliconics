@@ -3,18 +3,18 @@ package dev.siliconics.client.quantum;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.quantum.ControllerMenu;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** One gauge, one line about what is wrong, and a button that shows where. */
 final class ControllerScreen extends SyncedScreen<ControllerMenu> {
     private static final int LEFT = Layout.MARGIN, WIDE = Layout.NINE, GAUGE_Y = Layout.TOP + 2, NOTE_Y = GAUGE_Y + 10 + Layout.GAP, BUTTON_Y = NOTE_Y + Layout.note(3) + Layout.GAP;
 
-    ControllerScreen(ControllerMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 176, BUTTON_Y + Layout.BUTTON + Layout.MARGIN); }
+    ControllerScreen(ControllerMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, 176, BUTTON_Y + Layout.BUTTON + Layout.MARGIN); }
 
     @Override protected boolean quantum() { return true; }
 

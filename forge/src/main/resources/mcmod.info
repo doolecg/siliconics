@@ -1,0 +1,9 @@
+[{
+  "modid": "${mod_id}",
+  "name": "${mod_name}",
+  "version": "${mod_version}",
+  "mcversion": "${minecraft_version}",
+  "description": "Storage and automation built from computers, cables and switches.",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/siliconics",
+  "logoFile": "assets/${mod_id}/textures/gui/logo.png"
+}]

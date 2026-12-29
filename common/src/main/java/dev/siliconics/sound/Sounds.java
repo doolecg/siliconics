@@ -5,17 +5,21 @@ import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineEntity;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.ResourceKey;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -35,7 +39,7 @@ public final class Sounds {
     }
 
     /** What was played, for tests. */
-    public record Played(ResourceKey<Level> level, BlockPos pos, Cue cue) {}
+    public record Played(ResourceKey<World> level, BlockPos pos, Cue cue) {}
 
     private static final List<Cue> ALL = new ArrayList<>();
     /** Told of every one-shot sound the server starts. */
@@ -143,14 +147,14 @@ public final class Sounds {
     }
 
     /** Plays a sound at a block for every player near enough to hear it. Does nothing on a client, in an unloaded chunk or at a block that was silenced. */
-    public static void play(Level level, BlockPos pos, Cue cue) {
-        if (!(level instanceof ServerLevel server) || !server.isLoaded(pos) || MachineEntity.muted(server, pos)) return;
-        BlockPos at = pos.immutable();
-        Vec3 centre = Vec3.atCenterOf(at);
+    public static void play(World level, BlockPos pos, Cue cue) {
+        if (!(level instanceof WorldServer server) || !server.isBlockLoaded(pos) || MachineEntity.muted(server, pos)) return;
+        BlockPos at = pos.toImmutable();
+        Vec3d centre = Positions.atCenterOf(at);
         double reach = cue.range + 4;
-        for (ServerPlayer p : server.players()) if (p.position().distanceToSqr(centre) <= reach * reach) send(p, at, cue);
+        for (EntityPlayer who : server.playerEntities) if (who instanceof EntityPlayerMP p && Entities.position(p).squareDistanceTo(centre) <= reach * reach) send(p, at, cue);
         if (!HEARD.isEmpty()) {
-            Played played = new Played(server.dimension(), at, cue);
+            Played played = new Played(Levels.dimension(server), at, cue);
             HEARD.forEach(h -> h.accept(played));
         }
     }
@@ -159,14 +163,14 @@ public final class Sounds {
      * Plays a sound to one player, where that player stands. For warnings about things that are far away, and for what the open
      * window answers, which is not heard if its block was silenced.
      */
-    public static void tell(ServerPlayer player, Cue cue) {
-        if (cue.volume == Volume.INTERFACE && player.containerMenu instanceof SyncedMenu menu && menu.muted()) return;
-        send(player, player.blockPosition(), cue);
-        Played played = new Played(player.level().dimension(), player.blockPosition(), cue);
+    public static void tell(EntityPlayerMP player, Cue cue) {
+        if (cue.volume == Volume.INTERFACE && player.openContainer instanceof SyncedMenu menu && menu.muted()) return;
+        send(player, Entities.blockPosition(player), cue);
+        Played played = new Played(Levels.dimension(player.world), Entities.blockPosition(player), cue);
         HEARD.forEach(h -> h.accept(played));
     }
 
-    private static void send(ServerPlayer player, BlockPos pos, Cue cue) {
+    private static void send(EntityPlayerMP player, BlockPos pos, Cue cue) {
         Packets.send(player, "sound", buf -> { buf.writeUtf(cue.name()); buf.writeBlockPos(pos); });
     }
 
@@ -176,14 +180,14 @@ public final class Sounds {
      * @param boots whether it beeps as a computer does
      * @param disks whether it holds hard drives, which spin up and down with it
      */
-    public static void switched(Level level, BlockPos pos, boolean on, boolean boots, boolean disks) {
+    public static void switched(World level, BlockPos pos, boolean on, boolean boots, boolean disks) {
         play(level, pos, on ? POWER_ON : POWER_OFF);
         if (on && boots) play(level, pos, BOOT);
         if (disks) play(level, pos, on ? DRIVE_SPIN_UP : DRIVE_SPIN_DOWN);
     }
 
     /** A drive has just broken. */
-    public static void driveFailed(Level level, BlockPos pos) {
+    public static void driveFailed(World level, BlockPos pos) {
         play(level, pos, DRIVE_FAIL);
         play(level, pos, ALERT);
     }

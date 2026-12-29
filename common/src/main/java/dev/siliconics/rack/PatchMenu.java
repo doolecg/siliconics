@@ -4,6 +4,8 @@ import dev.siliconics.Packets;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
@@ -11,11 +13,10 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The ports of a patch panel: which unit each leads to, and whether its cable has got there. */
@@ -33,16 +34,16 @@ public final class PatchMenu extends SyncedMenu {
     private final @Nullable RackEntity rack;
     private final @Nullable PatchPanel panel;
 
-    public PatchMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, null); }
-    public PatchMenu(int id, Inventory inventory, @Nullable RackEntity rack, @Nullable PatchPanel panel) {
+    public PatchMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, null, null); }
+    public PatchMenu(int id, InventoryPlayer inventory, @Nullable RackEntity rack, @Nullable PatchPanel panel) {
         super(Rack.PATCH_MENU.get(), id, inventory);
         this.rack = rack;
         this.panel = panel;
         for (int i = 0; i < PatchPanel.PORTS; i++) ports.add(new Port(EMPTY, -1));
     }
 
-    @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-    @Override public boolean stillValid(Player player) { return panel == null || Remote.stillValid(player, panel); }
+    @Override public ItemStack transferStackInSlot(EntityPlayer player, int index) { return ItemStack.EMPTY; }
+    @Override public boolean canInteractWith(EntityPlayer player) { return panel == null || Remote.stillValid(player, panel); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         for (int i = 0; i < PatchPanel.PORTS; i++) {
@@ -66,18 +67,18 @@ public final class PatchMenu extends SyncedMenu {
         choices = units;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == LINK) link(player, buf.readVarInt(), buf.readVarInt() - 1);
     }
 
     /** Server side: links a port as the screen would. Returns false if it was refused. */
-    public boolean perform(ServerPlayer player, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
-        RegistryFriendlyByteBuf buf = Packets.unpack(player.registryAccess(), Packets.pack(player.registryAccess(), arguments));
+    public boolean perform(EntityPlayerMP player, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
+        RegistryFriendlyByteBuf buf = Packets.unpack(Entities.registryAccess(player), Packets.pack(Entities.registryAccess(player), arguments));
         return action == LINK && link(player, buf.readVarInt(), buf.readVarInt() - 1);
     }
 
     /** A link moves a cable from one device to another, so it needs the rights of laying it on each. */
-    private boolean link(ServerPlayer player, int port, int unit) {
+    private boolean link(EntityPlayerMP player, int port, int unit) {
         if (panel == null || panel.id() == 0 || port < 0 || port >= PatchPanel.PORTS || unit < -1 || unit >= RackEntity.UNITS) return false;
         if (!Remote.near(player, rack) || unit >= 0 && rack.linkable(unit) == null) return false;
         Networks n = panel.networks();

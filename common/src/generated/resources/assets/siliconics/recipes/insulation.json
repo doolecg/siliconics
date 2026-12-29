@@ -1,0 +1,15 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:reeds"
+    }
+  },
+  "result": {
+    "item": "siliconics:insulation",
+    "count": 6
+  }
+}

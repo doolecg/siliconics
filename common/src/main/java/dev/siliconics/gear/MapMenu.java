@@ -3,18 +3,19 @@ package dev.siliconics.gear;
 import dev.siliconics.Packets;
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleMenuProvider;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Remote;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The network map of one device's network. The whole graph is sent once, and after that only what changed. */
@@ -35,41 +36,41 @@ public final class MapMenu extends SyncedMenu {
     public int revision;
 
     // Nothing is sent with the opening: the map itself arrives as the first change.
-    public MapMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, 0, null); }
+    public MapMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) { this(id, inventory, 0, null); }
 
     /** Server side: the map of the network this device is in. {@link #open} checks the right to look first. */
-    public MapMenu(int id, Inventory inventory, NetDevice device) { this(id, inventory, device.id(), device); }
+    public MapMenu(int id, InventoryPlayer inventory, NetDevice device) { this(id, inventory, device.id(), device); }
 
-    private MapMenu(int id, Inventory inventory, long anchor, @Nullable NetDevice device) {
+    private MapMenu(int id, InventoryPlayer inventory, long anchor, @Nullable NetDevice device) {
         super(Gear.MAP_MENU.get(), id, inventory);
         this.anchor = anchor;
         this.device = device;
     }
 
     /** Opens the map of the network a device is in, if the player may look at it. */
-    public static boolean open(ServerPlayer player, NetDevice d) {
+    public static boolean open(EntityPlayerMP player, NetDevice d) {
         if (d.id() == 0 || !d.networks().allows(player, d.id(), Right.VIEW)) {
-            player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
+            Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true);
             return false;
         }
-        player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new MapMenu(id, inventory, d), Text.of("map.title")));
+        Players.openMenu(player, new SimpleMenuProvider((id, inventory, who) -> new MapMenu(id, inventory, d), Text.of("map.title")));
         return true;
     }
 
-    @Override public boolean stillValid(Player who) {
+    @Override public boolean canInteractWith(EntityPlayer who) {
         if (device == null) return true;
         return device.id() == anchor && device.networks().device(anchor) == device
-                && who instanceof ServerPlayer p && device.networks().allows(p, anchor, Right.VIEW);
+                && who instanceof EntityPlayerMP p && device.networks().allows(p, anchor, Right.VIEW);
     }
 
-    @Override public void broadcastChanges() {
-        super.broadcastChanges();
-        if (device == null || !(player instanceof ServerPlayer to) || age++ % EVERY != 0 || !stillValid(to)) return;
+    @Override public void detectAndSendChanges() {
+        super.detectAndSendChanges();
+        if (device == null || !(player instanceof EntityPlayerMP to) || age++ % EVERY != 0 || !canInteractWith(to)) return;
         MapView now = MapView.of(device.networks(), anchor);
         MapView.Changes changes = now.changesFrom(sent);
         if (changes.isEmpty()) return;
         sent = now;
-        Packets.send(to, CHANNEL, buf -> { buf.writeVarInt(containerId); MapView.write(buf, changes); });
+        Packets.send(to, CHANNEL, buf -> { buf.writeVarInt(windowId); MapView.write(buf, changes); });
     }
 
     /** Client side: takes in what the server sent after the menu number. */
@@ -85,7 +86,7 @@ public final class MapMenu extends SyncedMenu {
     @Override protected void write(RegistryFriendlyByteBuf buf) {}
     @Override public void read(RegistryFriendlyByteBuf buf) {}
 
-    @Override protected void action(ServerPlayer from, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP from, int action, RegistryFriendlyByteBuf buf) {
         if (action != OPEN) return;
         long id = buf.readVarLong();
         if (device == null || !device.networks().graph().networkOf(anchor).contains(id)) return;

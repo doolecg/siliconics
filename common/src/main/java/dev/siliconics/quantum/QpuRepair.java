@@ -3,11 +3,12 @@ package dev.siliconics.quantum;
 import dev.siliconics.Siliconics;
 import dev.siliconics.making.Lithography;
 import dev.siliconics.making.Making;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.TagKey;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Gives a damaged QPU its qubits back in the lithography machine. It is no recipe, because the item keeps what else it carries. */
@@ -18,14 +19,14 @@ final class QpuRepair implements Lithography.Job {
     @Override public boolean takes(int slot, ItemStack stack) {
         return switch (slot) {
             case Lithography.WAFER -> Qpus.damaged(stack);
-            case Lithography.EXTRA -> stack.is(MATERIAL);
+            case Lithography.EXTRA -> Stacks.is(stack, MATERIAL);
             default -> false;
         };
     }
 
-    @Override public Lithography.@Nullable Work match(ServerLevel level, ItemStack input, ItemStack extra, ItemStack mask) {
-        if (!extra.is(MATERIAL) || !mask.is(Making.QUANTUM_MASK.get())) return null;
-        ItemStack mended = input.copyWithCount(1);
+    @Override public Lithography.@Nullable Work match(WorldServer level, ItemStack input, ItemStack extra, ItemStack mask) {
+        if (!Stacks.is(extra, MATERIAL) || !Stacks.is(mask, Making.QUANTUM_MASK.get())) return null;
+        ItemStack mended = Stacks.copyWithCount(input, 1);
         return Qpus.repair(mended) ? new Lithography.Work(1, 1, mended, Quantum.REPAIR_FE.get(), Quantum.REPAIR_TICKS.get(), true) : null;
     }
 }

@@ -3,10 +3,11 @@ package dev.siliconics.terminal;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Reg;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.Stacks;
 import java.util.List;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 
 /**
  * What a sample in a processing recipe means beyond its item. A {@code fluid} sample is shown as its bucket and stands for
@@ -28,15 +29,15 @@ public record Ghost(String fluid, long mb, boolean kept, List<String> options, b
     }
     public Ghost(String fluid, long mb, boolean kept, List<String> options) { this(fluid, mb, kept, options, false); }
 
-    public static Ghost of(ItemStack stack) { return stack.getOrDefault(TYPE.get(), NONE); }
+    public static Ghost of(ItemStack stack) { return Stacks.getOrDefault(stack, TYPE.get(), NONE); }
     /** Whether it stands for a fluid or a chemical. */
     public boolean isFluid() { return !fluid.isEmpty() && mb > 0; }
     public Ghost kept(boolean to) { return new Ghost(fluid, mb, to, options, chemical); }
 
     /** Marks a sample, or takes the mark off where there is nothing left to say. */
     public static void set(ItemStack stack, Ghost ghost) {
-        if (ghost.equals(NONE)) stack.remove(TYPE.get());
-        else stack.set(TYPE.get(), ghost);
+        if (ghost.equals(NONE)) Stacks.remove(stack, TYPE.get());
+        else Stacks.set(stack, TYPE.get(), ghost);
     }
 
     static void register() {}

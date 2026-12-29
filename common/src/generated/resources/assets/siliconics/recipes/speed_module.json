@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "rsr",
+    " c "
+  ],
+  "key": {
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "s": {
+      "item": "minecraft:sugar"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:speed_module"
+  }
+}

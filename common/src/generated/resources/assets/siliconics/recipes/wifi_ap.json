@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " w ",
+    "ene",
+    "ixi"
+  ],
+  "key": {
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wireCopper"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:wifi_ap"
+  }
+}

@@ -1,14 +1,14 @@
 package dev.siliconics.overlay;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.Component;
 import dev.siliconics.network.Networks;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.entity.player.EntityPlayerMP;
 
 /** Who is looking, and at which spot. The spot tells apart things that share one block, such as the units in a rack. */
-public record Look(ServerPlayer player, BlockHitResult hit) {
-    public Networks networks() { return Networks.of(player.level().getServer()); }
+public record Look(EntityPlayerMP player, BlockHitResult hit) {
+    public Networks networks() { return Networks.of(player.world.getMinecraftServer()); }
 
     public boolean mayView(long device) { return networks().allows(player, device, Right.VIEW); }
 

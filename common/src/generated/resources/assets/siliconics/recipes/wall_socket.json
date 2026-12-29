@@ -1,0 +1,24 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "sps",
+    "sxs",
+    "sps"
+  ],
+  "key": {
+    "s": {
+      "item": "minecraft:stone",
+      "data": 0
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:wall_socket",
+    "count": 4
+  }
+}

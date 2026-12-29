@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "qhq",
+    " c "
+  ],
+  "key": {
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "h": {
+      "item": "minecraft:chest"
+    },
+    "c": {
+      "item": "siliconics:chip_basic"
+    }
+  },
+  "result": {
+    "item": "siliconics:stack_module"
+  }
+}

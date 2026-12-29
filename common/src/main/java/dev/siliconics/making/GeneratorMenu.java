@@ -1,11 +1,10 @@
 package dev.siliconics.making;
 
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
 import org.jspecify.annotations.Nullable;
 
 public final class GeneratorMenu extends MachineMenu {
@@ -15,13 +14,13 @@ public final class GeneratorMenu extends MachineMenu {
 
     public double flame;
 
-    public GeneratorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public GeneratorMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(1), null);
         extra.readBlockPos();
     }
-    GeneratorMenu(int id, Inventory inventory, Generator machine) { this(id, inventory, machine, machine); }
+    GeneratorMenu(int id, InventoryPlayer inventory, Generator machine) { this(id, inventory, machine, machine); }
 
-    private GeneratorMenu(int id, Inventory inventory, Container inside, @Nullable Generator machine) {
+    private GeneratorMenu(int id, InventoryPlayer inventory, IInventory inside, @Nullable Generator machine) {
         super(Making.GENERATOR_MENU.get(), id, inventory, inside, machine);
         this.machine = machine;
         machineSlot(Generator.FUEL, SLOT_X, SLOT_Y, Generator::isFuel);

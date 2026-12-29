@@ -4,15 +4,16 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.Text;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.net.Role;
-import dev.siliconics.platform.EnergyPort;
-import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Levels;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.platform.EnergyPort;
+import java.util.List;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,7 +33,7 @@ public abstract class NetDevice {
         public static final Compute NONE = new Compute(0, 0, 1, 0);
     }
 
-    public final BlockEntity host;
+    public final TileEntity host;
     /** Which machine of the block entity this is, or 0 if it holds one. Must not change while the device exists. */
     public final int slot;
     /** The slot the device had before its block was turned round, or {@link #slot}. */
@@ -53,7 +54,7 @@ public abstract class NetDevice {
     /** Time spent in {@link #work} in the window being counted, and in the last full one, in nanoseconds. For the profile command. */
     long spent, cost;
 
-    protected NetDevice(BlockEntity host, int slot) { this.host = host; this.slot = formerSlot = slot; }
+    protected NetDevice(TileEntity host, int slot) { this.host = host; this.slot = formerSlot = slot; }
 
     /** Name of the kind of device, as a translation key. It also names the device on the map until the player does. */
     public abstract String kind();
@@ -132,7 +133,7 @@ public abstract class NetDevice {
      * The block that holds the other half of what this device moves to and from storage in {@link #work}. The storage
      * journal goes by its chunk to tell, after a server was killed, which moves were saved on both sides.
      */
-    public BlockPos touches() { return host.getBlockPos(); }
+    public BlockPos touches() { return host.getPos(); }
     /** Runs when {@link #wake} said so. Returns the number of ticks until the next run, or {@link #SLEEP}. */
     public int work(Network network, long now) { return SLEEP; }
     /** The device has its id and is known to the network list. Runs once each time it loads, before it joins a network. */
@@ -143,7 +144,7 @@ public abstract class NetDevice {
 
     public Component name() { return name.isEmpty() ? Component.translatable(kind()) : Component.literal(name); }
     public String customName() { return name; }
-    public void rename(String name) { this.name = name.strip(); host.setChanged(); changed(); }
+    public void rename(String name) { this.name = name.strip(); host.markDirty(); changed(); }
     /** Translation key of what is broken in this device, or null. The network map marks it. */
     public @Nullable String fault() { return crash; }
 
@@ -160,7 +161,7 @@ public abstract class NetDevice {
         if (crashLogged) return;
         crashLogged = true;
         Siliconics.LOG.error("{} of {} at {} {} {} in {} (network {}) stopped after an error and will try again in {} seconds", what, kind(), pos().getX(), pos().getY(), pos().getZ(),
-                level().dimension().location(), network == null ? 0 : network.id, RETRY / 20, error);
+                Levels.dimension(level()).location(), network == null ? 0 : network.id, RETRY / 20, error);
     }
     /** For the network: an error in one of its calls into the device, which clears itself when the device next works. */
     final void stopped(String what, Throwable error) {
@@ -188,12 +189,12 @@ public abstract class NetDevice {
         return List.of(new Warning(power() <= 0, Text.of(power() <= 0 ? "warning.no_power" : "warning.low_power")));
     }
     /** Opens the screen of this device, for instance from the network map. Returns false if it has none. */
-    public boolean open(ServerPlayer player) { return false; }
+    public boolean open(EntityPlayerMP player) { return false; }
 
     public final long id() { return id; }
-    public final BlockPos pos() { return host.getBlockPos(); }
-    public final ServerLevel level() { return (ServerLevel) host.getLevel(); }
-    public final Networks networks() { return Networks.of(level().getServer()); }
+    public final BlockPos pos() { return host.getPos(); }
+    public final WorldServer level() { return (WorldServer) host.getWorld(); }
+    public final Networks networks() { return Networks.of(level().getMinecraftServer()); }
     /** The network this device is in, or null while it is off, unloaded or not yet attached. */
     public final @Nullable Network network() { return network; }
     /** 0 to 1: how much of the wanted power arrives. A device that wants nothing always has 1. */
@@ -202,9 +203,9 @@ public abstract class NetDevice {
     /** Asks the network to call {@link #work} after this many ticks, or sooner if it already planned to. */
     public final void wake(int ticks) { if (network != null) network.schedule(this, network.now() + Math.max(1, ticks)); }
     /** Tells the network that {@link #on}, {@link #mounts}, {@link #compute} or the name changed. */
-    public final void changed() { if (id != 0 && host.getLevel() instanceof ServerLevel) networks().deviceChanged(this); }
+    public final void changed() { if (id != 0 && host.getWorld() instanceof WorldServer) networks().deviceChanged(this); }
     /** Tells the network that the number of ports changed. Runs in ports that no longer exist are cut. */
-    public final void portsChanged() { if (id != 0 && host.getLevel() instanceof ServerLevel) networks().portsChanged(this); }
+    public final void portsChanged() { if (id != 0 && host.getWorld() instanceof WorldServer) networks().portsChanged(this); }
 
     public void save(ValueOutput out) {
         out.putLong("device", id);

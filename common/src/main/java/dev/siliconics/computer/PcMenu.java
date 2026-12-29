@@ -3,15 +3,15 @@ package dev.siliconics.computer;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.Advice;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Remote;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.MenuType;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** What both windows of a computer share, the inside of its case and its desktop: the switches on the case and how it runs. */
@@ -31,12 +31,12 @@ public abstract class PcMenu extends SyncedMenu {
     public int priority, take;
     public double celsius, throttleFrom, watts, wants, supply, cooling, operations, operationsNeeded, ramMb, ramNeeded, usedKb, capacityKb, speed;
 
-    protected PcMenu(MenuType<?> type, int id, Inventory inventory, @Nullable Computer computer) {
+    protected PcMenu(MenuType<?> type, int id, InventoryPlayer inventory, @Nullable Computer computer) {
         super(type, id, inventory);
         this.computer = computer;
     }
 
-    protected final boolean allows(Right right) { return player instanceof ServerPlayer p && computer.networks().allows(p, computer.id(), right); }
+    protected final boolean allows(Right right) { return player instanceof EntityPlayerMP p && computer.networks().allows(p, computer.id(), right); }
     /** Whether what the client wants to change is on the drive that is fitted now. */
     protected final boolean fitted(UUID id) {
         OsDisk d = computer.os();
@@ -47,7 +47,7 @@ public abstract class PcMenu extends SyncedMenu {
     protected void writeMore(RegistryFriendlyByteBuf buf) {}
     protected void readMore(RegistryFriendlyByteBuf buf) {}
     /** An action of this window. Check rights here. Returns false if it changed nothing. */
-    protected boolean own(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) { return false; }
+    protected boolean own(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) { return false; }
 
     @Override protected final void write(RegistryFriendlyByteBuf buf) {
         Network n = computer.network();
@@ -79,7 +79,7 @@ public abstract class PcMenu extends SyncedMenu {
         ready = true;
     }
 
-    @Override protected final void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected final void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (action == TURN) {
             if (allows(Right.VIEW)) Remote.turn(player, () -> computer.turn(player, this instanceof ComputerMenu));
             return;

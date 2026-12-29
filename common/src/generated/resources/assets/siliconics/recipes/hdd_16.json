@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gag",
+    "h h"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "h": {
+      "item": "siliconics:hdd"
+    }
+  },
+  "result": {
+    "item": "siliconics:hdd_16"
+  }
+}

@@ -1,6 +1,5 @@
 package dev.siliconics.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.ChemicalItem;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
@@ -8,8 +7,18 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.InputConstants;
 import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.TagKey;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,14 +27,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import net.minecraft.client.gui.Font;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /** The list below the cursor with what the word at hand could become: items with their pictures, hosts, or words of the language. */
@@ -45,11 +52,11 @@ public final class Suggest {
     /** Whether the player has gone through the list, after which Enter takes a word instead of starting a line. */
     private boolean picked;
 
-    private Suggest(List<Entry> entries, String typed, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+    private Suggest(List<Entry> entries, String typed, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
         this.entries = entries;
         this.typed = typed;
         this.take = take;
-        int wide = entries.stream().mapToInt(e -> ICON + font.width(e.word) + (e.name.getString().isEmpty() ? 0 : 8 + font.width(e.name))).max().orElse(0) + 8;
+        int wide = entries.stream().mapToInt(e -> ICON + Fonts.width(font, e.word) + (e.name.getString().isEmpty() ? 0 : 8 + Fonts.width(font, e.name))).max().orElse(0) + 8;
         w = Math.clamp(wide, 60, WIDEST);
         h = Math.min(ROWS, entries.size()) * ROW + 2;
         this.x = Math.max(2, Math.min(x, right - w));
@@ -63,7 +70,7 @@ public final class Suggest {
      * @param right and {@code floor} the edges it must not cross
      * @return nothing if there is nothing to suggest
      */
-    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Collection<String> contacts, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Collection<String> contacts, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
         String typed = next.typed();
         List<Entry> out = new ArrayList<>();
         if (next.slot() == Typing.Slot.PLACE || next.slot() == Typing.Slot.HOST) {
@@ -86,7 +93,7 @@ public final class Suggest {
     }
 
     /** What a filter can name: tags after {@code #}, mods after {@code @}, and otherwise items, fluids and chemicals. */
-    public static @Nullable Suggest filter(String typed, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+    public static @Nullable Suggest filter(String typed, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
         List<Entry> out = new ArrayList<>();
         if (typed.startsWith("#")) {
             Stream.concat(BuiltInRegistries.ITEM.getTagNames().map(TagKey::location), BuiltInRegistries.FLUID.getTagNames().map(TagKey::location)).distinct().map(id -> "#" + id)
@@ -100,11 +107,11 @@ public final class Suggest {
         return out.isEmpty() || out.size() == 1 && out.getFirst().word.equals(typed) ? null : new Suggest(out, typed, take, font, x, top, bottom, right, floor);
     }
     /** What a filter can name after this example: the item, what it holds, its tags and its mod. */
-    public static Suggest example(ItemStack stack, @Nullable ResKey inside, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
+    public static Suggest example(ItemStack stack, @Nullable ResKey inside, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
         List<Entry> out = new ArrayList<>();
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        ResourceLocation id = Kind.of(stack).id();
         out.add(new Entry(shorter(id), stack, Text.of("filter.this_item")));
-        Stream<ResourceLocation> tags = stack.getTags().map(t -> t.location());
+        Stream<ResourceLocation> tags = Stacks.getTags(stack).map(t -> t.location());
         Fluid holds = inside == null ? null : Keys.fluid(inside);
         if (inside != null && holds == null) out.add(new Entry(inside.id(), ItemStack.EMPTY, Text.of("filter.this_chemical")));
         if (holds != null) {
@@ -121,19 +128,28 @@ public final class Suggest {
             String mod = name.substring(1);
             return Text.of("filter.items", Text.count(BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(mod)).count()));
         }
-        ResourceLocation id = ResourceLocation.tryParse(name.substring(1));
+        ResourceLocation id = Ids.tryParse(name.substring(1));
         if (id == null) return Component.empty();
-        int items = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id)).map(t -> t.size()).orElse(0);
+        int items = Stacks.all(TagKey.create(Registries.ITEM, id)).size();
         return items > 0 ? Text.of("filter.items", Text.count(items)) : Text.of("filter.fluids", Text.count(BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).map(t -> t.size()).orElse(0)));
     }
 
+    /** One of every kind of item, as the creative tabs know them. */
+    private static Stream<ItemStack> every() {
+        return BuiltInRegistries.ITEM.stream().filter(i -> i != Items.AIR).flatMap(i -> {
+            if (!i.getHasSubtypes()) return Stream.of(new ItemStack(i));
+            NonNullList<ItemStack> all = NonNullList.create();
+            i.getSubItems(CreativeTabs.SEARCH, all);
+            return Stream.concat(Stream.of(new ItemStack(i)), all.stream()).filter(s -> !s.isEmpty()).map(Kind::of).distinct().map(k -> k.stack(1));
+        });
+    }
     private static Stream<Entry> items() {
-        return BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(s -> !s.isEmpty()).map(s -> new Entry(shorter(BuiltInRegistries.ITEM.getKey(s.getItem())), s, s.getHoverName()));
+        return every().map(s -> new Entry(shorter(Kind.of(s).id()), s, Stacks.getHoverName(s)));
     }
     /** Flowing water is no fluid of its own to a player. */
     private static Stream<Entry> fluids() {
         return BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), new ItemStack(f.getBucket()), f.defaultFluidState().createLegacyBlock().getBlock().getName()));
+                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), f.bucket(), f.getName()));
     }
 
     /** One with the name of a fluid is found as that fluid, and a filter takes both. */
@@ -155,7 +171,9 @@ public final class Suggest {
                 .limit(MOST).map(Found::entry).forEach(out::add);
     }
     private static int rank(Entry e, String typed) {
+        // The number at the end of wool:14 is no name.
         String path = e.word.substring(e.word.indexOf(':') + 1);
+        if (path.matches("\\d+")) path = e.word;
         if (e.word.startsWith(typed) || path.startsWith(typed)) return 0;
         if (path.contains("_" + typed)) return 1;
         // A name is two words where an id has a line between them.
@@ -187,7 +205,7 @@ public final class Suggest {
     public void click(double my) { take.accept(entries.get(Math.clamp((int) (my - y - 1) / ROW + scroll, 0, entries.size() - 1)).word); }
     public void scroll(double by) { scroll = Math.clamp(scroll - (int) Math.signum(by), 0, Math.max(0, entries.size() - ROWS)); }
 
-    public void draw(GuiGraphicsExtractor g, Font font, int mx, int my) {
+    public void draw(GuiGraphicsExtractor g, FontRenderer font, int mx, int my) {
         g.nextStratum();
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.RIM);
         g.fill(x, y, x + w, y + h, Theme.HEADER);
@@ -207,7 +225,7 @@ public final class Suggest {
             }
             Component word = Theme.fit(font, Component.literal(e.word), x + w - 4 - left);
             Theme.text(g, font, word, left, at + 2, marked ? Theme.GOLD : Theme.TEXT);
-            left += font.width(word) + 8;
+            left += Fonts.width(font, word) + 8;
             if (x + w - 4 - left > 24) Theme.text(g, font, Theme.fit(font, e.name, x + w - 4 - left), left, at + 2, Theme.DIM);
         }
         if (entries.size() > ROWS) {

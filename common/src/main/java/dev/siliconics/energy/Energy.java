@@ -4,14 +4,15 @@ import com.mojang.serialization.Codec;
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.RecipeSerializer;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.States;
 import java.util.function.Supplier;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.block.Block;
 
 /** Large stores of energy: battery banks, which join up into one store, and the capacitor, which gives back all it holds in one burst. */
 public final class Energy {
@@ -32,10 +33,10 @@ public final class Energy {
 
     public static final Reg.Entry<BankBlock> BANK = bank("battery_bank", BANK_FE, () -> Energy.BANK_TYPE.get()),
             ADVANCED_BANK = bank("advanced_battery_bank", ADVANCED_BANK_FE, () -> Energy.ADVANCED_BANK_TYPE.get());
-    public static final Reg.Entry<StoreBlock> CAPACITOR = Reg.bareBlock("capacitor", p -> new StoreBlock(p, () -> Energy.CAPACITOR_TYPE.get(), Block.box(1, 0, 1, 15, 16, 15)), () -> MachineBlock.steel().noOcclusion());
+    public static final Reg.Entry<StoreBlock> CAPACITOR = Reg.bareBlock("capacitor", p -> new StoreBlock(p, () -> Energy.CAPACITOR_TYPE.get(), States.box(1, 0, 1, 15, 16, 15)), () -> MachineBlock.steel().noOcclusion());
     static { item("capacitor", CAPACITOR, CAPACITOR_FE); }
-    public static final Reg.Entry<BlockEntityType<BankEntity>> BANK_TYPE = Reg.entity("battery_bank", (pos, state) -> new BankEntity(BankTier.BASIC, pos, state), BANK),
-            ADVANCED_BANK_TYPE = Reg.entity("advanced_battery_bank", (pos, state) -> new BankEntity(BankTier.ADVANCED, pos, state), ADVANCED_BANK);
+    public static final Reg.Entry<BlockEntityType<BankEntity>> BANK_TYPE = Reg.entity("battery_bank", BankEntity.Basic::new, BANK),
+            ADVANCED_BANK_TYPE = Reg.entity("advanced_battery_bank", BankEntity.Advanced::new, ADVANCED_BANK);
     public static final Reg.Entry<BlockEntityType<CapacitorEntity>> CAPACITOR_TYPE = Reg.entity("capacitor", CapacitorEntity::new, CAPACITOR);
     public static final Reg.Entry<MenuType<StoreMenu>> MENU = Reg.menu("energy_store", StoreMenu::new);
     public static final Reg.Entry<MenuType<BankMenu>> BANK_MENU = Reg.menu("power_bank", BankMenu::new);

@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "nen",
+    "qsq",
+    "nen"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "e": {
+      "item": "minecraft:end_crystal"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "s": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "item": "siliconics:replicator"
+  }
+}

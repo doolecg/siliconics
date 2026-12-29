@@ -1,6 +1,20 @@
 package dev.siliconics;
 
 import com.mojang.serialization.Codec;
+import dev.siliconics.mc.BaseBlockItem;
+import dev.siliconics.mc.BaseItem;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Registry;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.ResourceKey;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.StreamCodec;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,26 +22,15 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.BlockPos;
 
 /** Everything the mod registers. Features add entries here and the loader registers them when each registry opens. */
 public final class Reg {
@@ -70,43 +73,43 @@ public final class Reg {
     }
 
     /** A block without an item. */
-    public static <B extends Block> Entry<B> bareBlock(String name, Function<BlockBehaviour.Properties, B> make, Supplier<BlockBehaviour.Properties> properties) {
+    public static <B extends Block> Entry<B> bareBlock(String name, Function<BlockProperties, B> make, Supplier<BlockProperties> properties) {
         return add(Registries.BLOCK, name, () -> make.apply(properties.get()));
     }
 
     /** A block with a plain item that goes in the creative tab. */
-    public static <B extends Block> Entry<B> block(String name, Function<BlockBehaviour.Properties, B> make, Supplier<BlockBehaviour.Properties> properties) {
+    public static <B extends Block> Entry<B> block(String name, Function<BlockProperties, B> make, Supplier<BlockProperties> properties) {
         Entry<B> block = bareBlock(name, make, properties);
-        item(name, p -> new BlockItem(block.get(), p));
+        item(name, p -> new BaseBlockItem(block.get(), p));
         return block;
     }
 
-    public static <I extends Item> Entry<I> item(String name, Function<Item.Properties, I> make) {
+    public static <I extends Item> Entry<I> item(String name, Function<ItemProperties, I> make) {
         Entry<I> e = hiddenItem(name, make);
-        TAB.add(out -> out.accept(new ItemStack(e.get())));
+        TAB.add(out -> out.accept(Stacks.of(e.get())));
         return e;
     }
 
     /** An item that does not appear in the creative tab. */
-    public static <I extends Item> Entry<I> hiddenItem(String name, Function<Item.Properties, I> make) {
-        return add(Registries.ITEM, name, () -> make.apply(new Item.Properties()));
+    public static <I extends Item> Entry<I> hiddenItem(String name, Function<ItemProperties, I> make) {
+        return add(Registries.ITEM, name, () -> make.apply(new ItemProperties()));
     }
 
-    public static Entry<Item> item(String name) { return item(name, Item::new); }
+    public static Entry<Item> item(String name) { return item(name, BaseItem::new); }
 
-    /** Makes a block entity. The game's own interface for this is not public on 1.21.1. */
+    /** Makes a block entity. The game itself only makes one without a place. */
     @FunctionalInterface
-    public interface EntityFactory<E extends BlockEntity> { E create(BlockPos pos, BlockState state); }
+    public interface EntityFactory<E extends TileEntity> { E create(BlockPos pos, IBlockState state); }
 
     @SafeVarargs
-    public static <E extends BlockEntity> Entry<BlockEntityType<E>> entity(String name, EntityFactory<E> make, Supplier<? extends Block>... blocks) {
+    public static <E extends TileEntity> Entry<BlockEntityType<E>> entity(String name, EntityFactory<E> make, Supplier<? extends Block>... blocks) {
         Entry<BlockEntityType<E>> e = add(Registries.BLOCK_ENTITY_TYPE, name,
                 () -> Platform.GET.blockEntityType(make, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)));
         ENTITIES.add(e);
         return e;
     }
 
-    public static <M extends AbstractContainerMenu> Entry<MenuType<M>> menu(String name, Platform.MenuFactory<M> make) {
+    public static <M extends Container> Entry<MenuType<M>> menu(String name, Platform.MenuFactory<M> make) {
         return add(Registries.MENU, name, () -> Platform.GET.menuType(make));
     }
 
@@ -115,7 +118,7 @@ public final class Reg {
     }
 
     /**
-     * A component that changes while the item is held, so a change must not play the swap animation again. On 1.21.1 the
+     * A component that changes while the item is held, so a change must not play the swap animation again. The
      * item that carries it says so in {@code shouldCauseReequipAnimation}.
      */
     public static <T> Entry<DataComponentType<T>> changingComponent(String name, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> stream) {
@@ -123,6 +126,6 @@ public final class Reg {
     }
 
     public static Entry<SoundEvent> sound(String name) {
-        return add(Registries.SOUND_EVENT, name, () -> SoundEvent.createVariableRangeEvent(Siliconics.id(name)));
+        return add(Registries.SOUND_EVENT, name, () -> Ids.sound(Siliconics.id(name)));
     }
 }

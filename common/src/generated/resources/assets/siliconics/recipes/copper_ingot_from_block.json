@@ -1,0 +1,12 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "siliconics:copper_block"
+    }
+  ],
+  "result": {
+    "item": "siliconics:copper_ingot",
+    "count": 9
+  }
+}

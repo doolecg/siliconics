@@ -1,0 +1,64 @@
+{
+  "parent": "siliconics:first_computer",
+  "display": {
+    "icon": {
+      "item": "siliconics:cat5e_cable"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_cable.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_cable.description"
+    }
+  },
+  "criteria": {
+    "cat5e_cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:cat5e_cable"
+          }
+        ]
+      }
+    },
+    "cat6a_cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:cat6a_cable"
+          }
+        ]
+      }
+    },
+    "fibre_cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:fibre_cable"
+          }
+        ]
+      }
+    },
+    "power_cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:power_cable"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "cat5e_cable",
+      "cat6a_cable",
+      "fibre_cable",
+      "power_cable"
+    ]
+  ]
+}

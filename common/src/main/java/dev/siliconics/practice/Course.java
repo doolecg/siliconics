@@ -18,9 +18,16 @@ import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.gear.Switch;
 import dev.siliconics.making.Lithography;
+import dev.siliconics.mc.BlockStateProperties;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.Flat;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.nas.Nas;
-import dev.siliconics.network.Network;
 import dev.siliconics.network.NetDevice;
+import dev.siliconics.network.Network;
 import dev.siliconics.pocket.Disks;
 import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.PortMode;
@@ -42,17 +49,14 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FurnaceBlock;
-import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.block.BlockFurnace;
+import net.minecraft.block.BlockLadder;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** The chapters of the practice world and what each step asks for. The words are in the language file, by the names used here. */
@@ -102,9 +106,9 @@ public final class Course {
     private static Chapter first() {
         return new Chapter("first", r -> {}, r -> true, List.of(
                 step("generator", "generator 1", r -> r.host("generator").isPresent(), spot(5, 0, 4)),
-                step("fuel", "minecraft:coal 32", r -> r.host("generator").filter(d -> d.host.getBlockState().getValue(MachineBlock.LIT)).isPresent(), at("generator")),
+                step("fuel", "minecraft:coal 32", r -> r.host("generator").filter(d -> Tiles.getBlockState(d.host).getValue(MachineBlock.LIT)).isPresent(), at("generator")),
                 step("case", "tower_case 1", r -> r.host("tower_case").isPresent(), spot(8, 0, 4)),
-                step("board", "motherboard 1", r -> r.computer(c -> !c.getItem(Computer.BOARD).isEmpty()), at("tower_case")),
+                step("board", "motherboard 1", r -> r.computer(c -> !c.getStackInSlot(Computer.BOARD).isEmpty()), at("tower_case")),
                 step("parts", "cpu_dual 1, cooler 1, psu 1, ram_4 1, hdd 1", r -> r.computer(Course::complete), at("tower_case")),
                 step("power", "power_cable 16", r -> r.computer(Computer::on), at("generator", "tower_case")),
                 step("terminal", "terminal 1", r -> r.host("terminal").isPresent(), spot(11, 0, 4)),
@@ -113,7 +117,7 @@ public final class Course {
                 step("take", "", Course::tookOut, at("terminal")),
                 step("pull", "", r -> r.computer(c -> !c.pulled().isEmpty()), at("tower_case")),
                 step("restart", "", r -> r.computer(Computer::on), at("tower_case")),
-                step("os", "hdd 1", r -> r.computer(c -> c.os() != null) && r.p.containerMenu instanceof DesktopMenu, at("tower_case"))));
+                step("os", "hdd 1", r -> r.computer(c -> c.os() != null) && r.p.openContainer instanceof DesktopMenu, at("tower_case"))));
     }
 
     private static Chapter cards() {
@@ -125,7 +129,7 @@ public final class Course {
                 step("plate", "cat5e_cable 32", r -> plate(r) != null, Course::switchAndChest),
                 step("fit", "item_card 1", r -> plate(r) instanceof PortPlate p && !p.cards().isEmpty(), Course::plateSpot),
                 step("import", "minecraft:cobblestone 64", r -> r.stored("cobblestone") > 0, r -> List.of(chestAt(r))),
-                step("stock", "minecraft:torch 1", r -> has(r, Mode.STOCK) && r.container(chestAt(r)).countItem(Items.TORCH) >= 16, Course::plateSpot),
+                step("stock", "minecraft:torch 1", r -> has(r, Mode.STOCK) && Containers.countItem(r.container(chestAt(r)), Flat.stack("torch", 1).getItem()) >= 16, Course::plateSpot),
                 step("second", "cat5e_cable 32", r -> plate(r) instanceof PortPlate p && r.cables(p.device(), r.host("switch_8").orElseThrow()) >= 2, Course::switchAndChest),
                 step("tab", "item_card 1", r -> plate(r) instanceof PortPlate p && onTab(p), Course::plateSpot),
                 step("store", "", r -> has(r, Mode.STORE), Course::plateSpot)));
@@ -142,7 +146,7 @@ public final class Course {
                 step("order", "", r -> r.stored("stick") > 0, at("crafting_terminal")),
                 step("chain", "minecraft:oak_log 1", r -> knows(r, "oak_planks"), at("pattern_terminal")),
                 step("many", "", r -> r.stored("stick") >= 64, at("crafting_terminal")),
-                step("stick", "recipe_stick 1, minecraft:oak_planks 1", r -> r.p.getInventory().contains(s -> makesChest(r, s)), at("pattern_terminal")),
+                step("stick", "recipe_stick 1, minecraft:oak_planks 1", r -> Players.contains(r.p.inventory, s -> makesChest(r, s)), at("pattern_terminal")),
                 step("quick", "", r -> r.stored("chest") > 0, at("fabricator")),
                 step("reader", "memory_reader 1, cat5e_cable 16", r -> r.joined("memory_reader", "switch_8"), r -> r.host("memory_reader").isPresent() ? r.places("memory_reader", "switch_8") : List.of(r.spot(10, 6))),
                 step("install", "", r -> knows(r, "chest"), at("memory_reader"))));
@@ -155,14 +159,14 @@ public final class Course {
             r.fuel(PRINTER.apply(r).west());
             r.chest(PRINTER.apply(r).east());
         }, r -> true, List.of(
-                step("print", "wafer 16, minecraft:redstone 16, mask_basic 1", r -> !printer(r).getItem(Lithography.OUTPUT).isEmpty(), r -> List.of(PRINTER.apply(r))),
-                step("sides", "", r -> r.container(PRINTER.apply(r).east()).countItem(Builder.stack("chip_basic", 1).getItem()) > 0, r -> List.of(PRINTER.apply(r), PRINTER.apply(r).east())),
+                step("print", "wafer 16, minecraft:redstone 16, mask_basic 1", r -> !printer(r).getStackInSlot(Lithography.OUTPUT).isEmpty(), r -> List.of(PRINTER.apply(r))),
+                step("sides", "", r -> Containers.countItem(r.container(PRINTER.apply(r).east()), Builder.stack("chip_basic", 1).getItem()) > 0, r -> List.of(PRINTER.apply(r), PRINTER.apply(r).east())),
                 step("speed", "speed_module 2", r -> holds(printer(r), Automation.SPEED_MODULE.get()), r -> List.of(PRINTER.apply(r))),
                 step("saving", "efficiency_module 2", r -> holds(printer(r), Automation.EFFICIENCY_MODULE.get()), r -> List.of(PRINTER.apply(r)))));
     }
     private static final Function<Room, BlockPos> PRINTER = r -> r.spot(8, 4);
-    private static Lithography printer(Room r) { return (Lithography) r.level.getBlockEntity(PRINTER.apply(r)); }
-    private static boolean holds(Lithography machine, Item module) { return machine.upgrades().getItems().stream().anyMatch(s -> s.is(module)); }
+    private static Lithography printer(Room r) { return (Lithography) r.level.getTileEntity(PRINTER.apply(r)); }
+    private static boolean holds(Lithography machine, Item module) { return machine.upgrades().getItems().stream().anyMatch(s -> Stacks.is(s, module)); }
 
     private static Chapter storage() {
         return new Chapter("storage", r -> {
@@ -170,14 +174,14 @@ public final class Course {
             r.screen("terminal", 9);
             r.screen("warning_monitor", 11);
             r.machine("nas_4", r.spot(7, 7));
-            r.wire(5, Builder.side(r.spot(7, 7), Direction.NORTH), Builder.side(r.spot(7, 3), Direction.SOUTH));
+            r.wire(5, Builder.side(r.spot(7, 7), EnumFacing.NORTH), Builder.side(r.spot(7, 3), EnumFacing.SOUTH));
             r.fuel(r.spot(6, 7));
         }, r -> r.computer(Computer::on), List.of(
                 step("drives", "hdd 4", r -> r.device(Nas.class).filter(n -> n.contents().stream().noneMatch(ItemStack::isEmpty)).isPresent(), at("nas_4")),
                 step("array", "", r -> array(r) != null, at("nas_4")),
                 step("store", "minecraft:cobblestone 64, minecraft:iron_ingot 32", r -> r.stored("cobblestone") > 0, at("terminal")),
                 step("pull", "", r -> array(r) == RaidArray.State.DEGRADED, at("nas_4")),
-                step("look", "", r -> r.p.containerMenu instanceof WarningsMenu, at("warning_monitor")),
+                step("look", "", r -> r.p.openContainer instanceof WarningsMenu, at("warning_monitor")),
                 step("replace", "hdd 1", r -> array(r) == RaidArray.State.REBUILDING || array(r) == RaidArray.State.HEALTHY, at("nas_4"))));
     }
 
@@ -188,9 +192,9 @@ public final class Course {
         }, r -> r.stock("oak_log", 64, "torch", 64), List.of(
                 step("nic", "nic 1", r -> r.computer(c -> !c.parts(PartType.NIC).isEmpty()), at("tower_case")),
                 step("twin", "cat5e_cable 16", r -> r.computer(c -> r.device(Switch.class).filter(s -> r.cables(c, s) >= 2).isPresent()), at("tower_case", "switch_24")),
-                step("map", "cable_tester 1", r -> r.p.containerMenu instanceof MapMenu, at("switch_24")),
+                step("map", "cable_tester 1", r -> r.p.openContainer instanceof MapMenu, at("switch_24")),
                 step("point", "wifi_ap 1", r -> r.device(AccessPoint.Radio.class).filter(AccessPoint.Radio::on).isPresent(), spot(8, 0, 2)),
-                step("portable", "portable_terminal 1", r -> r.p.containerMenu instanceof TerminalMenu && r.p.getMainHandItem().is(Wifi.PORTABLE.get()),
+                step("portable", "portable_terminal 1", r -> r.p.openContainer instanceof TerminalMenu && Stacks.is(r.p.getHeldItemMainhand(), Wifi.PORTABLE.get()),
                         r -> r.device(AccessPoint.Radio.class).map(d -> List.of(d.pos())).orElse(List.of()))));
     }
 
@@ -212,7 +216,7 @@ public final class Course {
 
     private static Chapter clean() {
         return new Chapter("clean", r -> {
-            BlockState wall = Room.block("clean_wall"), casing = Room.block("quantum_casing"), air = Blocks.AIR.defaultBlockState();
+            IBlockState wall = Room.block("clean_wall"), casing = Room.block("quantum_casing"), air = Flat.state("air");
             r.fill(wall, 4, -1, 1, 12, 5, 9);
             r.fill(air, 5, 0, 2, 11, 4, 8);
             r.fill(Room.block("clean_filter"), 5, 5, 2, 11, 5, 8);
@@ -222,7 +226,7 @@ public final class Course {
             // On the roof, where a cable to the controller needs no hole in the wall.
             r.machine("battery_bank", r.spot(6, 6, 5));
             r.charge(r.spot(6, 6, 5));
-            r.fill(Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), 12, 0, 10, 12, 5, 10);
+            r.fill(Flat.state("ladder").withProperty(BlockLadder.FACING, EnumFacing.SOUTH), 12, 0, 10, 12, 5, 10);
             // A quantum computer still open in front. It stands in a corner, so that the gap in the ceiling can be reached.
             r.fill(casing, 9, 0, 2, 11, 4, 4);
             r.fill(air, 10, 1, 3, 10, 3, 4);
@@ -235,7 +239,7 @@ public final class Course {
                 step("wait", "", r -> controller(r) instanceof CleanController c && c.cleanliness() >= 90, spot(8, 5, 5)),
                 step("cryostat", "cryostat 1", r -> cryostat(r) != null, spot(10, 1, 3)),
                 step("shell", "capacitor 1, quantum_casing 3", r -> cryostat(r) instanceof Cryostat c && c.formed(), r -> List.of(r.spot(10, 3, 3), r.spot(10, 1, 4), r.spot(10, 2, 4), r.spot(10, 3, 4))),
-                step("qpu", "qpu 1", r -> cryostat(r) instanceof Cryostat c && !c.getItem(Cryostat.QPU).isEmpty(), spot(9, 0, 4))));
+                step("qpu", "qpu 1", r -> cryostat(r) instanceof Cryostat c && !c.getStackInSlot(Cryostat.QPU).isEmpty(), spot(9, 0, 4))));
     }
 
     private static Chapter tasks() {
@@ -243,41 +247,41 @@ public final class Course {
             r.base("motherboard", "cpu_dual", "ram_4", "hdd", "switch_8");
             r.screen("warning_monitor", 9);
             r.chest(chestAt(r));
-            r.wire(4, Builder.side(r.spot(7, 3), Direction.NORTH), Builder.side(chestAt(r), Direction.NORTH));
+            r.wire(4, Builder.side(r.spot(7, 3), EnumFacing.NORTH), Builder.side(chestAt(r), EnumFacing.NORTH));
         }, r -> r.stock("cobblestone", 256, "bread", 64, "torch", 64, "iron_ingot", 16), List.of(
                 step("os", "hdd 1", r -> r.computer(c -> c.os() != null), at("tower_case")),
                 step("name", "", r -> plate(r) instanceof PortPlate p && Task.host(p.device().customName()).equals("chest1"), Course::plateSpot),
-                step("every", "", r -> r.container(chestAt(r)).countItem(Items.COBBLESTONE) > 0, at("tower_case")),
-                step("cron", "", r -> r.container(chestAt(r)).countItem(Items.BREAD) > 0, at("tower_case")),
-                step("keep", "", r -> r.container(chestAt(r)).countItem(Items.TORCH) >= 32, at("tower_case")),
-                step("warn", "", r -> r.computer(c -> !c.tasks().warnings().isEmpty()) && r.p.containerMenu instanceof WarningsMenu, at("tower_case", "warning_monitor"))));
+                step("every", "", r -> Containers.countItem(r.container(chestAt(r)), Flat.stack("cobblestone", 1).getItem()) > 0, at("tower_case")),
+                step("cron", "", r -> Containers.countItem(r.container(chestAt(r)), Flat.stack("bread", 1).getItem()) > 0, at("tower_case")),
+                step("keep", "", r -> Containers.countItem(r.container(chestAt(r)), Flat.stack("torch", 1).getItem()) >= 32, at("tower_case")),
+                step("warn", "", r -> r.computer(c -> !c.tasks().warnings().isEmpty()) && r.p.openContainer instanceof WarningsMenu, at("tower_case", "warning_monitor"))));
     }
 
     private static Chapter quantum() {
         return new Chapter("quantum", r -> {
             r.base("motherboard_server", "cpu_octo", "ram_16", "ssd", "switch_8");
             r.screen("terminal", 9);
-            BlockPos low = LAB.apply(r), roof = low.offset(3, 6, 3);
+            BlockPos low = LAB.apply(r), roof = low.add(3, 6, 3);
             r.quantumRoom(low, false);
-            BlockPos supply = roof.above().west(2);
+            BlockPos supply = roof.up().west(2);
             r.machine("battery_bank", supply);
             r.charge(supply);
-            r.power(Builder.side(supply, Direction.EAST), Builder.side(roof, Direction.UP));
+            r.power(Builder.side(supply, EnumFacing.EAST), Builder.side(roof, EnumFacing.UP));
             BlockPos data = r.spot(9, 5);
-            r.wire(11, Builder.side(r.spot(7, 3), Direction.SOUTH), Builder.side(data, Direction.WEST));
-            r.wire(11, Builder.side(data, Direction.EAST), Builder.side(PORT.apply(r), Direction.NORTH));
+            r.wire(11, Builder.side(r.spot(7, 3), EnumFacing.SOUTH), Builder.side(data, EnumFacing.WEST));
+            r.wire(11, Builder.side(data, EnumFacing.EAST), Builder.side(PORT.apply(r), EnumFacing.NORTH));
             r.machine("battery_bank", r.spot(7, 6));
             r.charge(r.spot(7, 6));
             // The pad, with a furnace between two ports that the player sets up.
             r.fill(Room.block("quantum_plate"), 1, -1, 8, 4, -1, 11);
             r.machine("world_loader", LOADER.apply(r));
             r.charge(LOADER.apply(r));
-            r.fill(Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH), 3, 0, 9, 3, 0, 9);
+            r.fill(Flat.state("furnace").withProperty(BlockFurnace.FACING, EnumFacing.SOUTH), 3, 0, 9, 3, 0, 9);
             r.put(FURNACE.apply(r), 1, "minecraft:coal", 16);
-            r.port(BESIDE.apply(r), Direction.EAST).face(Direction.DOWN);
-            r.port(ABOVE.apply(r), Direction.DOWN);
+            r.port(BESIDE.apply(r), EnumFacing.EAST).face(EnumFacing.DOWN);
+            r.port(ABOVE.apply(r), EnumFacing.DOWN);
         }, r -> {
-            if (!(r.level.getBlockEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed)) return false;
+            if (!(r.level.getTileEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed)) return false;
             c.cleanliness(100);
             return true;
         }, List.of(
@@ -289,71 +293,71 @@ public final class Course {
                 step("start", "", r -> quantumCore(r) instanceof Cryostat c && c.started(), r -> List.of(PORT.apply(r))),
                 step("wire", "cat5e_cable 32", r -> loader(r) instanceof WorldLoader l && l.computer() != null, r -> List.of(r.spot(7, 3), LOADER.apply(r))),
                 step("input", "minecraft:raw_iron 1", r -> port(r, ABOVE) instanceof WorldSocket s && s.mode() == PortMode.INPUT && !s.device().customName().isEmpty() && s.samples().contains(r.key("raw_iron")), r -> List.of(ABOVE.apply(r))),
-                step("output", "", r -> port(r, BESIDE) instanceof WorldSocket s && s.mode() == PortMode.OUTPUT && s.face() == Direction.DOWN, r -> List.of(BESIDE.apply(r))),
-                step("store", "world_disk 1", r -> loader(r) instanceof WorldLoader l && l.getItem(0).has(Pockets.WORLD.get()), r -> List.of(LOADER.apply(r))),
+                step("output", "", r -> port(r, BESIDE) instanceof WorldSocket s && s.mode() == PortMode.OUTPUT && s.face() == EnumFacing.DOWN, r -> List.of(BESIDE.apply(r))),
+                step("store", "world_disk 1", r -> loader(r) instanceof WorldLoader l && Stacks.has(l.getStackInSlot(0), Pockets.WORLD.get()), r -> List.of(LOADER.apply(r))),
                 step("run", "", r -> quantumCore(r) instanceof Cryostat c && c.worlds().busy(), r -> List.of(LOADER.apply(r))),
                 step("work", "minecraft:raw_iron 16", r -> r.stored("iron_ingot") > 0, at("terminal")),
                 step("priority", "", r -> quantumCore(r) instanceof Cryostat c && c.worlds().priority(0) != 0, r -> List.of(PORT.apply(r))),
-                step("load", "", r -> !r.level.isEmptyBlock(FURNACE.apply(r)), r -> List.of(LOADER.apply(r)))));
+                step("load", "", r -> !r.level.isAirBlock(FURNACE.apply(r)), r -> List.of(LOADER.apply(r)))));
     }
 
     private static Chapter qubits() {
         return new Chapter("qubits", r -> {
             r.base("motherboard_server", "cpu_octo", "ram_16", "ssd", "switch_8");
             r.screen("terminal", 9);
-            BlockPos low = LAB.apply(r), roof = low.offset(3, 6, 3), supply = roof.above().west(2), bank = r.spot(7, 6), wall = r.spot(9, 6), data = r.spot(9, 5), sw = r.spot(7, 3);
+            BlockPos low = LAB.apply(r), roof = low.add(3, 6, 3), supply = roof.up().west(2), bank = r.spot(7, 6), wall = r.spot(9, 6), data = r.spot(9, 5), sw = r.spot(7, 3);
             r.quantumRoom(low, true);
             for (BlockPos at : List.of(supply, bank)) {
                 r.machine("battery_bank", at);
                 r.charge(at);
             }
-            r.power(Builder.side(supply, Direction.EAST), Builder.side(roof, Direction.UP));
-            r.wire(11, Builder.side(sw, Direction.SOUTH), Builder.side(data, Direction.WEST));
-            r.wire(11, Builder.side(data, Direction.EAST), Builder.side(PORT.apply(r), Direction.NORTH));
-            r.data(CableType.HEAVY, -1, Builder.side(bank, Direction.EAST), Builder.side(wall, Direction.WEST));
-            r.data(CableType.HEAVY, -1, Builder.side(wall, Direction.EAST), Builder.side(PORT.apply(r), Direction.WEST));
-            r.charge(low.offset(3, 4, 3));
+            r.power(Builder.side(supply, EnumFacing.EAST), Builder.side(roof, EnumFacing.UP));
+            r.wire(11, Builder.side(sw, EnumFacing.SOUTH), Builder.side(data, EnumFacing.WEST));
+            r.wire(11, Builder.side(data, EnumFacing.EAST), Builder.side(PORT.apply(r), EnumFacing.NORTH));
+            r.data(CableType.HEAVY, -1, Builder.side(bank, EnumFacing.EAST), Builder.side(wall, EnumFacing.WEST));
+            r.data(CableType.HEAVY, -1, Builder.side(wall, EnumFacing.EAST), Builder.side(PORT.apply(r), EnumFacing.WEST));
+            r.charge(low.add(3, 4, 3));
             for (int i = 0; i < 4; i++) quantumCore(r).pour(Builder.stack("minecraft:water_bucket", 1));
             // A field on one pad, and two more pads to jump between.
-            BlockState plate = Room.block("quantum_plate");
+            IBlockState plate = Room.block("quantum_plate");
             r.fill(plate, 1, -1, 5, 3, -1, 7);
             // Only the pad one leaves from needs glass, and the clean room stands close to the other.
             r.fill(Room.block("jump_glass"), 0, -1, 8, 4, -1, 12);
             r.fill(plate, 1, -1, 9, 3, -1, 11);
             r.fill(plate, 6, -1, 9, 8, -1, 11);
-            r.fill(Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), 1, 0, 5, 3, 0, 7);
-            r.fill(Blocks.WATER.defaultBlockState(), 2, 0, 6, 2, 0, 6);
-            for (int x = 1; x <= 3; x++) for (int z = 5; z <= 7; z++) if (x != 2 || z != 6) r.fill(Blocks.WHEAT.defaultBlockState(), x, 1, z, x, 1, z);
+            r.fill(Flat.state("farmland").withProperty(BlockStateProperties.MOISTURE, 7), 1, 0, 5, 3, 0, 7);
+            r.fill(Flat.state("water"), 2, 0, 6, 2, 0, 6);
+            for (int x = 1; x <= 3; x++) for (int z = 5; z <= 7; z++) if (x != 2 || z != 6) r.fill(Flat.state("wheat"), x, 1, z, x, 1, z);
             for (Function<Room, BlockPos> loader : List.of(FIELD, NEAR, FAR)) {
                 r.machine("world_loader", loader.apply(r));
                 r.charge(loader.apply(r));
             }
             r.machine("quantum_sensor", SENSOR.apply(r));
             r.charge(SENSOR.apply(r));
-            r.wire(13, Builder.side(sw, Direction.SOUTH), Builder.past(r.spot(4, 4)), Builder.side(FIELD.apply(r), Direction.NORTH));
-            r.wire(2, Builder.side(sw, Direction.SOUTH), Builder.past(r.spot(5, 4)), Builder.past(r.spot(5, 7)), Builder.past(r.spot(4, 7)), Builder.side(NEAR.apply(r), Direction.NORTH));
-            r.wire(9, Builder.side(sw, Direction.SOUTH), Builder.past(r.spot(6, 4)), Builder.side(SENSOR.apply(r), Direction.EAST));
-            r.fill(Blocks.DIRT.defaultBlockState(), 0, -2, 0, Room.WIDE - 1, -2, Room.DEEP - 1);
-            r.fill(Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState(), 15, -2, 12, 15, -2, 12);
+            r.wire(13, Builder.side(sw, EnumFacing.SOUTH), Builder.past(r.spot(4, 4)), Builder.side(FIELD.apply(r), EnumFacing.NORTH));
+            r.wire(2, Builder.side(sw, EnumFacing.SOUTH), Builder.past(r.spot(5, 4)), Builder.past(r.spot(5, 7)), Builder.past(r.spot(4, 7)), Builder.side(NEAR.apply(r), EnumFacing.NORTH));
+            r.wire(9, Builder.side(sw, EnumFacing.SOUTH), Builder.past(r.spot(6, 4)), Builder.side(SENSOR.apply(r), EnumFacing.EAST));
+            r.fill(Flat.state("dirt"), 0, -2, 0, Room.WIDE - 1, -2, Room.DEEP - 1);
+            r.fill(Flat.state("deepslate_diamond_ore"), 15, -2, 12, 15, -2, 12);
         }, r -> {
-            if (!(r.level.getBlockEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed) || !(quantumCore(r) instanceof Cryostat core)) return false;
+            if (!(r.level.getTileEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed) || !(quantumCore(r) instanceof Cryostat core)) return false;
             c.cleanliness(100);
             core.temperature(0.1);
             return core.started();
         }, List.of(
                 step("grow", "growth_disk 1", r -> pad(r, FIELD).status() == WorldLoader.Status.GROWING || pad(r, FIELD).status() == WorldLoader.Status.RIPE, r -> List.of(FIELD.apply(r))),
-                step("tune", "", r -> Disks.qubits(pad(r, FIELD).getItem(0)) >= 64, r -> List.of(FIELD.apply(r))),
-                step("lead", "jump_disk 1", r -> r.p.getInventory().contains(s -> s.has(Pockets.JUMP.get())), r -> List.of(FAR.apply(r))),
+                step("tune", "", r -> Disks.qubits(pad(r, FIELD).getStackInSlot(0)) >= 64, r -> List.of(FIELD.apply(r))),
+                step("lead", "jump_disk 1", r -> Players.contains(r.p.inventory, s -> Stacks.has(s, Pockets.JUMP.get())), r -> List.of(FAR.apply(r))),
                 step("jump", "", Course::jumped, r -> List.of(NEAR.apply(r))),
-                step("scan", "", r -> r.level.getBlockEntity(SENSOR.apply(r)) instanceof QuantumSensor s && s.status() == QuantumSensor.Status.DONE, r -> List.of(SENSOR.apply(r))),
-                step("dig", "", r -> r.p.getInventory().contains(s -> s.is(Items.DIAMOND) || s.is(Items.DEEPSLATE_DIAMOND_ORE)), r -> List.of(SENSOR.apply(r))),
+                step("scan", "", r -> r.level.getTileEntity(SENSOR.apply(r)) instanceof QuantumSensor s && s.status() == QuantumSensor.Status.DONE, r -> List.of(SENSOR.apply(r))),
+                step("dig", "", r -> Players.contains(r.p.inventory, s -> Flat.is(s, "diamond") || Flat.is(s, "deepslate_diamond_ore")), r -> List.of(SENSOR.apply(r))),
                 step("remote", SUIT, r -> quantumCore(r) instanceof Cryostat c && c.remote(), r -> List.of(PORT.apply(r)))));
     }
     private static final Function<Room, BlockPos> FIELD = r -> r.spot(4, 6), NEAR = r -> r.spot(4, 10), FAR = r -> r.spot(5, 10), SENSOR = r -> r.spot(5, 8);
-    private static WorldLoader pad(Room r, Function<Room, BlockPos> at) { return (WorldLoader) r.level.getBlockEntity(at.apply(r)); }
+    private static WorldLoader pad(Room r, Function<Room, BlockPos> at) { return (WorldLoader) r.level.getTileEntity(at.apply(r)); }
     /** Whether the player stood on the near pad while it was ready, and stands on the far one now. */
     private static boolean jumped(Room r) {
-        BlockPos in = r.p.blockPosition().subtract(r.spot(0, 9));
+        BlockPos in = Entities.blockPosition(r.p).subtract(r.spot(0, 9));
         boolean on = in.getY() >= 0 && in.getZ() >= 0 && in.getZ() <= 2;
         if (on && in.getX() >= 1 && in.getX() <= 3 && pad(r, NEAR).status() == WorldLoader.Status.READY) r.note = 1;
         return r.note == 1 && on && in.getX() >= 6 && in.getX() <= 8;
@@ -362,14 +366,14 @@ public final class Course {
     private static final Function<Room, BlockPos> LAB = r -> r.spot(9, -1, 4), PORT = r -> r.spot(11, 6), LOADER = r -> r.spot(5, 9),
             BESIDE = r -> r.spot(2, 0, 9), FURNACE = r -> r.spot(3, 0, 9), ABOVE = r -> r.spot(3, 1, 9);
 
-    private static @Nullable WorldLoader loader(Room r) { return r.level.getBlockEntity(LOADER.apply(r)) instanceof WorldLoader l ? l : null; }
+    private static @Nullable WorldLoader loader(Room r) { return r.level.getTileEntity(LOADER.apply(r)) instanceof WorldLoader l ? l : null; }
     private static @Nullable WorldSocket port(Room r, Function<Room, BlockPos> at) { return Builder.port(r.level, at.apply(r)); }
-    private static @Nullable Cryostat quantumCore(Room r) { return r.level.getBlockEntity(r.spot(12, 1, 7)) instanceof Cryostat c ? c : null; }
+    private static @Nullable Cryostat quantumCore(Room r) { return r.level.getTileEntity(r.spot(12, 1, 7)) instanceof Cryostat c ? c : null; }
 
     // ------------------------------------------------------------------ questions the steps ask
     private static boolean suited(Room r) {
-        return r.p.getItemBySlot(EquipmentSlot.HEAD).is(Quantum.SUIT_HELMET.get()) && r.p.getItemBySlot(EquipmentSlot.CHEST).is(Quantum.SUIT_CHESTPLATE.get())
-                && r.p.getItemBySlot(EquipmentSlot.LEGS).is(Quantum.SUIT_LEGGINGS.get()) && r.p.getItemBySlot(EquipmentSlot.FEET).is(Quantum.SUIT_BOOTS.get());
+        return Stacks.is(r.p.getItemStackFromSlot(EntityEquipmentSlot.HEAD), Quantum.SUIT_HELMET.get()) && Stacks.is(r.p.getItemStackFromSlot(EntityEquipmentSlot.CHEST), Quantum.SUIT_CHESTPLATE.get())
+                && Stacks.is(r.p.getItemStackFromSlot(EntityEquipmentSlot.LEGS), Quantum.SUIT_LEGGINGS.get()) && Stacks.is(r.p.getItemStackFromSlot(EntityEquipmentSlot.FEET), Quantum.SUIT_BOOTS.get());
     }
     private static boolean complete(Computer c) { return c.stats().on() && c.stats().driveGb() > 0; }
     private static boolean tookOut(Room r) {
@@ -397,14 +401,14 @@ public final class Course {
     private static RaidArray.@Nullable State array(Room r) { return r.device(Nas.class).flatMap(n -> n.arrays().stream().findFirst()).map(RaidArray::state).orElse(null); }
 
     private static @Nullable RackEntity rackIn(Room r) {
-        for (BlockPos at : BlockPos.betweenClosed(r.spot(0, 0), r.spot(Room.WIDE - 1, 1, Room.DEEP - 1))) if (r.level.getBlockEntity(at) instanceof RackEntity rack) return rack;
+        for (BlockPos at : BlockPos.getAllInBox(r.spot(0, 0), r.spot(Room.WIDE - 1, 1, Room.DEEP - 1))) if (r.level.getTileEntity(at) instanceof RackEntity rack) return rack;
         return null;
     }
     private static List<BlockPos> rackAnd(Room r, BlockPos... more) {
         List<BlockPos> out = new ArrayList<>(List.of(more));
         if (rackIn(r) instanceof RackEntity rack) {
-            out.add(rack.getBlockPos());
-            out.add(rack.getBlockPos().above());
+            out.add(rack.getPos());
+            out.add(rack.getPos().up());
         }
         return out;
     }
@@ -415,6 +419,6 @@ public final class Course {
     }
     private static boolean fitted(Room r, UnitType type) { return rackIn(r) instanceof RackEntity rack && rack.fitted().stream().anyMatch(f -> f.type() == type); }
 
-    private static @Nullable CleanController controller(Room r) { return r.level.getBlockEntity(r.spot(8, 5, 5)) instanceof CleanController c ? c : null; }
-    private static @Nullable Cryostat cryostat(Room r) { return r.level.getBlockEntity(r.spot(10, 1, 3)) instanceof Cryostat c ? c : null; }
+    private static @Nullable CleanController controller(Room r) { return r.level.getTileEntity(r.spot(8, 5, 5)) instanceof CleanController c ? c : null; }
+    private static @Nullable Cryostat cryostat(Room r) { return r.level.getTileEntity(r.spot(10, 1, 3)) instanceof Cryostat c ? c : null; }
 }

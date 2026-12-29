@@ -1,22 +1,24 @@
 package dev.siliconics.pocket;
 
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.States;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.block.material.MapColor;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** The disk in a world loader, its energy, and the pad seen from above. */
@@ -47,35 +49,35 @@ public final class LoaderMenu extends SyncedMenu {
     /** The map colour of the highest block over each plate, row by row. */
     public byte[] map = {};
 
-    public LoaderMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public LoaderMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, new SimpleContainer(1), null);
         extra.readBlockPos();
     }
-    LoaderMenu(int id, Inventory inventory, WorldLoader loader) { this(id, inventory, loader, loader); }
+    LoaderMenu(int id, InventoryPlayer inventory, WorldLoader loader) { this(id, inventory, loader, loader); }
 
-    private LoaderMenu(int id, Inventory inventory, Container held, @Nullable WorldLoader loader) {
+    private LoaderMenu(int id, InventoryPlayer inventory, IInventory held, @Nullable WorldLoader loader) {
         super(Pockets.LOADER_MENU.get(), id, inventory);
         this.loader = loader;
-        addSlot(new Slot(held, 0, SLOT_X, SLOT_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (loader == null || loader.canPlaceItem(0, stack)); }
-            @Override public boolean mayPickup(Player who) { return mayChange(); }
-            @Override public int getMaxStackSize() { return 1; }
-            @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        addSlotToContainer(new Slot(held, 0, SLOT_X, SLOT_Y) {
+            @Override public boolean isItemValid(ItemStack stack) { return mayChange() && (loader == null || loader.isItemValidForSlot(0, stack)); }
+            @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+            @Override public int getSlotStackLimit() { return 1; }
+            @Override public int getItemStackLimit(ItemStack stack) { return 1; }
         });
         upgradeSlots(loader, WIDTH, true);
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
-    private boolean mayChange() { return loader == null || player instanceof ServerPlayer p && loader.allows(p, Right.MANAGE); }
-    public ItemStack disk() { return slots.getFirst().getItem(); }
+    private boolean mayChange() { return loader == null || player instanceof EntityPlayerMP p && loader.allows(p, Right.MANAGE); }
+    public ItemStack disk() { return inventorySlots.getFirst().getStack(); }
 
-    @Override public boolean stillValid(Player player) { return loader == null || loader.stillValid(player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return loader == null || loader.isUsableByPlayer(player); }
 
-    @Override public void broadcastChanges() {
-        if (loader != null && loader.getLevel() instanceof ServerLevel level && age++ % LOOK_EVERY == 0) look(level);
-        super.broadcastChanges();
+    @Override public void detectAndSendChanges() {
+        if (loader != null && loader.getWorld() instanceof WorldServer level && age++ % LOOK_EVERY == 0) look(level);
+        super.detectAndSendChanges();
     }
-    private void look(ServerLevel level) {
+    private void look(WorldServer level) {
         loader.look(level);
         cost = loader.cost(level);
         share = loader.share(level);
@@ -83,12 +85,12 @@ public final class LoaderMenu extends SyncedMenu {
         seen = new byte[p == null ? 0 : p.width() * p.depth()];
         for (int i = 0; i < seen.length; i++) {
             for (int y = loader.height() - 1; y >= 0; y--) {
-                BlockPos at = p.low().offset(i % p.width(), y, i / p.width());
-                BlockState s = level.getBlockState(at);
-                if (s.isAir()) continue;
+                BlockPos at = p.low().add(i % p.width(), y, i / p.width());
+                IBlockState s = level.getBlockState(at);
+                if (States.isAir(s)) continue;
                 // Glass, cables and some machines of other mods have no colour on a map, but they are there.
-                int colour = s.getMapColor(level, at).id;
-                seen[i] = (byte) (colour == 0 ? MapColor.METAL.id : colour);
+                int colour = States.getMapColor(s, level, at).colorIndex;
+                seen[i] = (byte) (colour == 0 ? MapColor.IRON.colorIndex : colour);
                 break;
             }
         }
@@ -111,13 +113,13 @@ public final class LoaderMenu extends SyncedMenu {
         buf.writeNullable(n, (b, note) -> {
             b.writeUtf(note.key());
             b.writeBoolean(note.good());
-            b.writeNullable(note.at(), BlockPos.STREAM_CODEC);
+            b.writeNullable(note.at(), GameCodecs.BLOCK_POS_STREAM);
         });
         buf.writeByteArray(seen);
         Pockets.Keeper with = loader.computer();
         buf.writeBoolean(with != null);
         buf.writeBoolean(with != null && with.started());
-        for (int i = 0; i < WorldBay.SLOTS; i++) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, with == null ? ItemStack.EMPTY : with.worlds().disk(i));
+        for (int i = 0; i < WorldBay.SLOTS; i++) GameCodecs.STACK_STREAM.encode(buf, with == null ? ItemStack.EMPTY : with.worlds().disk(i));
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {
         stored = buf.readVarLong();
@@ -136,21 +138,21 @@ public final class LoaderMenu extends SyncedMenu {
         if (buf.readBoolean()) {
             note = buf.readUtf();
             good = buf.readBoolean();
-            noteAt = buf.readNullable(BlockPos.STREAM_CODEC);
+            noteAt = buf.readNullable(GameCodecs.BLOCK_POS_STREAM);
         }
         map = buf.readByteArray();
         computer = buf.readBoolean();
         started = buf.readBoolean();
         List<ItemStack> there = new ArrayList<>();
-        for (int i = 0; i < WorldBay.SLOTS; i++) there.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = 0; i < WorldBay.SLOTS; i++) there.add(GameCodecs.STACK_STREAM.decode(buf));
         worlds = there;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (loader == null || !loader.allows(player, Right.MANAGE)) return;
         switch (action) {
-            case STORE -> loader.store(player.serverLevel(), player.getUUID());
-            case LOAD -> loader.load(player.serverLevel(), player.getUUID());
+            case STORE -> loader.store(player.getServerWorld(), player.getUniqueID());
+            case LOAD -> loader.load(player.getServerWorld(), player.getUniqueID());
             case TOGGLE -> loader.toggle();
             case HEIGHT -> loader.height(buf.readVarInt());
             case SEND -> loader.send(player);

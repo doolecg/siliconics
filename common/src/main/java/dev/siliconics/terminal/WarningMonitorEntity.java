@@ -1,6 +1,8 @@
 package dev.siliconics.terminal;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.MenuProvider;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.sound.Sounds;
@@ -8,14 +10,12 @@ import dev.siliconics.terminal.WarningMonitorBlock.Alarm;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** A desk monitor that lists everything wrong on its network. It beeps when something new breaks. */
@@ -28,7 +28,7 @@ public final class WarningMonitorEntity extends DeskEntity implements MenuProvid
 
     private final ScreenDevice device = new ScreenDevice(this, 0, this::show) {
         @Override public String kind() { return "siliconics.device.warning_monitor"; }
-        @Override public boolean open(ServerPlayer player) { return WarningMonitorEntity.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return WarningMonitorEntity.this.open(player); }
         @Override public void joined(Network network) { wake(1); }
         @Override public int work(Network network, long now) {
             look(network);
@@ -36,7 +36,9 @@ public final class WarningMonitorEntity extends DeskEntity implements MenuProvid
         }
     };
 
-    WarningMonitorEntity(BlockPos pos, BlockState state) { super(Terminals.WARNING_ENTITY.get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public WarningMonitorEntity() { this(BlockPos.ORIGIN, null); }
+    WarningMonitorEntity(BlockPos pos, @Nullable IBlockState state) { super(Terminals.WARNING_ENTITY.get(), pos, state); }
 
     public NetDevice monitor() { return device; }
     @Override protected NetDevice device() { return device; }
@@ -46,18 +48,17 @@ public final class WarningMonitorEntity extends DeskEntity implements MenuProvid
         rows = Warnings.of(network, device);
         Set<Warnings.Row> faults = new HashSet<>();
         for (Warnings.Row r : rows) if (r.bad()) faults.add(r);
-        if (known != null && !known.containsAll(faults)) Sounds.play(device.level(), getBlockPos(), Sounds.ALERT);
+        if (known != null && !known.containsAll(faults)) Sounds.play(device.level(), getPos(), Sounds.ALERT);
         known = faults;
         show(device.on());
     }
 
     private void show(boolean on) {
-        if (level == null) return;
+        if (world == null) return;
         Alarm alarm = !on || rows.isEmpty() ? Alarm.NONE : rows.getFirst().bad() ? Alarm.FAULT : Alarm.WARNING;
-        BlockState now = getBlockState(), next = now.setValue(MachineBlock.LIT, on).setValue(WarningMonitorBlock.ALARM, alarm);
-        if (next != now) level.setBlock(getBlockPos(), next, 3);
+        become(getBlockState().withProperty(MachineBlock.LIT, on).withProperty(WarningMonitorBlock.ALARM, alarm), 3);
     }
 
-    @Override public Component getDisplayName() { return device.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new WarningsMenu(id, inventory, this); }
+    @Override public Component title() { return device.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new WarningsMenu(id, inventory, this); }
 }

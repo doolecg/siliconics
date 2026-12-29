@@ -8,15 +8,16 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.far.DishEntity.Dish.Status;
 import dev.siliconics.far.DishMenu;
 import dev.siliconics.far.Far;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.util.text.TextFormatting;
 
 /** A dish shows its partner, or a list of dishes it could have and a field for the address of one that belongs to somebody else. The wheel moves through a long list. */
 public final class DishScreen extends SyncedScreen<DishMenu> {
@@ -27,7 +28,7 @@ public final class DishScreen extends SyncedScreen<DishMenu> {
     private String sent = "";
     private int top;
 
-    private DishScreen(DishMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, FOOT_Y + Layout.BUTTON + Layout.MARGIN); }
+    private DishScreen(DishMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, FOOT_Y + Layout.BUTTON + Layout.MARGIN); }
 
     public static void register() { ClientReg.screen(Far.DISH_MENU, DishScreen::new); }
 
@@ -43,7 +44,7 @@ public final class DishScreen extends SyncedScreen<DishMenu> {
         button(LEFT, FOOT_Y, WIDE, Layout.BUTTON, Text.of("dish.unpair"), () -> menu.send(DishMenu.UNPAIR)).danger().shown(() -> menu.partner != null || menu.stranger != null);
         String address = other == null ? "" : other.getValue();
         Component ask = Text.of("dish.ask"), back = Text.of("dish.take_back");
-        int askW = font.width(ask) + 20, backW = font.width(back) + 12;
+        int askW = Fonts.width(font, ask) + 20, backW = Fonts.width(font, back) + 12;
         other = field(LEFT, FOOT_Y, WIDE - askW - Layout.SPLIT, Text.of("dish.messages.hint"));
         other.setMaxLength(15);
         other.setHint(Text.of("dish.messages.hint"));
@@ -63,7 +64,7 @@ public final class DishScreen extends SyncedScreen<DishMenu> {
     }
 
     private boolean mayAsk() { return menu.partner == null && menu.stranger == null && menu.asked.isEmpty(); }
-    private static List<Component> about() { return List.of(Text.of("dish.messages.tip"), Text.of("dish.messages.tip2").copy().withStyle(ChatFormatting.GRAY)); }
+    private static List<Component> about() { return List.of(Text.of("dish.messages.tip"), Text.of("dish.messages.tip2").copy().withStyle(TextFormatting.GRAY)); }
 
     /** The warning that this relay will unload takes the place of the last rows. */
     private int rows() { return menu.limited ? ROWS - 2 : ROWS; }

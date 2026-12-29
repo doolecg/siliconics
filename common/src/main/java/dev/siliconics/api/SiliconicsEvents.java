@@ -1,7 +1,7 @@
 package dev.siliconics.api;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 
 /**
  * Events other mods can listen to, through {@link Event#listen}. Every event is fired on the server thread. Network
@@ -20,7 +20,7 @@ public final class SiliconicsEvents {
      *
      * @param network the network of the machine, or 0 if it is in none just now
      */
-    public record DriveFailed(ServerLevel level, BlockPos pos, long network) {}
+    public record DriveFailed(WorldServer level, BlockPos pos, long network) {}
 
     /** What stopped after an error. */
     public enum Fault {

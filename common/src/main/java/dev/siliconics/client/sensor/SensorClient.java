@@ -13,8 +13,8 @@ public final class SensorClient {
         ClientReg.screen(Sensing.MENU, SensorScreen::new);
         Packets.onClient(SensorMenu.CHANNEL, buf -> {
             int id = buf.readVarInt();
-            var player = Minecraft.getInstance().player;
-            if (player != null && player.containerMenu instanceof SensorMenu menu && menu.containerId == id) menu.readMap(buf);
+            var player = Minecraft.getMinecraft().player;
+            if (player != null && player.openContainer instanceof SensorMenu menu && menu.windowId == id) menu.readMap(buf);
         });
     }
 }

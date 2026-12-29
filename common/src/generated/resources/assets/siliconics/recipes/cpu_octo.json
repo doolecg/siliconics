@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "gag",
+    "gcg",
+    "gag"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "c": {
+      "item": "siliconics:cpu_dual"
+    }
+  },
+  "result": {
+    "item": "siliconics:cpu_octo"
+  }
+}

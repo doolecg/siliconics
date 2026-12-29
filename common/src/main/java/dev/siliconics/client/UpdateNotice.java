@@ -3,11 +3,12 @@ package dev.siliconics.client;
 import dev.siliconics.Siliconics;
 import dev.siliconics.Text;
 import dev.siliconics.Updates;
+import dev.siliconics.mc.ClickEvent;
+import dev.siliconics.mc.ClientPlayers;
+import dev.siliconics.mc.Component;
 import dev.siliconics.platform.Platform;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
+import net.minecraft.util.text.TextFormatting;
 
 /** Says in chat, once in each world a player joins, that a newer version is out. */
 final class UpdateNotice {
@@ -21,16 +22,16 @@ final class UpdateNotice {
             asked = true;
             Updates.ask();
         }
-        var player = Minecraft.getInstance().player;
+        var player = Minecraft.getMinecraft().player;
         if (player == null) told = false;
         else if (!told && Updates.found() != null) {
             told = true;
-            player.sendSystemMessage(line(Updates.found()));
+            ClientPlayers.sendSystemMessage(player, line(Updates.found()));
         }
     }
 
     private static Component line(Updates.Update update) {
-        Component link = Text.of("update.get").copy().withStyle(s -> s.withColor(ChatFormatting.GOLD).withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, update.page())));
+        Component link = Text.of("update.get").copy().withStyle(s -> s.withColor(TextFormatting.GOLD).withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, update.page())));
         return Text.of("update.out", update.version(), Platform.GET.version(Siliconics.ID)).copy().append(" ").append(link);
     }
 }

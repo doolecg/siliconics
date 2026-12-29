@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ww",
+    "wg",
+    "ww"
+  ],
+  "key": {
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "g": {
+      "item": "siliconics:clean_glass"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_door"
+  }
+}

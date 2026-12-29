@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
 import org.jspecify.annotations.Nullable;
 
 /** Asks CurseForge once a start whether this Minecraft version has a newer Siliconics. It only tells, and never downloads. */
@@ -62,11 +63,11 @@ public final class Updates {
     /** The highest release in CurseForge's list of files that runs on this Minecraft version, or null if {@code mine} is as new. */
     public static @Nullable Update newer(String files, String minecraft, String mine) {
         Update best = null;
-        for (JsonElement e : JsonParser.parseString(files).getAsJsonObject().getAsJsonArray("data")) {
+        for (JsonElement e : new JsonParser().parse(files).getAsJsonObject().getAsJsonArray("data")) {
             JsonObject file = e.getAsJsonObject();
             Matcher name = JAR.matcher(file.get("fileName").getAsString());
             if (file.get("releaseType").getAsInt() != RELEASE || !name.find()) continue;
-            if (file.getAsJsonArray("gameVersions").asList().stream().noneMatch(v -> v.getAsString().equals(minecraft))) continue;
+            if (StreamSupport.stream(file.getAsJsonArray("gameVersions").spliterator(), false).noneMatch(v -> v.getAsString().equals(minecraft))) continue;
             if (compare(name.group(1), best == null ? mine : best.version) > 0) best = new Update(name.group(1), PAGE + file.get("id").getAsLong());
         }
         return best;

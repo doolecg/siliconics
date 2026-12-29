@@ -1,4 +1,4 @@
 {
-  "block": "#minecraft:gold_ores",
+  "block": "#c:ores/gold",
   "weight": 8
 }

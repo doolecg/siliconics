@@ -1,37 +1,30 @@
 package dev.siliconics.quantum;
 
-import dev.siliconics.cable.CableEntity;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.clean.CleanSettings;
 import dev.siliconics.core.quantum.Cost;
 import dev.siliconics.core.quantum.QuantumSettings;
 import dev.siliconics.making.Lithography;
-import java.util.Map;
-import java.util.List;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.DoubleHighBlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.level.block.state.properties.BlockSetType;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.DoorItem;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.MenuType;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Shapes;
+import dev.siliconics.mc.SuitItem;
+import dev.siliconics.mc.TagKey;
+import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 
 /** Clean rooms, the cryostat and its QPU, and the machines that turn items into matter and back. */
 public final class Quantum {
@@ -104,39 +97,25 @@ public final class Quantum {
     public static final TagKey<Item> NOT_MAKEABLE = TagKey.create(Registries.ITEM, Siliconics.id("not_makeable"));
 
     // ------------------------------------------------------------------ the clean room
-    private static BlockBehaviour.Properties panel() { return MachineBlock.steel(); }
+    private static BlockProperties panel() { return MachineBlock.steel(); }
 
     public static final Reg.Entry<RoomBlocks.Wall> CLEAN_WALL = Reg.block("clean_wall", RoomBlocks.Wall::new, Quantum::panel);
     public static final Reg.Entry<RoomBlocks.Glass> CLEAN_GLASS = Reg.block("clean_glass", RoomBlocks.Glass::new,
-            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+            () -> BlockProperties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final Reg.Entry<RoomBlocks.Wall> CLEAN_FILTER = Reg.block("clean_filter", RoomBlocks.Wall::new, Quantum::panel);
-    /** A door set that makes no sound of its own when it opens or closes, because the clean door has one. */
-    private static BlockSetType silent(BlockSetType of) {
-        SoundEvent none = SoundEvent.createVariableRangeEvent(ResourceLocation.withDefaultNamespace("intentionally_empty"));
-        return new BlockSetType("siliconics_silent_" + of.name(), of.canOpenByHand(), of.canOpenByWindCharge(), of.canButtonBeActivatedByArrows(), of.pressurePlateSensitivity(), of.soundType(),
-                none, none, of.trapdoorClose(), of.trapdoorOpen(), of.pressurePlateClickOff(), of.pressurePlateClickOn(), of.buttonClickOff(), of.buttonClickOn());
-    }
+    public static final Reg.Entry<RoomBlocks.Door> CLEAN_DOOR = Reg.bareBlock("clean_door", p -> new RoomBlocks.Door(), Quantum::panel);
+    static { Reg.item("clean_door", p -> new DoorItem(CLEAN_DOOR.get())); }
 
-    public static final Reg.Entry<RoomBlocks.Door> CLEAN_DOOR = Reg.bareBlock("clean_door", p -> new RoomBlocks.Door(silent(BlockSetType.COPPER), p), () -> panel().noOcclusion());
-    static { Reg.item("clean_door", p -> new DoubleHighBlockItem(CLEAN_DOOR.get(), p)); }
-
-    public static final MachineBlock.Machine<CleanController> CONTROLLER = MachineBlock.machine("clean_controller", CleanController::new, true, null);
+    public static final MachineBlock.Machine<CleanController> CONTROLLER = MachineBlock.machine("clean_controller", CleanController::new, null);
     public static final Reg.Entry<MenuType<ControllerMenu>> CONTROLLER_MENU = Reg.menu("clean_controller", ControllerMenu::new);
 
     // ------------------------------------------------------------------ the clean suit
-    /** Not registered: nothing on 1.21.1 looks the material up by name, and the items hold it directly. Its layers are under textures/models/armor. */
-    private static final Holder<ArmorMaterial> SUIT = Holder.direct(new ArmorMaterial(
-            Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 2, ArmorItem.Type.LEGGINGS, 1, ArmorItem.Type.BOOTS, 1),
-            8, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(TagKey.create(Registries.ITEM, Siliconics.id("repairs_clean_suit"))),
-            List.of(new ArmorMaterial.Layer(Siliconics.id("clean_suit"))), 0, 0));
+    private static final TagKey<Item> MENDS_SUIT = TagKey.create(Registries.ITEM, Siliconics.id("repairs_clean_suit"));
+    private static Reg.Entry<Item> suit(String piece, EntityEquipmentSlot slot) { return Reg.item("clean_suit_" + piece, p -> new SuitItem(slot, MENDS_SUIT)); }
 
-    private static Reg.Entry<Item> suit(String piece, ArmorItem.Type type) {
-        return Reg.item("clean_suit_" + piece, p -> new ArmorItem(SUIT, type, p.durability(type.getDurability(8))));
-    }
-
-    public static final Reg.Entry<Item> SUIT_HELMET = suit("helmet", ArmorItem.Type.HELMET), SUIT_CHESTPLATE = suit("chestplate", ArmorItem.Type.CHESTPLATE),
-            SUIT_LEGGINGS = suit("leggings", ArmorItem.Type.LEGGINGS), SUIT_BOOTS = suit("boots", ArmorItem.Type.BOOTS);
+    public static final Reg.Entry<Item> SUIT_HELMET = suit("helmet", EntityEquipmentSlot.HEAD), SUIT_CHESTPLATE = suit("chestplate", EntityEquipmentSlot.CHEST),
+            SUIT_LEGGINGS = suit("leggings", EntityEquipmentSlot.LEGS), SUIT_BOOTS = suit("boots", EntityEquipmentSlot.FEET);
 
     // ------------------------------------------------------------------ the cryostat
     public static final Reg.Entry<DataComponentType<Qpus.State>> QPU_STATE = Reg.component("qpu", Qpus.State.CODEC, Qpus.State.STREAM);
@@ -149,7 +128,7 @@ public final class Quantum {
     // ------------------------------------------------------------------ the quantum computer
     public static final Reg.Entry<ShellBlocks.Casing> CASING = Reg.block("quantum_casing", ShellBlocks.Casing::new, Quantum::panel);
     public static final Reg.Entry<ShellBlocks.Glass> GLASS = Reg.block("quantum_glass", ShellBlocks.Glass::new,
-            () -> BlockBehaviour.Properties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
+            () -> BlockProperties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
     public static final Reg.Entry<ShellBlocks.Port> PORT = Reg.block("quantum_port", p -> new ShellBlocks.Port(p, Quantum::portType), Quantum::panel);
     public static final Reg.Entry<BlockEntityType<QuantumPort>> PORT_TYPE = Reg.entity("quantum_port", QuantumPort::new, PORT);
@@ -161,12 +140,12 @@ public final class Quantum {
     // ------------------------------------------------------------------ matter
     public static final Reg.Entry<Item> PELLET = Reg.item("matter_pellet");
     /** The item a written scan chip holds. */
-    public static final Reg.Entry<DataComponentType<ResourceLocation>> SCAN = Reg.component("scan", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> SCAN = Reg.component("scan", GameCodecs.ID, GameCodecs.ID_STREAM);
     public static final Reg.Entry<ScanChips.Chip> SCAN_CHIP = Reg.item("scan_chip", ScanChips.Chip::new);
 
-    public static final MachineBlock.Machine<Condenser> CONDENSER = MachineBlock.machine("matter_condenser", Condenser::new, true, Shapes.block());
-    public static final MachineBlock.Machine<Scanner> SCANNER = MachineBlock.machine("scanner", Scanner::new, true, Shapes.block());
-    public static final MachineBlock.Machine<Replicator> REPLICATOR = MachineBlock.machine("replicator", Replicator::new, true, Shapes.block());
+    public static final MachineBlock.Machine<Condenser> CONDENSER = MachineBlock.machine("matter_condenser", Condenser::new, Shapes.block());
+    public static final MachineBlock.Machine<Scanner> SCANNER = MachineBlock.machine("scanner", Scanner::new, Shapes.block());
+    public static final MachineBlock.Machine<Replicator> REPLICATOR = MachineBlock.machine("replicator", Replicator::new, Shapes.block());
     public static final Reg.Entry<MenuType<MatterMenu>> CONDENSER_MENU = Reg.menu("matter_condenser", MatterMenu::condenser);
     public static final Reg.Entry<MenuType<MatterMenu>> SCANNER_MENU = Reg.menu("scanner", MatterMenu::scanner);
     public static final Reg.Entry<MenuType<MatterMenu>> REPLICATOR_MENU = Reg.menu("replicator", MatterMenu::replicator);

@@ -32,7 +32,7 @@ In a [job](page:tasks):
 
 ```
 every 30 seconds do
-  move 64 raw_iron from store to ore
+  move 64 iron_ore from store to ore
 end
 ```
 

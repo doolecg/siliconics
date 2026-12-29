@@ -1,20 +1,20 @@
 package dev.siliconics.client;
 
 import dev.siliconics.Packets;
-import dev.siliconics.client.making.MakingClient;
-import dev.siliconics.client.nas.NasClient;
-import dev.siliconics.client.security.SecurityScreens;
-import dev.siliconics.client.gear.GearClient;
-import dev.siliconics.client.quantum.QuantumClient;
-import dev.siliconics.client.terminal.TerminalClient;
-import dev.siliconics.client.wifi.WifiClient;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.client.automation.CardHolderScreen;
 import dev.siliconics.client.automation.FabricatorScreen;
 import dev.siliconics.client.automation.MemoryReaderScreen;
 import dev.siliconics.client.automation.PlateScreen;
+import dev.siliconics.client.gear.GearClient;
 import dev.siliconics.client.guide.GuideClient;
+import dev.siliconics.client.making.MakingClient;
+import dev.siliconics.client.nas.NasClient;
 import dev.siliconics.client.practice.PracticeClient;
+import dev.siliconics.client.quantum.QuantumClient;
+import dev.siliconics.client.security.SecurityScreens;
+import dev.siliconics.client.terminal.TerminalClient;
+import dev.siliconics.client.wifi.WifiClient;
 import dev.siliconics.computer.Hardware;
 import dev.siliconics.menu.SyncedMenu;
 import net.minecraft.client.Minecraft;
@@ -56,8 +56,8 @@ public final class SiliconicsClient {
         PracticeClient.init();
         Packets.onClient("menu", buf -> {
             int id = buf.readVarInt();
-            var player = Minecraft.getInstance().player;
-            if (player != null && player.containerMenu instanceof SyncedMenu menu && menu.containerId == id) menu.read(buf);
+            var player = Minecraft.getMinecraft().player;
+            if (player != null && player.openContainer instanceof SyncedMenu menu && menu.windowId == id) menu.read(buf);
         });
     }
 }

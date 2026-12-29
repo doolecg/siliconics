@@ -1,0 +1,31 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "pnp",
+    "ese",
+    "ixi"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "s": {
+      "item": "siliconics:switch_8"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "siliconics:refined_alloy"
+    }
+  },
+  "result": {
+    "item": "siliconics:switch_24"
+  }
+}

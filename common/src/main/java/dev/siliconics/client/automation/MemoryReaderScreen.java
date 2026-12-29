@@ -1,6 +1,5 @@
 package dev.siliconics.client.automation;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.MemoryReader;
@@ -10,16 +9,17 @@ import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.Component;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.Levels;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Screen;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.terminal.FileRow;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** Nine sticks with a light each, and the recipes on the drives of the network. */
@@ -36,11 +36,11 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
     private List<FileRow> from = List.of(), shown = List.of();
     private String filtered = "";
 
-    public MemoryReaderScreen(MemoryReaderMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, MemoryReaderMenu.WIDTH, Layout.height(MemoryReaderMenu.PLAYER_Y)); }
+    public MemoryReaderScreen(MemoryReaderMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, MemoryReaderMenu.WIDTH, Layout.height(MemoryReaderMenu.PLAYER_Y)); }
 
     private Component name(FileRow row) {
         Recipe r = RecipeStick.read(row.stack());
-        Component made = Keys.in(minecraft.level.registryAccess()).name(r.result().key());
+        Component made = Keys.in(Levels.registryAccess(minecraft.world)).name(r.result().key());
         return r.fabricated() ? made : Text.of("memory_reader.machine", made, r.maker());
     }
     private long count(MemoryReader.Slot what) { return java.util.Arrays.stream(menu.lights).filter(l -> l == what).count(); }
@@ -70,8 +70,8 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         for (int i = 0; i < MemoryReader.STICKS; i++) {
-            var slot = menu.slots.get(i);
-            Theme.led(g, switch (menu.lights[i]) { case INSTALLED -> Theme.Level.OK; case NEW -> Theme.Level.WARN; case NO_ROOM -> Theme.Level.BAD; case EMPTY -> Theme.Level.OFF; }, slot.x + 18, slot.y - 1);
+            var slot = menu.inventorySlots.get(i);
+            Theme.led(g, switch (menu.lights[i]) { case INSTALLED -> Theme.Level.OK; case NEW -> Theme.Level.WARN; case NO_ROOM -> Theme.Level.BAD; case EMPTY -> Theme.Level.OFF; }, slot.xPos + 18, slot.yPos - 1);
         }
         long fresh = count(MemoryReader.Slot.NEW), refused = count(MemoryReader.Slot.NO_ROOM), done = count(MemoryReader.Slot.INSTALLED);
         Component said = menu.capacityKb == 0 ? Text.of("memory_reader.no_drive") : refused > 0 ? Text.of("memory_reader.no_room") : fresh > 0 ? Text.of("memory_reader.new", fresh) : done > 0 ? Text.of("memory_reader.all") : Text.of("memory_reader.empty");
@@ -94,7 +94,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
             g.pose().pushMatrix();
             g.pose().translate(LIST_X + 5, y + 2);
             g.pose().scale(0.75f, 0.75f);
-            g.item(Keys.in(minecraft.level.registryAccess()).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
+            g.item(Keys.in(Levels.registryAccess(minecraft.world)).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
             g.pose().popMatrix();
             boolean cross = under && menu.mayRemove, asked = sure.equals(row.name());
             int text = LIST_X + 5 + 12 + Layout.GAP, room = LIST_X + ROW_W - 3 - (cross ? CROSS + 2 : 0) - text;
@@ -114,7 +114,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        double x = event.x() - leftPos, y = event.y() - topPos;
+        double x = event.x() - guiLeft, y = event.y() - guiTop;
         if (event.isLeftMouse() && y >= LIST_Y && y < LIST_Y + ROWS * ROW_STEP) {
             if (x >= LIST_X + LIST_W - BAR && x < LIST_X + LIST_W) {
                 dragging = true;
@@ -135,7 +135,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
         if (!dragging) return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
-        drag(event.y() - topPos);
+        drag(event.y() - guiTop);
         return true;
     }
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
@@ -144,7 +144,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
         return super.mouseReleased(event.x(), event.y(), event.button());
     }
     @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (x - leftPos < LIST_X || y - topPos < LIST_Y || y - topPos >= LIST_Y + ROWS * ROW_STEP) return super.mouseScrolled(x, y, scrollX, scrollY);
+        if (x - guiLeft < LIST_X || y - guiTop < LIST_Y || y - guiTop >= LIST_Y + ROWS * ROW_STEP) return super.mouseScrolled(x, y, scrollX, scrollY);
         scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, most());
         return true;
     }

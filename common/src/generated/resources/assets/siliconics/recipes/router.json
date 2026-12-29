@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "pnp",
+    "nen",
+    "ixi"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    }
+  },
+  "result": {
+    "item": "siliconics:router"
+  }
+}

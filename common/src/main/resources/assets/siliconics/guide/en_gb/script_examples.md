@@ -20,7 +20,7 @@ Name every farm chest `farm1`, and one job empties them all.
 
 ```
 every 5 seconds do
-  keep 16 raw_iron in furnace1:top
+  keep 16 iron_ore in furnace1:top
   keep 8 coal in furnace1:north
   move all iron_ingot from furnace1:bottom to store
 end

@@ -3,18 +3,17 @@ package dev.siliconics.client.ui;
 import dev.siliconics.Keys;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Fluids;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.GuiPipeline;
+import dev.siliconics.mc.Util;
 import dev.siliconics.platform.Platform;
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -97,10 +96,10 @@ public record Diagram(String name, Moving moving, Part... parts) {
     /** The picture of a fluid or chemical that this game knows. */
     public static TextureAtlasSprite sprite(ResKey held) {
         Fluid fluid = Keys.fluid(held);
-        return fluid != null ? sprite(fluid) : Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(Platform.GET.chemicals().icon(held));
+        return fluid != null ? sprite(fluid) : Clients.sprite(Platform.GET.chemicals().icon(held));
     }
     /** The colour it is drawn in. */
-    public static int colour(ResKey held, @Nullable BlockAndTintGetter level, @Nullable BlockPos at) {
+    public static int colour(ResKey held, @Nullable IBlockAccess level, @Nullable BlockPos at) {
         Fluid fluid = Keys.fluid(held);
         return fluid != null ? colour(fluid, level, at) : 0xFF000000 | Platform.GET.chemicals().tint(held);
     }
@@ -109,7 +108,7 @@ public record Diagram(String name, Moving moving, Part... parts) {
     private static final int WATER = 0xFF3F76E4;
     public static TextureAtlasSprite sprite(Fluid fluid) { return ClientReg.fluids.still(fluid); }
     /** The colour a fluid is drawn in, at a place in a world or in general. */
-    public static int colour(Fluid fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos at) {
+    public static int colour(Fluid fluid, @Nullable IBlockAccess level, @Nullable BlockPos at) {
         if (level == null && fluid == Fluids.WATER) return WATER;
         return 0xFF000000 | ClientReg.fluids.tint(fluid, level, at);
     }

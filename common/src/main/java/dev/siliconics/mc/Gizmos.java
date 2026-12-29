@@ -1,20 +1,15 @@
 package dev.siliconics.mc;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
-import org.joml.Vector3f;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Lines and boxes drawn in the world for one tick, as newer lines have them. What is added during a client tick is drawn
@@ -23,12 +18,12 @@ import org.joml.Vector3f;
 public final class Gizmos {
     /** A straight line in the world. */
     public static final class Line {
-        private final Vec3 from, to;
+        private final Vec3d from, to;
         private final int colour;
         private final float width;
         private boolean onTop;
 
-        private Line(Vec3 from, Vec3 to, int colour, float width) {
+        private Line(Vec3d from, Vec3d to, int colour, float width) {
             this.from = from;
             this.to = to;
             this.colour = colour;
@@ -50,20 +45,20 @@ public final class Gizmos {
 
     private Gizmos() {}
 
-    public static Line line(Vec3 from, Vec3 to, int colour, float width) {
+    public static Line line(Vec3d from, Vec3d to, int colour, float width) {
         Line line = new Line(from, to, colour, width);
         adding.add(line);
         return line;
     }
 
-    public static Box cuboid(AABB box, GizmoStyle style) {
+    public static Box cuboid(AxisAlignedBB box, GizmoStyle style) {
         List<Line> edges = new ArrayList<>(12);
         double[] x = {box.minX, box.maxX}, y = {box.minY, box.maxY}, z = {box.minZ, box.maxZ};
         for (int a = 0; a < 2; a++) {
             for (int b = 0; b < 2; b++) {
-                edges.add(line(new Vec3(x[0], y[a], z[b]), new Vec3(x[1], y[a], z[b]), style.colour(), style.width()));
-                edges.add(line(new Vec3(x[a], y[0], z[b]), new Vec3(x[a], y[1], z[b]), style.colour(), style.width()));
-                edges.add(line(new Vec3(x[a], y[b], z[0]), new Vec3(x[a], y[b], z[1]), style.colour(), style.width()));
+                edges.add(line(new Vec3d(x[0], y[a], z[b]), new Vec3d(x[1], y[a], z[b]), style.colour(), style.width()));
+                edges.add(line(new Vec3d(x[a], y[0], z[b]), new Vec3d(x[a], y[1], z[b]), style.colour(), style.width()));
+                edges.add(line(new Vec3d(x[a], y[b], z[0]), new Vec3d(x[a], y[b], z[1]), style.colour(), style.width()));
             }
         }
         return new Box(edges);
@@ -76,48 +71,42 @@ public final class Gizmos {
     }
 
     /**
-     * Draws what the last tick added. The loader calls this after the world was drawn.
+     * Draws what the last tick added. The loader calls this after the world was drawn, while the game's matrix still has the camera in
+     * its middle.
      *
-     * @param modelView how the world is turned for the camera
      * @param camera where the camera is, which positions are taken from
      */
-    public static void draw(Matrix4f modelView, Vec3 camera) {
+    public static void draw(Vec3d camera) {
         if (shown.isEmpty()) return;
-        Matrix4fStack stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix();
-        stack.set(modelView);
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.setShader(GameRenderer::getRendertypeLinesShader);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
+        GlStateManager.disableTexture2D();
+        GlStateManager.disableLighting();
+        GlStateManager.disableAlpha();
+        GlStateManager.disableFog();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         for (boolean onTop : new boolean[] {false, true}) {
-            if (onTop) RenderSystem.disableDepthTest();
+            if (onTop) GlStateManager.disableDepth();
             // Lines of one width are drawn together, since the width is set for a whole draw.
             List<Float> widths = new ArrayList<>();
             for (Line l : shown) if (l.onTop == onTop && !widths.contains(l.width)) widths.add(l.width);
             for (float width : widths) {
-                BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
-                for (Line l : shown) if (l.onTop == onTop && l.width == width) vertices(buffer, l, camera);
-                MeshData mesh = buffer.build();
-                if (mesh == null) continue;
-                RenderSystem.lineWidth(width);
-                BufferUploader.drawWithShader(mesh);
+                GlStateManager.glLineWidth(width);
+                buffer.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
+                for (Line l : shown) if (l.onTop == onTop && l.width == width) {
+                    end(buffer, l.from.subtract(camera), l.colour);
+                    end(buffer, l.to.subtract(camera), l.colour);
+                }
+                Tessellator.getInstance().draw();
             }
         }
-        RenderSystem.lineWidth(1);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
-        stack.popMatrix();
-        RenderSystem.applyModelViewMatrix();
+        GlStateManager.glLineWidth(1);
+        GlStateManager.enableDepth();
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableTexture2D();
+        GlStateManager.color(1, 1, 1, 1);
     }
-
-    private static void vertices(BufferBuilder buffer, Line l, Vec3 camera) {
-        Vector3f from = l.from.subtract(camera).toVector3f(), to = l.to.subtract(camera).toVector3f();
-        Vector3f normal = new Vector3f(to).sub(from);
-        if (normal.lengthSquared() > 0) normal.normalize();
-        buffer.addVertex(from.x, from.y, from.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
-        buffer.addVertex(to.x, to.y, to.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
-    }
+    private static void end(BufferBuilder buffer, Vec3d at, int c) { buffer.pos(at.x, at.y, at.z).color(c >> 16 & 255, c >> 8 & 255, c & 255, c >>> 24).endVertex(); }
 }

@@ -1,5 +1,10 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.EntityType;
+import dev.siliconics.mc.FluidTags;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MobCategory;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.sound.Sounds;
@@ -8,15 +13,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Makes mobs of one kind on a pad. Each loader has its own, which remembers the mobs it made so that they never pile up. */
@@ -30,20 +31,20 @@ final class PadMobs {
     private double health;
 
     /** Call at every look with a whole pad. */
-    WorldLoader.Status run(WorldLoader loader, ServerLevel level, Pad pad, EntityType<?> kind) {
+    WorldLoader.Status run(WorldLoader loader, WorldServer level, Pad pad, EntityType<?> kind) {
         if (kind.builtInRegistryHolder().is(Pockets.NOT_ON_PAD)) return WorldLoader.Status.NO_MOB;
-        if (level.getDifficulty() == Difficulty.PEACEFUL && !kind.getCategory().isFriendly()) return WorldLoader.Status.PEACEFUL;
+        if (level.getDifficulty() == EnumDifficulty.PEACEFUL && !kind.getCategory().isFriendly()) return WorldLoader.Status.PEACEFUL;
         int qubits = Disks.qubits(loader.disk());
         if (count(qubits) == 0 || !loader.borrow(qubits)) return WorldLoader.Status.NO_QUBITS;
-        long now = level.getGameTime();
+        long now = level.getTotalWorldTime();
         if (settled < 0) settled = now + GRACE;
-        if (now >= settled) made.removeIf(id -> !(level.getEntity(id) instanceof Entity e) || !e.isAlive());
+        if (now >= settled) made.removeIf(id -> !(level.getEntityFromUuid(id) instanceof Entity e) || !e.isEntityAlive());
         int room = Pockets.MOST_MOBS.get() - made.size();
         if (room <= 0) return WorldLoader.Status.CROWDED;
         if (now - last < loader.upgrades().ticks(Pockets.PAD_SECONDS.get() * 20)) return WorldLoader.Status.COOLING;
-        if (asked != kind) {
+        if (!kind.equals(asked)) {
             // Its health is known only to a mob itself. This one never gets into the world.
-            health = kind.create(level) instanceof LivingEntity mob ? mob.getMaxHealth() : -1;
+            health = kind.create(level) instanceof EntityLivingBase mob ? mob.getMaxHealth() : -1;
             asked = kind;
         }
         if (health < 0) return WorldLoader.Status.NO_MOB;
@@ -56,30 +57,27 @@ final class PadMobs {
         if (places.isEmpty()) return WorldLoader.Status.NO_ROOM;
         boolean some = false;
         for (int i = 0; i < most; i++) {
-            Entity mob = kind.spawn(level, places.get(level.getRandom().nextInt(places.size())), MobSpawnType.SPAWNER);
+            Entity mob = kind.spawn(level, places.get(level.rand.nextInt(places.size())));
             // Another mod may have said no, and then it is not in the world.
-            if (mob == null || level.getEntity(mob.getUUID()) != mob) continue;
+            if (mob == null || level.getEntityFromUuid(mob.getUniqueID()) != mob) continue;
             some = true;
-            made.add(mob.getUUID());
+            made.add(mob.getUniqueID());
             loader.energy().extract(each, true);
         }
         last = now;
-        loader.setChanged();
-        if (some) Sounds.play(level, loader.getBlockPos(), Sounds.QUANTUM_LINK);
+        loader.markDirty();
+        if (some) Sounds.play(level, loader.getPos(), Sounds.QUANTUM_LINK);
         return WorldLoader.Status.COOLING;
     }
     /** Mobs in one round. */
     static int count(int qubits) { return qubits / Pockets.PAD_QUBITS_PER_MOB.get(); }
 
-    private static List<BlockPos> places(ServerLevel level, Pad pad, EntityType<?> kind) {
-        boolean swims = switch (kind.getCategory()) {
-            case AXOLOTLS, UNDERGROUND_WATER_CREATURE, WATER_CREATURE, WATER_AMBIENT -> true;
-            default -> false;
-        };
+    private static List<BlockPos> places(WorldServer level, Pad pad, EntityType<?> kind) {
+        boolean swims = kind.getCategory() == MobCategory.WATER_CREATURE;
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos at : Mover.box(pad.low(), pad.space(1))) {
-            if (swims && !level.getFluidState(at).is(FluidTags.WATER)) continue;
-            if (level.noCollision(kind.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) out.add(at.immutable());
+            if (swims && !Levels.getFluidState(level, at).is(FluidTags.WATER)) continue;
+            if (Levels.noCollision(level, kind.getSpawnAABB(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) out.add(at.toImmutable());
         }
         return out;
     }

@@ -2,8 +2,22 @@ package dev.siliconics.block;
 
 import dev.siliconics.Saves;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.BaseBlockEntity;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.CustomData;
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.mc.HolderLookup;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Players;
 import dev.siliconics.mc.ProblemReporter;
+import dev.siliconics.mc.States;
 import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.Tiles;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.menu.SyncedMenu;
@@ -15,42 +29,31 @@ import dev.siliconics.platform.Platform;
 import dev.siliconics.rack.Rack;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Base of every machine block entity. It joins its devices to the network, remembers its owner, and sends its look to clients.
  * A machine with a screen also implements {@link MenuProvider}.
  */
-public abstract class MachineEntity extends BlockEntity implements DeviceHost, Owned {
+public abstract class MachineEntity extends BaseBlockEntity implements DeviceHost, Owned {
     private @Nullable UUID owner;
     private boolean muted;
 
-    protected MachineEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+    protected MachineEntity(BlockEntityType<?> type, BlockPos pos, IBlockState state) { super(type, pos, state); }
 
     /** Most machines hold one device, or none if they take no cable. */
     protected @Nullable NetDevice device() { return null; }
     @Override public void devices(Consumer<NetDevice> seen) { NetDevice d = device(); if (d != null) seen.accept(d); }
-    @Override public @Nullable NetDevice deviceAt(Direction side, double y) { return device(); }
+    @Override public @Nullable NetDevice deviceAt(EnumFacing side, double y) { return device(); }
 
     /** Its module slots, or null for a machine without any. */
     public @Nullable Upgrades upgrades() { return null; }
@@ -58,8 +61,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     /** What it does with items at its sides, or null for a machine that does nothing there by itself. */
     public @Nullable Sides sides() { return null; }
 
-    /** Runs each server tick, but only for blocks registered as ticking. Network devices should use {@link NetDevice#work} instead. */
-    public void serverTick(ServerLevel level) {}
+    /** For {@link Ticks}. Network devices should use {@link NetDevice#work} instead of ticking. */
+    public final @Nullable WorldServer serverLevel() { return world instanceof WorldServer level ? level : null; }
     /** Values a client needs to draw the block. They are also saved. */
     protected void saveLook(ValueOutput out) {}
     protected void loadLook(ValueInput in) {}
@@ -69,26 +72,26 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     protected void save(ValueOutput out) {}
     protected void load(ValueInput in) {}
     /** The block is about to be removed. Its devices still have their ids. */
-    protected void breaking(ServerLevel level) {}
+    protected void breaking(WorldServer level) {}
     /** The block was removed from the world. Drop what it holds. */
-    protected void broken(ServerLevel level, BlockPos pos) {}
+    protected void broken(WorldServer level, BlockPos pos) {}
 
     /** Whether a player has silenced this one block, with the speaker in its window. Clients know it too. */
     public final boolean muted() { return muted; }
     public final void mute(boolean muted) { this.muted = muted; sync(); }
     /** Whether the block at this place was silenced. */
-    public static boolean muted(Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof MachineEntity m && m.muted; }
+    public static boolean muted(World level, BlockPos pos) { return level.getTileEntity(pos) instanceof MachineEntity m && m.muted; }
 
-    public boolean allows(ServerPlayer player, Right right) {
+    public boolean allows(EntityPlayerMP player, Right right) {
         NetDevice d = device();
-        return d == null || Networks.of(player.level().getServer()).allows(player, d.id(), right);
+        return d == null || Networks.of(player.world.getMinecraftServer()).allows(player, d.id(), right);
     }
 
     /** Opens the screen, if there is one and the player may see it. */
-    public boolean open(ServerPlayer player) {
+    public boolean open(EntityPlayerMP player) {
         if (!(this instanceof MenuProvider menu)) return false;
-        if (!allows(player, Right.VIEW)) { player.displayClientMessage(Component.translatable("siliconics.refused.view"), true); return true; }
-        Platform.GET.openMenu(player, menu, buf -> buf.writeBlockPos(getBlockPos()));
+        if (!allows(player, Right.VIEW)) { Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true); return true; }
+        Platform.GET.openMenu(player, menu, buf -> buf.writeBlockPos(getPos()));
         SyncedMenu.opened(player, this);
         return true;
     }
@@ -97,47 +100,46 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
      * Marks the chunk for saving. The game also asks the four blocks beside it for comparators every time, which only a block
      * with a comparator signal needs, and energy moves call this several times a tick for every machine.
      */
-    public static void saved(BlockEntity be) {
-        Level level = be.getLevel();
+    public static void saved(TileEntity be) {
+        World level = be.getWorld();
         if (level == null) return;
-        level.blockEntityChanged(be.getBlockPos());
-        if (be.getBlockState().hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(be.getBlockPos(), be.getBlockState().getBlock());
+        Levels.blockEntityChanged(level, be.getPos());
+        if (States.hasAnalogOutputSignal(Tiles.getBlockState(be))) Levels.updateNeighbourForOutputSignal(level, be.getPos(), Tiles.getBlockState(be).getBlock());
     }
-    @Override public void setChanged() { saved(this); }
+    @Override public void markDirty() { saved(this); }
 
     /** Saves, and sends the look to nearby players. */
     public final void sync() {
-        setChanged();
-        if (level instanceof ServerLevel) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 2);
+        markDirty();
+        if (world instanceof WorldServer) world.notifyBlockUpdate(getPos(), getBlockState(), getBlockState(), 2);
     }
 
     /** A unit that was taken out of a rack and is placed as a block brings what was in it. */
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         CustomData unit = components.get(Rack.UNIT.get());
-        if (unit == null || level == null || device() == null) return;
-        device().load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), unit.copyTag()));
-        setChanged();
+        if (unit == null || world == null || device() == null) return;
+        device().load(TagValueInput.create(ProblemReporter.DISCARDING, Levels.registryAccess(world), unit.copyTag()));
+        markDirty();
     }
 
     @Override public @Nullable UUID owner() { return owner; }
-    @Override public void owner(UUID owner) { this.owner = owner; setChanged(); }
+    @Override public void owner(UUID owner) { this.owner = owner; markDirty(); }
 
-    @Override public void setLevel(Level level) { super.setLevel(level); Networks.arrive(this); }
-    @Override public void setRemoved() { Networks.leave(this); super.setRemoved(); }
-    @Override public void clearRemoved() { super.clearRemoved(); if (level != null) Networks.arrive(this); }
+    @Override public void invalidate() { Networks.leave(this); super.invalidate(); }
+    @Override public void validate() { super.validate(); if (world != null) Networks.arrive(this); }
     /** Call from the block's {@code onRemove} when it is replaced by another block, before the block entity goes. */
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (!(level instanceof ServerLevel server)) return;
-        // Later versions drop what a container holds before this; 1.21.1 leaves it to the block.
-        if (this instanceof Container container) Containers.dropContents(server, pos, container);
+    public void preRemoveSideEffects(BlockPos pos, IBlockState state) {
+        if (!(world instanceof WorldServer server)) return;
+        // Newer versions drop what a container holds before this; here the block does it.
+        if (this instanceof IInventory container) Containers.dropContents(server, pos, container);
         breaking(server);
-        devices(Networks.of(server.getServer())::remove);
-        if (upgrades() != null) Containers.dropContents(level, pos, upgrades());
+        devices(Networks.of(server.getMinecraftServer())::remove);
+        if (upgrades() != null) Containers.dropContents(world, pos, upgrades());
         broken(server, pos);
     }
 
-    @Override protected final void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override protected final void saveAdditional(NBTTagCompound tag, HolderLookup.Provider registries) {
         ValueOutput out = ValueOutput.of(tag, registries);
         beforeSave();
         super.saveAdditional(tag, registries);
@@ -150,14 +152,14 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules").tag(), upgrades().getItems(), true, out.child("modules").registries());
         if (sides() != null) sides().save(out);
     }
-    @Override protected final void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override protected final void loadAdditional(NBTTagCompound tag, HolderLookup.Provider registries) {
         ValueInput in = ValueInput.of(tag, registries);
         super.loadAdditional(tag, registries);
         Saves.read(in, this, () -> {
             muted = in.getBooleanOr("muted", false);
             loadLook(in);
             // What a client gets has no owner and no devices, so it must not reset them.
-            if (level != null && level.isClientSide()) return;
+            if (world != null && world.isRemote) return;
             owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
             load(in);
             if (sides() != null) sides().load(in);
@@ -169,8 +171,7 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         });
     }
 
-    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public NBTTagCompound getUpdateTag(HolderLookup.Provider registries) {
         var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, registries);
         saveMuted(out);
         saveLook(out);

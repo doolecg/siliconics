@@ -11,7 +11,7 @@ A [Fluid Tank](item:fluid_tank) holds 64 buckets of one fluid. Tanks that touch 
 - Click with a bucket to fill or empty it.
 - Pipes of other mods work on every side.
 - A tank you pick up keeps its share.
-- With Mekanism: a tank holds one chemical in place of a fluid. Radioactive ones do not go in.
+- With Mekanism: a tank holds one gas in place of a fluid.
 
 For endless water, use a [world card](page:world_card).
 

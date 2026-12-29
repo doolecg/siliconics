@@ -7,16 +7,18 @@ import dev.siliconics.client.ui.UiButton;
 import dev.siliconics.comms.Comms;
 import dev.siliconics.computer.DesktopMenu;
 import dev.siliconics.computer.PcMenu;
+import dev.siliconics.mc.AbstractWidget;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiEventListener;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The screen of a computer that runs from an OS drive: a wide monitor with the programs of SiliconOS on it. */
@@ -35,7 +37,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
 
     private enum State { BLANK, OFF, NO_DRIVE, ON }
 
-    private final Inventory inventory;
+    private final InventoryPlayer inventory;
     private final int wide, high;
     private State state = State.BLANK;
     private DesktopMenu.App open = DesktopMenu.App.HOME;
@@ -43,8 +45,8 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
     /** Whether the server has sent what is in the open program, so that it was laid out. */
     private boolean shown;
 
-    DesktopScreen(DesktopMenu menu, Inventory inventory, Component title) { this(menu, inventory, title, wide(Minecraft.getInstance().getWindow().getGuiScaledWidth()), high(Minecraft.getInstance().getWindow().getGuiScaledHeight())); }
-    private DesktopScreen(DesktopMenu menu, Inventory inventory, Component title, int wide, int high) {
+    DesktopScreen(DesktopMenu menu, InventoryPlayer inventory, Component title) { this(menu, inventory, title, wide(Clients.getWindow(Minecraft.getMinecraft()).getGuiScaledWidth()), high(Clients.getWindow(Minecraft.getMinecraft()).getGuiScaledHeight())); }
+    private DesktopScreen(DesktopMenu menu, InventoryPlayer inventory, Component title, int wide, int high) {
         super(menu, inventory, title, wide + SIDES, high + ENDS, true);
         this.inventory = inventory;
         this.wide = wide;
@@ -60,8 +62,8 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
     void rebuild() { rebuildWidgets(); }
     void show(DesktopMenu.App next) { open(next); }
     void focus(GuiEventListener on) { setFocused(on); }
-    int left() { return leftPos; }
-    int top() { return topPos; }
+    int left() { return guiLeft; }
+    int top() { return guiTop; }
     boolean at(int x, int y, int w, int h) { return over(x, y, w, h); }
     void say(GuiGraphicsExtractor g, List<Component> lines) { tip(g, lines); }
     void lines(GuiGraphicsExtractor g, int x, int y, int w, int lines, Component words, int colour) { words(g, x, y, w, lines, words, colour); }
@@ -90,10 +92,10 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         if (wide(width) != wide || high(height) != high) {
             // The game's window has another size now, and the size of a screen cannot change.
             if (app != null) app.leave();
-            minecraft.execute(() -> {
-                if (minecraft.screen != this) return;
+            minecraft.addScheduledTask(() -> {
+                if (minecraft.currentScreen != this) return;
                 DesktopScreen next = new DesktopScreen(menu, inventory, title, wide(width), high(height));
-                minecraft.setScreen(next);
+                Clients.setScreen(minecraft, next);
                 next.open(open);
             });
             return;
@@ -101,7 +103,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         super.build();
         if (state == State.NO_DRIVE) {
             Component words = Text.of("os.to_hardware");
-            int w = font.width(words) + 12;
+            int w = Fonts.width(font, words) + 12;
             button(X + (wide - w) / 2, Y + high / 2 + Layout.LINE + Layout.GAP, w, Layout.BUTTON, words, () -> menu.send(PcMenu.TURN));
         }
         if (state != State.ON) return;
@@ -190,7 +192,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         g.fill(X, foot + 1, X + wide, Y + high, BAR);
         if (app == null) return;
         Component name = name(open);
-        int pill = X + Layout.GAP + 27 + Layout.GAP, pillW = font.width(name) + 10;
+        int pill = X + Layout.GAP + 27 + Layout.GAP, pillW = Fonts.width(font, name) + 10;
         g.fill(pill, foot + 3, pill + pillW, foot + 14, Theme.SLOT);
         g.fill(pill + 1, foot + 4, pill + pillW - 1, foot + 13, Theme.HEADER);
         g.fill(pill + 1, foot + 12, pill + pillW - 1, foot + 13, Theme.WARN);
@@ -203,7 +205,7 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         app.draw(g, mouseX, mouseY);
     }
     private void middle(GuiGraphicsExtractor g, Component words, int line, int colour) {
-        Theme.text(g, font, words, X + (wide - font.width(words)) / 2, Y + high / 2 + (line - 1) * (Layout.LINE + 1), colour);
+        Theme.text(g, font, words, X + (wide - Fonts.width(font, words)) / 2, Y + high / 2 + (line - 1) * (Layout.LINE + 1), colour);
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {

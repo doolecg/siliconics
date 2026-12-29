@@ -1,0 +1,53 @@
+{
+  "parent": "siliconics:first_cable",
+  "display": {
+    "icon": {
+      "item": "siliconics:terminal"
+    },
+    "title": {
+      "translate": "advancements.siliconics.first_terminal.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.first_terminal.description"
+    }
+  },
+  "criteria": {
+    "terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:terminal"
+          }
+        ]
+      }
+    },
+    "crafting_terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:crafting_terminal"
+          }
+        ]
+      }
+    },
+    "pattern_terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "siliconics:pattern_terminal"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "terminal",
+      "crafting_terminal",
+      "pattern_terminal"
+    ]
+  ]
+}

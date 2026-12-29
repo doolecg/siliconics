@@ -1,33 +1,37 @@
 package dev.siliconics.far;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.StateDefinition;
+import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.IStringSerializable;
 
 public final class LinkBlock extends MachineBlock {
     /** Unbound, joining two networks, or standing in for a block. Waiting shows amber. */
-    public enum State implements StringRepresentable {
+    public enum State implements IStringSerializable {
         IDLE, JOIN_WAITING, JOINED, STAND_WAITING, STANDING;
 
         /** Whether both ends are there. */
         public boolean works() { return this == JOINED || this == STANDING; }
         public boolean standsIn() { return this == STAND_WAITING || this == STANDING; }
-        @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+        @Override public String getName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    public static final EnumProperty<State> STATE = EnumProperty.create("state", State.class);
+    public static final PropertyEnum<State> STATE = PropertyEnum.create("state", State.class);
 
-    LinkBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type) {
-        super(properties, type, false, null);
-        registerDefaultState(defaultBlockState().setValue(STATE, State.IDLE));
+    LinkBlock(BlockProperties properties, Supplier<? extends BlockEntityType<?>> type) {
+        super(properties, type, null);
+        registerDefaultState(getDefaultState().withProperty(STATE, State.IDLE));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    @Override protected Set<IProperty<?>> shown() { return Set.of(STATE); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
         b.add(STATE);
     }

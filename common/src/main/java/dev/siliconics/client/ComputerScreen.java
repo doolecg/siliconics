@@ -1,18 +1,18 @@
 package dev.siliconics.client;
 
 import static dev.siliconics.computer.ComputerMenu.*;
-
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.ComputerMenu;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Slot;
 
 /** The inside of the case. The motherboard is the screen: each part goes in its own place on it. */
 final class ComputerScreen extends PcScreen<ComputerMenu> {
@@ -45,7 +45,7 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
         return t;
     }
 
-    ComputerScreen(ComputerMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WINDOW, Layout.height(PLAYER_Y), false); }
+    ComputerScreen(ComputerMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WINDOW, Layout.height(PLAYER_Y), false); }
 
     @Override protected void build() {
         super.build();
@@ -54,7 +54,7 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
     }
 
     /** The parts sit in sockets that are drawn with the board. */
-    @Override protected boolean plain(Slot slot) { return slot.index >= Computer.SLOTS || !open(slot.index) && slot.index != Computer.BOARD; }
+    @Override protected boolean plain(Slot slot) { return slot.slotNumber >= Computer.SLOTS || !open(slot.slotNumber) && slot.slotNumber != Computer.BOARD; }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         super.draw(g, mouseX, mouseY);
@@ -75,7 +75,7 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
             g.text(font, Text.of("slot.os"), 108, 104, BRIGHT, false);
         } else g.centeredText(font, Text.of("computer.fit_board"), WIDTH / 2, 48, Theme.TEXT);
         for (int i = 0; i < Computer.SLOTS; i++) if (open(i)) socket(g, i, AT[i][0], AT[i][1]);
-        g.text(font, Text.of("slot.board"), 172 - font.width(Text.of("slot.board")), 104, SILK, false);
+        g.text(font, Text.of("slot.board"), 172 - Fonts.width(font, Text.of("slot.board")), 104, SILK, false);
         g.pose().popMatrix();
         Component wrong = wrong();
         if (wrong != null) status(g, LEFT, FOOT_Y, WIDTH, Theme.Level.BAD, wrong, Theme.WARN, null);
@@ -83,7 +83,7 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
 
     private boolean open(int slot) { return slot - Computer.group(slot) < Computer.open(menu.board(), Computer.group(slot)); }
     private boolean fitted(int from, int to) {
-        for (int i = from; i <= to; i++) if (menu.getSlot(i).hasItem()) return true;
+        for (int i = from; i <= to; i++) if (menu.getSlot(i).getHasStack()) return true;
         return false;
     }
 
@@ -124,7 +124,7 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
             int x0 = t.corners[i], y0 = t.corners[i + 1], dx = t.corners[i + 2] - x0, dy = t.corners[i + 3] - y0, length = Math.max(Math.abs(dx), Math.abs(dy));
             run(g, x0, y0, dx, dy, 0, length, colour);
             if (live && menu.running) {
-                int shift = Math.floorMod(minecraft.gui.getGuiTicks() - done, GAP);
+                int shift = Math.floorMod(minecraft.ingameGUI.getUpdateCounter() - done, GAP);
                 for (int at = shift - GAP; at <= length; at += GAP) run(g, x0, y0, dx, dy, Math.max(0, at), Math.min(length, at + DASH - 1), PULSE);
             }
             done += length;

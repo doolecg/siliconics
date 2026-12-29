@@ -1,116 +1,117 @@
 package dev.siliconics.rack;
 
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BlockPlaceContext;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.BlockStateProperties;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DoubleBlockHalf;
+import dev.siliconics.mc.FluidState;
+import dev.siliconics.mc.ItemInteractionResult;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.StateDefinition;
+import dev.siliconics.mc.States;
 import dev.siliconics.security.Protection;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** The two blocks of a server rack. The lower one holds the units. Neither half stands without the other. */
 public final class RackBlock extends MachineBlock {
-    public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    public static final PropertyEnum<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-    RackBlock(Properties properties) {
-        super(properties, () -> Rack.ENTITY.get(), false, null);
-        registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));
+    RackBlock(BlockProperties properties) {
+        super(properties, () -> Rack.ENTITY.get(), null);
+        registerDefaultState(getDefaultState().withProperty(HALF, DoubleBlockHalf.LOWER));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
         b.add(HALF);
     }
 
-    @Override public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+    @Override public @Nullable TileEntity newBlockEntity(BlockPos pos, IBlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new RackEntity(pos, state) : new RackTopEntity(pos, state);
     }
 
-    @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext c) {
+    @Override public @Nullable IBlockState getStateForPlacement(BlockPlaceContext c) {
         BlockPos pos = c.getClickedPos();
-        return pos.getY() < (c.getLevel().getMaxBuildHeight() - 1) && c.getLevel().getBlockState(pos.above()).canBeReplaced(c) ? super.getStateForPlacement(c) : null;
+        return pos.getY() < (Levels.getMaxBuildHeight(c.getLevel()) - 1) && States.canBeReplaced(c.getLevel().getBlockState(pos.up()), c) ? super.getStateForPlacement(c) : null;
     }
 
-    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
-        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+    @Override public void setPlacedBy(World level, BlockPos pos, IBlockState state, @Nullable EntityLivingBase by, ItemStack stack) {
+        level.setBlockState(pos.up(), state.withProperty(HALF, DoubleBlockHalf.UPPER), 3);
         super.setPlacedBy(level, pos, state, by, stack);
     }
 
-    @Override protected BlockState updateShape(BlockState state, Direction to, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    @Override protected IBlockState updateShape(IBlockState state, EnumFacing to, IBlockState neighbour, World level, BlockPos pos, BlockPos neighbourPos) {
         DoubleBlockHalf half = state.getValue(HALF);
-        Direction other = half == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN;
-        if (to == other && !(neighbour.is(this) && neighbour.getValue(HALF) != half)) return Blocks.AIR.defaultBlockState();
+        EnumFacing other = half == DoubleBlockHalf.LOWER ? EnumFacing.UP : EnumFacing.DOWN;
+        if (to == other && !(States.is(neighbour, this) && neighbour.getValue(HALF) != half)) return Blocks.AIR.getDefaultState();
         return super.updateShape(state, to, neighbour, level, pos, neighbourPos);
     }
 
     /** Breaking the upper half breaks the lower one, which holds everything, and the other half follows by itself. */
-    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        if (state.getValue(HALF) == DoubleBlockHalf.LOWER || !(level.getBlockEntity(pos.below()) instanceof RackEntity rack)) {
+    @Override public boolean onDestroyedByPlayer(IBlockState state, World level, BlockPos pos, EntityPlayer player, boolean willHarvest, FluidState fluid) {
+        if (state.getValue(HALF) == DoubleBlockHalf.LOWER || !(level.getTileEntity(pos.down()) instanceof RackEntity rack)) {
             return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
         }
-        if (player instanceof ServerPlayer p && !Protection.mayBreak(p, rack)) {
-            p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
-            level.sendBlockUpdated(pos, state, state, 3);
+        if (player instanceof EntityPlayerMP p && !Protection.mayBreak(p, rack)) {
+            Players.displayClientMessage(p, Component.translatable("siliconics.refused.rewire"), true);
+            level.notifyBlockUpdate(pos, state, state, 3);
             return false;
         }
-        if (level instanceof ServerLevel server) server.destroyBlock(pos.below(), !player.isCreative(), player);
+        if (level instanceof WorldServer server) Levels.destroyBlock(server, pos.down(), !player.isCreative(), player);
         return true;
     }
 
     /** The rack one of whose halves is here, or null. */
-    static @Nullable RackEntity rack(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
+    static @Nullable RackEntity rack(World level, BlockPos pos) {
+        IBlockState state = level.getBlockState(pos);
         return state.getBlock() instanceof RackBlock ? rack(level, pos, state) : null;
     }
-    private static @Nullable RackEntity rack(Level level, BlockPos pos, BlockState state) {
-        return level.getBlockEntity(state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below()) instanceof RackEntity rack ? rack : null;
+    private static @Nullable RackEntity rack(World level, BlockPos pos, IBlockState state) {
+        return level.getTileEntity(state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.down()) instanceof RackEntity rack ? rack : null;
     }
     /** The rack unit a click landed on. */
-    private static int place(RackEntity rack, BlockHitResult hit) { return RackEntity.unitAt(hit.getLocation().y - rack.getBlockPos().getY()); }
+    private static int place(RackEntity rack, BlockHitResult hit) { return RackEntity.unitAt(hit.getLocation().y - rack.getPos().getY()); }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, IBlockState state, World level, BlockPos pos, EntityPlayer player, EnumHand hand, BlockHitResult hit) {
         if (UnitType.of(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         RackEntity rack = rack(level, pos, state);
         if (rack == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (player instanceof ServerPlayer p) {
+        if (player instanceof EntityPlayerMP p) {
             String problem = rack.fit(p, stack, place(rack, hit));
-            if (problem != null) p.displayClientMessage(Component.translatable(problem), true);
+            if (problem != null) Players.displayClientMessage(p, Component.translatable(problem), true);
         }
         return ItemInteractionResult.SUCCESS;
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override protected EnumActionResult useWithoutItem(IBlockState state, World level, BlockPos pos, EntityPlayer player, BlockHitResult hit) {
         RackEntity rack = rack(level, pos, state);
-        if (rack == null) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) {
-            if (!player.isShiftKeyDown()) rack.openAt(p, place(rack, hit));
+        if (rack == null) return EnumActionResult.PASS;
+        if (player instanceof EntityPlayerMP p) {
+            if (!player.isSneaking()) rack.openAt(p, place(rack, hit));
             else {
                 String problem = rack.take(p, place(rack, hit));
-                if (problem != null) p.displayClientMessage(Component.translatable(problem), true);
+                if (problem != null) Players.displayClientMessage(p, Component.translatable(problem), true);
             }
         }
-        return InteractionResult.SUCCESS;
+        return EnumActionResult.SUCCESS;
     }
 }

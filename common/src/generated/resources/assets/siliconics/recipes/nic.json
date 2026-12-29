@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ini",
+    "cpc"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    }
+  },
+  "result": {
+    "item": "siliconics:nic"
+  }
+}

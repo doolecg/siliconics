@@ -1,27 +1,25 @@
 package dev.siliconics.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.cron.Typing;
+import dev.siliconics.mc.AbstractWidget;
+import dev.siliconics.mc.CharacterEvent;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphics;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.InputConstants;
+import dev.siliconics.mc.KeyEvent;
+import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.MultilineTextField;
+import dev.siliconics.mc.Util;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.client.gui.Font;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.MultilineTextField;
-import net.minecraft.client.gui.components.Whence;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import dev.siliconics.mc.CharacterEvent;
-import dev.siliconics.mc.KeyEvent;
-import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.Util;
+import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.gui.FontRenderer;
 
 /** Where a script is written. Unlike the game's own box it numbers its lines, marks the one that is wrong, and tells where its cursor is. */
 final class ScriptBox extends AbstractWidget {
@@ -32,7 +30,7 @@ final class ScriptBox extends AbstractWidget {
 
     /** Opens up what the game's field keeps for its own package. Its lines are never wrapped. */
     private static final class Field extends MultilineTextField {
-        Field(Font font) { super(font, 100_000); }
+        Field(FontRenderer font) { super(font, 100_000); }
         int from() { return getSelected().beginIndex(); }
         int to() { return getSelected().endIndex(); }
         /** Selects the run of letters around the cursor, as newer lines do on a double click. */
@@ -42,14 +40,14 @@ final class ScriptBox extends AbstractWidget {
             while (from > 0 && !Character.isWhitespace(text.charAt(from - 1))) from--;
             while (to < text.length() && !Character.isWhitespace(text.charAt(to))) to++;
             setSelecting(false);
-            seekCursor(Whence.ABSOLUTE, from);
+            seekCursor(from);
             setSelecting(true);
-            seekCursor(Whence.ABSOLUTE, to);
+            seekCursor(to);
             setSelecting(false);
         }
     }
 
-    private final Font font;
+    private final FontRenderer font;
     private final Field field;
     private final Component hint;
     /** Called after something was typed, and not after the cursor alone has moved. */
@@ -59,7 +57,7 @@ final class ScriptBox extends AbstractWidget {
     /** The line to mark, counted from 1, or 0. */
     int wrong;
 
-    ScriptBox(Font font, int x, int y, int w, int h, Component name, Component hint, int limit, Consumer<String> changed, Runnable typed, String text) {
+    ScriptBox(FontRenderer font, int x, int y, int w, int h, Component name, Component hint, int limit, Consumer<String> changed, Runnable typed, String text) {
         super(x, y, w, h, name);
         this.font = font;
         this.hint = hint;
@@ -76,7 +74,7 @@ final class ScriptBox extends AbstractWidget {
     void set(Typing.Edited to) {
         field.setValue(to.text());
         field.setSelecting(false);
-        field.seekCursor(Whence.ABSOLUTE, to.cursor());
+        field.seekCursor(to.cursor());
     }
     /** Puts a word in the place of the one that was begun. */
     void finish(String begun, String word) {
@@ -94,13 +92,13 @@ final class ScriptBox extends AbstractWidget {
     private int left() { return getX() + GUTTER + PAD - panX; }
     private int top() { return getY() + PAD - panY; }
     /** Where the place so many letters before the cursor is on the screen. */
-    int cursorX(int back) { return left() + font.width(text().substring(lineStart(), cursor() - back)); }
+    int cursorX(int back) { return left() + Fonts.width(font, text().substring(lineStart(), cursor() - back)); }
     int cursorY() { return top() + row() * LINE; }
 
     /** Keeps the cursor in view. */
     private void follow() {
         touched = Util.getMillis();
-        int x = font.width(text().substring(lineStart(), cursor())), y = row() * LINE, wide = getWidth() - GUTTER - 2 * PAD - 4, tall = getHeight() - 2 * PAD;
+        int x = Fonts.width(font, text().substring(lineStart(), cursor())), y = row() * LINE, wide = getWidth() - GUTTER - 2 * PAD - 4, tall = getHeight() - 2 * PAD;
         panX = Math.clamp(panX, Math.max(0, x - wide), x);
         panY = Math.clamp(panY, Math.max(0, y + LINE - tall), y);
     }
@@ -131,7 +129,7 @@ final class ScriptBox extends AbstractWidget {
     }
     @Override public void onClick(double mouseX, double mouseY) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, 0);
-        // 1.21.1 does not say which clicks are double, so a second click this soon after the first is taken as one.
+        // 1.12.2 does not say which clicks are double, so a second click this soon after the first is taken as one.
         long now = Util.getMillis();
         boolean doubleClick = now - clicked < DOUBLE_CLICK;
         clicked = now;
@@ -154,7 +152,7 @@ final class ScriptBox extends AbstractWidget {
         panY = Math.clamp(panY - (int) (scrollY * 2 * LINE), 0, Math.max(0, field.getLineCount() * LINE - getHeight() + 2 * PAD));
         return true;
     }
-    @Override public void playDownSound(SoundManager sounds) {}
+    @Override public void playDownSound(SoundHandler sounds) {}
 
     // ------------------------------------------------------------------ drawing
     @Override protected void renderWidget(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
@@ -173,10 +171,10 @@ final class ScriptBox extends AbstractWidget {
                 if (empty) g.text(font, line, left(), y, Theme.DIM, false);
                 else words(g, line, y);
                 int a = Math.clamp(from - start, 0, line.length()), b = Math.clamp(to - start, 0, line.length());
-                if (a < b) g.textHighlight(left() + font.width(line.substring(0, a)), y - 1, left() + font.width(line.substring(0, b)), y + LINE - 1, true);
+                if (a < b) g.textHighlight(left() + Fonts.width(font, line.substring(0, a)), y - 1, left() + Fonts.width(font, line.substring(0, b)), y + LINE - 1, true);
                 g.disableScissor();
                 String number = Integer.toString(i + 1);
-                g.text(font, number, getX() + GUTTER - 4 - font.width(number), y, bad ? Theme.BAD : Theme.EDGE, false);
+                g.text(font, number, getX() + GUTTER - 4 - Fonts.width(font, number), y, bad ? Theme.BAD : Theme.EDGE, false);
             }
             start += line.length() + 1;
         }
@@ -194,13 +192,8 @@ final class ScriptBox extends AbstractWidget {
         boolean speech = false;
         while (word.find()) {
             String is = word.group().toLowerCase(Locale.ROOT);
-            g.text(font, word.group(), left() + font.width(line.substring(0, word.start())), y, !speech && KEYWORDS.contains(is) ? Theme.GOLD : Theme.TEXT, false);
+            g.text(font, word.group(), left() + Fonts.width(font, line.substring(0, word.start())), y, !speech && KEYWORDS.contains(is) ? Theme.GOLD : Theme.TEXT, false);
             speech |= is.equals("echo") || is.equals("warn") || is.equals("mail") || is.equals("send");
         }
-    }
-
-    @Override protected void updateWidgetNarration(NarrationElementOutput out) {
-        out.add(NarratedElementType.TITLE, getMessage());
-        out.add(NarratedElementType.USAGE, Component.literal(text()));
     }
 }

@@ -2,9 +2,9 @@ package dev.siliconics.terminal;
 
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** What a terminal screen works on. A block, a part on a cable and later a hand-held terminal each offer one. */
@@ -19,12 +19,12 @@ public interface TerminalAccess {
     /** The device that rights are checked against, or null while there is none. */
     @Nullable NetDevice device();
     TerminalKind screen();
-    Container cards();
+    IInventory cards();
     /** {@link #CRAFTING_SLOTS} slots, or null for a plain terminal. */
-    @Nullable Container grid();
+    @Nullable IInventory grid();
     /** The recipe being put together, or null for any terminal but a pattern terminal. */
     default @Nullable Draft draft() { return null; }
-    boolean stillValid(Player player);
+    boolean stillValid(EntityPlayer player);
     /** Whether this stack is the item the screen works from. It stays where it is while the screen is open. */
     default boolean isOpener(ItemStack stack) { return false; }
     /** Whether the crafting grid takes this stack at all. */

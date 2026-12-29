@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ixi",
+    "geg"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "g": {
+      "item": "siliconics:glass_fibre"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:sfp_transceiver",
+    "count": 4
+  }
+}

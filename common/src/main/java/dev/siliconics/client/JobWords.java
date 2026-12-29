@@ -6,15 +6,16 @@ import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Clock;
 import dev.siliconics.core.cron.Task;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Flat;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Stacks;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.item.ItemStack;
 
 /** Says in plain words what a job does, and gives each of its steps a picture. */
 final class JobWords {
@@ -85,10 +86,10 @@ final class JobWords {
         };
     }
 
-    private static final ItemStack CLOCK = new ItemStack(Items.CLOCK), LEVER = new ItemStack(Items.LEVER), SWITCH = new ItemStack(Items.REPEATER), HOPPER = new ItemStack(Items.HOPPER),
-            TABLE = new ItemStack(Items.CRAFTING_TABLE), CHEST = new ItemStack(Items.CHEST), TORCH = new ItemStack(Items.REDSTONE_TORCH), BOOK = new ItemStack(Items.WRITABLE_BOOK),
-            BELL = new ItemStack(Items.BELL), PAPER = new ItemStack(Items.PAPER), TEST = new ItemStack(Items.COMPARATOR), QUILL = new ItemStack(Items.FEATHER),
-            DISH = new ItemStack(BuiltInRegistries.ITEM.get(Siliconics.id("dish")));
+    private static final ItemStack CLOCK = Flat.stack("clock", 1), LEVER = Flat.stack("lever", 1), SWITCH = Flat.stack("repeater", 1), HOPPER = Flat.stack("hopper", 1),
+            TABLE = Flat.stack("crafting_table", 1), CHEST = Flat.stack("chest", 1), TORCH = Flat.stack("redstone_torch", 1), BOOK = Flat.stack("writable_book", 1),
+            BELL = Flat.stack("bell", 1), PAPER = Flat.stack("paper", 1), TEST = Flat.stack("comparator", 1), QUILL = Flat.stack("feather", 1),
+            DISH = Stacks.of(BuiltInRegistries.ITEM.get(Siliconics.id("dish")));
     static ItemStack icon(Task.When when) { return switch (when) { case Task.Every e -> CLOCK; case Task.Boot b -> SWITCH; case Task.Lit l -> LEVER; case Task.Heard h -> DISH; }; }
     static ItemStack icon(Task.Step step) {
         return switch (step) {
@@ -111,10 +112,10 @@ final class JobWords {
         if (w == null || w.match() != Task.Match.ID) return ItemStack.EMPTY;
         if (w.fluid()) {
             var fluid = Keys.fluid(ResKey.fluid(w.name()));
-            return fluid == null ? ItemStack.EMPTY : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+            return fluid == null ? ItemStack.EMPTY : fluid.bucket();
         }
-        Item item = Keys.item(ResKey.item(w.name()));
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+        Kind item = Keys.item(ResKey.item(w.name()));
+        return item == null ? ItemStack.EMPTY : item.stack(1);
     }
     static Task.What what(Task.Step step) {
         return switch (step) {
@@ -157,11 +158,11 @@ final class JobWords {
         };
     }
     static Component says(Task task, long next) {
-        MutableComponent out = Component.empty().append(says(task.when(), next));
+        Component out = Component.empty().append(says(task.when(), next));
         add(out, task.steps());
         return out;
     }
-    private static void add(MutableComponent out, List<Task.Step> steps) {
+    private static void add(Component out, List<Task.Step> steps) {
         for (Task.Step s : steps) {
             if (s instanceof Task.Note) continue;
             out.append(" ").append(says(s));
@@ -178,7 +179,7 @@ final class JobWords {
             case ANY -> Text.of("tasks.what.any");
             case MOD -> Text.of("tasks.what.mod", w.name());
             case TAG -> Text.of("tasks.what.tag", w.name());
-            case ID -> Keys.in(Minecraft.getInstance().level.registryAccess()).name(w.fluid() ? ResKey.fluid(w.name()) : ResKey.item(w.name()));
+            case ID -> Keys.in(Levels.registryAccess(Minecraft.getMinecraft().world)).name(w.fluid() ? ResKey.fluid(w.name()) : ResKey.item(w.name()));
         };
     }
     private static Component place(Task.Place p) {

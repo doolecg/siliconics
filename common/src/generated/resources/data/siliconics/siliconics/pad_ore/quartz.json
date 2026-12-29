@@ -1,4 +1,4 @@
 {
-  "block": "minecraft:nether_quartz_ore",
+  "block": "#c:ores/quartz",
   "weight": 8
 }

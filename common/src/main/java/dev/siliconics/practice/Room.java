@@ -5,6 +5,10 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.LayState;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.CableType;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Flat;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import java.util.ArrayList;
@@ -12,14 +16,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** The place one chapter is played in, and what stands on it. Places in it count from its north-west corner. */
@@ -29,32 +30,32 @@ public final class Room extends Builder {
     /** Something a step wants to remember while it lasts. */
     long note;
 
-    public Room(ServerPlayer p, BlockPos origin) { super(p); this.origin = origin; }
+    public Room(EntityPlayerMP p, BlockPos origin) { super(p); this.origin = origin; }
 
-    public BlockPos spot(int x, int y, int z) { return origin.offset(x, y, z); }
+    public BlockPos spot(int x, int y, int z) { return origin.add(x, y, z); }
     public BlockPos spot(int x, int z) { return spot(x, 0, z); }
-    private AABB bounds() { return new AABB(origin.getX(), origin.getY() - 1, origin.getZ(), origin.getX() + WIDE, origin.getY() + TALL, origin.getZ() + DEEP); }
-    public boolean loaded() { return Stream.of(spot(0, 0), spot(WIDE, 0), spot(0, DEEP), spot(WIDE, DEEP)).allMatch(level::isLoaded); }
+    private AxisAlignedBB bounds() { return new AxisAlignedBB(origin.getX(), origin.getY() - 1, origin.getZ(), origin.getX() + WIDE, origin.getY() + TALL, origin.getZ() + DEEP); }
+    public boolean loaded() { return Stream.of(spot(0, 0), spot(WIDE, 0), spot(0, DEEP), spot(WIDE, DEEP)).allMatch(level::isBlockLoaded); }
 
     /** Takes everything away, with what falls out of it, and lays the floor again. */
     public void clear() {
         empty(spot(0, 0, 0), spot(WIDE - 1, TALL - 1, DEEP - 1));
-        fill(Blocks.SMOOTH_STONE.defaultBlockState(), 0, -1, 0, WIDE - 1, -1, DEEP - 1);
-        fill(Blocks.POLISHED_ANDESITE.defaultBlockState(), 0, -1, DEEP - 1, WIDE - 1, -1, DEEP - 1);
-        fill(Blocks.GRAY_CONCRETE.defaultBlockState(), 0, 0, 0, WIDE - 1, 3, 0);
+        fill(Flat.state("smooth_stone"), 0, -1, 0, WIDE - 1, -1, DEEP - 1);
+        fill(Flat.state("polished_andesite"), 0, -1, DEEP - 1, WIDE - 1, -1, DEEP - 1);
+        fill(Flat.state("gray_concrete"), 0, 0, 0, WIDE - 1, 3, 0);
     }
-    public void fill(BlockState state, int x0, int y0, int z0, int x1, int y1, int z1) {
+    public void fill(IBlockState state, int x0, int y0, int z0, int x1, int y1, int z1) {
         fill(state, spot(x0, y0, z0), spot(x1, y1, z1));
     }
 
     // ------------------------------------------------------------------ what is here now
     public Stream<NetDevice> devices() {
-        AABB in = bounds();
-        return List.copyOf(networks.loaded()).stream().filter(d -> d.host.getLevel() == level && in.contains(Vec3.atCenterOf(d.pos())));
+        AxisAlignedBB in = bounds();
+        return List.copyOf(networks.loaded()).stream().filter(d -> d.host.getWorld() == level && in.contains(Positions.atCenterOf(d.pos())));
     }
     public <T> Optional<T> device(Class<T> type) { return devices().filter(type::isInstance).map(type::cast).findFirst(); }
     public Optional<NetDevice> host(String block) {
-        return devices().filter(d -> BuiltInRegistries.BLOCK.getKey(d.host.getBlockState().getBlock()).getPath().equals(block)).findFirst();
+        return devices().filter(d -> BuiltInRegistries.BLOCK.getKey(Tiles.getBlockState(d.host).getBlock()).getPath().equals(block)).findFirst();
     }
     public boolean computer(Predicate<Computer> is) { return device(Computer.class).filter(is).isPresent(); }
     /** The network of a block by its name, or null while it has none with a computer that runs. */
@@ -73,8 +74,8 @@ public final class Room extends Builder {
     }
     /** The plate that touches a block, or null. */
     public @Nullable PortPlate plateAt(BlockPos block) {
-        for (Direction d : Direction.values()) {
-            if (level.getBlockEntity(block.relative(d)) instanceof CableEntity c && c.part(d.getOpposite()) instanceof PortPlate p) return p;
+        for (EnumFacing d : EnumFacing.values()) {
+            if (level.getTileEntity(block.offset(d)) instanceof CableEntity c && c.part(d.getOpposite()) instanceof PortPlate p) return p;
         }
         return null;
     }
@@ -96,14 +97,14 @@ public final class Room extends Builder {
         machine("tower_case", tower);
         parts(tower, board, cpu, "cooler", "psu", ram, drive);
         machine(switches, sw);
-        power(side(gen, Direction.NORTH), side(tower, Direction.NORTH), side(sw, Direction.NORTH));
-        wire(11, side(tower, Direction.EAST), side(sw, Direction.WEST));
+        power(side(gen, EnumFacing.NORTH), side(tower, EnumFacing.NORTH), side(sw, EnumFacing.NORTH));
+        wire(11, side(tower, EnumFacing.EAST), side(sw, EnumFacing.WEST));
     }
     public void wire(int colour, LayState.Point... points) { data(CableType.CAT5E, colour, points); }
     /** A desk screen, joined to the switch. */
     public void screen(String name, int x) {
         machine(name, spot(x, 3));
-        wire(4, side(spot(x, 3), Direction.NORTH), side(spot(7, 3), Direction.NORTH));
+        wire(4, side(spot(x, 3), EnumFacing.NORTH), side(spot(7, 3), EnumFacing.NORTH));
     }
     /** Puts items in the network. Returns false, with nothing put in, if it is not ready to take them all. */
     public boolean stock(Object... items) {

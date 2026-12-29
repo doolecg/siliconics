@@ -1,0 +1,21 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iii",
+    "ccc",
+    "iii"
+  ],
+  "key": {
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "blockCopper"
+    }
+  },
+  "result": {
+    "item": "siliconics:heavy_cable",
+    "count": 8
+  }
+}

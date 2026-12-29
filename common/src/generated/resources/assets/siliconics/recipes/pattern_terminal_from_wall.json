@@ -1,0 +1,11 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "siliconics:pattern_wall_terminal"
+    }
+  ],
+  "result": {
+    "item": "siliconics:pattern_terminal"
+  }
+}

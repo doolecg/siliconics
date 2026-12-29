@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "isi",
+    "cec",
+    "isi"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "s": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "c": {
+      "item": "minecraft:chorus_fruit_popped"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:quantum_casing",
+    "count": 8
+  }
+}

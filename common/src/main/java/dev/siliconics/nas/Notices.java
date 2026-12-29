@@ -4,19 +4,22 @@ import com.mojang.serialization.Codec;
 import dev.siliconics.Hooks;
 import dev.siliconics.Saves;
 import dev.siliconics.Text;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ComponentSerialization;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
 /** What failed while its owner was away, saved with the world until they join, and then said once. */
@@ -40,21 +43,21 @@ public final class Notices extends Saves.Data {
     public static Notices of(DimensionDataStorage files) { return FILE.of(files, null); }
 
     /** Where a thing is, in the words of a notice. */
-    public static Component drive(Component where, Level level, BlockPos pos) {
-        return Text.of("notice.drive", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
+    public static Component drive(Component where, World level, BlockPos pos) {
+        return Text.of("notice.drive", where, pos.getX(), pos.getY(), pos.getZ(), Levels.dimension(level).location().toString());
     }
-    public static Component bay(Component where, int bay, Level level, BlockPos pos) {
-        return Text.of("notice.bay", bay, where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
+    public static Component bay(Component where, int bay, World level, BlockPos pos) {
+        return Text.of("notice.bay", bay, where, pos.getX(), pos.getY(), pos.getZ(), Levels.dimension(level).location().toString());
     }
-    public static Component array(Component where, Level level, BlockPos pos) {
-        return Text.of("notice.array", where, pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString());
+    public static Component array(Component where, World level, BlockPos pos) {
+        return Text.of("notice.array", where, pos.getX(), pos.getY(), pos.getZ(), Levels.dimension(level).location().toString());
     }
 
     /** Says the line now if the owner is here, or keeps it for when they join. Nothing is done without an owner. */
     public static void tell(MinecraftServer server, @Nullable UUID owner, Component line) {
         if (owner == null) return;
-        ServerPlayer player = server.getPlayerList().getPlayer(owner);
-        if (player != null) player.sendSystemMessage(line);
+        EntityPlayerMP player = Servers.player(server.getPlayerList(), owner);
+        if (player != null) Players.sendSystemMessage(player, line);
         else of(server).keep(owner, line);
     }
 
@@ -67,11 +70,11 @@ public final class Notices extends Saves.Data {
 
     public List<Component> waiting(UUID owner) { return List.copyOf(waiting.getOrDefault(owner, List.of())); }
 
-    public static void joined(ServerPlayer player) {
-        Notices notices = of(player.level().getServer());
-        List<Component> lines = notices.waiting.remove(player.getUUID());
+    public static void joined(EntityPlayerMP player) {
+        Notices notices = of(player.world.getMinecraftServer());
+        List<Component> lines = notices.waiting.remove(player.getUniqueID());
         if (lines == null) return;
-        lines.forEach(player::sendSystemMessage);
+        lines.forEach((p0) -> Players.sendSystemMessage(player, p0));
         notices.setDirty();
     }
 }

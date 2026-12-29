@@ -1,26 +1,28 @@
 package dev.siliconics.client.sensor;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.sensor.Survey;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Flat;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Ids;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.TagKey;
+import dev.siliconics.mc.Tags;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.sensor.QuantumSensor.Status;
 import dev.siliconics.sensor.SensorMenu;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /** What was found at the left, and at the right a map of one kind of it, seen from above with north at the top. */
@@ -33,7 +35,7 @@ final class SensorScreen extends SyncedScreen<SensorMenu> {
 
     private int scroll;
 
-    SensorScreen(SensorMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, SensorMenu.HEIGHT); }
+    SensorScreen(SensorMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, SensorMenu.HEIGHT); }
 
     @Override protected boolean quantum() { return true; }
 
@@ -48,20 +50,20 @@ final class SensorScreen extends SyncedScreen<SensorMenu> {
     }
 
     // ------------------------------------------------------------------ names
-    private static @Nullable Block block(String kind) {
-        ResourceLocation id = ResourceLocation.tryParse(kind);
+    private static @Nullable IBlockState block(String kind) {
+        ResourceLocation id = Ids.tryParse(kind);
         if (id == null) return null;
-        // Ores with a tag of their own go by that tag, and it is called what its first block is called.
-        for (var holder : BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, id))) return holder.value();
-        return BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+        // Ores with a name of their own in the ore dictionary go by that, and it is called what its first block is called.
+        for (IBlockState s : Tags.states(TagKey.create(Registries.BLOCK, id))) return s;
+        return States.byId(id);
     }
     private static Component name(String kind) {
         if (kind.equals(Survey.OPEN)) return Text.of("sensor.open");
-        if (block(kind) instanceof Block b) return b.getName();
-        ResourceLocation id = ResourceLocation.parse(kind);
+        if (block(kind) instanceof IBlockState b) return States.getName(b);
+        ResourceLocation id = Ids.parse(kind);
         return Component.translatableWithFallback("structure." + id.getNamespace() + "." + id.getPath(), id.getPath().replace('_', ' '));
     }
-    private static ItemStack icon(String kind) { return new ItemStack(kind.equals(Survey.OPEN) ? Items.TORCH : block(kind) instanceof Block b ? b.asItem() : Items.MAP); }
+    private static ItemStack icon(String kind) { return kind.equals(Survey.OPEN) ? Flat.stack("torch", 1) : block(kind) instanceof IBlockState b ? new ItemStack(b.getBlock(), 1, b.getBlock().damageDropped(b)) : new ItemStack(Items.MAP); }
     private static boolean structure(String kind) { return !kind.equals(Survey.OPEN) && block(kind) == null; }
 
     private Theme.Level level() {

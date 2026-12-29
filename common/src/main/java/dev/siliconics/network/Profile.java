@@ -3,12 +3,14 @@ package dev.siliconics.network;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.siliconics.Hooks;
 import dev.siliconics.Text;
+import dev.siliconics.mc.CommandSourceStack;
+import dev.siliconics.mc.Commands;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 
 /** The command {@code /siliconics profile}: what each network costs the server. */
 public final class Profile {
@@ -29,12 +31,12 @@ public final class Profile {
         source.sendSuccess(() -> Text.of("profile.total", ms(networks.cost()), Text.count(all.size()), Text.count(networks.loaded().size())), false);
         for (Network n : all.subList(0, Math.min(SHOWN, all.size()))) {
             NetDevice first = n.devices().getFirst();
-            Component where = Component.literal(first.level().dimension().location() + " " + first.host.getBlockPos().toShortString());
+            Component where = Component.literal(Levels.dimension(first.level()).location() + " " + Positions.toShortString(first.host.getPos()));
             source.sendSuccess(() -> Text.of("profile.network", where, ms(networks.cost(n)), Text.count(n.devices().size()), Text.count(n.index().types()), Text.percent(n.speed())), false);
             // The one bad setup is usually a device or a card in it, so the dearest are named.
             for (NetDevice d : n.devices().stream().filter(d -> d.cost() > 0).sorted(Comparator.comparingLong((NetDevice d) -> -d.cost())).limit(DEVICES).toList()) {
                 Component busiest = d.busiest();
-                Component at = Component.literal(d.pos().toShortString());
+                Component at = Component.literal(Positions.toShortString(d.pos()));
                 source.sendSuccess(() -> Text.of("profile.device", d.name(), at, ms(d.cost()), busiest == null ? Component.empty() : busiest), false);
             }
         }

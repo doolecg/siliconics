@@ -2,6 +2,7 @@ package dev.siliconics.automation;
 
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.mc.GlobalPos;
 import dev.siliconics.network.Network;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -12,8 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 
 /**
  * The cards of one network, sorted so that a card finds its partners without asking every other card. A network is built

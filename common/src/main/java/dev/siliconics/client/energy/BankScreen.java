@@ -6,14 +6,15 @@ import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.bank.Windows;
 import dev.siliconics.energy.BankMenu;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** The whole bank as a window in its casing, what runs in and out of it, and how much of that a player lets through. */
@@ -58,13 +59,13 @@ final class BankScreen extends SyncedScreen<BankMenu> {
         void unit(GuiGraphicsExtractor g) {
             Component unit = Text.of("energy.unit");
             int right = LEFT + FIELD - Layout.GAP;
-            if (box != null && LEFT + Layout.GAP + font.width(box.getValue()) + Layout.GAP <= right - font.width(unit)) Theme.textRight(g, font, unit, right, y + 3, Theme.MUTED);
+            if (box != null && LEFT + Layout.GAP + Fonts.width(font, box.getValue()) + Layout.GAP <= right - Fonts.width(font, unit)) Theme.textRight(g, font, unit, right, y + 3, Theme.MUTED);
             if (over(LEFT, y, FIELD, Layout.BUTTON)) tip(g, List.of(Text.of("energy.limit.tip", Text.count(menu.most))));
         }
     }
     private final Limit in = new Limit(BankMenu.LIMIT_IN, ROW_Y, () -> menu.limitIn), out = new Limit(BankMenu.LIMIT_OUT, ROW_Y + ROW, () -> menu.limitOut);
 
-    BankScreen(BankMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, HEIGHT); }
+    BankScreen(BankMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, HEIGHT); }
 
     private static long parsed(String text) {
         try { return Long.parseLong(text.strip()); } catch (NumberFormatException e) { return -1; }
@@ -79,7 +80,7 @@ final class BankScreen extends SyncedScreen<BankMenu> {
         return (tenths == Math.rint(tenths) ? Long.toString((long) tenths) : String.format(Locale.UK, "%.1f", tenths)) + "KMBTPE".charAt(unit);
     }
     private Component count() { return Text.of(menu.blocks == 1 ? "energy.block" : "energy.blocks", Text.count(menu.blocks)); }
-    @Override protected Component heading() { return Theme.fit(font, title, RIGHT - SPEAKER - Layout.WORDS - font.width(count()) - Layout.GAP); }
+    @Override protected Component heading() { return Theme.fit(font, title, RIGHT - SPEAKER - Layout.WORDS - Fonts.width(font, count()) - Layout.GAP); }
 
     @Override protected void build() {
         in.build(Text.of("energy.input"));

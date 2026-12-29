@@ -2,14 +2,14 @@ package dev.siliconics.pocket;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Vec3i;
 
 /**
  * A world on a disk: the blocks that stood over a pad. Each one has a plot of its own in the pocket dimension, where a closed
@@ -34,14 +34,14 @@ public record Pocket(int id, int width, int height, int depth, int blocks) {
     /** The lowest corner of the shell. */
     BlockPos corner() { return new BlockPos(id % ROW * APART, FLOOR, id / ROW * APART); }
     /** The lowest corner of the space inside. */
-    public BlockPos low() { return corner().offset(1, 1, 1); }
+    public BlockPos low() { return corner().add(1, 1, 1); }
     boolean holds(BlockPos pos) {
         BlockPos d = pos.subtract(low());
         return d.getX() >= 0 && d.getY() >= 0 && d.getZ() >= 0 && d.getX() < width && d.getY() < height && d.getZ() < depth;
     }
 
     List<ChunkPos> chunks() {
-        ChunkPos from = new ChunkPos(corner()), to = new ChunkPos(corner().offset(width + 1, 0, depth + 1));
+        ChunkPos from = new ChunkPos(corner()), to = new ChunkPos(corner().add(width + 1, 0, depth + 1));
         List<ChunkPos> out = new ArrayList<>();
         for (int x = from.x; x <= to.x; x++) for (int z = from.z; z <= to.z; z++) out.add(new ChunkPos(x, z));
         return out;

@@ -1,7 +1,7 @@
 package dev.siliconics.block;
 
 import java.util.List;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -11,5 +11,5 @@ import org.jspecify.annotations.Nullable;
 public interface BoxSource {
     List<ModelBox> boxes();
     /** A block whose model is drawn as well as the boxes, or null. */
-    default @Nullable BlockState cover() { return null; }
+    default @Nullable IBlockState cover() { return null; }
 }

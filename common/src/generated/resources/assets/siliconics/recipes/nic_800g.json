@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "eqe",
+    "qcq",
+    "ggg"
+  ],
+  "key": {
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "q": {
+      "item": "siliconics:qsfp_transceiver"
+    },
+    "c": {
+      "item": "siliconics:nic_100g"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:nic_800g"
+  }
+}

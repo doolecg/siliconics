@@ -3,17 +3,17 @@ package dev.siliconics.sensor;
 import dev.siliconics.Packets;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sensor.Survey;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
 /** What a quantum sensor has found, and a map of one kind of it. The map goes over a channel of its own, because it is large and changes seldom. */
@@ -38,23 +38,23 @@ public final class SensorMenu extends SyncedMenu {
     public List<Find> finds = List.of();
 
     /** Client side: where the sensor stands. */
-    public BlockPos at = BlockPos.ZERO;
+    public BlockPos at = BlockPos.ORIGIN;
     /** Client side, the map as last received: its kind, squares along one side, what is in each of them, row by row, and the chunks that were not loaded. */
     public String kind = "";
     public int side;
     public Survey.@Nullable Spot[] squares = {};
     public BitSet gaps = new BitSet();
 
-    public SensorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public SensorMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, (QuantumSensor) null);
         at = extra.readBlockPos();
     }
-    SensorMenu(int id, Inventory inventory, @Nullable QuantumSensor sensor) {
+    SensorMenu(int id, InventoryPlayer inventory, @Nullable QuantumSensor sensor) {
         super(Sensing.MENU.get(), id, inventory);
         this.sensor = sensor;
     }
 
-    @Override public boolean stillValid(Player player) { return sensor == null || Container.stillValidBlockEntity(sensor, player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return sensor == null || Containers.stillValidBlockEntity(sensor, player); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         Survey s = sensor.survey();
@@ -95,17 +95,17 @@ public final class SensorMenu extends SyncedMenu {
     /** The kind the player looks at, or empty. */
     public String shown() { return shown; }
 
-    @Override public void broadcastChanges() {
-        super.broadcastChanges();
+    @Override public void detectAndSendChanges() {
+        super.detectAndSendChanges();
         if (wait > 0) wait--;
-        if (sensor == null || sensor.survey() == null || !(player instanceof ServerPlayer to)) return;
+        if (sensor == null || sensor.survey() == null || !(player instanceof EntityPlayerMP to)) return;
         // Until the player chooses, the first thing found is on the map.
         if (shown.isEmpty() && !sensor.survey().kinds().isEmpty()) shown = sensor.survey().kinds().getFirst();
         if (shown.equals(sentKind) && (sentRevision == sensor.revision() || wait > 0)) return;
         sentKind = shown;
         sentRevision = sensor.revision();
         wait = EVERY;
-        Packets.send(to, CHANNEL, buf -> { buf.writeVarInt(containerId); writeMap(buf); });
+        Packets.send(to, CHANNEL, buf -> { buf.writeVarInt(windowId); writeMap(buf); });
     }
 
     /** Everything after the number of the menu. */
@@ -139,7 +139,7 @@ public final class SensorMenu extends SyncedMenu {
         for (int i = buf.readVarInt(); i > 0; i = buf.readVarInt()) squares[i - 1] = new Survey.Spot(buf.readVarInt(), buf.readInt(), buf.readShort(), buf.readInt());
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (sensor == null || !sensor.allows(player, Right.VIEW)) return;
         if (action == SHOW) {
             String wanted = buf.readUtf();

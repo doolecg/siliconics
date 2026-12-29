@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ggg",
+    "gpg",
+    "gag"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "p": {
+      "item": "siliconics:psu"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    }
+  },
+  "result": {
+    "item": "siliconics:psu_gold"
+  }
+}

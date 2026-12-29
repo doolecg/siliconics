@@ -1,7 +1,7 @@
 package dev.siliconics.client.guide;
 
 import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** A place on the screen, as last drawn, that answers to the pointer. {@code tip} is the item whose tooltip it shows. */

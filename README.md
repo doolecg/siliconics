@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="#versions"><img alt="Minecraft 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
-  <a href="#versions"><img alt="NeoForge" src="https://img.shields.io/badge/loader-NeoForge-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="Minecraft 1.12.2 and 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.12.2%20and%201.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="Forge and NeoForge" src="https://img.shields.io/badge/loader-Forge%20and%20NeoForge-da7420?style=flat-square&labelColor=171619"></a>
   <a href="#licence"><img alt="Modpacks allowed" src="https://img.shields.io/badge/modpacks-allowed-8a68b8?style=flat-square&labelColor=171619"></a>
 </p>
 
@@ -35,7 +35,7 @@ Your storage runs on machines you put together yourself. The processor moves and
 
 ## Quick start
 
-1. Install NeoForge for [your Minecraft version](#versions).
+1. Install Forge for Minecraft 1.12.2, or NeoForge for [a newer version](#versions).
 2. Download the matching jar from [Releases](https://github.com/doolecg/siliconics/releases) and put it in the `mods` folder, on the server and on every client. No other mod is needed.
 3. Press **Siliconics guide** on the title screen. It opens a world with working examples and step-by-step chapters.
 
@@ -116,28 +116,30 @@ Build on a pad and store it all on a world disk. Your quantum computer keeps it 
 
 ## Versions
 
-| Minecraft | NeoForge | Branch |
+| Minecraft | Loader | Branch |
 |---|---|---|
-| 26.4.1 | 26.4.1.3-beta or newer | [`port/26.4.1`](https://github.com/doolecg/siliconics/tree/port/26.4.1) |
-| 26.3 | 26.3.0.119 or newer | [`port/26.3`](https://github.com/doolecg/siliconics/tree/port/26.3) |
-| 26.2 | 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
-| 26.1.2 | 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
-| 1.21.1 | 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+| 26.4.1 | NeoForge 26.4.1.3-beta or newer | [`port/26.4.1`](https://github.com/doolecg/siliconics/tree/port/26.4.1) |
+| 26.3 | NeoForge 26.3.0.119 or newer | [`port/26.3`](https://github.com/doolecg/siliconics/tree/port/26.3) |
+| 26.2 | NeoForge 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
+| 26.1.2 | NeoForge 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
+| 1.21.1 | NeoForge 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+| 1.12.2 | Forge 14.23.5.2847 or newer | [`port/1.12.2`](https://github.com/doolecg/siliconics/tree/port/1.12.2) |
 
 Any mod's FE will power it.
 
 | Works with | On | What you get |
 |---|---|---|
 | Applied Energistics 2 | All versions | Each network can use the other as storage |
-| Refined Storage 2 | 1.21.1, 26.1.2 | Each network can use the other as storage |
-| Mekanism | 1.21.1 | Chemicals in our tanks, cards and orders |
+| Refined Storage | 1.12.2, 1.21.1, 26.1.2 | Each network can use the other as storage |
+| Mekanism | 1.12.2, 1.21.1 | Chemicals in our tanks, cards and orders |
 
 ## Modpacks and servers
 
 You may put the unmodified mod in any modpack.
 
-- **Settings** are in `config/siliconics-server.toml`. The server's values go to every player who joins.
-- **Parts, matter costs and pad ores** are data files, so a datapack can change them or add new ones.
+- **Settings** are in `config/siliconics.cfg`. The server's values go to every player who joins.
+- **Parts, matter costs, pad ores and machine recipes** are data files. Files in `config/siliconics/data` change them or add new ones.
+- **Copper** of any mod works in every recipe. The mod's own ore generates only when no other mod has one.
 - **Failed drives** keep their items until they are repaired. A server can switch failure off, or make the loss permanent.
 - **An expert preset** for harder packs is in [`docs/presets/expert`](docs/presets/expert).
 
@@ -145,20 +147,20 @@ You may put the unmodified mod in any modpack.
 
 ## Build from source
 
-Gradle needs Java 17 or newer to start. It then downloads the JDK the mod is built with: 25, or 21 on `port/1.21.1`.
+Gradle needs Java 25 to start. The mod is written in Java 21 and turned into Java 8, which Minecraft 1.12.2 runs on.
 
 ```bash
-./gradlew :neoforge:jar                  # the jar, in neoforge/build/libs
-./gradlew :neoforge:runClient            # the game with the mod
+./gradlew :forge:build                   # the jar, in forge/build/libs
+./gradlew :forge:runClient               # the game with the mod
 ./gradlew :core:test                     # rules, tested without Minecraft
-./gradlew :neoforge:runGameTestServer    # tests inside the game
+./gradlew :forge:runServer -Ptests       # tests inside the game
 ```
 
 | Folder | What is in it |
 |---|---|
 | `core` | The rules: storage, RAID, networks, planning. No Minecraft code |
 | `common` | Blocks, items and screens, with no loader code |
-| `neoforge` | The NeoForge side and the links to other mods |
+| `forge` | The Forge side and the links to other mods. The tests inside the game are in `src/dev` |
 | `docs` | Notes for pack makers |
 
 Each Minecraft version has its own branch, and the branches are never merged into each other.
@@ -167,7 +169,7 @@ Each Minecraft version has its own branch, and the branches are never merged int
 
 Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 
-- the versions of Minecraft, NeoForge and Siliconics
+- the versions of Minecraft, Forge and Siliconics
 - what you did, what you expected and what happened
 - `logs/latest.log`, and the crash report if there is one
 - whether it was on a server, and the modpack if you use one

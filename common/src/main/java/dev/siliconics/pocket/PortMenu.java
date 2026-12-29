@@ -4,20 +4,21 @@ import dev.siliconics.Keys;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.SimpleContainer;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 import org.jspecify.annotations.Nullable;
 
 /** The name of a world port, what it does and with which things, and what it holds now. */
@@ -33,46 +34,46 @@ public final class PortMenu extends SyncedMenu {
     public String name = "";
     public PortMode mode = PortMode.CABLES;
     /** The side of the block it works on, or null for the one it lies on. */
-    public @Nullable Direction face;
+    public @Nullable EnumFacing face;
     public boolean connected, running;
     public int recipes;
     public List<ItemStack> samples = List.of();
     public List<Held> held = List.of();
 
-    public PortMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extra) {
+    public PortMenu(int id, InventoryPlayer inventory, RegistryFriendlyByteBuf extra) {
         this(id, inventory, (WorldSocket) null);
         extra.readBlockPos();
     }
-    PortMenu(int id, Inventory inventory, @Nullable WorldSocket port) {
+    PortMenu(int id, InventoryPlayer inventory, @Nullable WorldSocket port) {
         super(Pockets.PORT_MENU.get(), id, inventory);
         this.port = port;
-        addSlot(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return CardItem.isPower(stack) && mayChange(); }
-            @Override public boolean mayPickup(Player who) { return mayChange(); }
-            @Override public int getMaxStackSize() { return 1; }
-            @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+        addSlotToContainer(new Only(port == null ? new SimpleContainer(1) : port.cards(), 0, CARD_X, CARD_Y) {
+            @Override public boolean isItemValid(ItemStack stack) { return CardItem.isPower(stack) && mayChange(); }
+            @Override public boolean canTakeStack(EntityPlayer who) { return mayChange(); }
+            @Override public int getSlotStackLimit() { return 1; }
+            @Override public int getItemStackLimit(ItemStack stack) { return 1; }
         });
         playerSlots(inventory, 8, PLAYER_Y);
     }
 
-    private boolean mayChange() { return port == null || player instanceof ServerPlayer p && port.allows(p, Right.MANAGE); }
-    public boolean card() { return slots.getFirst().hasItem(); }
+    private boolean mayChange() { return port == null || player instanceof EntityPlayerMP p && port.allows(p, Right.MANAGE); }
+    public boolean card() { return inventorySlots.getFirst().getHasStack(); }
 
-    @Override public boolean stillValid(Player player) { return port == null || port.stillValid(player); }
+    @Override public boolean canInteractWith(EntityPlayer player) { return port == null || port.stillValid(player); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(Entities.registryAccess(player));
         buf.writeUtf(port.device().customName());
         buf.writeEnum(port.mode());
-        buf.writeNullable(port.face(), Direction.STREAM_CODEC);
+        buf.writeNullable(port.face(), GameCodecs.DIRECTION_STREAM);
         buf.writeBoolean(port.connected());
         buf.writeBoolean(port.computer() != null);
         buf.writeVarInt(port.recipes());
         buf.writeVarInt(port.samples().size());
-        for (ResKey key : port.samples()) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(key));
+        for (ResKey key : port.samples()) GameCodecs.STACK_STREAM.encode(buf, keys.shown(key));
         buf.writeVarInt(port.held().size());
         for (Map.Entry<ResKey, Long> e : port.held().entrySet()) {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(e.getKey()));
+            GameCodecs.STACK_STREAM.encode(buf, keys.shown(e.getKey()));
             buf.writeVarLong(e.getValue());
             buf.writeBoolean(e.getKey().kind() != ResKey.Kind.ITEM);
         }
@@ -80,25 +81,25 @@ public final class PortMenu extends SyncedMenu {
     @Override public void read(RegistryFriendlyByteBuf buf) {
         name = buf.readUtf();
         mode = buf.readEnum(PortMode.class);
-        face = buf.readNullable(Direction.STREAM_CODEC);
+        face = buf.readNullable(GameCodecs.DIRECTION_STREAM);
         connected = buf.readBoolean();
         running = buf.readBoolean();
         recipes = buf.readVarInt();
         List<ItemStack> shown = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) shown.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = buf.readVarInt(); i > 0; i--) shown.add(GameCodecs.STACK_STREAM.decode(buf));
         samples = shown;
         List<Held> now = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) now.add(new Held(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readBoolean()));
+        for (int i = buf.readVarInt(); i > 0; i--) now.add(new Held(GameCodecs.STACK_STREAM.decode(buf), buf.readVarLong(), buf.readBoolean()));
         held = now;
     }
 
-    @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
+    @Override protected void action(EntityPlayerMP player, int action, RegistryFriendlyByteBuf buf) {
         if (port == null || !port.allows(player, Right.MANAGE)) return;
         switch (action) {
             case NAME -> port.rename(buf.readUtf(NAME_LENGTH));
             case MODE -> port.mode(buf.readEnum(PortMode.class));
             case SAMPLE -> sample(buf.readVarInt());
-            case FACE -> port.face(buf.readNullable(Direction.STREAM_CODEC));
+            case FACE -> port.face(buf.readNullable(GameCodecs.DIRECTION_STREAM));
             default -> { return; }
         }
         syncSoon();
@@ -111,8 +112,8 @@ public final class PortMenu extends SyncedMenu {
             if (index >= now.size()) return;
             now.remove(index);
         } else {
-            ResKey key = Platform.GET.fluidIn(player.registryAccess(), getCarried());
-            if (key == null) key = Keys.in(player.registryAccess()).of(getCarried());
+            ResKey key = Platform.GET.fluidIn(Entities.registryAccess(player), getCarried());
+            if (key == null) key = Keys.in(Entities.registryAccess(player)).of(getCarried());
             if (key == null || now.contains(key)) return;
             if (index < now.size()) now.set(index, key);
             else now.add(key);

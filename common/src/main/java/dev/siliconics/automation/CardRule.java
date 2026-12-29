@@ -1,13 +1,14 @@
 package dev.siliconics.automation;
 
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Stacks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,8 +25,8 @@ final class CardRule {
     private @Nullable List<Predicate<ResKey>> wants;
 
     CardRule(ItemStack card) {
-        settings = card.get(Automation.SETTINGS.get());
-        modules = card.get(Automation.MODULES.get());
+        settings = Stacks.get(card, Automation.SETTINGS.get());
+        modules = Stacks.get(card, Automation.MODULES.get());
         CardSettings s = CardItem.settings(card);
         deny = s.deny();
         fuzzy = CardItem.fuzzy(card);
@@ -36,7 +37,7 @@ final class CardRule {
     }
 
     /** Whether this is still what the card says. Both parts are replaced, never changed in place. */
-    boolean of(ItemStack card) { return card.get(Automation.SETTINGS.get()) == settings && card.get(Automation.MODULES.get()) == modules; }
+    boolean of(ItemStack card) { return Stacks.get(card, Automation.SETTINGS.get()) == settings && Stacks.get(card, Automation.MODULES.get()) == modules; }
 
     /** Whether the card names nothing at all, and lets everything through. */
     boolean open() { return samples.isEmpty() && filters.isEmpty(); }

@@ -5,6 +5,18 @@ import dev.siliconics.Text;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.storage.Store;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.mc.DataComponentMap;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.Fluids;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.SoundEvents;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.GraphCodecs;
 import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
@@ -18,26 +30,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** One block of a tank. What it holds is its share of a {@link Pool}, and only up to date while it is in none or that has settled. */
@@ -52,11 +54,13 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     long amount;
     private int shown;
 
-    TankEntity(BlockPos pos, BlockState state) { super(Tanks.TYPE.get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public TankEntity() { this(BlockPos.ORIGIN, null); }
+    TankEntity(BlockPos pos, @Nullable IBlockState state) { super(Tanks.TYPE.get(), pos, state); }
 
     private final class Port extends NetDevice {
         Port() { super(TankEntity.this, 0); }
-        @Override public String kind() { return getBlockState().getBlock().getDescriptionId(); }
+        @Override public String kind() { return getBlockState().getBlock().getTranslationKey(); }
         @Override public void attached() { regroup(); }
         @Override public List<Mount> mounts() {
             // Only the first tank of a pool in each network offers it, or the network would count its fluid twice.
@@ -69,7 +73,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
             if (first || pool != null) pool().tap(TankEntity.this, first);
             return first ? List.of(new Mount(this, store, 0, 0, key -> true, 0, false)) : List.of();
         }
-        @Override public boolean open(ServerPlayer player) { return TankEntity.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return TankEntity.this.open(player); }
     }
 
     /** The pool as a store of the network that the cable of this tank leads to. */
@@ -82,9 +86,9 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         private long unitKb() { return (pool().fluid() instanceof ResKey key ? key : water()).unitKb(); }
         @Override public long opsPerTick() { return Tanks.RATE.get(); }
         @Override public void each(BiConsumer<ResKey, Long> seen) { if (pool().fluid() instanceof ResKey key) seen.accept(key, pool().stored()); }
-        @Override public boolean online() { return !isRemoved(); }
+        @Override public boolean online() { return !isInvalid(); }
     }
-    private ResKey water() { return Objects.requireNonNull(Keys.in(level.registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY)); }
+    private ResKey water() { return Objects.requireNonNull(Keys.in(Levels.registryAccess(world)).of(Fluids.WATER, DataComponentPatch.EMPTY)); }
 
     @Override protected NetDevice device() { return device; }
     public NetDevice cell() { return device; }
@@ -97,9 +101,9 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     List<TankEntity> beside() {
         List<TankEntity> out = new ArrayList<>(6);
         // A window that is still open on a broken tank asks once more. Its fluid went with the item, so it must not pool with the rest.
-        if (level != null && !isRemoved()) for (Direction d : Direction.values()) {
-            BlockPos at = getBlockPos().relative(d);
-            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof TankEntity t && !t.isRemoved()) out.add(t);
+        if (world != null && !isInvalid()) for (EnumFacing d : EnumFacing.values()) {
+            BlockPos at = getPos().offset(d);
+            if (world.isBlockLoaded(at) && world.getTileEntity(at) instanceof TankEntity t && !t.isInvalid()) out.add(t);
         }
         return out;
     }
@@ -117,14 +121,14 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         fluid = next;
         amount = n;
         int height = height(n);
-        if (other || height != shown) { shown = height; sync(); } else setChanged();
+        if (other || height != shown) { shown = height; sync(); } else markDirty();
     }
     /** A drop shows, and only a full tank looks full. */
     private static int height(long n) { return n <= 0 ? 0 : (int) Math.clamp(n * STEPS / Tanks.CAPACITY.get(), 1, STEPS); }
-    void settleSoon() { if (level instanceof ServerLevel server) server.scheduleTick(getBlockPos(), getBlockState().getBlock(), Pool.SETTLE); }
+    void settleSoon() { if (world instanceof WorldServer server) Levels.scheduleTick(server, getPos(), getBlockState().getBlock(), Pool.SETTLE); }
 
-    @Override public void setRemoved() { leave(); super.setRemoved(); }
-    @Override protected void breaking(ServerLevel level) {
+    @Override public void invalidate() { leave(); super.invalidate(); }
+    @Override protected void breaking(WorldServer level) {
         leave();
         // What is left of the tank may have to find a new level.
         for (TankEntity t : beside()) t.settleSoon();
@@ -145,7 +149,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     public @Nullable ResKey shownKey() { return fluid; }
     public int shown() { return shown; }
 
-    private static ItemStack one(ItemStack stack) { return stack.copyWithCount(1); }
+    private static ItemStack one(ItemStack stack) { return Stacks.copyWithCount(stack, 1); }
     static boolean container(ItemStack stack) {
         return !stack.isEmpty() && (Platform.GET.drain(one(stack)) != null || Platform.GET.fill(one(stack), Fluids.WATER, DataComponentPatch.EMPTY, 1_000) != null);
     }
@@ -153,26 +157,26 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
     public @Nullable ItemStack use(ItemStack stack) {
         Platform.Drained held = Platform.GET.drain(one(stack));
         if (held != null) {
-            ResKey key = Keys.in(level.registryAccess()).of(held.fluid(), held.patch());
+            ResKey key = Keys.in(Levels.registryAccess(world)).of(held.fluid(), held.patch());
             if (key == null || insert(key, held.amount(), false) < held.amount()) return null;
             insert(key, held.amount(), true);
-            level.playSound(null, getBlockPos(), held.fluid() == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1, 1);
+            Levels.playSound(world, null, getPos(), held.fluid() == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY, SoundCategory.BLOCKS, 1, 1);
             return held.left();
         }
         ResKey key = fluid();
         Fluid in = key == null ? null : Keys.fluid(key);
-        DataComponentPatch patch = key == null ? null : Keys.in(level.registryAccess()).patch(key);
+        DataComponentPatch patch = key == null ? null : Keys.in(Levels.registryAccess(world)).patch(key);
         Platform.Filled full = in == null || patch == null ? null : Platform.GET.fill(one(stack), in, patch, stored());
         if (full == null) return null;
         extract(key, full.amount(), true);
-        level.playSound(null, getBlockPos(), in == Fluids.LAVA ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1, 1);
+        Levels.playSound(world, null, getPos(), in == Fluids.LAVA ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL, SoundCategory.BLOCKS, 1, 1);
         return full.result();
     }
 
     @Override public void lines(Look look, Consumer<Component> out) {
         Pool p = pool();
         out.accept(p.fluid() == null ? Text.of("tank.empty_of", TankItem.buckets(p.capacity()))
-                : Text.of("tank.held", Keys.in(level.registryAccess()).name(p.fluid()), TankItem.buckets(p.stored()), TankItem.buckets(p.capacity())));
+                : Text.of("tank.held", Keys.in(Levels.registryAccess(world)).name(p.fluid()), TankItem.buckets(p.stored()), TankItem.buckets(p.capacity())));
         if (p.tanks.size() > 1) out.accept(Text.of("tank.joined", Text.count(p.tanks.size())));
     }
 
@@ -196,7 +200,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         shown = height(amount);
     }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         Tanks.Held held = components.get(Tanks.HELD.get());
         if (held == null || held.fluid().kind() == ResKey.Kind.ITEM || held.amount() <= 0) return;
@@ -209,6 +213,6 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         if (fluid != null && amount > 0) components.set(Tanks.HELD.get(), new Tanks.Held(fluid, amount));
     }
 
-    @Override public Component getDisplayName() { return device.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new TankMenu(id, inventory, this); }
+    @Override public Component title() { return device.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new TankMenu(id, inventory, this); }
 }

@@ -17,11 +17,11 @@ import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.UUIDUtil;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import net.minecraft.core.UUIDUtil;
 
 /** Save forms of the plain records in core. */
 public final class GraphCodecs {

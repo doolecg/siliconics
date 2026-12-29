@@ -1,0 +1,16 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "iii",
+    "iii",
+    "iii"
+  ],
+  "key": {
+    "i": {
+      "item": "siliconics:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:copper_block"
+  }
+}

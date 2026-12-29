@@ -10,7 +10,7 @@ import dev.siliconics.nas.Nas.Light;
 import dev.siliconics.network.GraphCodecs;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.Direction;
+import net.minecraft.util.EnumFacing;
 
 /**
  * The boxes a NAS block is drawn from: a case with an open front, and a tray with a lamp for each bay that holds a drive.
@@ -41,7 +41,7 @@ public final class NasLook {
         });
     }
 
-    static List<ModelBox> boxes(List<Light> lights, boolean on, Direction facing) {
+    static List<ModelBox> boxes(List<Light> lights, boolean on, EnumFacing facing) {
         int bays = lights.size(), rows = bays / 4;
         String front = bays <= 4 ? "block/nas_front" : bays <= 8 ? "block/nas_front_8" : "block/nas_front_12";
         // The opening, the first tray, the step from one row to the next and the height of a tray, as on the front picture.

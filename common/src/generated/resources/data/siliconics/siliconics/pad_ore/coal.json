@@ -1,4 +1,4 @@
 {
-  "block": "#minecraft:coal_ores",
+  "block": "#c:ores/coal",
   "weight": 20
 }

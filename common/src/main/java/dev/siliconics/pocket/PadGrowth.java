@@ -1,11 +1,11 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.States;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 
 /**
  * Makes plants on a pad grow faster. They get more of the turns the game gives by chance, so light, water, room and the
@@ -25,14 +25,14 @@ public final class PadGrowth {
     public static double times(int qubits, double speed) { return 1 + (double) qubits / Pockets.PAD_QUBITS_PER_GROWTH.get() * speed; }
 
     /** Call at every look with a whole pad. */
-    static WorldLoader.Status run(WorldLoader loader, ServerLevel level, Pad pad) {
+    static WorldLoader.Status run(WorldLoader loader, WorldServer level, Pad pad) {
         List<BlockPos> growing = new ArrayList<>();
         boolean any = false;
         for (BlockPos at : Mover.box(pad.low(), pad.space(Pockets.MAX_HEIGHT.get()))) {
-            BlockState s = level.getBlockState(at);
-            if (!s.is(Pockets.GROWS)) continue;
+            IBlockState s = level.getBlockState(at);
+            if (!States.is(s, Pockets.GROWS)) continue;
             any = true;
-            if (s.isRandomlyTicking()) growing.add(at.immutable());
+            if (States.isRandomlyTicking(s)) growing.add(at.toImmutable());
         }
         if (!any) return WorldLoader.Status.NO_PLANTS;
         if (growing.isEmpty()) return WorldLoader.Status.RIPE;
@@ -40,16 +40,16 @@ public final class PadGrowth {
         if (!loader.borrow(qubits)) return WorldLoader.Status.NO_QUBITS;
         long each = loader.upgrades().cost(Pockets.GROWTH_FE.get());
         if (loader.energy().stored() < each) return WorldLoader.Status.CHARGING;
-        double turns = turns(qubits, level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING)) * loader.upgrades().speed();
+        double turns = turns(qubits, level.getGameRules().getInt("randomTickSpeed")) * loader.upgrades().speed();
         for (BlockPos at : growing) {
-            int n = (int) turns + (level.getRandom().nextDouble() < turns - (int) turns ? 1 : 0);
+            int n = (int) turns + (level.rand.nextDouble() < turns - (int) turns ? 1 : 0);
             for (; n > 0; n--) {
                 // The turn before may have made a tree of it, or ripened it.
-                BlockState s = level.getBlockState(at);
-                if (!s.is(Pockets.GROWS) || !s.isRandomlyTicking()) break;
+                IBlockState s = level.getBlockState(at);
+                if (!States.is(s, Pockets.GROWS) || !States.isRandomlyTicking(s)) break;
                 if (loader.energy().stored() < each) return WorldLoader.Status.CHARGING;
                 loader.energy().extract(each, true);
-                s.randomTick(level, at, level.getRandom());
+                States.randomTick(s, level, at, level.rand);
             }
         }
         return WorldLoader.Status.GROWING;

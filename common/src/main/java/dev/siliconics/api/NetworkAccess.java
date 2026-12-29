@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,10 +36,10 @@ import org.jspecify.annotations.Nullable;
 public final class NetworkAccess {
     private final Networks networks;
     private final long device;
-    private final @Nullable Player player;
+    private final @Nullable EntityPlayer player;
     private final @Nullable UUID owner;
 
-    NetworkAccess(Networks networks, long device, Player player) {
+    NetworkAccess(Networks networks, long device, EntityPlayer player) {
         this.networks = networks;
         this.device = device;
         this.player = player;
@@ -70,7 +70,7 @@ public final class NetworkAccess {
     }
 
     /** The player entity this acts for, if opened with a player entity. Any thread. */
-    public @Nullable Player player() { return player; }
+    public @Nullable EntityPlayer player() { return player; }
 
     /** Whether the device is in a running network now. */
     public boolean online() { return network() != null; }
@@ -262,5 +262,5 @@ public final class NetworkAccess {
         return false;
     }
 
-    @Override public String toString() { return "NetworkAccess[device " + device + ", " + (player == null ? owner : player.getScoreboardName()) + "]"; }
+    @Override public String toString() { return "NetworkAccess[device " + device + ", " + (player == null ? owner : player.getName()) + "]"; }
 }

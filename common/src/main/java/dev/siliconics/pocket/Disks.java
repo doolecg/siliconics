@@ -3,55 +3,63 @@ package dev.siliconics.pocket;
 import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.BaseItem;
+import dev.siliconics.mc.BlockHitResult;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.ClipContext;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.EntityType;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.HitResult;
+import dev.siliconics.mc.InteractionResultHolder;
+import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.ResourceKey;
 import dev.siliconics.mc.Results;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.TooltipContext;
+import dev.siliconics.mc.TooltipFlag;
+import dev.siliconics.mc.UseOnContext;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** The disks a world loader takes: one holds a world, the others say what it does on its pad. */
 public final class Disks {
     private Disks() {}
 
-    private static void line(Consumer<Component> lines, Component text) { lines.accept(text.copy().withStyle(ChatFormatting.GRAY)); }
+    private static void line(Consumer<Component> lines, Component text) { lines.accept(text.copy().withStyle(TextFormatting.GRAY)); }
 
-    public static final class World extends Item {
-        World(Properties properties) { super(properties.stacksTo(1)); }
+    public static final class World extends BaseItem {
+        World(ItemProperties properties) { super(properties.stacksTo(1)); }
 
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
-            Pocket p = stack.get(Pockets.WORLD.get());
+            Pocket p = Stacks.get(stack, Pockets.WORLD.get());
             if (p == null) { line(lines, Text.of("world_disk.blank")); return; }
             line(lines, Text.of("world_disk.holds", p.width(), p.depth(), p.height(), Text.count(p.blocks())));
             line(lines, Text.of("world_disk.needs", Text.count(p.qubits()), Text.size(p.ramMb() * 1_000), Text.count(p.running())));
-            int first = stack.getOrDefault(Pockets.PRIORITY.get(), 0);
+            int first = Stacks.getOrDefault(stack, Pockets.PRIORITY.get(), 0);
             if (first != 0) line(lines, Text.of("world_disk.priority", first));
         }
     }
@@ -60,61 +68,61 @@ public final class Disks {
     private abstract static class Set extends HandTool {
         private final Supplier<? extends DataComponentType<?>> what;
         private final String cleared;
-        Set(Properties properties, Supplier<? extends DataComponentType<?>> what, String cleared) { super(properties.stacksTo(1)); this.what = what; this.cleared = cleared; }
+        Set(ItemProperties properties, Supplier<? extends DataComponentType<?>> what, String cleared) { super(properties.stacksTo(1)); this.what = what; this.cleared = cleared; }
 
-        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
-        private InteractionResult used(Level level, Player player, InteractionHand hand) {
-            ItemStack stack = player.getItemInHand(hand);
+        @Override public InteractionResultHolder<ItemStack> use(net.minecraft.world.World level, EntityPlayer player, EnumHand hand) { return Results.held(used(level, player, hand), player, hand); }
+        private EnumActionResult used(net.minecraft.world.World level, EntityPlayer player, EnumHand hand) {
+            ItemStack stack = player.getHeldItem(hand);
             // A click on a block that did not react comes here too.
-            if (!player.isSecondaryUseActive() || !stack.has(what.get()) || getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE).getType() == HitResult.Type.BLOCK) return InteractionResult.PASS;
-            if (player instanceof ServerPlayer to) {
-                stack.remove(what.get());
-                to.displayClientMessage(Text.of(cleared), true);
+            if (!player.isSneaking() || !Stacks.has(stack, what.get()) || Stacks.lookingAt(level, player, ClipContext.Fluid.NONE).getType() == HitResult.Type.BLOCK) return EnumActionResult.PASS;
+            if (player instanceof EntityPlayerMP to) {
+                Stacks.remove(stack, what.get());
+                Players.displayClientMessage(to, Text.of(cleared), true);
             }
-            return InteractionResult.SUCCESS;
+            return EnumActionResult.SUCCESS;
         }
     }
 
     /** Redstone ore reacts to a click itself, so this has to act before the block does. */
     public static final class Ore extends Set {
-        Ore(Properties properties) { super(properties, () -> Pockets.ORE.get(), "ore_disk.cleared"); }
+        Ore(ItemProperties properties) { super(properties, () -> Pockets.ORE.get(), "ore_disk.cleared"); }
 
-        @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
+        @Override protected EnumActionResult apply(ItemStack stack, UseOnContext context) {
             // A chest or a machine is there to be opened.
-            if (context.getLevel().getBlockEntity(context.getClickedPos()) != null) return InteractionResult.PASS;
-            if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
-            Block block = context.getLevel().getBlockState(context.getClickedPos()).getBlock();
-            boolean may = PadOre.mix(player.registryAccess()).has(block);
-            if (may) stack.set(Pockets.ORE.get(), BuiltInRegistries.BLOCK.getKey(block));
-            player.displayClientMessage(Text.of(may ? "ore_disk.set" : "ore_disk.refused", block.getName()), true);
-            return InteractionResult.SUCCESS;
+            if (context.getLevel().getTileEntity(context.getClickedPos()) != null) return EnumActionResult.PASS;
+            if (!(context.getPlayer() instanceof EntityPlayerMP player)) return EnumActionResult.SUCCESS;
+            IBlockState block = context.getLevel().getBlockState(context.getClickedPos());
+            boolean may = PadOre.mix(Entities.registryAccess(player)).has(block);
+            if (may) Stacks.set(stack, Pockets.ORE.get(), States.id(block));
+            Players.displayClientMessage(player, Text.of(may ? "ore_disk.set" : "ore_disk.refused", States.getName(block)), true);
+            return EnumActionResult.SUCCESS;
         }
 
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             line(lines, Text.of("ore_disk.tip"));
-            Block ore = ore(stack);
+            IBlockState ore = ore(stack);
             if (ore == null) { super.appendHoverText(stack, context, tooltip, flag); return; }
-            line(lines, Text.of("ore_disk.set", ore.getName()));
+            line(lines, Text.of("ore_disk.set", States.getName(ore)));
             line(lines, Text.of("loader.qubits", qubits(stack)));
         }
     }
 
 
-    public static final class Liquid extends Item {
-        Liquid(Properties properties) { super(properties.stacksTo(1)); }
+    public static final class Liquid extends BaseItem {
+        Liquid(ItemProperties properties) { super(properties.stacksTo(1)); }
 
-        @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
-        private InteractionResult used(Level level, Player player, InteractionHand hand) {
-            BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+        @Override public InteractionResultHolder<ItemStack> use(net.minecraft.world.World level, EntityPlayer player, EnumHand hand) { return Results.held(used(level, player, hand), player, hand); }
+        private EnumActionResult used(net.minecraft.world.World level, EntityPlayer player, EnumHand hand) {
+            BlockHitResult hit = Stacks.lookingAt(level, player, ClipContext.Fluid.SOURCE_ONLY);
             BlockPos at = hit.getBlockPos();
-            if (hit.getType() != HitResult.Type.BLOCK || level.getFluidState(at).isEmpty()) return InteractionResult.PASS;
-            if (!(player instanceof ServerPlayer to)) return InteractionResult.SUCCESS;
-            Fluid fluid = level.getFluidState(at).getType();
-            boolean may = level.getFluidState(at).is(Pockets.PAD_FLUIDS);
-            if (may) player.getItemInHand(hand).set(Pockets.FLUID.get(), BuiltInRegistries.FLUID.getKey(fluid));
-            to.displayClientMessage(Text.of(may ? "fluid_disk.set" : "fluid_disk.refused", name(fluid)), true);
-            return InteractionResult.SUCCESS;
+            if (hit.getType() != HitResult.Type.BLOCK || Levels.getFluidState(level, at).isEmpty()) return EnumActionResult.PASS;
+            if (!(player instanceof EntityPlayerMP to)) return EnumActionResult.SUCCESS;
+            Fluid fluid = Levels.getFluidState(level, at).getType();
+            boolean may = Levels.getFluidState(level, at).is(Pockets.PAD_FLUIDS);
+            if (may) Stacks.set(player.getHeldItem(hand), Pockets.FLUID.get(), BuiltInRegistries.FLUID.getKey(fluid));
+            Players.displayClientMessage(to, Text.of(may ? "fluid_disk.set" : "fluid_disk.refused", name(fluid)), true);
+            return EnumActionResult.SUCCESS;
         }
 
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
@@ -124,8 +132,8 @@ public final class Disks {
         }
     }
 
-    public static final class Growth extends Item {
-        Growth(Properties properties) { super(properties.stacksTo(1)); }
+    public static final class Growth extends BaseItem {
+        Growth(ItemProperties properties) { super(properties.stacksTo(1)); }
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             line(lines, Text.of("growth_disk.tip"));
@@ -135,32 +143,32 @@ public final class Disks {
 
     /** Used on a loader it notes its place, so it has to act before the screen of the loader opens. */
     public static final class Jump extends Set {
-        Jump(Properties properties) { super(properties, () -> Pockets.JUMP.get(), "jump_disk.cleared"); }
+        Jump(ItemProperties properties) { super(properties, () -> Pockets.JUMP.get(), "jump_disk.cleared"); }
 
-        @Override protected InteractionResult apply(ItemStack stack, UseOnContext context) {
-            if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof WorldLoader loader)) return InteractionResult.PASS;
-            if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
-            ServerLevel level = (ServerLevel) context.getLevel();
-            BlockPos at = loader.getBlockPos();
-            if (level.dimension().equals(Pockets.LEVEL)) player.displayClientMessage(Text.of("loader.jump_in_world"), true);
-            else if (!player.mayInteract(level, at) || !loader.allows(player, Right.MANAGE)) player.displayClientMessage(Component.translatable("siliconics.refused.manage"), true);
+        @Override protected EnumActionResult apply(ItemStack stack, UseOnContext context) {
+            if (!(context.getLevel().getTileEntity(context.getClickedPos()) instanceof WorldLoader loader)) return EnumActionResult.PASS;
+            if (!(context.getPlayer() instanceof EntityPlayerMP player)) return EnumActionResult.SUCCESS;
+            WorldServer level = (WorldServer) context.getLevel();
+            BlockPos at = loader.getPos();
+            if (Levels.dimension(level).equals(Pockets.LEVEL)) Players.displayClientMessage(player, Text.of("loader.jump_in_world"), true);
+            else if (!Players.mayInteract(player, level, at) || !loader.allows(player, Right.MANAGE)) Players.displayClientMessage(player, Component.translatable("siliconics.refused.manage"), true);
             else {
-                stack.set(Pockets.JUMP.get(), GlobalPos.of(level.dimension(), at));
-                player.displayClientMessage(Text.of("jump_disk.set", at.getX(), at.getY(), at.getZ()), true);
+                Stacks.set(stack, Pockets.JUMP.get(), GlobalPos.of(Levels.dimension(level), at));
+                Players.displayClientMessage(player, Text.of("jump_disk.set", at.getX(), at.getY(), at.getZ()), true);
             }
-            return InteractionResult.SUCCESS;
+            return EnumActionResult.SUCCESS;
         }
 
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
-            GlobalPos to = stack.get(Pockets.JUMP.get());
+            GlobalPos to = Stacks.get(stack, Pockets.JUMP.get());
             if (to == null) super.appendHoverText(stack, context, tooltip, flag);
             else line(lines, Text.of("jump_disk.holds", to.pos().getX(), to.pos().getY(), to.pos().getZ(), name(to.dimension())));
         }
     }
 
-    public static final class Mob extends Item {
-        Mob(Properties properties) { super(properties.stacksTo(1)); }
+    public static final class Mob extends BaseItem {
+        Mob(ItemProperties properties) { super(properties.stacksTo(1)); }
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             EntityType<?> kind = mob(stack);
@@ -170,55 +178,55 @@ public final class Disks {
         }
     }
     /** A mob disk is set before the mob reacts, or the player would ride the horse. */
-    static InteractionResult usedOn(Player player, Entity entity, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!stack.is(Pockets.MOB_DISK.get()) || !(entity instanceof LivingEntity)) return InteractionResult.PASS;
-        if (!(player instanceof ServerPlayer to)) return InteractionResult.SUCCESS;
-        EntityType<?> kind = entity.getType();
-        boolean may = entity instanceof net.minecraft.world.entity.Mob && kind.canSummon() && !kind.builtInRegistryHolder().is(Pockets.NOT_ON_PAD);
-        if (may) stack.set(Pockets.MOB.get(), BuiltInRegistries.ENTITY_TYPE.getKey(kind));
-        to.displayClientMessage(Text.of(may ? "mob_disk.set" : "mob_disk.refused", kind.getDescription()), true);
-        return InteractionResult.SUCCESS;
+    static EnumActionResult usedOn(EntityPlayer player, Entity entity, EnumHand hand) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (!Stacks.is(stack, Pockets.MOB_DISK.get()) || !(entity instanceof EntityLivingBase)) return EnumActionResult.PASS;
+        if (!(player instanceof EntityPlayerMP to)) return EnumActionResult.SUCCESS;
+        EntityType<?> kind = Entities.getType(entity);
+        boolean may = entity instanceof EntityLiving && kind.canSummon() && !kind.builtInRegistryHolder().is(Pockets.NOT_ON_PAD);
+        if (may) Stacks.set(stack, Pockets.MOB.get(), BuiltInRegistries.ENTITY_TYPE.getKey(kind));
+        Players.displayClientMessage(to, Text.of(may ? "mob_disk.set" : "mob_disk.refused", kind.getDescription()), true);
+        return EnumActionResult.SUCCESS;
     }
 
     /** The game itself has no names for dimensions. */
-    private static Component name(ResourceKey<Level> dimension) {
+    private static Component name(ResourceKey<net.minecraft.world.World> dimension) {
         ResourceLocation id = dimension.location();
         return Component.translatableWithFallback("dimension." + id.getNamespace() + "." + id.getPath(), id.getPath());
     }
-    private static Component name(Fluid fluid) { return fluid.defaultFluidState().createLegacyBlock().getBlock().getName(); }
+    private static Component name(Fluid fluid) { return fluid.getName(); }
 
     /** The ore an ore disk favours, or null if it has none or its mod is gone. */
-    static @Nullable Block ore(ItemStack disk) {
-        ResourceLocation id = disk.get(Pockets.ORE.get());
-        return id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+    static @Nullable IBlockState ore(ItemStack disk) {
+        ResourceLocation id = Stacks.get(disk, Pockets.ORE.get());
+        return id == null ? null : States.byId(id);
     }
     /** The kind a mob disk makes, or null if it is not set or its mod is gone. */
     static @Nullable EntityType<?> mob(ItemStack disk) {
-        ResourceLocation id = disk.get(Pockets.MOB.get());
+        ResourceLocation id = Stacks.get(disk, Pockets.MOB.get());
         return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }
     /** Whether a loader works on its pad with this disk for as long as it lies in it. */
     public static boolean works(ItemStack disk) {
-        return disk.is(Pockets.ORE_DISK.get()) || disk.is(Pockets.FLUID_DISK.get()) || disk.is(Pockets.GROWTH_DISK.get()) || disk.is(Pockets.JUMP_DISK.get()) || disk.is(Pockets.MOB_DISK.get());
+        return Stacks.is(disk, Pockets.ORE_DISK.get()) || Stacks.is(disk, Pockets.FLUID_DISK.get()) || Stacks.is(disk, Pockets.GROWTH_DISK.get()) || Stacks.is(disk, Pockets.JUMP_DISK.get()) || Stacks.is(disk, Pockets.MOB_DISK.get());
     }
     /** How many qubits one press of a button changes, and what a disk that works with nothing but qubits starts at. */
     public static final int STEP = 16;
     /** Whether the player chooses how many qubits this disk holds. */
-    public static boolean tunes(ItemStack disk) { return ore(disk) != null || disk.is(Pockets.GROWTH_DISK.get()) || mob(disk) != null; }
-    private static int least(ItemStack disk) { return disk.is(Pockets.ORE_DISK.get()) ? 0 : STEP; }
+    public static boolean tunes(ItemStack disk) { return ore(disk) != null || Stacks.is(disk, Pockets.GROWTH_DISK.get()) || mob(disk) != null; }
+    private static int least(ItemStack disk) { return Stacks.is(disk, Pockets.ORE_DISK.get()) ? 0 : STEP; }
     /** The qubits this disk makes a pad hold. */
     public static int qubits(ItemStack disk) {
-        if (disk.is(Pockets.JUMP_DISK.get())) return Pockets.JUMP_QUBITS.get();
-        return tunes(disk) ? hold(disk, disk.getOrDefault(Pockets.PAD_QUBITS.get(), least(disk))) : 0;
+        if (Stacks.is(disk, Pockets.JUMP_DISK.get())) return Pockets.JUMP_QUBITS.get();
+        return tunes(disk) ? hold(disk, Stacks.getOrDefault(disk, Pockets.PAD_QUBITS.get(), least(disk))) : 0;
     }
     /** What a press of a button with this step would set it to. */
     public static int next(ItemStack disk, int by) { return hold(disk, qubits(disk) + by); }
     /** What a disk that holds qubits is set to, or null. */
     public static @Nullable Component set(ItemStack disk) {
-        if (ore(disk) instanceof Block ore) return ore.getName();
-        if (disk.is(Pockets.GROWTH_DISK.get())) return Text.of("loader.plants");
-        if (disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return name(to.dimension());
+        if (ore(disk) instanceof Block ore) return States.getName(ore);
+        if (Stacks.is(disk, Pockets.GROWTH_DISK.get())) return Text.of("loader.plants");
+        if (Stacks.get(disk, Pockets.JUMP.get()) instanceof GlobalPos to) return name(to.dimension());
         return mob(disk) instanceof EntityType<?> kind ? kind.getDescription() : null;
     }
     static int hold(ItemStack disk, int qubits) {
@@ -228,7 +236,7 @@ public final class Disks {
 
     /** The fluid a fluid disk is set to, or null. */
     static @Nullable Fluid fluid(ItemStack disk) {
-        ResourceLocation id = disk.get(Pockets.FLUID.get());
+        ResourceLocation id = Stacks.get(disk, Pockets.FLUID.get());
         return id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
     }
 }

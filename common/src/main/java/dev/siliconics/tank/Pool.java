@@ -1,6 +1,9 @@
 package dev.siliconics.tank;
 
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.Positions;
+import dev.siliconics.mc.Tiles;
 import dev.siliconics.network.Network;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -10,7 +13,6 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.world.level.ChunkPos;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -37,13 +39,13 @@ final class Pool {
     private Pool(List<TankEntity> tanks, boolean apart) {
         this.tanks = tanks;
         this.apart = apart;
-        tanks.sort(Comparator.comparingInt(t -> t.getBlockPos().getY()));
+        tanks.sort(Comparator.comparingInt(t -> t.getPos().getY()));
         capacity = tanks.size() * Tanks.CAPACITY.get();
         Set<Long> seen = new HashSet<>();
         for (TankEntity t : tanks) {
             t.pool = this;
             if (t.amount > 0) { fluid = t.fluid; stored += t.amount; }
-            if (seen.add(ChunkPos.asLong(t.getBlockPos()))) chunks.add(t);
+            if (seen.add(Positions.chunkLong(t.getPos()))) chunks.add(t);
         }
         // Blocks that were filled apart find their common level.
         moved = true;
@@ -94,7 +96,7 @@ final class Pool {
         fluid = stored > 0 ? key : null;
         if (!moved) {
             moved = true;
-            for (TankEntity t : chunks) t.setChanged();
+            for (TankEntity t : chunks) t.markDirty();
             tanks.getFirst().settleSoon();
         }
         Set<Network> told = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -114,8 +116,8 @@ final class Pool {
         moved = false;
         long left = stored, each = Tanks.CAPACITY.get();
         for (int i = 0, end; i < tanks.size(); i = end) {
-            int y = tanks.get(i).getBlockPos().getY();
-            for (end = i; end < tanks.size() && tanks.get(end).getBlockPos().getY() == y; ) end++;
+            int y = tanks.get(i).getPos().getY();
+            for (end = i; end < tanks.size() && tanks.get(end).getPos().getY() == y; ) end++;
             // The last layer also takes what no longer fits because the setting was lowered.
             long layer = end == tanks.size() ? left : Math.min(left, each * (end - i));
             left -= layer;
@@ -135,7 +137,7 @@ final class Pool {
         int now = signal();
         if (now == signalled) return;
         signalled = now;
-        for (TankEntity t : tanks) if (t.getLevel() != null) t.getLevel().updateNeighbourForOutputSignal(t.getBlockPos(), t.getBlockState().getBlock());
+        for (TankEntity t : tanks) if (t.getWorld() != null) Levels.updateNeighbourForOutputSignal(t.getWorld(), t.getPos(), Tiles.getBlockState(t).getBlock());
     }
 
     void dissolve() {

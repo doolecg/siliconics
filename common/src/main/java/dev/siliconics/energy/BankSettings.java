@@ -2,7 +2,8 @@ package dev.siliconics.energy;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.StringRepresentable;
+import dev.siliconics.mc.GameCodecs;
+import net.minecraft.util.IStringSerializable;
 
 /**
  * What a player set for a whole power bank.
@@ -15,11 +16,11 @@ record BankSettings(long in, long out, When takes, When gives) {
     static final BankSettings DEFAULT = new BankSettings(MOST, MOST, When.ALWAYS, When.ALWAYS);
 
     /** What redstone has to say for energy to move. */
-    public enum When implements StringRepresentable {
+    public enum When implements IStringSerializable {
         ALWAYS, SIGNAL, NO_SIGNAL, NEVER;
 
-        static final Codec<When> CODEC = StringRepresentable.fromEnum(When::values);
-        @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+        static final Codec<When> CODEC = GameCodecs.fromEnum(When::values);
+        @Override public String getName() { return name().toLowerCase(java.util.Locale.ROOT); }
         boolean needsSignal() { return this == SIGNAL || this == NO_SIGNAL; }
         boolean allows(boolean signal) { return this == ALWAYS || this == (signal ? SIGNAL : NO_SIGNAL); }
         When next() { return values()[(ordinal() + 1) % values().length]; }

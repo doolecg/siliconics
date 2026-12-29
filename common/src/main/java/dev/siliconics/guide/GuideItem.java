@@ -1,20 +1,21 @@
 package dev.siliconics.guide;
 
-import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.BaseItem;
+import dev.siliconics.mc.InteractionResultHolder;
+import dev.siliconics.mc.ItemProperties;
 import dev.siliconics.mc.Results;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.Level;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.world.World;
 
-public final class GuideItem extends Item {
-    public GuideItem(Properties properties) { super(properties); }
+public final class GuideItem extends BaseItem {
+    public GuideItem(ItemProperties properties) { super(properties); }
 
-    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) { return Results.held(used(level, player, hand), player, hand); }
-    private InteractionResult used(Level level, Player player, InteractionHand hand) {
-        if (level.isClientSide()) Guide.open.accept(null);
-        return InteractionResult.SUCCESS;
+    @Override public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, EnumHand hand) { return Results.held(used(level, player, hand), player, hand); }
+    private EnumActionResult used(World level, EntityPlayer player, EnumHand hand) {
+        if (level.isRemote) Guide.open.accept(null);
+        return EnumActionResult.SUCCESS;
     }
 }

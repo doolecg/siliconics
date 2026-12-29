@@ -4,11 +4,27 @@ import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Slots;
+import dev.siliconics.block.Ticks;
 import dev.siliconics.block.Upgrades;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.quantum.OreMix;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.EntityType;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.GlobalPos;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.mc.WorldlyContainer;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.overlay.Look;
@@ -25,30 +41,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.Vec3i;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3i;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -56,7 +60,7 @@ import org.jspecify.annotations.Nullable;
  * back. With one of the other disks it works on the pad for as long as the disk lies in it. The sums for all of this are done by a quantum computer,
  * so one has to run on the same network.
  */
-public final class WorldLoader extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Overlay, Slots, Audible {
+public final class WorldLoader extends MachineEntity implements Ticks, MenuProvider, WorldlyContainer, Faces.Energy, Overlay, Slots, Audible {
     static final int LOOK_EVERY = 20;
 
     /** What it does or waits for. The name is part of a translation key. */
@@ -72,13 +76,13 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     record Note(String key, boolean good, @Nullable BlockPos at) {}
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
-    private final Buffer energy = new Buffer(Pockets.LOADER_FE.get(), this::setChanged);
-    private final Upgrades modules = new Upgrades(true, this::setChanged);
+    private final Buffer energy = new Buffer(Pockets.LOADER_FE.get(), this::markDirty);
+    private final Upgrades modules = new Upgrades(true, this::markDirty);
     private final PowerFeed feed = new PowerFeed(this, "block.siliconics.world_loader", energy, Pockets.LOADER_RATE::get) {
         @Override public boolean canWait() { return true; }
         @Override public int ports() { return 1; }
         @Override public boolean accepts(CableType type) { return true; }
-        @Override public boolean open(ServerPlayer player) { return WorldLoader.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return WorldLoader.this.open(player); }
     };
     final PadJump jump = new PadJump();
     private final PadMobs mobs = new PadMobs();
@@ -89,7 +93,9 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     private @Nullable Note note;
     private Pad.Found pad = new Pad.Found(null, "no_pad");
 
-    public WorldLoader(BlockPos pos, BlockState state) { super(Pockets.LOADER.entity().get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public WorldLoader() { this(BlockPos.ORIGIN, null); }
+    public WorldLoader(BlockPos pos, @Nullable IBlockState state) { super(Pockets.LOADER.entity().get(), pos, state); }
 
     @Override public void hum(Audible.Voices out) { if (getBlockState().getValue(MachineBlock.LIT)) out.add(Sounds.LOADER_LOOP, Sounds.AS_MADE); }
 
@@ -102,29 +108,29 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     public String said() { return note == null ? "" : note.key(); }
     Pad.Found pad() { return pad; }
     ItemStack disk() { return items.getFirst(); }
-    boolean lost() { return disk().has(Pockets.WORLD.get()) && world() == null; }
-    private @Nullable Pocket world() { return level instanceof ServerLevel s ? Pockets.on(s.getServer(), disk()) : null; }
+    boolean lost() { return Stacks.has(disk(), Pockets.WORLD.get()) && world() == null; }
+    private @Nullable Pocket world() { return world instanceof WorldServer s ? Pockets.on(s.getMinecraftServer(), disk()) : null; }
 
-    public void height(int blocks) { height = Math.max(1, Math.min(Pockets.MAX_HEIGHT.get(), blocks)); note = null; setChanged(); }
-    public void toggle() { on = !on; setChanged(); }
+    public void height(int blocks) { height = Math.max(1, Math.min(Pockets.MAX_HEIGHT.get(), blocks)); note = null; markDirty(); }
+    public void toggle() { on = !on; markDirty(); }
     /** Sets how many qubits the disk makes this pad hold. */
     void qubits(int wanted) {
         if (!Disks.tunes(disk())) return;
-        disk().set(Pockets.PAD_QUBITS.get(), Disks.hold(disk(), wanted));
-        setChanged();
+        Stacks.set(disk(), Pockets.PAD_QUBITS.get(), Disks.hold(disk(), wanted));
+        markDirty();
     }
     /** Takes these qubits, or keeps them. Every look has to ask again. */
-    boolean borrow(int qubits) { return Lending.lend(feed.network(), feed.id(), disk().getHoverName(), qubits) != null; }
+    boolean borrow(int qubits) { return Lending.lend(feed.network(), feed.id(), Stacks.getHoverName(disk()), qubits) != null; }
     /** The ores for this pad, with the one its disk favours. */
-    private OreMix<Block> ores(ServerLevel level) {
-        OreMix<Block> mix = PadOre.mix(level.registryAccess());
-        Block chosen = Disks.ore(disk());
+    private OreMix<IBlockState> ores(WorldServer level) {
+        OreMix<IBlockState> mix = PadOre.mix(Levels.registryAccess(level));
+        IBlockState chosen = Disks.ore(disk());
         if (chosen != null) mix.favour(chosen, 1 + Disks.qubits(disk()) / (double) Pockets.PAD_QUBITS_PER_WEIGHT.get());
         return mix;
     }
     /** The part of the pad the favoured ore gets, from 0 to 1. 0 if the disk favours none or no pad can make it. */
-    double share(ServerLevel level) {
-        Block chosen = disk().is(Pockets.ORE_DISK.get()) ? Disks.ore(disk()) : null;
+    double share(WorldServer level) {
+        IBlockState chosen = Stacks.is(disk(), Pockets.ORE_DISK.get()) ? Disks.ore(disk()) : null;
         return chosen == null ? 0 : ores(level).share(chosen);
     }
     /** The quantum computer on the same network, where one that runs comes before one that does not, or null. */
@@ -137,30 +143,30 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     }
     private boolean served() { return computer() instanceof Pockets.Keeper k && k.started(); }
     private Note unserved() { return refuse(computer() == null ? "no_computer" : "computer_off", null); }
-    void look(ServerLevel level) { pad = Pad.find(level, getBlockPos()); }
+    void look(WorldServer level) { pad = Pad.find(level, getPos()); }
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         ItemStack disk = disk();
         Pocket world = disk.isEmpty() ? null : world();
-        if (world != null) Pockets.hold(level.getServer(), world.id());
-        if (status == Status.READY && on && pad.pad() != null && level.getGameTime() % PadJump.EVERY == 0 && disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
+        if (world != null) Pockets.hold(level.getMinecraftServer(), world.id());
+        if (status == Status.READY && on && pad.pad() != null && level.getTotalWorldTime() % PadJump.EVERY == 0 && Stacks.get(disk, Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
         if (pad.pad() != null) jump.glow(level, pad.pad());
         if (!Disks.works(disk)) { status = Status.IDLE; MachineBlock.lit(this, world != null); return; }
-        if ((level.getGameTime() + getBlockPos().asLong()) % LOOK_EVERY != 0) return;
+        if ((level.getTotalWorldTime() + getPos().toLong()) % LOOK_EVERY != 0) return;
         status = on ? work(level, disk) : Status.OFF;
         MachineBlock.lit(this, status.good && status != Status.OFF);
     }
 
     // ------------------------------------------------------------------ working on the pad
-    private Status work(ServerLevel level, ItemStack disk) {
-        boolean wet = disk.is(Pockets.FLUID_DISK.get()), grows = disk.is(Pockets.GROWTH_DISK.get()), jumps = disk.is(Pockets.JUMP_DISK.get()), breeds = disk.is(Pockets.MOB_DISK.get());
+    private Status work(WorldServer level, ItemStack disk) {
+        boolean wet = Stacks.is(disk, Pockets.FLUID_DISK.get()), grows = Stacks.is(disk, Pockets.GROWTH_DISK.get()), jumps = Stacks.is(disk, Pockets.JUMP_DISK.get()), breeds = Stacks.is(disk, Pockets.MOB_DISK.get());
         Fluid fluid = Disks.fluid(disk);
         EntityType<?> kind = Disks.mob(disk);
         if (wet && fluid == null) return Status.NO_FLUID;
-        if (jumps && (disk.get(Pockets.JUMP.get()) == null || disk.get(Pockets.JUMP.get()).equals(GlobalPos.of(level.dimension(), getBlockPos())))) return Status.NO_TARGET;
+        if (jumps && (Stacks.get(disk, Pockets.JUMP.get()) == null || Stacks.get(disk, Pockets.JUMP.get()).equals(GlobalPos.of(Levels.dimension(level), getPos())))) return Status.NO_TARGET;
         if (breeds && kind == null) return Status.NO_MOB;
         if (jumps && !Pockets.JUMP_ON.get() || breeds && Pockets.MOST_MOBS.get() == 0 || (grows || breeds) && Pockets.PAD_MOST_QUBITS.get() == 0) return Status.SWITCHED_OFF;
-        if (jumps && level.dimension().equals(Pockets.LEVEL)) { refuse("jump_in_world", null); return Status.PAD; }
+        if (jumps && Levels.dimension(level).equals(Pockets.LEVEL)) { refuse("jump_in_world", null); return Status.PAD; }
         if (!served()) return Status.NO_COMPUTER;
         look(level);
         note = null;
@@ -168,14 +174,14 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         Pad p = pad.pad();
         return grows ? PadGrowth.run(this, level, p) : jumps ? jump.look(this, level, p) : breeds ? mobs.run(this, level, p, kind) : fill(level, p, fluid, wet);
     }
-    private Status fill(ServerLevel level, Pad p, @Nullable Fluid fluid, boolean wet) {
-        OreMix<Block> ores = wet ? null : ores(level);
+    private Status fill(WorldServer level, Pad p, @Nullable Fluid fluid, boolean wet) {
+        OreMix<IBlockState> ores = wet ? null : ores(level);
         // An ore that is gone leaves a plain disk, which needs no qubits.
-        if (!wet && Disks.qubits(disk()) > 0 && Disks.ore(disk()) instanceof Block chosen && ores.has(chosen) && !borrow(Disks.qubits(disk()))) return Status.NO_QUBITS;
+        if (!wet && Disks.qubits(disk()) > 0 && Disks.ore(disk()) instanceof IBlockState chosen && ores.has(chosen) && !borrow(Disks.qubits(disk()))) return Status.NO_QUBITS;
         List<BlockPos> empty = new ArrayList<>();
         for (BlockPos at : Mover.box(p.low(), p.space(1))) {
-            BlockState s = level.getBlockState(at);
-            if (s.isAir() || wet && s.getBlock() == fluid.defaultFluidState().createLegacyBlock().getBlock() && !s.getFluidState().isSource()) empty.add(at.immutable());
+            IBlockState s = level.getBlockState(at);
+            if (States.isAir(s) || wet && s.getBlock() == fluid.defaultFluidState().createLegacyBlock().getBlock() && !States.getFluidState(s).isSource()) empty.add(at.toImmutable());
         }
         if (empty.isEmpty()) return Status.FULL;
         if (wet) {
@@ -186,22 +192,22 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         // It pays for the whole pad at once, or for as much of it as its store can hold.
         int n = each == 0 ? empty.size() : (int) Math.min(empty.size(), energy.capacity() / each);
         if (energy.stored() < n * each || n == 0) return Status.CHARGING;
-        if (level.getGameTime() - filled < modules.ticks(Pockets.PAD_SECONDS.get() * 20)) return Status.COOLING;
+        if (level.getTotalWorldTime() - filled < modules.ticks(Pockets.PAD_SECONDS.get() * 20)) return Status.COOLING;
         if (!p.mayBuild(level, owner())) { note = new Note("protected", false, p.low()); return Status.PAD; }
         if (!wet && ores.pick(() -> 0) == null) return Status.NO_ORES;
-        for (int i = 0; i < n; i++) level.setBlockAndUpdate(empty.get(i), wet ? fluid.defaultFluidState().createLegacyBlock() : ores.pick(level.getRandom()::nextDouble).defaultBlockState());
+        for (int i = 0; i < n; i++) level.setBlockState(empty.get(i), wet ? fluid.defaultFluidState().createLegacyBlock() : ores.pick(level.rand::nextDouble));
         energy.extract(n * each, true);
-        filled = level.getGameTime();
-        setChanged();
-        Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
+        filled = level.getTotalWorldTime();
+        markDirty();
+        Sounds.play(level, getPos(), Sounds.QUANTUM_LINK);
         return Status.COOLING;
     }
     /** A place beside the pad where fluid would run off, or null. */
-    private static @Nullable BlockPos gap(ServerLevel level, Pad p) {
-        for (BlockPos at : Mover.box(p.low(), p.space(1))) for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos beside = at.relative(d), in = beside.subtract(p.low());
+    private static @Nullable BlockPos gap(WorldServer level, Pad p) {
+        for (BlockPos at : Mover.box(p.low(), p.space(1))) for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+            BlockPos beside = at.offset(d), in = beside.subtract(p.low());
             if (in.getX() >= 0 && in.getZ() >= 0 && in.getX() < p.width() && in.getZ() < p.depth()) continue;
-            if (!level.getBlockState(beside).isFaceSturdy(level, beside, d.getOpposite())) return beside;
+            if (!States.isFaceSturdy(level.getBlockState(beside), level, beside, d.getOpposite())) return beside;
         }
         return null;
     }
@@ -209,24 +215,24 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     // ------------------------------------------------------------------ worlds
     private UUID ownerOr(UUID otherwise) { return owner() == null ? otherwise : owner(); }
     /** FE the next store or load takes, or 0 while there is nothing to do. */
-    long cost(ServerLevel level) {
+    long cost(WorldServer level) {
         Pocket w = world();
         if (w != null) return modules.cost(Pocket.moving(w.blocks()));
-        return pad.pad() == null || !disk().is(Pockets.DISK.get()) ? 0 : modules.cost(Pocket.moving(Mover.count(level, pad.pad().low(), pad.pad().space(height()))));
+        return pad.pad() == null || !Stacks.is(disk(), Pockets.DISK.get()) ? 0 : modules.cost(Pocket.moving(Mover.count(level, pad.pad().low(), pad.pad().space(height()))));
     }
 
     Note refuse(String why, @Nullable BlockPos at) { return note = new Note(why, false, at); }
 
     /** Takes what stands on the pad on to the disk. Returns what happened. */
-    public boolean store(ServerLevel level, UUID by) {
+    public boolean store(WorldServer level, UUID by) {
         look(level);
         Pad p = pad.pad();
-        Vec3i size = p == null ? Vec3i.ZERO : p.space(height());
-        if (!Pockets.ready(level.getServer())) refuse("no_dimension", null);
+        Vec3i size = p == null ? Vec3i.NULL_VECTOR : p.space(height());
+        if (!Pockets.ready(level.getMinecraftServer())) refuse("no_dimension", null);
         else if (!served()) unserved();
-        else if (!disk().is(Pockets.DISK.get()) || world() != null) refuse("no_blank", null);
+        else if (!Stacks.is(disk(), Pockets.DISK.get()) || world() != null) refuse("no_blank", null);
         else if (p == null) refuse(pad.fault(), null);
-        else if (p.low().getY() + height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
+        else if (p.low().getY() + height() > (Levels.getMaxBuildHeight(level) - 1)) refuse("too_high", null);
         else if (Mover.count(level, p.low(), size) == 0) refuse("nothing", null);
         else if (!ported(level, p, size)) refuse("no_port", null);
         else if (Mover.problem(level, p.low(), size, ownerOr(by)) instanceof Mover.Problem problem) refuse(problem.why(), problem.at());
@@ -237,15 +243,15 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
             Pocket w = Pockets.store(level, p.low(), size);
             if (w == null) { refuse("in_the_way", p.low()); return false; }
             energy.extract(fe, true);
-            disk().set(Pockets.WORLD.get(), w);
-            Pockets.hold(level.getServer(), w.id());
-            for (Entity e : inside) if (e instanceof ServerPlayer player) player.displayClientMessage(Text.of("pocket.inside"), true);
+            Stacks.set(disk(), Pockets.WORLD.get(), w);
+            Pockets.hold(level.getMinecraftServer(), w.id());
+            for (Entity e : inside) if (e instanceof EntityPlayerMP player) Players.displayClientMessage(player, Text.of("pocket.inside"), true);
             return done(level, "stored");
         }
         return false;
     }
     /** Puts the world on the disk back on the pad. The disk is blank afterwards. */
-    public boolean load(ServerLevel level, UUID by) {
+    public boolean load(WorldServer level, UUID by) {
         look(level);
         Pad p = pad.pad();
         Pocket w = world();
@@ -253,7 +259,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else if (!served()) unserved();
         else if (p == null) refuse(pad.fault(), null);
         else if (p.width() < w.width() || p.depth() < w.depth()) refuse("pad_small", null);
-        else if (p.low().getY() + w.height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
+        else if (p.low().getY() + w.height() > (Levels.getMaxBuildHeight(level) - 1)) refuse("too_high", null);
         else if (!p.mayBuild(level, ownerOr(by))) refuse("protected", p.low());
         else if (inTheWay(level, p, w) instanceof BlockPos at) refuse("in_the_way", at);
         else {
@@ -261,19 +267,19 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
             if (energy.stored() < fe) { refuse("no_energy", null); return false; }
             if (!Pockets.release(w, level, p.low())) { refuse("in_the_way", p.low()); return false; }
             energy.extract(fe, true);
-            disk().remove(Pockets.WORLD.get());
+            Stacks.remove(disk(), Pockets.WORLD.get());
             return done(level, "loaded");
         }
         return false;
     }
     /** Whether there is a world port on the pad. Without one nothing could get into the world or out of it. */
-    private static boolean ported(ServerLevel level, Pad p, Vec3i size) {
-        for (BlockPos at : Mover.box(p.low(), size)) if (level.getBlockEntity(at) instanceof CableEntity c && c.parts().stream().anyMatch(WorldSocket.class::isInstance)) return true;
+    private static boolean ported(WorldServer level, Pad p, Vec3i size) {
+        for (BlockPos at : Mover.box(p.low(), size)) if (level.getTileEntity(at) instanceof CableEntity c && c.parts().stream().anyMatch(WorldSocket.class::isInstance)) return true;
         return false;
     }
 
     /** Hands the world on the disk to the computer, which then runs it. */
-    public boolean send(ServerPlayer by) {
+    public boolean send(EntityPlayerMP by) {
         Pockets.Keeper to = computer();
         int slot = to == null ? -1 : to.worlds().free();
         if (world() == null) refuse("no_world", null);
@@ -283,38 +289,38 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else {
             to.worlds().put(slot, items.set(0, ItemStack.EMPTY));
             note = new Note("sent", true, null);
-            setChanged();
+            markDirty();
             return true;
         }
         return false;
     }
     /** Takes a disk back out of the computer. Its world stops, and nobody in it is harmed while the disk lies here. */
-    public boolean fetch(ServerPlayer by, int slot) {
+    public boolean fetch(EntityPlayerMP by, int slot) {
         Pockets.Keeper from = computer();
         if (from == null || slot < 0 || slot >= WorldBay.SLOTS || !disk().isEmpty() || from.worlds().disk(slot).isEmpty()) return false;
         if (!from.allows(by, Right.MANAGE)) { refuse("not_yours", null); return false; }
         items.set(0, from.worlds().take(slot));
         note = null;
-        setChanged();
+        markDirty();
         return true;
     }
-    private static @Nullable BlockPos inTheWay(ServerLevel level, Pad p, Pocket w) {
-        for (BlockPos at : Mover.box(p.low(), w.size())) if (!level.getBlockState(at).isAir()) return at.immutable();
-        for (Entity e : Mover.inside(level, p.low(), w.size())) if (e instanceof Player) return e.blockPosition();
+    private static @Nullable BlockPos inTheWay(WorldServer level, Pad p, Pocket w) {
+        for (BlockPos at : Mover.box(p.low(), w.size())) if (!States.isAir(level.getBlockState(at))) return at.toImmutable();
+        for (Entity e : Mover.inside(level, p.low(), w.size())) if (e instanceof EntityPlayer) return Entities.blockPosition(e);
         return null;
     }
-    private boolean done(ServerLevel level, String key) {
+    private boolean done(WorldServer level, String key) {
         note = new Note(key, true, null);
-        setChanged();
-        Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
+        markDirty();
+        Sounds.play(level, getPos(), Sounds.QUANTUM_LINK);
         return true;
     }
 
     // ------------------------------------------------------------------ block entity
     @Override protected NetDevice device() { return feed; }
     @Override public Upgrades upgrades() { return modules; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
-    @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, this); }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return energy.intake(); }
+    @Override protected void broken(WorldServer level, BlockPos pos) { Containers.dropContents(level, pos, this); }
     @Override protected void save(ValueOutput out) {
         ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
         energy.save(out);
@@ -335,24 +341,24 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
 
     // ------------------------------------------------------------------ container
     @Override public boolean isEmpty() { return disk().isEmpty(); }
-    @Override public ItemStack removeItem(int slot, int count) { note = null; setChanged(); return ContainerHelper.removeItem(items, slot, count); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); note = null; setChanged(); }
-    @Override public int getMaxStackSize() { return 1; }
+    @Override public ItemStack decrStackSize(int slot, int count) { note = null; markDirty(); return ContainerHelper.removeItem(items, slot, count); }
+    @Override public void setInventorySlotContents(int slot, ItemStack stack) { items.set(slot, stack); note = null; markDirty(); }
+    @Override public int getInventoryStackLimit() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return Containers.stillValidBlockEntity(this, player); }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return Stacks.is(stack, Pockets.DISK.get()) || Disks.works(stack); }
     // Disks go in and out by hand only, so that a hopper cannot take a world past the rights of its owner.
-    @Override public int[] getSlotsForFace(Direction side) { return new int[0]; }
-    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return false; }
+    @Override public int[] getSlotsForFace(EnumFacing side) { return new int[0]; }
+    @Override public boolean canInsertItem(int slot, ItemStack stack, @Nullable EnumFacing side) { return false; }
+    @Override public boolean canExtractItem(int slot, ItemStack stack, EnumFacing side) { return false; }
 
     @Override public void lines(Look look, Consumer<Component> out) {
-        out.accept(Text.of(disk().isEmpty() ? "loader.insert" : !disk().is(Pockets.DISK.get()) ? "loader.status." + status.name().toLowerCase(Locale.ROOT)
+        out.accept(Text.of(disk().isEmpty() ? "loader.insert" : !Stacks.is(disk(), Pockets.DISK.get()) ? "loader.status." + status.name().toLowerCase(Locale.ROOT)
                 : lost() ? "loader.lost" : world() != null ? "loader.ready_load" : "loader.ready_store"));
         if (computer() == null) out.accept(Text.of("loader.no_computer"));
         out.accept(Text.of("machine.energy", Text.count(energy.stored()), Text.count(energy.capacity())));
     }
 
-    @Override public Component getDisplayName() { return feed.name(); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new LoaderMenu(id, inventory, this); }
+    @Override public Component title() { return feed.name(); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new LoaderMenu(id, inventory, this); }
 }

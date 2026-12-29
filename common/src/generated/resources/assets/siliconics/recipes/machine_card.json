@@ -1,0 +1,17 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "siliconics:blank_card"
+    },
+    {
+      "item": "minecraft:crafting_table"
+    },
+    {
+      "item": "siliconics:chip_advanced"
+    }
+  ],
+  "result": {
+    "item": "siliconics:machine_card"
+  }
+}

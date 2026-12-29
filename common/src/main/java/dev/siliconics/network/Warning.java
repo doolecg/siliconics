@@ -1,6 +1,6 @@
 package dev.siliconics.network;
 
-import net.minecraft.network.chat.Component;
+import dev.siliconics.mc.Component;
 
 /**
  * Something a player should look at.

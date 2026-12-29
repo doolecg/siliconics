@@ -9,5 +9,5 @@
  "steps": [
   {"ticks": 50, "caption": "siliconics.scene.port_plate.1", "at": [2, 1, 1]},
   {"ticks": 50, "caption": "siliconics.scene.port_plate.2", "show": ["plates"], "at": [1, 1, 1], "highlight": {"from": [1, 1, 1], "to": [1, 1, 1]}},
-  {"ticks": 60, "caption": "siliconics.scene.port_plate.3", "change": [{"id": "furnace", "state": "minecraft:furnace[facing=north,lit=true]"}], "move": {"item": "minecraft:raw_iron", "path": [[4.5, 1.8, 1.5], [0.5, 1.8, 1.5]]}, "at": [0, 1, 1]},
+  {"ticks": 60, "caption": "siliconics.scene.port_plate.3", "change": [{"id": "furnace", "state": "minecraft:furnace[facing=north,lit=true]"}], "move": {"item": "minecraft:iron_ore", "path": [[4.5, 1.8, 1.5], [0.5, 1.8, 1.5]]}, "at": [0, 1, 1]},
   {"ticks": 60, "caption": "siliconics.scene.port_plate.4", "change": [{"id": "furnace", "state": "minecraft:furnace[facing=north]"}], "move": {"item": "minecraft:iron_ingot", "path": [[0.5, 1.8, 1.5], [4.5, 1.8, 1.5]]}, "at": [4, 1, 1]}]}

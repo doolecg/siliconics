@@ -1,11 +1,10 @@
 package dev.siliconics.client.sound;
 
 import dev.siliconics.core.sound.Hums;
+import dev.siliconics.mc.AbstractTickableSoundInstance;
 import dev.siliconics.sound.Sounds;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * One hum, however many blocks make it. It fades and slides towards what {@link HumManager} last asked for, so that walking from one
@@ -15,11 +14,13 @@ final class HumLoop extends AbstractTickableSoundInstance {
     /** Volume and pitch gained or lost each tick, so a full fade takes a second. */
     private static final float FADE = 0.05f, SLIDE = 0.01f;
 
+    private final int range;
     private float wantedVolume, wantedPitch;
     private double wantedX, wantedY, wantedZ;
 
     HumLoop(Sounds.Cue cue, BlockPos pos, float volume, float pitch) {
-        super(cue.event().get(), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
+        super(cue.event().get(), SoundCategory.BLOCKS);
+        range = cue.range();
         this.looping = true;
         this.volume = 0;
         this.pitch = pitch;
@@ -39,10 +40,9 @@ final class HumLoop extends AbstractTickableSoundInstance {
 
     void fadeOut() { wantedVolume = 0; }
 
-    /** It starts silent and fades in, which the game would otherwise refuse to play. */
-    @Override public boolean canStartSilent() { return true; }
+    @Override public float getVolume() { return super.getVolume() * SoundClient.reaches(x, y, z, range); }
 
-    @Override public void tick() {
+    @Override protected void change() {
         volume = Hums.fade(volume, wantedVolume, FADE);
         pitch = Hums.fade(pitch, wantedPitch, SLIDE);
         x = Hums.glide(x, wantedX);

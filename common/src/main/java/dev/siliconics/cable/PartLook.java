@@ -1,7 +1,7 @@
 package dev.siliconics.cable;
 
-import dev.siliconics.block.ModelBox;
 import dev.siliconics.block.ModelBox.Face;
+import dev.siliconics.block.ModelBox;
 import dev.siliconics.core.Side;
 import java.util.EnumMap;
 import java.util.Map;

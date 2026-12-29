@@ -4,9 +4,9 @@ icon: config_stick
 category: world
 order: 3
 ---
-Server settings live in config/siliconics-server.toml and are sent to players when they join. The table lists the ones most often changed and their standard values; every setting is explained in the file itself. Your own settings, such as sound, live in config/siliconics-client.toml.
+All settings live in config/siliconics.cfg. Those of a server are sent to players when they join. The table lists the ones most often changed and their standard values; every setting is explained in the file itself. Your own settings, such as sound, stay your own on every server.
 
-Drive failure can be OFF, RECOVERABLE or PERMANENT. Hacking starts off. Changes to items per Gb, the simulation figures and drive rules take effect when NeoForge reloads the config.
+Drive failure can be OFF, RECOVERABLE or PERMANENT. Hacking starts off. A server notices a changed file within a few seconds.
 
 The settings link.maxDistance and link.otherDimensions hold for [jump pads](page:jump_pads) as well as for entangled links, and jump.on switches jump pads off. The setting pad.mostMobs limits how many mobs of one loader are alive at a time. 0 turns [mob pads](page:pads) off. The entity tag siliconics:not_on_pad names the mobs that nobody can make, and the block tag siliconics:grows_on_pad what a growth pad speeds up.
 

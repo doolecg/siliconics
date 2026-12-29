@@ -1,20 +1,21 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.core.net.Role;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.network.NetDevice;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.world.Container;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.tileentity.TileEntity;
 
 /** The network side of a tape library. Backups belong to the tapes, so they leave with them. */
 public class TapeLibrary extends NetDevice implements BackupTarget {
-    private final Container tapes;
+    private final IInventory tapes;
     private final Runnable look;
     private boolean running;
 
-    public TapeLibrary(BlockEntity host, int slot, Container tapes, Runnable look) {
+    public TapeLibrary(TileEntity host, int slot, IInventory tapes, Runnable look) {
         super(host, slot);
         this.tapes = tapes;
         this.look = look;
@@ -24,10 +25,10 @@ public class TapeLibrary extends NetDevice implements BackupTarget {
 
     @Override public Map<UUID, Long> room() {
         if (!on()) return Map.of();
-        Backups store = Backups.of(level().getServer());
+        Backups store = Backups.of(level().getMinecraftServer());
         Map<UUID, Long> out = new LinkedHashMap<>();
-        for (int i = 0; i < tapes.getContainerSize(); i++) {
-            UUID id = tapes.getItem(i).get(NasFeature.TAPE_ID.get());
+        for (int i = 0; i < tapes.getSizeInventory(); i++) {
+            UUID id = Stacks.get(tapes.getStackInSlot(i), NasFeature.TAPE_ID.get());
             if (id != null) out.put(id, Math.max(0, tapeKb() - store.sizeKb(id)));
         }
         return out;

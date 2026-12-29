@@ -1,5 +1,8 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.CraftRunner;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
@@ -8,10 +11,8 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** The world disks of a quantum computer. Each one that is switched on runs while there is energy, memory and qubits for it. */
@@ -80,7 +81,7 @@ public final class WorldBay {
     }
 
     /** Runs what it can for one tick. */
-    public void tick(ServerLevel level, boolean started, int haveQubits, @Nullable Buffer energy, @Nullable Network network) {
+    public void tick(WorldServer level, boolean started, int haveQubits, @Nullable Buffer energy, @Nullable Network network) {
         Ram nextRam = network == null || !started ? null : network.memo(Ram.class, Ram::new);
         if (ram != nextRam) {
             if (ram != null) ram.reserve(this, 0);
@@ -92,18 +93,18 @@ public final class WorldBay {
         order();
         for (int i : order) {
             ItemStack disk = disks.get(i);
-            Pocket p = disk.isEmpty() ? null : Pockets.on(level.getServer(), disk);
+            Pocket p = disk.isEmpty() ? null : Pockets.on(level.getMinecraftServer(), disk);
             Status now = p == null ? disk.isEmpty() ? Status.EMPTY : Status.LOST : off[i] ? Status.OFF : check(p, i, started, haveQubits - usedQubits, haveRam - usedRam, energy);
             // Another disk may have been put in while the old one ran.
             if (running[i] != 0 && (now != Status.RUNNING || running[i] != p.id())) {
-                Pockets.stop(level.getServer(), running[i], computer);
+                Pockets.stop(level.getMinecraftServer(), running[i], computer);
                 running[i] = 0;
             }
             if (now == Status.RUNNING) {
                 energy.extract(p.running(), true);
                 usedQubits += p.qubits();
                 usedRam += p.ramMb();
-                Pockets.run(level.getServer(), p, computer);
+                Pockets.run(level.getMinecraftServer(), p, computer);
                 running[i] = p.id();
             }
             status[i] = now;
@@ -121,10 +122,10 @@ public final class WorldBay {
         }
     }
     private boolean before(int a, int b) { return priority(a) != priority(b) ? priority(a) > priority(b) : a < b; }
-    public int priority(int slot) { return disks.get(slot).getOrDefault(Pockets.PRIORITY.get(), 0); }
+    public int priority(int slot) { return Stacks.getOrDefault(disks.get(slot), Pockets.PRIORITY.get(), 0); }
     public void priority(int slot, int to) {
         if (disks.get(slot).isEmpty()) return;
-        disks.get(slot).set(Pockets.PRIORITY.get(), Math.clamp(to, -MOST, MOST));
+        Stacks.set(disks.get(slot), Pockets.PRIORITY.get(), Math.clamp(to, -MOST, MOST));
         // Orders go to the machines of the world with the highest number.
         CraftRunner.changed(computer.link().network());
         changed.run();
@@ -163,10 +164,10 @@ public final class WorldBay {
         return false;
     }
 
-    public void stop(ServerLevel level) {
+    public void stop(WorldServer level) {
         for (int i = 0; i < SLOTS; i++) {
             if (running[i] == 0) continue;
-            Pockets.stop(level.getServer(), running[i], computer);
+            Pockets.stop(level.getMinecraftServer(), running[i], computer);
             running[i] = 0;
             status[i] = Status.NOT_STARTED;
         }

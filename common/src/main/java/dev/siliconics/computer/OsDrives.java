@@ -10,6 +10,7 @@ import dev.siliconics.core.comms.Mailbox;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.os.OsDisks;
 import dev.siliconics.gear.Router;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.network.GraphCodecs;
 import dev.siliconics.network.Networks;
 import java.util.List;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
 /** Every OS drive of a world, saved with it. The items only carry an id, as storage drives do. */

@@ -1,4 +1,4 @@
 {
-  "block": "#minecraft:redstone_ores",
+  "block": "#c:ores/redstone",
   "weight": 10
 }

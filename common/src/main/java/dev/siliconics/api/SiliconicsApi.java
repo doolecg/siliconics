@@ -6,18 +6,18 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
+import dev.siliconics.network.Owned;
 import dev.siliconics.network.RunInfo;
 import dev.siliconics.rack.RackEntity;
 import dev.siliconics.rack.RackTopEntity;
-import dev.siliconics.network.Owned;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 
 /**
  * Where other mods start. Find a network with {@link #find}, then read and move its storage and run its craft jobs
@@ -46,23 +46,23 @@ public final class SiliconicsApi {
      *         {@link Permission#VIEW} that network. The network may still be offline; see {@link NetworkAccess#online}
      * @throws IllegalStateException off the server thread
      */
-    public static Optional<NetworkAccess> find(ServerLevel level, BlockPos pos, Player player) {
-        serverThread(level.getServer());
-        if (!level.isLoaded(pos)) return Optional.empty();
-        Networks networks = Networks.of(level.getServer());
-        long device = device(networks, level.getBlockEntity(pos), false);
+    public static Optional<NetworkAccess> find(WorldServer level, BlockPos pos, EntityPlayer player) {
+        serverThread(level.getMinecraftServer());
+        if (!level.isBlockLoaded(pos)) return Optional.empty();
+        Networks networks = Networks.of(level.getMinecraftServer());
+        long device = device(networks, level.getTileEntity(pos), false);
         if (device == 0 || !networks.allows(player, device, Right.VIEW)) return Optional.empty();
         return Optional.of(new NetworkAccess(networks, device, player));
     }
 
-    private static BlockEntity portHost(BlockEntity block) {
-        if (block instanceof RackTopEntity && block.getLevel() != null
-                && block.getLevel().getBlockEntity(block.getBlockPos().below()) instanceof RackEntity rack) return rack;
+    private static TileEntity portHost(TileEntity block) {
+        if (block instanceof RackTopEntity && block.getWorld() != null
+                && block.getWorld().getTileEntity(block.getPos().down()) instanceof RackEntity rack) return rack;
         return block;
     }
 
     /** Whether a block owned by its placer has a data port or carries data cable. */
-    public static boolean hasNetworkPort(BlockEntity block) {
+    public static boolean hasNetworkPort(TileEntity block) {
         block = portHost(block);
         if (!(block instanceof Owned) || !(block instanceof DeviceHost host)) return false;
         if (block instanceof CableEntity cable && cable.strands().stream().anyMatch(s -> s.type().carriesData())) return true;
@@ -72,19 +72,19 @@ public final class SiliconicsApi {
     }
 
     /** Looks up a network with the rights of the placer, including while the placer is offline. */
-    public static Optional<NetworkAccess> findForPlacer(ServerLevel level, BlockEntity block) {
-        serverThread(level.getServer());
-        if (!level.isLoaded(block.getBlockPos()) || level.getBlockEntity(block.getBlockPos()) != block) return Optional.empty();
+    public static Optional<NetworkAccess> findForPlacer(WorldServer level, TileEntity block) {
+        serverThread(level.getMinecraftServer());
+        if (!level.isBlockLoaded(block.getPos()) || level.getTileEntity(block.getPos()) != block) return Optional.empty();
         block = portHost(block);
         if (!(block instanceof Owned owned) || !hasNetworkPort(block)) return Optional.empty();
-        Networks networks = Networks.of(level.getServer());
+        Networks networks = Networks.of(level.getMinecraftServer());
         long device = device(networks, block, true);
         if (device == 0 || !networks.allows(owned.owner(), device, Right.VIEW)) return Optional.empty();
         return Optional.of(new NetworkAccess(networks, device, owned.owner()));
     }
 
     /** A device of the block, one in a running network if there is one, else 0. A cable with nothing on it leads to the device its first run plugs into. */
-    private static long device(Networks networks, BlockEntity be, boolean dataOnly) {
+    private static long device(Networks networks, TileEntity be, boolean dataOnly) {
         List<NetDevice> devices = new ArrayList<>();
         if (be instanceof DeviceHost host) host.devices(d -> { if (!dataOnly || d.ports() > 0) devices.add(d); });
         for (NetDevice d : devices) if (d.id() != 0 && d.network() != null) return d.id();
@@ -100,6 +100,6 @@ public final class SiliconicsApi {
     }
 
     static void serverThread(MinecraftServer server) {
-        if (!server.isSameThread()) throw new IllegalStateException("The Siliconics API was called off the server thread");
+        if (!server.isCallingFromMinecraftThread()) throw new IllegalStateException("The Siliconics API was called off the server thread");
     }
 }

@@ -1,9 +1,9 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.mc.Component;
 import dev.siliconics.network.Network;
 import dev.siliconics.pocket.Pockets;
 import java.util.List;
-import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /** Finds a quantum computer on a network that can lend qubits. */

@@ -5,18 +5,18 @@ import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.energy.StoreMenu;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 
 /** The store as a tank, what runs in and out of it, and a bar for all the stores that touch. */
 final class StoreScreen extends SyncedScreen<StoreMenu> {
     private static final int WIDTH = 200, TANK_X = Layout.MARGIN, TOP = Layout.TOP, LEFT = TANK_X + 12 + 2 * Layout.GAP, WIDE = WIDTH - 2 * Layout.MARGIN,
             NOTE_Y = TOP + Layout.GAUGE + Layout.GAP, BAR_Y = NOTE_Y + Layout.LINE;
 
-    StoreScreen(StoreMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WIDTH, BAR_Y + 8 + Layout.MARGIN); }
+    StoreScreen(StoreMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, WIDTH, BAR_Y + 8 + Layout.MARGIN); }
 
     private static double share(long part, long whole) { return whole <= 0 ? 0 : (double) part / whole; }
     private static Component energy(long stored, long capacity) { return Text.of("machine.energy", Text.count(stored), Text.count(capacity)); }

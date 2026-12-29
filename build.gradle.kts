@@ -1,5 +1,7 @@
 plugins {
-    alias(libs.plugins.moddev) apply false
+    alias(libs.plugins.rfg) apply false
+    alias(libs.plugins.jvmdowngrader) apply false
+    alias(libs.plugins.shadow) apply false
 }
 
 subprojects {
@@ -39,8 +41,8 @@ abstract class CheckImports : DefaultTask() {
     }
 }
 
-val loaders = listOf("net.neoforged", "net.fabricmc")
-mapOf("core" to loaders + listOf("net.minecraft", "com.mojang"), "common" to loaders).forEach { (name, packages) ->
+val loaders = listOf("net.minecraftforge", "net.neoforged", "net.fabricmc")
+mapOf("core" to loaders + listOf("net.minecraft", "com.mojang")).forEach { (name, packages) ->
     project(":$name") {
         val check = tasks.register<CheckImports>("checkImports") {
             group = "verification"

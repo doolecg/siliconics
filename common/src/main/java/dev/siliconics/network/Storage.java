@@ -16,12 +16,21 @@ import dev.siliconics.core.storage.RaidLevel;
 import dev.siliconics.core.storage.StorageIndex;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
-import dev.siliconics.core.storage.VaultSave;
 import dev.siliconics.core.storage.VaultSave.ArraySave;
 import dev.siliconics.core.storage.VaultSave.DriveSave;
 import dev.siliconics.core.storage.VaultSave.SlotSave;
 import dev.siliconics.core.storage.VaultSave.WreckSave;
+import dev.siliconics.core.storage.VaultSave;
 import dev.siliconics.core.storage.Wear;
+import dev.siliconics.mc.DimensionDataStorage;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.NbtOps;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.ResourceKey;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.SharedConstants;
+import dev.siliconics.mc.UUIDUtil;
 import dev.siliconics.platform.Platform;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,26 +38,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
-import net.minecraft.SharedConstants;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.Chunk;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -131,7 +134,7 @@ public final class Storage extends Saves.Data {
     private long replayedTo;
     private @Nullable NetDevice working;
     private final Supplier<Journal.Place> where = this::place;
-    private final Map<ServerLevel, String> worlds = new IdentityHashMap<>();
+    private final Map<WorldServer, String> worlds = new IdentityHashMap<>();
     private long nextCheckpoint;
     /** The entry of the journal that the files on disk are known to include. Raised by the thread that writes them. */
     private volatile long durable;
@@ -140,14 +143,14 @@ public final class Storage extends Saves.Data {
     private Storage(VaultSave save) { loaded = save; }
 
     static Storage of(MinecraftServer server) {
-        DimensionDataStorage files = server.overworld().getDataStorage();
+        DimensionDataStorage files = Levels.getDataStorage(Servers.overworld(server));
         Path folder = Saves.folder(server);
         Storage s = FILE.of(files, folder);
         if (s.vault == null) {
             s.files = files;
             s.folder = folder;
             s.server = server;
-            s.open(savedAt(server), server.registryAccess().createSerializationContext(NbtOps.INSTANCE), true);
+            s.open(savedAt(server), Servers.registryAccess(server).createSerializationContext(NbtOps.INSTANCE), true);
             release();
             live = s;
         }
@@ -173,11 +176,11 @@ public final class Storage extends Saves.Data {
     /** Reads from the region files when each chunk of a world was last saved. A chunk of a world that is not there counts as saved whenever the journal says so. */
     public static ToLongFunction<Journal.Place> savedAt(MinecraftServer server) {
         return place -> {
-            ResourceLocation world = ResourceLocation.tryParse(place.world());
-            ServerLevel level = world == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, world));
+            ResourceLocation world = Ids.tryParse(place.world());
+            WorldServer level = world == null ? null : Servers.getLevel(server, ResourceKey.create(Registries.DIMENSION, world));
             if (level == null) return Long.MAX_VALUE;
             try {
-                return level.getChunkSource().chunkMap.read(new ChunkPos(place.x(), place.z())).join().map(chunk -> chunk.contains("LastUpdate") ? chunk.getLong("LastUpdate") : Long.MIN_VALUE).orElse(Long.MIN_VALUE);
+                return Levels.savedAt(level, new ChunkPos(place.x(), place.z()));
             } catch (RuntimeException e) {
                 Siliconics.LOG.warn("Could not read when chunk {} {} of {} was saved, so the journal is taken at its word", place.x(), place.z(), place.world(), e);
                 return Long.MAX_VALUE;
@@ -186,7 +189,7 @@ public final class Storage extends Saves.Data {
     }
 
     static void register() {
-        dev.siliconics.Hooks.CHUNK_SAVED.add((level, chunk) -> { if (live != null && live.server == level.getServer()) live.saved(level, chunk); });
+        dev.siliconics.Hooks.CHUNK_SAVED.add((level, chunk) -> { if (live != null && live.server == level.getMinecraftServer()) live.saved(level, chunk); });
         dev.siliconics.Hooks.SERVER_STOPPED.add(server -> { if (live != null && live.server == server) release(); });
     }
 
@@ -328,26 +331,26 @@ public final class Storage extends Saves.Data {
         if (journal != null) journal.at(device == null || !JOURNAL.get() ? null : where);
     }
 
-    private String world(ServerLevel level) { return worlds.computeIfAbsent(level, l -> l.dimension().location().toString()); }
+    private String world(WorldServer level) { return worlds.computeIfAbsent(level, l -> Levels.dimension(l).location().toString()); }
 
     /** The chunk that holds the other half of what the device at work moves. Asked only when it moves something. */
     private Journal.Place place() {
-        ServerLevel level = working.level();
+        WorldServer level = working.level();
         BlockPos at = working.touches();
-        if (!level.isLoaded(at)) at = working.host.getBlockPos();
+        if (!level.isBlockLoaded(at)) at = working.host.getPos();
         ChunkPos chunk = new ChunkPos(at);
         // Whatever the block does with the news, this chunk must be saved again, or the journal would wait for it for ever.
-        LevelChunk loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
-        if (loaded != null) loaded.setUnsaved(true);
+        Chunk loaded = Levels.getChunkNow(level, chunk.x, chunk.z);
+        if (loaded != null) Levels.setUnsaved(loaded, true);
         return new Journal.Place(world(level), chunk.x, chunk.z);
     }
 
     /** A chunk is being saved. The note of it is in the journal before the chunk can be on disk. */
-    private void saved(ServerLevel level, ChunkPos chunk) {
+    private void saved(WorldServer level, ChunkPos chunk) {
         if (journal == null || !journal.waiting() && !journal.pending()) return;
         if (journal.pending()) sync();
         try {
-            if (journal != null) journal.saved(new Journal.Place(world(level), chunk.x, chunk.z), level.getGameTime());
+            if (journal != null) journal.saved(new Journal.Place(world(level), chunk.x, chunk.z), level.getTotalWorldTime());
         } catch (IOException | RuntimeException e) {
             Siliconics.LOG.error("Could not write the storage journal. It is off until the next start, and a kill may again cost the moves of the last seconds.", e);
             lose();
@@ -382,8 +385,8 @@ public final class Storage extends Saves.Data {
         if (journal != null && now >= nextCheckpoint) {
             nextCheckpoint = now + CHECKPOINT;
             for (Journal.Place p : List.copyOf(journal.waitingPlaces())) {
-                ResourceLocation world = ResourceLocation.tryParse(p.world());
-                if (world == null || server.getLevel(ResourceKey.create(Registries.DIMENSION, world)) == null) journal.forget(p);
+                ResourceLocation world = Ids.tryParse(p.world());
+                if (world == null || !Servers.hasLevel(ResourceKey.create(Registries.DIMENSION, world))) journal.forget(p);
             }
             try {
                 journal.checkpoint(durable);

@@ -13,6 +13,25 @@ import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.Router;
 import dev.siliconics.gear.Switch;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.CustomData;
+import dev.siliconics.mc.DataComponents;
+import dev.siliconics.mc.ItemLore;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.MenuConstructor;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Players;
+import dev.siliconics.mc.ProblemReporter;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.Servers;
+import dev.siliconics.mc.SimpleMenuProvider;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.States;
+import dev.siliconics.mc.TagValueInput;
+import dev.siliconics.mc.TagValueOutput;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.nas.NasMenu;
@@ -34,33 +53,20 @@ import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import dev.siliconics.mc.ProblemReporter;
-import net.minecraft.world.Container;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuConstructor;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.TagValueInput;
-import dev.siliconics.mc.TagValueOutput;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.Constants;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -76,8 +82,8 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     public record Fitted(UnitType type, int at, NetDevice device) {}
 
     /** For each player, the unit screen they opened from a rack and may go back from. */
-    private record Back(AbstractContainerMenu menu, RackEntity rack) {}
-    private static final Map<ServerPlayer, Back> BACK = new WeakHashMap<>();
+    private record Back(Container menu, RackEntity rack) {}
+    private static final Map<EntityPlayerMP, Back> BACK = new WeakHashMap<>();
 
     private final Fitted[] units = new Fitted[UNITS];
     private final RackSocket socket = new RackSocket(this);
@@ -88,9 +94,11 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     /** What falls out of a rack that is being broken. */
     private final List<ItemStack> spilled = new ArrayList<>();
 
-    RackEntity(BlockPos pos, BlockState state) { super(Rack.ENTITY.get(), pos, state); }
+    /** For the game, which makes one this way when it reads a chunk. */
+    public RackEntity() { this(BlockPos.ORIGIN, null); }
+    RackEntity(BlockPos pos, @Nullable IBlockState state) { super(Rack.ENTITY.get(), pos, state); }
 
-    private boolean onClient() { return level != null && level.isClientSide(); }
+    private boolean onClient() { return world != null && world.isRemote; }
 
     // ------------------------------------------------------------------ places
     /** The rack unit at a height above the floor of the rack, which runs from 0 to 2. */
@@ -132,15 +140,15 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     }
 
     /** Whether this side shows the units: the front and the back. */
-    public boolean facesUnits(Direction side) { return side.getAxis() == getBlockState().getValue(RackBlock.FACING).getAxis(); }
+    public boolean facesUnits(EnumFacing side) { return side.getAxis() == getBlockState().getValue(RackBlock.FACING).getAxis(); }
 
     /** The unit at the height that was clicked, at the front or the back. */
-    @Override public @Nullable NetDevice deviceAt(Direction side, double y) {
+    @Override public @Nullable NetDevice deviceAt(EnumFacing side, double y) {
         return facesUnits(side) ? end(socketAt(y)) : null;
     }
 
     /** Thick cables go in through the casing: power to the strip, data to the sockets of the rack. A patch panel takes data cables itself. */
-    @Override public @Nullable NetDevice deviceAt(Direction side, double y, CableType type) {
+    @Override public @Nullable NetDevice deviceAt(EnumFacing side, double y, CableType type) {
         if (refuses(side, y, type) != null) return null;
         if (facesUnits(side)) return deviceAt(side, y);
         if (type.carriesData()) return socket;
@@ -148,10 +156,10 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         return null;
     }
     /** The power entry is in the lower half of either side, the network entry in the upper half. The top takes both. */
-    @Override public @Nullable BlockPos portBlock(Direction side, CableType type) {
-        return facesUnits(side) ? null : side == Direction.UP || type.carriesData() ? getBlockPos().above() : getBlockPos();
+    @Override public @Nullable BlockPos portBlock(EnumFacing side, CableType type) {
+        return facesUnits(side) ? null : side == EnumFacing.UP || type.carriesData() ? getPos().up() : getPos();
     }
-    @Override public @Nullable String refuses(Direction side, double y, CableType type) {
+    @Override public @Nullable String refuses(EnumFacing side, double y, CableType type) {
         if (facesUnits(side)) return type.carriesData() && look(socketAt(y)) instanceof RackLook look && look.type() == UnitType.PATCH_PANEL ? null : "siliconics.lay.rack_unit";
         return type.carriesData() || looks().stream().anyMatch(l -> l.type() == UnitType.POWER_STRIP) ? null : "siliconics.lay.no_strip";
     }
@@ -162,24 +170,24 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     }
 
     /** What a click or a cable at this height would reach. */
-    @Override public @Nullable Component portName(Direction side, double y) { return facesUnits(side) ? placeName(socketAt(y)) : null; }
+    @Override public @Nullable Component portName(EnumFacing side, double y) { return facesUnits(side) ? placeName(socketAt(y)) : null; }
     /** The name of a unit by its place, also on a client. */
     public Component placeName(int place) {
         if (place == SOCKET) return socket.name();
         RackLook look = look(place);
-        return Component.translatable("siliconics.rack.unit", place + 1, Component.translatable(look == null ? "siliconics.rack.free" : look.type().item().getDescriptionId()));
+        return Component.translatable("siliconics.rack.unit", place + 1, Component.translatable(look == null ? "siliconics.rack.free" : look.type().item().getTranslationKey()));
     }
 
-    @Override public @Nullable AABB portBox(Direction side, double y) {
+    @Override public @Nullable AxisAlignedBB portBox(EnumFacing side, double y) {
         return facesUnits(side) ? placeBox(socketAt(y)) : null;
     }
     /** The part of the rack a place takes up, counted from the corner of the lower half. */
-    public AABB placeBox(int place) {
-        if (place == SOCKET) return new AABB(0, 1 / 16.0, 0, 1, RackLook.FOOT / 16, 1);
+    public AxisAlignedBB placeBox(int place) {
+        if (place == SOCKET) return new AxisAlignedBB(0, 1 / 16.0, 0, 1, RackLook.FOOT / 16, 1);
         RackLook look = look(place);
         int at = look == null ? place : look.at(), height = look == null ? 1 : look.type().height;
         double top = RackLook.TOP - at * RackLook.UNIT;
-        return new AABB(0, (top - height * RackLook.UNIT) / 16, 0, 1, top / 16, 1);
+        return new AxisAlignedBB(0, (top - height * RackLook.UNIT) / 16, 0, 1, top / 16, 1);
     }
 
     // ------------------------------------------------------------------ leads
@@ -198,19 +206,19 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     boolean sameEnd(int a, int b) { return end(a) == end(b); }
 
     /** Joins two places with a lead. Returns why not, or null when done. Does not take the lead from the player. */
-    public @Nullable String lead(ServerPlayer player, int from, int to, CableType type) {
-        if (!(level instanceof ServerLevel server) || isRemoved()) return "siliconics.lay.refused";
+    public @Nullable String lead(EntityPlayerMP player, int from, int to, CableType type) {
+        if (!(world instanceof WorldServer server) || isInvalid()) return "siliconics.lay.refused";
         for (int place : new int[] {from, to}) if (leadProblem(place) instanceof String why) return why;
         NetDevice a = end(from), b = end(to);
         if (a == b) return "siliconics.lay.same";
-        Networks n = Networks.of(server.getServer());
+        Networks n = Networks.of(server.getMinecraftServer());
         n.attach(this);
-        if (!player.mayInteract(server, getBlockPos())) return "siliconics.lay.protected";
+        if (!Players.mayInteract(player, server, getPos())) return "siliconics.lay.protected";
         if (!n.allows(player, a.id(), Right.REWIRE) || !n.allows(player, b.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         OptionalInt p = n.freePort(a, type), q = n.freePort(b, type);
         if (p.isEmpty() || q.isEmpty()) return Laying.full(p.isEmpty() ? a : b, type);
-        var cell = RunInfo.cell(getBlockPos());
-        RunInfo info = new RunInfo(n.newRunId(), type, -1, server.dimension(), List.of(), List.of(new RunInfo.Plug(a.id(), cell, null), new RunInfo.Plug(b.id(), cell, null)), 0);
+        var cell = RunInfo.cell(getPos());
+        RunInfo info = new RunInfo(n.newRunId(), type, -1, Levels.dimension(server), List.of(), List.of(new RunInfo.Plug(a.id(), cell, null), new RunInfo.Plug(b.id(), cell, null)), 0);
         if (!n.addRun(info, new PortRef(a.id(), p.getAsInt()), new PortRef(b.id(), q.getAsInt()))) return "siliconics.lay.refused";
         changedLook();
         return null;
@@ -236,22 +244,22 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     }
 
     /** Takes out the newest lead of the unit that was clicked. */
-    @Override public boolean crimp(Player player, Direction side, double y) {
+    @Override public boolean crimp(EntityPlayer player, EnumFacing side, double y) {
         if (!facesUnits(side)) return false;
         int place = socketAt(y);
-        if (!(player instanceof ServerPlayer p)) {
+        if (!(player instanceof EntityPlayerMP p)) {
             int at = look(place) instanceof RackLook look ? look.at() : place;
             return leads.stream().anyMatch(l -> l.from() == at || l.to() == at);
         }
         NetDevice d = end(place);
         List<Run> all = d == null ? List.of() : leadsOf(d);
         if (all.isEmpty()) return false;
-        if (!p.mayInteract(p.level(), getBlockPos()) || !d.networks().allows(p, d.id(), Right.REWIRE)) {
-            p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
+        if (!Players.mayInteract(p, p.world, getPos()) || !d.networks().allows(p, d.id(), Right.REWIRE)) {
+            Players.displayClientMessage(p, Component.translatable("siliconics.refused.rewire"), true);
             return true;
         }
         d.networks().cut(all.getLast().id(), null, null, false);
-        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()));
+        if (!p.isCreative()) Players.giveBack(p.inventory, Rack.lead(all.getLast().type()));
         changedLook();
         return true;
     }
@@ -288,7 +296,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
                 @Override public void joined(Network network) { repatch(); changedLook(); }
             };
             case PATCH_PANEL -> new PatchPanel(this, at) {
-                @Override public boolean open(ServerPlayer player) {
+                @Override public boolean open(EntityPlayerMP player) {
                     PatchPanel panel = this;
                     return show(player, panel, (id, inventory, p) -> new PatchMenu(id, inventory, RackEntity.this, panel), buf -> {});
                 }
@@ -307,9 +315,9 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             @Override public List<NetDevice> powerLinks() { return RackEntity.this.powerLinks(this); }
             @Override public void joined(Network network) { super.joined(network); repatch(); }
             // By way of the rack, so that the screen keeps its tab back to it.
-            @Override protected boolean reopen(ServerPlayer player) { return openUnit(player, at); }
-            @Override public boolean open(ServerPlayer player) {
-                return show(player, this, (id, inventory, p) -> menu(id, inventory), buf -> buf.writeBlockPos(getBlockPos()));
+            @Override protected boolean reopen(EntityPlayerMP player) { return openUnit(player, at); }
+            @Override public boolean open(EntityPlayerMP player) {
+                return show(player, this, (id, inventory, p) -> menu(id, inventory), buf -> buf.writeBlockPos(getPos()));
             }
         };
     }
@@ -318,16 +326,16 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         return new Nas(this, at, bays, this::changedLook) {
             @Override public List<NetDevice> powerLinks() { return RackEntity.this.powerLinks(this); }
             @Override public void joined(Network network) { super.joined(network); repatch(); }
-            @Override public boolean open(ServerPlayer player) {
+            @Override public boolean open(EntityPlayerMP player) {
                 Nas nas = this;
-                return show(player, nas, (id, inventory, p) -> new NasMenu(id, inventory, nas), buf -> buf.writeBlockPos(getBlockPos()));
+                return show(player, nas, (id, inventory, p) -> new NasMenu(id, inventory, nas), buf -> buf.writeBlockPos(getPos()));
             }
         };
     }
 
     /** Opens the screen of a unit, or says why not. Either way the unit has been answered for. */
-    private boolean show(ServerPlayer player, NetDevice device, MenuConstructor menu, Consumer<RegistryFriendlyByteBuf> extra) {
-        if (!device.networks().allows(player, device.id(), Right.VIEW)) player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
+    private boolean show(EntityPlayerMP player, NetDevice device, MenuConstructor menu, Consumer<RegistryFriendlyByteBuf> extra) {
+        if (!device.networks().allows(player, device.id(), Right.VIEW)) Players.displayClientMessage(player, Component.translatable("siliconics.refused.view"), true);
         else {
             Platform.GET.openMenu(player, new SimpleMenuProvider(menu, device.name()), extra);
             SyncedMenu.opened(player, this);
@@ -365,33 +373,33 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     }
 
     // ------------------------------------------------------------------ rights
-    private boolean owns(ServerPlayer player) {
-        return owner() == null || owner().equals(player.getUUID()) || player.isCreative() && player.level().getServer().getPlayerList().isOp(player.getGameProfile());
+    private boolean owns(EntityPlayerMP player) {
+        return owner() == null || owner().equals(player.getUniqueID()) || player.isCreative() && Servers.isOp(player.world.getMinecraftServer().getPlayerList(), player.getGameProfile());
     }
     /** An empty rack is its owner's. A rack with units asks each of them; looking needs only one that may be looked at. */
-    @Override public boolean allows(ServerPlayer player, Right right) {
+    @Override public boolean allows(EntityPlayerMP player, Right right) {
         List<Fitted> all = fitted();
         if (all.isEmpty()) return right == Right.VIEW || owns(player);
-        Networks n = Networks.of(player.level().getServer());
+        Networks n = Networks.of(player.world.getMinecraftServer());
         java.util.function.Predicate<Fitted> may = f -> n.allows(player, f.device.id(), right);
         return right == Right.VIEW ? all.stream().anyMatch(may) : all.stream().allMatch(may);
     }
 
     // ------------------------------------------------------------------ fitting and taking out
     /** Fits the unit in the stack at or around a rack unit. Returns why not as a translation key, or null when done. */
-    public @Nullable String fit(ServerPlayer player, ItemStack stack, int place) {
+    public @Nullable String fit(EntityPlayerMP player, ItemStack stack, int place) {
         UnitType type = UnitType.of(stack);
-        if (type == null || !(level instanceof ServerLevel server) || isRemoved()) return "siliconics.rack.not_a_unit";
-        if (!player.mayInteract(server, getBlockPos()) || !allows(player, Right.MANAGE)) return "siliconics.refused.manage";
+        if (type == null || !(world instanceof WorldServer server) || isInvalid()) return "siliconics.rack.not_a_unit";
+        if (!Players.mayInteract(player, server, getPos()) || !allows(player, Right.MANAGE)) return "siliconics.refused.manage";
         int at = place < 0 || place >= UNITS ? -1 : room(place, type.height);
         if (at < 0) return "siliconics.rack.no_room";
         Fitted f = make(type, at);
-        CustomData data = stack.get(Rack.UNIT.get());
-        if (data != null) f.device.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), data.copyTag()));
+        CustomData data = Stacks.get(stack, Rack.UNIT.get());
+        if (data != null) f.device.load(TagValueInput.create(ProblemReporter.DISCARDING, Levels.registryAccess(server), data.copyTag()));
         units[at] = f;
         if (!player.isCreative()) stack.shrink(1);
-        Networks.of(server.getServer()).attach(this);
-        if (data != null) f.device.unpack(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), data.copyTag()));
+        Networks.of(server.getMinecraftServer()).attach(this);
+        if (data != null) f.device.unpack(TagValueInput.create(ProblemReporter.DISCARDING, Levels.registryAccess(server), data.copyTag()));
         settle(f.type);
         return null;
     }
@@ -401,41 +409,41 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         for (Fitted f : fitted()) f.device.changed();
         repatch();
         changedLook();
-        setChanged();
+        markDirty();
         if (changed == UnitType.POWER_STRIP) {
-            Platform.GET.facesChanged(level, getBlockPos());
-            Platform.GET.facesChanged(level, getBlockPos().above());
+            Platform.GET.facesChanged(world, getPos());
+            Platform.GET.facesChanged(world, getPos().up());
         }
     }
 
     /** The item for a unit, with what is inside it. Call while the unit still has its id. */
-    private ItemStack pack(Fitted f, ServerLevel server) {
-        ItemStack stack = new ItemStack(f.type.item());
+    private ItemStack pack(Fitted f, WorldServer server) {
+        ItemStack stack = Stacks.of(f.type.item());
         // Where the cables of a panel led means nothing in another rack.
         if (f.type == UnitType.PATCH_PANEL && f.device.customName().isEmpty()) return stack;
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, server.registryAccess());
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, Levels.registryAccess(server));
         f.device.save(out);
         f.device.pack(out);
-        CompoundTag tag = carried(out);
+        NBTTagCompound tag = carried(out);
         // A unit that is as it was made stacks with new ones.
-        TagValueOutput plain = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, server.registryAccess());
+        TagValueOutput plain = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, Levels.registryAccess(server));
         make(f.type, f.at).device.save(plain);
         if (tag.equals(carried(plain))) return stack;
-        int things = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).size();
-        stack.set(Rack.UNIT.get(), CustomData.of(tag));
+        int things = tag.getTagList("Items", Constants.NBT.TAG_COMPOUND).tagCount();
+        Stacks.set(stack, Rack.UNIT.get(), CustomData.of(tag));
         if (things > 0) {
-            stack.set(DataComponents.MAX_STACK_SIZE, 1);
-            stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable("siliconics.rack.holds", things).withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(false)))));
+            Stacks.set(stack, DataComponents.MAX_STACK_SIZE, 1);
+            Stacks.set(stack, DataComponents.LORE, new ItemLore(List.of(Component.translatable("siliconics.rack.holds", things).withStyle(s -> s.withColor(TextFormatting.GRAY).withItalic(false)))));
         }
         return stack;
     }
 
     /** The part of saved data that still means something once a unit is out of its rack. */
-    private static CompoundTag carried(TagValueOutput out) {
-        CompoundTag tag = out.buildResult();
-        for (String place : List.of("device", "to", "runs", "holders")) tag.remove(place);
+    private static NBTTagCompound carried(TagValueOutput out) {
+        NBTTagCompound tag = out.buildResult();
+        for (String place : List.of("device", "to", "runs", "holders")) tag.removeTag(place);
         // An empty unit has no use for these, and they would keep it from stacking with a new one.
-        if (tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty()) for (String past : List.of("last_snapshot", "celsius", "job", "unsaid")) tag.remove(past);
+        if (tag.getTagList("Items", Constants.NBT.TAG_COMPOUND).isEmpty()) for (String past : List.of("last_snapshot", "celsius", "job", "unsaid")) tag.removeTag(past);
         return tag;
     }
 
@@ -447,11 +455,11 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     }
 
     /** Takes the unit at a rack unit out and gives it to the player. Returns why not, or null when done. */
-    public @Nullable String take(ServerPlayer player, int place) {
+    public @Nullable String take(EntityPlayerMP player, int place) {
         Fitted f = covering(place);
-        if (f == null || !(level instanceof ServerLevel server) || isRemoved()) return "siliconics.rack.nothing";
-        Networks n = Networks.of(server.getServer());
-        if (!player.mayInteract(server, getBlockPos()) || !n.allows(player, f.device.id(), Right.MANAGE)) return "siliconics.refused.manage";
+        if (f == null || !(world instanceof WorldServer server) || isInvalid()) return "siliconics.rack.nothing";
+        Networks n = Networks.of(server.getMinecraftServer());
+        if (!Players.mayInteract(player, server, getPos()) || !n.allows(player, f.device.id(), Right.MANAGE)) return "siliconics.refused.manage";
         if (Protection.protects() && !n.allows(player, f.device.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         // Cables that came through a panel go back to it before the unit goes.
         for (PatchPanel panel : panels()) {
@@ -461,19 +469,19 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
                 panel.forget(f.at);
             }
         }
-        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead);
+        for (ItemStack lead : pull(f.device)) if (!player.isCreative()) Players.giveBack(player.inventory, lead);
         release(f.device);
         ItemStack stack = pack(f, server);
         n.remove(f.device);
         units[f.at] = null;
         // A screen still open on the unit must not hand out a second copy of what went into the item.
-        if (f.device instanceof Container c) c.clearContent();
-        player.getInventory().placeItemBackInInventory(stack);
+        if (f.device instanceof IInventory c) c.clear();
+        Players.giveBack(player.inventory, stack);
         settle(f.type);
         return null;
     }
 
-    @Override protected void breaking(ServerLevel level) {
+    @Override protected void breaking(WorldServer level) {
         spilled.clear();
         for (PatchPanel panel : panels()) panel.unpatch(null);
         for (Fitted f : fitted()) {
@@ -482,48 +490,48 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             spilled.add(pack(f, level));
         }
     }
-    @Override protected void broken(ServerLevel level, BlockPos pos) {
-        for (ItemStack stack : spilled) Block.popResource(level, pos, stack);
+    @Override protected void broken(WorldServer level, BlockPos pos) {
+        for (ItemStack stack : spilled) States.popResource(level, pos, stack);
         spilled.clear();
-        for (Fitted f : fitted()) if (f.device instanceof Container c) c.clearContent();
+        for (Fitted f : fitted()) if (f.device instanceof IInventory c) c.clear();
         Arrays.fill(units, null);
     }
 
     // ------------------------------------------------------------------ screens
     /** A click on the rack: the screen of the unit there, or else of the rack. */
-    public void openAt(ServerPlayer player, int place) {
+    public void openAt(EntityPlayerMP player, int place) {
         Fitted f = covering(place);
         if (f == null || !openUnit(player, f.at)) open(player);
     }
 
     /** Opens the screen of the unit that starts at a rack unit. Returns false if it has none. */
-    boolean openUnit(ServerPlayer player, int at) {
+    boolean openUnit(EntityPlayerMP player, int at) {
         Fitted f = at < 0 || at >= UNITS ? null : units[at];
-        AbstractContainerMenu before = player.containerMenu;
+        Container before = player.openContainer;
         if (f == null || !f.device.open(player)) return false;
-        AbstractContainerMenu now = player.containerMenu;
-        if (now != before && now != player.inventoryMenu) {
+        Container now = player.openContainer;
+        if (now != before && now != player.inventoryContainer) {
             BACK.put(player, new Back(now, this));
-            Packets.send(player, "rack_unit", buf -> buf.writeVarInt(now.containerId));
+            Packets.send(player, "rack_unit", buf -> buf.writeVarInt(now.windowId));
         }
         return true;
     }
 
     /** A window holds its player, so the weak keys of the map never let one go by themselves. */
-    static void forget(@Nullable ServerPlayer player) { if (player == null) BACK.clear(); else BACK.remove(player); }
+    static void forget(@Nullable EntityPlayerMP player) { if (player == null) BACK.clear(); else BACK.remove(player); }
 
     /** The Back tab of a unit screen that was opened from a rack. */
-    static void back(ServerPlayer player, int container) {
+    static void back(EntityPlayerMP player, int container) {
         Back back = BACK.get(player);
-        if (back == null || back.menu != player.containerMenu || back.menu.containerId != container || back.rack.isRemoved()) return;
-        if (back.menu.stillValid(player) && Container.stillValidBlockEntity(back.rack, player)) back.rack.open(player);
+        if (back == null || back.menu != player.openContainer || back.menu.windowId != container || back.rack.isInvalid()) return;
+        if (back.menu.canInteractWith(player) && Containers.stillValidBlockEntity(back.rack, player)) back.rack.open(player);
     }
 
-    @Override public Component getDisplayName() { return Component.translatable("block.siliconics.server_rack"); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new RackMenu(id, inventory, this); }
+    @Override public Component title() { return Component.translatable("block.siliconics.server_rack"); }
+    @Override public Container createMenu(int id, InventoryPlayer inventory, EntityPlayer player) { return new RackMenu(id, inventory, this); }
 
     // ------------------------------------------------------------------ power from other blocks
-    @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) {
+    @Override public @Nullable EnergyPort energyAt(@Nullable EnumFacing side) {
         for (Fitted f : units) if (f != null && f.device instanceof PowerStrip strip) return strip.energy().intake();
         return null;
     }
@@ -569,15 +577,15 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
 
     /** Sends the look of both halves if it differs from what was last sent. */
     void changedLook() {
-        if (!(level instanceof ServerLevel server) || isRemoved()) return;
+        if (!(world instanceof WorldServer server) || isInvalid()) return;
         List<RackLook> now = looks();
         List<RackLook.Lead> joined = leads();
         if (now.equals(looks) && joined.equals(leads)) return;
         looks = now;
         leads = joined;
         sync();
-        BlockPos above = getBlockPos().above();
-        server.sendBlockUpdated(above, server.getBlockState(above), server.getBlockState(above), 2);
+        BlockPos above = getPos().up();
+        server.notifyBlockUpdate(above, server.getBlockState(above), server.getBlockState(above), 2);
     }
 
     @Override public List<ModelBox> boxes() { return boxes.get(() -> RackLook.boxes(looks, leads, getBlockState().getValue(RackBlock.FACING), false)); }
@@ -590,7 +598,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         looks = in.read("units", RackLook.CODEC.listOf()).orElse(List.of());
         leads = in.read("leads", RackLook.Lead.CODEC.listOf()).orElse(List.of());
         boxes.changed();
-        if (onClient()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 8);
+        if (onClient()) world.notifyBlockUpdate(getPos(), getBlockState(), getBlockState(), 8);
     }
     /** The units come back from the saved look. Their devices are loaded right after. */
     @Override protected void load(ValueInput in) {

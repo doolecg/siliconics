@@ -2,7 +2,7 @@
   "values": [
     "minecraft:end_gateway",
     "minecraft:end_portal",
-    "minecraft:moving_piston",
-    "minecraft:nether_portal"
+    "minecraft:piston_extension",
+    "minecraft:portal"
   ]
 }

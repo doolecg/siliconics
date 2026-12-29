@@ -3,15 +3,15 @@ package dev.siliconics.client.terminal;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.Toast;
 import dev.siliconics.terminal.TerminalPrefs;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.toasts.GuiToast;
+import net.minecraft.item.ItemStack;
 
 /** The message in the corner that an order of this player is finished. Orders of the same thing that finish close together share one. */
 final class CraftToast implements Toast {
@@ -34,9 +34,9 @@ final class CraftToast implements Toast {
 
     static void show(ResKey key, long amount) {
         if (!TerminalPrefs.CRAFT_TOAST.get()) return;
-        ToastComponent toasts = Minecraft.getInstance().getToasts();
+        GuiToast toasts = Minecraft.getMinecraft().getToastGui();
         CraftToast there = toasts.getToast(CraftToast.class, key);
-        if (there == null) toasts.addToast(new CraftToast(key, amount));
+        if (there == null) toasts.add(new CraftToast(key, amount));
         else {
             there.amount += amount;
             there.changed = true;
@@ -45,16 +45,16 @@ final class CraftToast implements Toast {
 
     @Override public Object getToken() { return key; }
 
-    @Override public Visibility render(GuiGraphics graphics, ToastComponent toasts, long shownMs) {
+    @Override public boolean render(GuiGraphics graphics, GuiToast toasts, long shownMs) {
         if (changed) {
             since = shownMs;
             changed = false;
         }
-        draw(new GuiGraphicsExtractor(graphics, 0, 0), toasts.getMinecraft().font);
-        return shownMs - since >= SHOWN_MS * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+        draw(new GuiGraphicsExtractor(graphics, 0, 0), toasts.getMinecraft().fontRenderer);
+        return shownMs - since < SHOWN_MS;
     }
 
-    private void draw(GuiGraphicsExtractor g, Font font) {
+    private void draw(GuiGraphicsExtractor g, FontRenderer font) {
         Theme.window(g, 0, 0, width(), height(), false);
         Theme.slot(g, 7, 7);
         g.fakeItem(icon, 8, 8);

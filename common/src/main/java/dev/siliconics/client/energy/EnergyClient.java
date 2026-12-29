@@ -3,7 +3,7 @@ package dev.siliconics.client.energy;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.energy.BankEntity;
 import dev.siliconics.energy.Energy;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import dev.siliconics.mc.BlockEntityRendererProvider;
 
 public final class EnergyClient {
     private EnergyClient() {}

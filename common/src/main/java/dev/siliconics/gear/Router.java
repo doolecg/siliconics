@@ -3,16 +3,16 @@ package dev.siliconics.gear;
 import com.mojang.serialization.Codec;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.os.OsDisks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.Firewall;
 import dev.siliconics.network.NetDevice;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.tileentity.TileEntity;
 import org.jspecify.annotations.Nullable;
 
 /** A switch that also passes traffic between VLANs and holds firewall modules. */
@@ -21,9 +21,9 @@ public class Router extends Switch implements Firewall {
     private static final Codec<List<Integer>> JOINS = Codec.intRange(1, 16).listOf();
 
     /** Opens the rights screen of a network. Set by the package that has one, and the tab stays hidden until then. */
-    public static @Nullable BiConsumer<ServerPlayer, NetDevice> ACCESS;
+    public static @Nullable BiConsumer<EntityPlayerMP, NetDevice> ACCESS;
 
-    public Router(BlockEntity host, int slot, Runnable look) { super(host, slot, Model.ROUTER, look); }
+    public Router(TileEntity host, int slot, Runnable look) { super(host, slot, Model.ROUTER, look); }
 
     @Override public Role role() { return Role.ROUTER; }
 
@@ -50,7 +50,7 @@ public class Router extends Switch implements Firewall {
 
     @Override public int firewallTier() {
         int tier = 0;
-        for (int i = moduleSlot(); i < getContainerSize(); i++) if (!getItem(i).isEmpty()) tier++;
+        for (int i = moduleSlot(); i < getSizeInventory(); i++) if (!getStackInSlot(i).isEmpty()) tier++;
         return tier;
     }
 

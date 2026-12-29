@@ -3,10 +3,11 @@ package dev.siliconics.automation;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.network.GraphCodecs;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.Direction;
+import net.minecraft.util.EnumFacing;
 
 /**
  * Everything a player chooses on a card. It is kept on the card, so a card taken out remembers it.
@@ -23,7 +24,7 @@ import net.minecraft.core.Direction;
  * @param take     for a block that is storage: the higher, the sooner it is emptied
  */
 public record CardSettings(Mode mode, List<ResKey> filter, boolean deny, boolean kindOnly, long amount, int priority,
-        Optional<Direction> side, Redstone redstone, int vlan, String maker, MachineSetup machine, Order order, int take) {
+        Optional<EnumFacing> side, Redstone redstone, int vlan, String maker, MachineSetup machine, Order order, int take) {
     /** Stay with the first until it is full or empty, go round, or pick one by chance. Blocks with a higher priority always come first. */
     public enum Order { FIRST, ROUND, RANDOM }
     /** Whether a redstone signal at the block matters: never, run only with one, or stop while there is one. */
@@ -40,7 +41,7 @@ public record CardSettings(Mode mode, List<ResKey> filter, boolean deny, boolean
             Codec.BOOL.optionalFieldOf("kind_only", false).forGetter(CardSettings::kindOnly),
             Codec.LONG.optionalFieldOf("amount", 1L).forGetter(CardSettings::amount),
             Codec.INT.optionalFieldOf("priority", 0).forGetter(CardSettings::priority),
-            Direction.CODEC.optionalFieldOf("side").forGetter(CardSettings::side),
+            GameCodecs.DIRECTION.optionalFieldOf("side").forGetter(CardSettings::side),
             GraphCodecs.names(Redstone.class, Redstone.IGNORED).optionalFieldOf("redstone", Redstone.IGNORED).forGetter(CardSettings::redstone),
             Codec.INT.optionalFieldOf("vlan", 0).forGetter(CardSettings::vlan),
             Codec.STRING.optionalFieldOf("maker", "").forGetter(CardSettings::maker),
@@ -51,7 +52,7 @@ public record CardSettings(Mode mode, List<ResKey> filter, boolean deny, boolean
             Codec.INT.optionalFieldOf("take", 0).forGetter(CardSettings::take)).apply(i, CardSettings::read));
 
     private static CardSettings read(Mode mode, List<ResKey> filter, boolean deny, boolean kindOnly, long amount, int priority,
-            Optional<Direction> side, Redstone redstone, int vlan, String maker, boolean blocking, MachineSetup machine, Order order, int take) {
+            Optional<EnumFacing> side, Redstone redstone, int vlan, String maker, boolean blocking, MachineSetup machine, Order order, int take) {
         return new CardSettings(mode, filter, deny, kindOnly, amount, priority, side, redstone, vlan, maker, blocking ? machine.withBlocking(MachineSetup.Blocking.INGREDIENTS) : machine, order, take);
     }
 
@@ -70,7 +71,7 @@ public record CardSettings(Mode mode, List<ResKey> filter, boolean deny, boolean
     public CardSettings withKindOnly(boolean v) { return new CardSettings(mode, filter, deny, v, amount, priority, side, redstone, vlan, maker, machine, order, take); }
     public CardSettings withAmount(long v) { return new CardSettings(mode, filter, deny, kindOnly, v, priority, side, redstone, vlan, maker, machine, order, take); }
     public CardSettings withPriority(int v) { return new CardSettings(mode, filter, deny, kindOnly, amount, v, side, redstone, vlan, maker, machine, order, take); }
-    public CardSettings withSide(Optional<Direction> v) { return new CardSettings(mode, filter, deny, kindOnly, amount, priority, v, redstone, vlan, maker, machine, order, take); }
+    public CardSettings withSide(Optional<EnumFacing> v) { return new CardSettings(mode, filter, deny, kindOnly, amount, priority, v, redstone, vlan, maker, machine, order, take); }
     public CardSettings withRedstone(Redstone v) { return new CardSettings(mode, filter, deny, kindOnly, amount, priority, side, v, vlan, maker, machine, order, take); }
     public CardSettings withVlan(int v) { return new CardSettings(mode, filter, deny, kindOnly, amount, priority, side, redstone, v, maker, machine, order, take); }
     public CardSettings withMaker(String v) { return new CardSettings(mode, filter, deny, kindOnly, amount, priority, side, redstone, vlan, v, machine, order, take); }

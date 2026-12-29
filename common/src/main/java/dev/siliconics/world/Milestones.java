@@ -1,16 +1,11 @@
 package dev.siliconics.world;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.siliconics.Reg;
-import java.util.Optional;
+import dev.siliconics.Siliconics;
+import dev.siliconics.mc.EventTrigger;
+import dev.siliconics.mc.Servers;
 import java.util.UUID;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -27,30 +22,22 @@ public final class Milestones {
     /** A clean room reached 90% cleanliness. */
     public static final String CLEAN_ROOM = "clean_room";
 
-    private static final Reg.Entry<Trigger> EVENT = Reg.add(Registries.TRIGGER_TYPE, "event", Trigger::new);
+    /** A player walked into one of the ruins. */
+    public static final String RUINS_FOUND = "ruins_found";
+
+    /** The loader hands this to the game. */
+    public static final EventTrigger EVENT = new EventTrigger(Siliconics.id("event"));
 
     private Milestones() {}
 
     public static void register() {}
 
     /** Safe to call as often as the thing happens: a finished advancement no longer listens. */
-    public static void reached(ServerPlayer player, String id) { EVENT.get().fire(player, id); }
+    public static void reached(EntityPlayerMP player, String id) { EVENT.fire(player, id); }
 
     /** For things that happen while nobody does them: the owner of the machine gets it, if they are online. */
     public static void reached(MinecraftServer server, @Nullable UUID owner, String id) {
-        ServerPlayer player = owner == null ? null : server.getPlayerList().getPlayer(owner);
+        EntityPlayerMP player = owner == null ? null : Servers.player(server.getPlayerList(), owner);
         if (player != null) reached(player, id);
-    }
-
-    public static final class Trigger extends SimpleCriterionTrigger<Trigger.Wanted> {
-        public record Wanted(Optional<ContextAwarePredicate> player, String id) implements SimpleCriterionTrigger.SimpleInstance {
-            private static final Codec<Wanted> CODEC = RecordCodecBuilder.create(i -> i.group(
-                    EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Wanted::player),
-                    Codec.STRING.fieldOf("id").forGetter(Wanted::id)).apply(i, Wanted::new));
-        }
-
-        @Override public Codec<Wanted> codec() { return Wanted.CODEC; }
-
-        private void fire(ServerPlayer player, String id) { trigger(player, wanted -> wanted.id().equals(id)); }
     }
 }

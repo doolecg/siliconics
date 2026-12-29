@@ -3,6 +3,9 @@ package dev.siliconics.energy;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.sound.Hums;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.MenuProvider;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.Faces;
@@ -11,17 +14,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
-
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Takes what the other sources on its power cable have to spare and gives it back when they fall short. Stores that touch share
@@ -30,7 +26,7 @@ import dev.siliconics.mc.ValueOutput;
 public abstract class EnergyStore extends MachineEntity implements MenuProvider, Faces.Energy {
     private static final int MOST_SHARED = 512;
 
-    protected EnergyStore(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+    protected EnergyStore(BlockEntityType<?> type, BlockPos pos, IBlockState state) { super(type, pos, state); }
 
     /** All it holds, without any limit on how fast that moves. */
     public abstract Buffer energy();
@@ -42,12 +38,12 @@ public abstract class EnergyStore extends MachineEntity implements MenuProvider,
     /** The store as the power grid sees it. */
     protected abstract class GridCell extends NetDevice {
         GridCell() { super(EnergyStore.this, 0); }
-        @Override public String kind() { return getBlockState().getBlock().getDescriptionId(); }
+        @Override public String kind() { return getBlockState().getBlock().getTranslationKey(); }
         @Override public int ports() { return 0; }
         @Override public int powerPorts() { return POWER_SOCKETS; }
         @Override public boolean accepts(CableType type) { return true; }
         @Override public boolean copperFed() { return false; }
-        @Override public boolean open(ServerPlayer player) { return EnergyStore.this.open(player); }
+        @Override public boolean open(EntityPlayerMP player) { return EnergyStore.this.open(player); }
     }
 
     @Override protected abstract NetDevice device();
@@ -56,9 +52,9 @@ public abstract class EnergyStore extends MachineEntity implements MenuProvider,
     /** The stores that touch this one and are on the power grid. */
     protected final List<EnergyStore> beside() {
         List<EnergyStore> out = new ArrayList<>(6);
-        if (level != null && !taken()) for (Direction d : Direction.values()) {
-            BlockPos at = getBlockPos().relative(d);
-            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof EnergyStore s && s.device().id() != 0 && !s.taken()) out.add(s);
+        if (world != null && !taken()) for (EnumFacing d : EnumFacing.values()) {
+            BlockPos at = getPos().offset(d);
+            if (world.isBlockLoaded(at) && world.getTileEntity(at) instanceof EnergyStore s && s.device().id() != 0 && !s.taken()) out.add(s);
         }
         return out;
     }
@@ -77,5 +73,5 @@ public abstract class EnergyStore extends MachineEntity implements MenuProvider,
         return Hums.step(sent, moving == 0 ? 0 : Math.max(0.25, (double) moving / most));
     }
 
-    @Override public Component getDisplayName() { return device().name(); }
+    @Override public Component title() { return device().name(); }
 }

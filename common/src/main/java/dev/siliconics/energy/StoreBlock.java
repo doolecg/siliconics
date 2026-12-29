@@ -1,26 +1,30 @@
 package dev.siliconics.energy;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.BlockProperties;
+import dev.siliconics.mc.StateDefinition;
+import dev.siliconics.mc.VoxelShape;
+import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyInteger;
+import net.minecraft.block.state.IBlockState;
 import org.jspecify.annotations.Nullable;
 
 /** A store of energy whose front shows how full it is. */
 public final class StoreBlock extends MachineBlock {
     /** Bars that are lit. */
-    public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 4);
+    public static final PropertyInteger CHARGE = PropertyInteger.create("charge", 0, 4);
 
-    StoreBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type, @Nullable VoxelShape shape) {
-        super(properties, type, true, shape);
-        registerDefaultState(defaultBlockState().setValue(CHARGE, 0));
+    StoreBlock(BlockProperties properties, Supplier<? extends BlockEntityType<?>> type, @Nullable VoxelShape shape) {
+        super(properties, type, shape);
+        registerDefaultState(getDefaultState().withProperty(CHARGE, 0));
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+    @Override protected Set<IProperty<?>> shown() { return Set.of(CHARGE); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
         b.add(CHARGE);
     }

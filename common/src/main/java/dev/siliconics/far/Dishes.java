@@ -2,13 +2,13 @@ package dev.siliconics.far;
 
 import dev.siliconics.core.security.Right;
 import dev.siliconics.far.DishEntity.Dish;
+import dev.siliconics.mc.GlobalPos;
 import dev.siliconics.network.Networks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.core.GlobalPos;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** Which dish is pointed at which. Every change a player asks for is checked here. */
@@ -19,7 +19,7 @@ public final class Dishes {
     private Dishes() {}
 
     /** Pairs two dishes. Returns why not as a translation key, or null when done. */
-    public static @Nullable String pair(ServerPlayer player, Dish dish, long partner) {
+    public static @Nullable String pair(EntityPlayerMP player, Dish dish, long partner) {
         Networks n = dish.networks();
         if (!n.allows(player, dish.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         Networks.Entry other = n.entry(partner);
@@ -39,7 +39,7 @@ public final class Dishes {
     }
 
     /** Ends the pairing of a dish. Returns why not, or null when done. */
-    public static @Nullable String unpair(ServerPlayer player, Dish dish) {
+    public static @Nullable String unpair(EntityPlayerMP player, Dish dish) {
         Networks n = dish.networks();
         if (!n.allows(player, dish.id(), Right.REWIRE)) return "siliconics.refused.rewire";
         drop(n, dish.id());
@@ -54,7 +54,7 @@ public final class Dishes {
     }
 
     /** The unpaired dishes in range that this player may join to, nearest first. */
-    public static List<Choice> choices(ServerPlayer player, Dish dish) {
+    public static List<Choice> choices(EntityPlayerMP player, Dish dish) {
         Networks n = dish.networks();
         Networks.Entry own = n.entry(dish.id());
         if (own == null) return List.of();
@@ -70,7 +70,7 @@ public final class Dishes {
         return out;
     }
 
-    static double distance(GlobalPos a, GlobalPos b) { return Math.sqrt(a.pos().distSqr(b.pos())); }
+    static double distance(GlobalPos a, GlobalPos b) { return Math.sqrt(a.pos().distanceSq(b.pos())); }
 
     static void drop(Networks n, long dish) {
         FarData data = FarData.of(n.server());

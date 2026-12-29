@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "bsb",
+    "ewe",
+    "brb"
+  ],
+  "key": {
+    "b": {
+      "item": "minecraft:bone_block"
+    },
+    "s": {
+      "item": "minecraft:skull",
+      "data": 1
+    },
+    "e": {
+      "item": "minecraft:ghast_tear"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    },
+    "r": {
+      "item": "minecraft:rotten_flesh"
+    }
+  },
+  "result": {
+    "item": "siliconics:mob_disk"
+  }
+}

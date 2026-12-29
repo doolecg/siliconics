@@ -5,11 +5,12 @@ import dev.siliconics.client.ui.Theme;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.DesktopMenu;
 import dev.siliconics.core.storage.Drive;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.chat.Component;
 
 /** How full the drives of a computer are, in what order they fill, and how worn they are. */
 final class StorageApp extends App {
@@ -58,14 +59,14 @@ final class StorageApp extends App {
         int name = left + 58, right = left + wide - 4;
         if (system) {
             Theme.textRight(g, font, Text.of("os.storage.system"), right, top + 4, Theme.MUTED);
-            Theme.text(g, font, Theme.fit(font, f.name(), right - name - font.width(Text.of("os.storage.system")) - Layout.GAP), name, top + 4, Theme.DIM);
+            Theme.text(g, font, Theme.fit(font, f.name(), right - name - Fonts.width(font, Text.of("os.storage.system")) - Layout.GAP), name, top + 4, Theme.DIM);
             return;
         }
         Theme.meter(g, f.capacityKb() <= 0 ? 0 : (double) f.usedKb() / f.capacityKb(), f.state() == Drive.State.HEALTHY ? Theme.Level.OK : f.state() == Drive.State.FAILED ? Theme.Level.BAD : Theme.Level.WARN, right - METER, top + 4, METER);
         Component used = Text.of("os.storage.used", Text.size(f.usedKb()), Text.size(f.capacityKb()));
         int figures = right - METER - Layout.GAP;
         Theme.textRight(g, font, used, figures, top + 4, Theme.TEXT);
-        Theme.text(g, font, Theme.fit(font, f.name(), figures - font.width(used) - Layout.GAP - name), name, top + 4, Theme.DIM);
+        Theme.text(g, font, Theme.fit(font, f.name(), figures - Fonts.width(font, used) - Layout.GAP - name), name, top + 4, Theme.DIM);
         if (!under) return;
         List<Component> lines = new ArrayList<>(List.of(f.name()));
         lines.add(f.state() == Drive.State.FAILED ? Text.of("drive.failed") : Text.of("drive.health", Text.percent(f.health())));

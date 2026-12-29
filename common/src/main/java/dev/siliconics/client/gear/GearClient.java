@@ -15,8 +15,8 @@ public final class GearClient {
         ClientReg.screen(Gear.MAP_MENU, MapScreen::new);
         Packets.onClient(MapMenu.CHANNEL, buf -> {
             int id = buf.readVarInt();
-            var player = Minecraft.getInstance().player;
-            if (player != null && player.containerMenu instanceof MapMenu menu && menu.containerId == id) menu.apply(buf);
+            var player = Minecraft.getMinecraft().player;
+            if (player != null && player.openContainer instanceof MapMenu menu && menu.windowId == id) menu.apply(buf);
         });
     }
 }

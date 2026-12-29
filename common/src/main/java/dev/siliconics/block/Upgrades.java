@@ -1,10 +1,11 @@
 package dev.siliconics.block;
 
 import dev.siliconics.automation.Automation;
+import dev.siliconics.mc.SimpleContainer;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.platform.Buffer;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 /** The module slots of a machine: speed modules make it faster, and efficiency modules make the same work cost less energy. */
 public final class Upgrades extends SimpleContainer {
@@ -26,13 +27,13 @@ public final class Upgrades extends SimpleContainer {
         this.changed = changed;
     }
 
-    @Override public int getMaxStackSize() { return 1; }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return stack.is(Automation.SPEED_MODULE.get()) || powered && stack.is(Automation.EFFICIENCY_MODULE.get());
+    @Override public int getInventoryStackLimit() { return 1; }
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return Stacks.is(stack, Automation.SPEED_MODULE.get()) || powered && Stacks.is(stack, Automation.EFFICIENCY_MODULE.get());
     }
-    @Override public void setChanged() { super.setChanged(); changed.run(); }
+    @Override public void markDirty() { super.markDirty(); changed.run(); }
 
-    private int count(Item module) { return (int) getItems().stream().filter(s -> s.is(module)).count(); }
+    private int count(Item module) { return (int) getItems().stream().filter(s -> Stacks.is(s, module)).count(); }
 
     /** How many times faster than without modules. */
     public double speed() { return 10.0 / TENTHS[count(Automation.SPEED_MODULE.get())]; }

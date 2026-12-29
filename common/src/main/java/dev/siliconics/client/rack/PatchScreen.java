@@ -3,22 +3,22 @@ package dev.siliconics.client.rack;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.MouseButtonEvent;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.rack.PatchMenu;
 import dev.siliconics.rack.PatchPanel;
 import java.util.ArrayList;
 import java.util.List;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import dev.siliconics.mc.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.entity.player.InventoryPlayer;
 import org.jspecify.annotations.Nullable;
 
 /** Twenty-four ports in two columns. A left click moves a port to the next unit, a right click to the one before. */
 final class PatchScreen extends SyncedScreen<PatchMenu> {
     private static final int LEFT = Layout.MARGIN, TOP = Layout.TOP, ROWS = PatchPanel.PORTS / 2, WIDE = 126, HIGH = Layout.BUTTON, ROW = HIGH + Layout.SPLIT, COLUMN = WIDE + Layout.GAP;
 
-    PatchScreen(PatchMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 2 * LEFT + COLUMN + WIDE, TOP + ROWS * ROW - Layout.SPLIT + Layout.MARGIN); }
+    PatchScreen(PatchMenu menu, InventoryPlayer inventory, Component title) { super(menu, inventory, title, 2 * LEFT + COLUMN + WIDE, TOP + ROWS * ROW - Layout.SPLIT + Layout.MARGIN); }
 
     private static int x(int port) { return LEFT + port / ROWS * COLUMN; }
     private static int y(int port) { return TOP + port % ROWS * ROW; }
@@ -32,7 +32,7 @@ final class PatchScreen extends SyncedScreen<PatchMenu> {
         return null;
     }
     private static Component name(PatchMenu.Choice c) {
-        return c.name().isEmpty() ? Component.translatable(c.type().item().getDescriptionId()) : Component.literal(c.name());
+        return c.name().isEmpty() ? Component.translatable(c.type().item().getTranslationKey()) : Component.literal(c.name());
     }
     private Component label(int unit) {
         PatchMenu.Choice c = choice(unit);
@@ -72,7 +72,7 @@ final class PatchScreen extends SyncedScreen<PatchMenu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        int port = portAt(event.x() - leftPos, event.y() - topPos);
+        int port = portAt(event.x() - guiLeft, event.y() - guiTop);
         if (port >= 0) {
             int unit = next(menu.ports.get(port).unit(), event.isLeftMouse() ? 1 : -1);
             menu.send(PatchMenu.LINK, buf -> { buf.writeVarInt(port); buf.writeVarInt(unit + 1); });

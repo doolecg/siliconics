@@ -1,41 +1,40 @@
 package dev.siliconics.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.siliconics.Reg;
+import dev.siliconics.mc.AbstractContainerScreen;
+import dev.siliconics.mc.BlockEntityRendererProvider;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Button;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.Fluid;
+import dev.siliconics.mc.GuiGraphicsExtractor;
+import dev.siliconics.mc.KeyMapping;
+import dev.siliconics.mc.MenuType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.minecraft.client.KeyMapping;
-import dev.siliconics.mc.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import org.jspecify.annotations.Nullable;
 
 /** Client-only registrations, collected by features and handed to the loader. */
 public final class ClientReg {
-    /** Makes the screen of a menu. The game's own kind of this is closed to code outside its package. */
+    /** Makes the screen of a menu. */
     @FunctionalInterface
-    public interface ScreenFactory<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> { S create(M menu, Inventory inventory, Component title); }
+    public interface ScreenFactory<M extends Container, S extends AbstractContainerScreen<M>> { S create(M menu, InventoryPlayer inventory, Component title); }
 
     private static final Map<ResourceLocation, ScreenFactory<?, ?>> SCREENS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, BlockEntityRendererProvider<?>> RENDERERS = new LinkedHashMap<>();
@@ -46,27 +45,27 @@ public final class ClientReg {
     /** Draws over the world, also while a chest or machine is open. */
     public static final List<Consumer<GuiGraphicsExtractor>> HUD = new ArrayList<>();
     /** Called after a screen has laid out its widgets, with what adds another. */
-    public static final List<BiConsumer<Screen, Consumer<AbstractWidget>>> OPENED = new ArrayList<>();
+    public static final List<BiConsumer<GuiScreen, Consumer<Button>>> OPENED = new ArrayList<>();
 
-    /** Draws a block as it stands at a place in a world. The loader's models may depend on the place. */
+    /** Draws one layer of a block as it stands at a place in a world, at that place. The loader's models may depend on the place. */
     @FunctionalInterface
     public interface Blocks {
-        void draw(BlockState state, BlockPos pos, BlockAndTintGetter level, PoseStack pose, MultiBufferSource buffers, RandomSource random);
+        void draw(IBlockState state, BlockPos pos, IBlockAccess level, BlockRenderLayer layer, BufferBuilder out);
     }
     /** Set by the loader. */
     public static Blocks blocks;
 
-    /** How a fluid looks. 1.21.1 keeps this with the loader rather than with the game's models. */
+    /** How a fluid looks. 1.12.2 keeps this with the loader rather than with the game's models. */
     public interface Fluids {
         TextureAtlasSprite still(Fluid fluid);
         /** The tint of the fluid at a place in a world, or in general when there is no place. White for none. */
-        int tint(Fluid fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos at);
+        int tint(Fluid fluid, @Nullable IBlockAccess level, @Nullable BlockPos at);
     }
     /** Set by the loader. */
     public static Fluids fluids;
 
     /**
-     * Item components that item models test for. 1.21.1 models can only test item properties, so the loader makes one of each
+     * Item components that item models test for. 1.12.2 models can only test item properties, so the loader makes one of each
      * component's name that is 1 while an item has it.
      */
     public static final List<Reg.Entry<? extends DataComponentType<?>>> MARKS = new ArrayList<>();
@@ -76,7 +75,7 @@ public final class ClientReg {
 
     private ClientReg() {}
 
-    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(Reg.Entry<MenuType<M>> menu, ScreenFactory<M, S> screen) { SCREENS.put(menu.id, screen); }
+    public static <M extends Container, S extends AbstractContainerScreen<M>> void screen(Reg.Entry<MenuType<M>> menu, ScreenFactory<M, S> screen) { SCREENS.put(menu.id, screen); }
     public static void renderer(Reg.Entry<? extends BlockEntityType<?>> type, BlockEntityRendererProvider<?> renderer) { RENDERERS.put(type.id, renderer); }
 
     public static Map<ResourceLocation, ScreenFactory<?, ?>> screens() { return SCREENS; }

@@ -358,8 +358,10 @@ public record Task(When when, List<Step> steps) {
         if (word.matches("[a-z0-9_.-]+:\\*")) return new What(fluid, Match.MOD, word.substring(0, word.length() - 2));
         boolean tag = word.startsWith("#");
         String id = tag ? word.substring(1) : word;
-        if (!id.matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+")) throw new Problem("thing", word);
-        return new What(fluid, tag ? Match.TAG : Match.ID, id.contains(":") ? id : (tag ? "c:" : "minecraft:") + id);
+        // An item can have a number at its end that tells its kinds apart: wool:14, minecraft:wool:14.
+        if (!id.matches(tag ? "([a-z0-9_.-]+:)?[a-z0-9_./-]+" : "([a-z0-9_.-]+:)?[a-z0-9_./-]+(:\\d+)?")) throw new Problem("thing", word);
+        boolean owned = id.contains(":") && (tag || !id.matches("[^:]+:\\d+"));
+        return new What(fluid, tag ? Match.TAG : Match.ID, owned ? id : (tag ? "c:" : "minecraft:") + id);
     }
     private static void exact(Reader r, What what) throws Problem {
         if (what.match != Match.ID) throw new Problem("exact", r.last());

@@ -1,11 +1,11 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import java.util.List;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /** One power socket that feeds every unit in the rack. It also takes FE straight from blocks that give it. */
@@ -17,7 +17,7 @@ public final class PowerStrip extends NetDevice {
     PowerStrip(RackEntity rack, int slot) {
         super(rack, slot);
         this.rack = rack;
-        energy = new Buffer(20_000, rack::setChanged);
+        energy = new Buffer(20_000, rack::markDirty);
     }
 
     public boolean running() { return running; }

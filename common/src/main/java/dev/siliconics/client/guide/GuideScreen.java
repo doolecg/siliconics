@@ -11,9 +11,17 @@ import dev.siliconics.core.guide.Span;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideRecipes;
 import dev.siliconics.guide.GuideScene;
+import dev.siliconics.mc.BuiltInRegistries;
+import dev.siliconics.mc.Clients;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Fonts;
+import dev.siliconics.mc.GuiGraphics;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.GuiPipeline;
+import dev.siliconics.mc.Ids;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.Screen;
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.menu.Layout;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -22,11 +30,8 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The guidebook: its contents and a search box on the left, one page on the right. */
@@ -108,7 +113,7 @@ final class GuideScreen extends Screen {
 
     private static String name(String item) {
         ItemStack stack = Draw.stack(item);
-        return stack.isEmpty() ? item : stack.getHoverName().getString();
+        return stack.isEmpty() ? item : Stacks.getHoverName(stack).getString();
     }
 
     /** Shows a page and remembers the one before it. */
@@ -140,7 +145,7 @@ final class GuideScreen extends Screen {
     @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(gui, mouseX, mouseY, partialTick);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
-        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        partial = Minecraft.getMinecraft().getRenderPartialTicks();
         hits.clear();
         back.active = !history.isEmpty();
         Theme.window(g, left, top, wide, tall, false);
@@ -241,7 +246,7 @@ final class GuideScreen extends Screen {
     }
 
     private Component styled(String words, boolean bold) { return Component.literal(words).withStyle(s -> s.withBold(bold)); }
-    private int measure(String words, boolean bold) { return font.width(styled(words, bold)); }
+    private int measure(String words, boolean bold) { return Fonts.width(font, styled(words, bold)); }
 
     private int text(GuiGraphicsExtractor g, List<Span> spans, int x, int y, int width, int colour) {
         List<List<Flow.Piece>> lines = flowCache.computeIfAbsent(spans, s -> Flow.lay(spans, width, 16, this::measure));
@@ -360,7 +365,7 @@ final class GuideScreen extends Screen {
 
     private int picture(GuiGraphicsExtractor g, GuideBlock.Picture picture, int x, int y, int width) {
         int w = Math.min(width, picture.width()), h = picture.height() * w / picture.width();
-        g.blit(GuiPipeline.TEXTURED, ResourceLocation.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
+        g.blit(GuiPipeline.TEXTURED, Ids.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
         return y + h;
     }
 
@@ -376,7 +381,7 @@ final class GuideScreen extends Screen {
     }
 
     private int note(GuiGraphicsExtractor g, Component words, int x, int y, int width) {
-        for (var line : font.split(words, width)) {
+        for (var line : Fonts.split(font, words, width)) {
             g.text(font, line, x, y, Theme.DIM, true);
             y += LINE;
         }
@@ -411,7 +416,7 @@ final class GuideScreen extends Screen {
 
     private void slotless(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
         g.item(stack, x, y);
-        String to = book.page(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        String to = book.page(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         hits.add(new Hit(x, y, 16, 16, to == null ? null : () -> go(to), stack));
     }
 
@@ -419,7 +424,7 @@ final class GuideScreen extends Screen {
         GuideScene scene = book.scenes().get(block.id());
         if (scene == null) return note(g, Component.translatable("siliconics.guide.missing", block.id()), x, y, width);
         ScenePlayer player = scenes.computeIfAbsent(block.id(), id -> new ScenePlayer(scene));
-        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
+        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> Clients.setScreen(minecraft, new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
     }
 
     // ------------------------------------------------------------------ input

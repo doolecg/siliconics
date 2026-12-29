@@ -1,0 +1,328 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": {
+        "min": 2,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:broken_cpu",
+          "entryName": "0_broken_cpu",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_ram",
+          "entryName": "1_broken_ram",
+          "weight": 12
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_board",
+          "entryName": "2_broken_board",
+          "weight": 10
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_psu",
+          "entryName": "3_broken_psu",
+          "weight": 6
+        },
+        {
+          "type": "item",
+          "name": "siliconics:broken_drive",
+          "entryName": "4_broken_drive",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "name": "pool_1",
+      "rolls": {
+        "min": 2,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:paper",
+          "entryName": "0_paper",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:iron_ingot",
+          "entryName": "1_iron_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:copper_ingot",
+          "entryName": "2_copper_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:redstone",
+          "entryName": "3_redstone",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "entryName": "4_book",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:bread",
+          "entryName": "5_bread",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:copper_wire",
+          "entryName": "6_copper_wire",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:blank_card",
+          "entryName": "7_blank_card",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:rj45_plug",
+          "entryName": "8_rj45_plug",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cat5e_cable",
+          "entryName": "9_cat5e_cable",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pool_2",
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.15
+        }
+      ],
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:motherboard",
+          "entryName": "0_motherboard",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cpu_dual",
+          "entryName": "1_cpu_dual",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:ram_4",
+          "entryName": "2_ram_4",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "siliconics:hdd",
+          "entryName": "3_hdd",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "siliconics:psu",
+          "entryName": "4_psu",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:cooler",
+          "entryName": "5_cooler",
+          "weight": 2
+        },
+        {
+          "type": "item",
+          "name": "siliconics:nic",
+          "entryName": "6_nic",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "name": "pool_3",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:motherboard",
+          "entryName": "0_motherboard",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "pool_4",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:cpu_dual",
+          "entryName": "0_cpu_dual",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "pool_5",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:ram_4",
+          "entryName": "0_ram_4",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "pool_6",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:hdd",
+          "entryName": "0_hdd",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "pool_7",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:psu",
+          "entryName": "0_psu",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "pool_8",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "siliconics:cooler",
+          "entryName": "0_cooler",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "siliconics:alloy_scrap"
+    },
+    {
+      "item": "siliconics:alloy_scrap"
+    },
+    {
+      "item": "siliconics:alloy_scrap"
+    },
+    {
+      "item": "siliconics:alloy_scrap"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "siliconics:refined_alloy"
+  }
+}

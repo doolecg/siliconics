@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "wsw",
+    "wgw"
+  ],
+  "key": {
+    "w": {
+      "type": "forge:ore_dict",
+      "ore": "wool"
+    },
+    "s": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_suit_helmet"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "sxs",
+    "geg"
+  ],
+  "key": {
+    "s": {
+      "item": "siliconics:sfp_transceiver"
+    },
+    "x": {
+      "item": "siliconics:refined_alloy"
+    },
+    "g": {
+      "item": "siliconics:glass_fibre"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:qsfp_transceiver",
+    "count": 2
+  }
+}

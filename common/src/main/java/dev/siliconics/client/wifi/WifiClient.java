@@ -1,19 +1,18 @@
 package dev.siliconics.client.wifi;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Packets;
-import dev.siliconics.Siliconics;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Cables;
 import dev.siliconics.client.ClientReg;
-import net.minecraft.client.KeyMapping;
+import dev.siliconics.mc.BlockEntityRendererProvider;
+import dev.siliconics.mc.Entities;
+import dev.siliconics.mc.InputConstants;
+import dev.siliconics.mc.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 /** The key that opens a portable terminal and the renderer of the item display. */
 public final class WifiClient {
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(), "key.category.siliconics.main");
+    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.NONE, "key.category.siliconics.main");
 
     private WifiClient() {}
 
@@ -26,8 +25,8 @@ public final class WifiClient {
 
     private static void tick() {
         while (OPEN.consumeClick()) {
-            var player = Minecraft.getInstance().player;
-            if (player != null) Packets.sendToServer(player.registryAccess(), "portable_open", buf -> {});
+            var player = Minecraft.getMinecraft().player;
+            if (player != null) Packets.sendToServer(Entities.registryAccess(player), "portable_open", buf -> {});
         }
     }
 }

@@ -11,12 +11,15 @@ import dev.siliconics.core.cable.Route;
 import dev.siliconics.core.cable.RouteFinder;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.security.Right;
-import dev.siliconics.sound.Sounds;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.Levels;
+import dev.siliconics.mc.States;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.RunInfo;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,15 +30,14 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /** Works out where a cable goes, the same way for the preview and for the server, and then lays it. */
@@ -51,18 +53,18 @@ public final class Laying {
     private Laying() {}
 
     /** Tells a player why something about a cable cannot be done. Their game keeps it up for a while beside the length of the cable. */
-    public static void warn(ServerPlayer player, String problem) { Packets.send(player, "lay_problem", buf -> buf.writeUtf(problem)); }
+    public static void warn(EntityPlayerMP player, String problem) { Packets.send(player, "lay_problem", buf -> buf.writeUtf(problem)); }
 
     /** Whether a cable in front of this side of a block has something to plug into. */
-    public static boolean takesCable(Level level, BlockPos pos, Direction side) {
-        if (level.getBlockEntity(pos) instanceof DeviceHost h && !(plate.get() != null && h.wantsPlate(side))) return !(h instanceof CableEntity);
-        BlockState s = level.getBlockState(pos);
+    public static boolean takesCable(World level, BlockPos pos, EnumFacing side) {
+        if (level.getTileEntity(pos) instanceof DeviceHost h && !(plate.get() != null && h.wantsPlate(side))) return !(h instanceof CableEntity);
+        IBlockState s = level.getBlockState(pos);
         // Plain blocks guide the cable. Anything with an inside, or that another mod can be asked about, gets a plate.
-        return plate.get() != null && (level.getBlockEntity(pos) != null || s.hasAnalogOutputSignal());
+        return plate.get() != null && (level.getTileEntity(pos) != null || States.hasAnalogOutputSignal(s));
     }
 
     /** @param finish true to demand a plug at the end */
-    public static Result route(Level level, CableType type, LayState state, boolean finish) {
+    public static Result route(World level, CableType type, LayState state, boolean finish) {
         Result joined = route(level, type, state, finish, true);
         if (!"siliconics.lay.full".equals(joined.problem())) return joined;
         // Cables that turn in the same block can be in each other's way even when there is room left, so try a way beside them.
@@ -70,7 +72,7 @@ public final class Laying {
         return apart.problem() == null ? apart : joined;
     }
 
-    private static Result route(Level level, CableType type, LayState state, boolean finish, boolean join) {
+    private static Result route(World level, CableType type, LayState state, boolean finish, boolean join) {
         List<LayState.Point> points = state.points();
         if (finish && !points.getLast().ends()) return Result.no("no_port");
         // Cables that meet at a joint are not in each other's way there.
@@ -107,14 +109,14 @@ public final class Laying {
         for (Cell c : near) if (entity(level, c) instanceof CableEntity e) e.occupy(taken, joined.getOrDefault(c, Set.of()));
         // A plate that is still to be made already takes its space.
         for (End e : ends) if (needsPlate(level, e)) {
-            CablePart p = plate.get().make().apply(new CableEntity(RunInfo.pos(e.cell()), Cables.BLOCK.get().defaultBlockState()), e.side());
+            CablePart p = plate.get().make().apply(new CableEntity(RunInfo.pos(e.cell()), Cables.BLOCK.get().getDefaultState()), e.side());
             CableEntity.occupy(taken, p);
         }
         // Something narrow, such as the mast of a dish, takes a plug only where its connection box is.
         java.util.function.IntPredicate fits = at -> {
             for (End e : ends) {
-                Direction to = Direction.values()[e.side().ordinal()];
-                if (level.getBlockEntity(RunInfo.pos(e.cell().step(e.side()))) instanceof DeviceHost h && !h.takesPlug(to.getOpposite(), Places.point(at))) return false;
+                EnumFacing to = EnumFacing.values()[e.side().ordinal()];
+                if (level.getTileEntity(RunInfo.pos(e.cell().step(e.side()))) instanceof DeviceHost h && !h.takesPlug(to.getOpposite(), Places.point(at))) return false;
             }
             return true;
         };
@@ -123,35 +125,35 @@ public final class Laying {
     }
 
     private static long distance(Cell a, Cell b) { return Math.abs((long) a.x() - b.x()) + Math.abs((long) a.y() - b.y()) + Math.abs((long) a.z() - b.z()); }
-    private static @Nullable CableEntity entity(Level level, Cell c) { BlockPos p = RunInfo.pos(c); return level.isLoaded(p) && level.getBlockEntity(p) instanceof CableEntity e ? e : null; }
+    private static @Nullable CableEntity entity(World level, Cell c) { BlockPos p = RunInfo.pos(c); return level.isBlockLoaded(p) && level.getTileEntity(p) instanceof CableEntity e ? e : null; }
     /** The piece of cable that a point joins, or null if it is gone. */
-    private static @Nullable Strand strand(Level level, LayState.Point p) { CableEntity e = entity(level, RunInfo.cell(p.cell())); return e == null || p.join().isEmpty() ? null : e.strand(p.join().get()); }
-    private static int strands(Level level, Cell c) { CableEntity e = entity(level, c); return e == null ? 0 : e.strands().size(); }
-    private static boolean touches(Level level, Cell c) {
-        for (Side s : Side.ALL) { BlockPos p = RunInfo.pos(c.step(s)); if (level.isLoaded(p) && !CableBlock.canPass(level, p)) return true; }
+    private static @Nullable Strand strand(World level, LayState.Point p) { CableEntity e = entity(level, RunInfo.cell(p.cell())); return e == null || p.join().isEmpty() ? null : e.strand(p.join().get()); }
+    private static int strands(World level, Cell c) { CableEntity e = entity(level, c); return e == null ? 0 : e.strands().size(); }
+    private static boolean touches(World level, Cell c) {
+        for (Side s : Side.ALL) { BlockPos p = RunInfo.pos(c.step(s)); if (level.isBlockLoaded(p) && !CableBlock.canPass(level, p)) return true; }
         return false;
     }
-    private static boolean needsPlate(Level level, End e) {
+    private static boolean needsPlate(World level, End e) {
         CableEntity c = entity(level, e.cell());
         if (c != null && c.part(e.side()) != null) return false;
-        if (!(level.getBlockEntity(RunInfo.pos(e.cell().step(e.side()))) instanceof DeviceHost h)) return true;
-        return plate.get() != null && h.wantsPlate(Direction.values()[e.side().ordinal()].getOpposite());
+        if (!(level.getTileEntity(RunInfo.pos(e.cell().step(e.side()))) instanceof DeviceHost h)) return true;
+        return plate.get() != null && h.wantsPlate(EnumFacing.values()[e.side().ordinal()].getOpposite());
     }
 
     /** Turns the cell into a cable block if it is not one yet. */
-    private static CableEntity open(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        if (!(level.getBlockEntity(pos) instanceof CableEntity)) level.setBlock(pos, Cables.BLOCK.get().defaultBlockState(), 3);
-        CableEntity c = (CableEntity) level.getBlockEntity(pos);
-        if (c.owner() == null) c.owner(player.getUUID());
+    private static CableEntity open(WorldServer level, BlockPos pos, EntityPlayerMP player) {
+        if (!(level.getTileEntity(pos) instanceof CableEntity)) level.setBlockState(pos, Cables.BLOCK.get().getDefaultState(), 3);
+        CableEntity c = (CableEntity) level.getTileEntity(pos);
+        if (c.owner() == null) c.owner(player.getUniqueID());
         return c;
     }
 
     /** Lays the cable and takes it from the player. Returns why not, or null when done. */
-    public static @Nullable String lay(ServerPlayer player, CableType type, int colour, LayState state) { return lay(player, type, colour, state, player.isCreative()); }
+    public static @Nullable String lay(EntityPlayerMP player, CableType type, int colour, LayState state) { return lay(player, type, colour, state, player.isCreative()); }
     /** @param free lays it without taking cable from the player */
-    public static @Nullable String lay(ServerPlayer player, CableType type, int colour, LayState state, boolean free) {
-        ServerLevel level = player.serverLevel();
-        Networks n = Networks.of(level.getServer());
+    public static @Nullable String lay(EntityPlayerMP player, CableType type, int colour, LayState state, boolean free) {
+        WorldServer level = player.getServerWorld();
+        Networks n = Networks.of(level.getMinecraftServer());
         Result r = route(level, type, state, true);
         if (r.problem() != null) return r.problem();
         List<LayState.Point> plugs = state.points().stream().filter(LayState.Point::ends).toList();
@@ -159,7 +161,7 @@ public final class Laying {
         List<LayState.Point> order = new ArrayList<>(List.of(plugs.getFirst(), plugs.getLast()));
         order.addAll(plugs.subList(1, plugs.size() - 1));
         int need = r.route().cells().size() - (order.getFirst().join().isPresent() ? 1 : 0);
-        if (!free && count(player.getInventory(), type, colour) < need) return "siliconics.lay.too_short";
+        if (!free && count(player.inventory, type, colour) < need) return "siliconics.lay.too_short";
         for (Cell c : r.route().cells()) if (!Platform.GET.mayPlace(player, RunInfo.pos(c))) return "siliconics.lay.protected";
 
         List<CablePart> made = new ArrayList<>();
@@ -210,7 +212,7 @@ public final class Laying {
         }
         if (problem == null && need + along > type.maxLength) problem = "siliconics.lay.too_long";
         for (int i = 0; problem == null && i < 2; i++) if (joins.get(i) instanceof Strand s) {
-            Joint joint = ((CableEntity) level.getBlockEntity(order.get(i).cell())).join(n, s);
+            Joint joint = ((CableEntity) level.getTileEntity(order.get(i).cell())).join(n, s);
             if (joint == null) { problem = "siliconics.lay.refused"; break; }
             devices.set(i, joint);
             ends.set(i, new RunInfo.Plug(joint.id(), ends.get(i).cell(), null));
@@ -218,10 +220,10 @@ public final class Laying {
         OptionalInt a = problem == null ? n.freePort(devices.get(0), type) : OptionalInt.empty(), b = problem == null ? n.freePort(devices.get(1), type) : OptionalInt.empty();
         if (problem == null && (a.isEmpty() || b.isEmpty())) problem = full(devices.get(a.isEmpty() ? 0 : 1), type);
         if (problem == null) {
-            RunInfo info = new RunInfo(n.newRunId(), type, colour, level.dimension(), r.route().cells(), ends, r.place());
+            RunInfo info = new RunInfo(n.newRunId(), type, colour, Levels.dimension(level), r.route().cells(), ends, r.place());
             if (n.addRun(info, new PortRef(devices.get(0).id(), a.getAsInt()), new PortRef(devices.get(1).id(), b.getAsInt()))) {
                 for (Cell c : info.cells()) open(level, RunInfo.pos(c), player).refresh(n, info.id(), info);
-                if (!free) take(player.getInventory(), type, colour, need);
+                if (!free) take(player.inventory, type, colour, need);
                 Sounds.play(level, order.get(1).cell(), Sounds.PLUG);
                 return null;
             }
@@ -268,33 +270,33 @@ public final class Laying {
         return length;
     }
 
-    private static String refusal(ServerLevel level, LayState.Point p, CableType type) {
-        Direction side = p.side().get();
-        String why = level.getBlockEntity(p.cell().relative(side)) instanceof DeviceHost h ? h.refuses(side.getOpposite(), p.y(), type) : null;
+    private static String refusal(WorldServer level, LayState.Point p, CableType type) {
+        EnumFacing side = p.side().get();
+        String why = level.getTileEntity(p.cell().offset(side)) instanceof DeviceHost h ? h.refuses(side.getOpposite(), p.y(), type) : null;
         return why == null ? "siliconics.lay.no_port" : why;
     }
-    private static @Nullable NetDevice device(ServerLevel level, LayState.Point p, CableType type) {
-        Direction side = p.side().get();
-        if (level.getBlockEntity(p.cell()) instanceof CableEntity c && c.part(side) != null) return c.part(side).device();
-        if (!(level.getBlockEntity(p.cell().relative(side)) instanceof DeviceHost h)) return null;
+    private static @Nullable NetDevice device(WorldServer level, LayState.Point p, CableType type) {
+        EnumFacing side = p.side().get();
+        if (level.getTileEntity(p.cell()) instanceof CableEntity c && c.part(side) != null) return c.part(side).device();
+        if (!(level.getTileEntity(p.cell().offset(side)) instanceof DeviceHost h)) return null;
         return h.port() == null || h.port() == side.getOpposite() ? h.deviceAt(side.getOpposite(), p.y(), type) : null;
     }
 
     private static boolean same(ItemStack s, CableType type, int colour) { return s.getItem() instanceof CableItem c && c.type == type && CableItem.colour(s) == colour; }
-    public static int count(Inventory inv, CableType type, int colour) {
+    public static int count(InventoryPlayer inv, CableType type, int colour) {
         int n = 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) if (same(inv.getItem(i), type, colour)) n += inv.getItem(i).getCount();
+        for (int i = 0; i < inv.getSizeInventory(); i++) if (same(inv.getStackInSlot(i), type, colour)) n += inv.getStackInSlot(i).getCount();
         return n;
     }
-    private static void take(Inventory inv, CableType type, int colour, int n) {
-        for (int i = 0; i < inv.getContainerSize() && n > 0; i++) {
-            ItemStack s = inv.getItem(i);
+    private static void take(InventoryPlayer inv, CableType type, int colour, int n) {
+        for (int i = 0; i < inv.getSizeInventory() && n > 0; i++) {
+            ItemStack s = inv.getStackInSlot(i);
             if (!same(s, type, colour)) continue;
             int some = Math.min(n, s.getCount());
             s.shrink(some);
             n -= some;
         }
-        inv.setChanged();
+        inv.markDirty();
     }
 
     /**
@@ -303,12 +305,12 @@ public final class Laying {
      * @param run the run to plug into, or 0 for the first that fits
      * @return why not, or null when done
      */
-    public static @Nullable String place(ServerPlayer player, BlockPos pos, Direction direction, PartKind kind, ItemStack from, int run) {
-        ServerLevel level = player.serverLevel();
-        Networks n = Networks.of(level.getServer());
+    public static @Nullable String place(EntityPlayerMP player, BlockPos pos, EnumFacing direction, PartKind kind, ItemStack from, int run) {
+        WorldServer level = player.getServerWorld();
+        Networks n = Networks.of(level.getMinecraftServer());
         Side side = Side.ALL[direction.ordinal()];
         if (!Platform.GET.mayPlace(player, pos)) return "siliconics.lay.protected";
-        CableEntity c = level.getBlockEntity(pos) instanceof CableEntity e ? e : null;
+        CableEntity c = level.getTileEntity(pos) instanceof CableEntity e ? e : null;
         if (c != null && (c.part(side) != null || c.strands().stream().anyMatch(s -> s.passes(side) || s.plugs(side)))) return "siliconics.lay.side_taken";
         if (c != null) for (Strand s : c.strands()) {
             RunInfo info = n.run(s.run());

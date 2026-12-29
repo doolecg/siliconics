@@ -1,14 +1,17 @@
 package dev.siliconics.mc;
 
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
 
-/** A key press, as newer lines hand it to screens. */
+/** A key press, as newer lines hand it to screens. The numbers of the keys are those of {@link Keyboard}. */
 public record KeyEvent(int key, int scancode, int modifiers) {
-    public boolean isEscape() { return key == GLFW.GLFW_KEY_ESCAPE; }
-    public boolean isConfirmation() { return key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER; }
-    public boolean isSelection() { return key == GLFW.GLFW_KEY_SPACE || isConfirmation(); }
-    public boolean isUp() { return key == GLFW.GLFW_KEY_UP; }
-    public boolean isDown() { return key == GLFW.GLFW_KEY_DOWN; }
-    public boolean hasShiftDown() { return (modifiers & GLFW.GLFW_MOD_SHIFT) != 0; }
-    public boolean hasControlDown() { return (modifiers & GLFW.GLFW_MOD_CONTROL) != 0; }
+    static final int SHIFT = 1, CONTROL = 2;
+    static int held() { return (GuiScreen.isShiftKeyDown() ? SHIFT : 0) | (GuiScreen.isCtrlKeyDown() ? CONTROL : 0); }
+    public boolean isEscape() { return key == Keyboard.KEY_ESCAPE; }
+    public boolean isConfirmation() { return key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER; }
+    public boolean isSelection() { return key == Keyboard.KEY_SPACE || isConfirmation(); }
+    public boolean isUp() { return key == Keyboard.KEY_UP; }
+    public boolean isDown() { return key == Keyboard.KEY_DOWN; }
+    public boolean hasShiftDown() { return (modifiers & SHIFT) != 0; }
+    public boolean hasControlDown() { return (modifiers & CONTROL) != 0; }
 }

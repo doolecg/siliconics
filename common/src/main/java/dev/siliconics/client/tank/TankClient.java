@@ -1,9 +1,9 @@
 package dev.siliconics.client.tank;
 
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.mc.BlockEntityRendererProvider;
 import dev.siliconics.tank.TankEntity;
 import dev.siliconics.tank.Tanks;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 public final class TankClient {
     private TankClient() {}

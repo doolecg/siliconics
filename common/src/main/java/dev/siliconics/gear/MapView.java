@@ -6,6 +6,7 @@ import dev.siliconics.core.net.NetMap;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Role;
 import dev.siliconics.core.net.Run;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Networks;
 import java.util.ArrayList;
@@ -14,7 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /** What the network map shows: names, shapes and links, and which of them need attention. */
 public record MapView(List<Node> nodes, List<Link> links) {

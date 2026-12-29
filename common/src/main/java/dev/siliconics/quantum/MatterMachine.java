@@ -1,42 +1,45 @@
 package dev.siliconics.quantum;
 
-import dev.siliconics.block.Slots;
-import dev.siliconics.sound.Audible;
-import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Sides;
+import dev.siliconics.block.Slots;
+import dev.siliconics.block.Ticks;
 import dev.siliconics.block.Upgrades;
+import dev.siliconics.mc.BlockEntityType;
+import dev.siliconics.mc.Component;
+import dev.siliconics.mc.ContainerHelper;
+import dev.siliconics.mc.Containers;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.MenuProvider;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.ValueInput;
+import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.mc.WorldlyContainer;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.platform.Buffer;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.sound.Audible;
+import dev.siliconics.sound.Sounds;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A machine with slots, a store of energy and an output. Pipes and hoppers may put what a slot accepts into any side, and
  * take only from the output. What it has taken into itself is given back when it is broken or a player asks for it.
  */
-public abstract class MatterMachine extends MachineEntity implements MenuProvider, WorldlyContainer, Faces.Energy, Faces.Items, Audible, Slots {
+public abstract class MatterMachine extends MachineEntity implements Ticks, MenuProvider, WorldlyContainer, Faces.Energy, Faces.Items, Audible, Slots {
     /** What a machine is doing or waiting for. The name is part of a translation key. */
     public enum Status { IDLE, WORKING, NO_POWER, NO_PELLETS, FULL, NOT_CLEAN, NO_CHIP, REFUSED }
 
@@ -45,22 +48,22 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     private final PowerFeed feed;
     protected Status status = Status.IDLE;
     private final Sides sides = new Sides(this);
-    protected final Upgrades modules = new Upgrades(true, this::setChanged);
+    protected final Upgrades modules = new Upgrades(true, this::markDirty);
 
-    protected MatterMachine(BlockEntityType<?> type, BlockPos pos, BlockState state, String kind, int slots, long store, java.util.function.LongSupplier rate) {
+    protected MatterMachine(BlockEntityType<?> type, BlockPos pos, IBlockState state, String kind, int slots, long store, java.util.function.LongSupplier rate) {
         super(type, pos, state);
         this.items = NonNullList.withSize(slots, ItemStack.EMPTY);
-        this.energy = new Buffer(store, this::setChanged);
+        this.energy = new Buffer(store, this::markDirty);
         this.feed = new PowerFeed(this, kind, energy, () -> (long) Math.ceil(rate.getAsLong() * modules.draw())) {
             // Its store takes far more than a whole base draws, and would leave everything else on the cable without power.
             @Override public boolean canWait() { return true; }
-            @Override public boolean open(ServerPlayer player) { return MatterMachine.this.open(player); }
+            @Override public boolean open(EntityPlayerMP player) { return MatterMachine.this.open(player); }
         };
     }
 
     protected abstract int outputSlot();
     /** Does one tick of work and says what the machine is doing. */
-    protected abstract Status work(ServerLevel level);
+    protected abstract Status work(WorldServer level);
     /** 0 to 1: how far the thing being made has come. */
     public abstract double progress();
     /** What the machine has taken in and would give back. */
@@ -76,7 +79,7 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     /** What it sounds like at work. */
     protected abstract Sounds.Cue voice();
 
-    @Override public void serverTick(ServerLevel level) {
+    @Override public void serverTick(WorldServer level) {
         status = work(level);
         sides.work(level, this);
         MachineBlock.lit(this, status == Status.WORKING);
@@ -87,23 +90,23 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
         ItemStack there = items.get(outputSlot());
         if (there.isEmpty()) items.set(outputSlot(), item);
         else there.grow(item.getCount());
-        setChanged();
+        markDirty();
     }
 
     protected boolean fits(ItemStack item) {
         ItemStack there = items.get(outputSlot());
-        return there.isEmpty() || ItemStack.isSameItemSameComponents(there, item) && there.getCount() + item.getCount() <= there.getMaxStackSize();
+        return there.isEmpty() || Stacks.isSameItemSameComponents(there, item) && there.getCount() + item.getCount() <= there.getMaxStackSize();
     }
 
     /** Gives a player what the machine has taken into itself. */
-    void eject(ServerPlayer player) {
+    void eject(EntityPlayerMP player) {
         ItemStack all = inside();
         if (all.isEmpty()) return;
         emptied();
-        setChanged();
+        markDirty();
         for (ItemStack part : split(all)) {
-            player.getInventory().add(part);
-            if (!part.isEmpty()) Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), part);
+            player.inventory.addItemStackToInventory(part);
+            if (!part.isEmpty()) Containers.dropItemStack(player.world, player.posX, player.posY, player.posZ, part);
         }
     }
 
@@ -112,13 +115,13 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (int left = all.getCount(); left > 0; ) {
             int n = Math.min(left, all.getMaxStackSize());
-            out.add(all.copyWithCount(n));
+            out.add(Stacks.copyWithCount(all, n));
             left -= n;
         }
         return out;
     }
 
-    @Override protected void broken(ServerLevel level, BlockPos pos) {
+    @Override protected void broken(WorldServer level, BlockPos pos) {
         Containers.dropContents(level, pos, this);
         for (ItemStack part : split(inside())) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, part);
         emptied();
@@ -127,17 +130,17 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     @Override protected NetDevice device() { return feed; }
     @Override public Upgrades upgrades() { return modules; }
     @Override public Sides sides() { return sides; }
-    @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
-    @Override public MatterMachine itemsAt(@Nullable Direction side) { return this; }
+    @Override public EnergyPort energyAt(@Nullable EnumFacing side) { return energy.intake(); }
+    @Override public MatterMachine itemsAt(@Nullable EnumFacing side) { return this; }
 
     /** Saves an item and a count that may be far over a stack. */
-    protected static void saveCount(ValueOutput out, String name, Item item, long count) {
-        out.putString(name + "_item", BuiltInRegistries.ITEM.getKey(item).toString());
+    protected static void saveCount(ValueOutput out, String name, Kind item, long count) {
+        out.putString(name + "_item", item.id().toString());
         out.putLong(name + "_count", count);
     }
-    protected static Item loadItem(ValueInput in, String name) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(in.getStringOr(name + "_item", ""));
-        return id == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(id).orElse(Items.AIR);
+    protected static Kind loadItem(ValueInput in, String name) {
+        ResourceLocation id = Ids.tryParse(in.getStringOr(name + "_item", ""));
+        return id == null ? Kind.NONE : Kind.of(id);
     }
 
     @Override protected void save(ValueOutput out) {
@@ -152,11 +155,11 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
 
     // ------------------------------------------------------------------ container
     @Override public NonNullList<ItemStack> slots() { return items; }
-    @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(this, player); }
+    @Override public boolean isUsableByPlayer(EntityPlayer player) { return Containers.stillValidBlockEntity(this, player); }
 
-    @Override public int[] getSlotsForFace(Direction side) { return java.util.stream.IntStream.range(0, items.size()).toArray(); }
-    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return sides.opensIn(side) && canPlaceItem(slot, stack); }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == outputSlot() && sides.opensOut(side); }
+    @Override public int[] getSlotsForFace(EnumFacing side) { return java.util.stream.IntStream.range(0, items.size()).toArray(); }
+    @Override public boolean canInsertItem(int slot, ItemStack stack, @Nullable EnumFacing side) { return sides.opensIn(side) && isItemValidForSlot(slot, stack); }
+    @Override public boolean canExtractItem(int slot, ItemStack stack, EnumFacing side) { return slot == outputSlot() && sides.opensOut(side); }
 
-    @Override public Component getDisplayName() { return feed.name(); }
+    @Override public Component title() { return feed.name(); }
 }

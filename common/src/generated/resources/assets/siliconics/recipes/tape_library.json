@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "ICI",
+    "SHS",
+    "INI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "siliconics:chip_elite"
+    },
+    "S": {
+      "item": "siliconics:alloy_scrap"
+    },
+    "H": {
+      "item": "minecraft:chest"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
+  },
+  "result": {
+    "item": "siliconics:tape_library"
+  }
+}

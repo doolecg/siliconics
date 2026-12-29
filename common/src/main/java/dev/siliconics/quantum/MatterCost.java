@@ -6,17 +6,17 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.core.quantum.Cost;
 import dev.siliconics.core.quantum.Matter;
 import dev.siliconics.core.quantum.Rarity;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ChargedProjectiles;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.DataComponents;
+import dev.siliconics.mc.Ids;
+import dev.siliconics.mc.ItemContainerContents;
+import dev.siliconics.mc.Kind;
+import dev.siliconics.mc.Registries;
+import dev.siliconics.mc.Registry;
+import dev.siliconics.mc.RegistryAccess;
+import dev.siliconics.mc.ResourceKey;
+import dev.siliconics.mc.Stacks;
+import dev.siliconics.mc.TagKey;
+import net.minecraft.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,20 +32,19 @@ public record MatterCost(String item, long pellets, long fe) {
     /** Whether the condenser, scanner and replicator accept this stack at all. */
     public static boolean makeable(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        boolean holdsItems = !stack.getItem().canFitInsideContainerItems() || stack.has(DataComponents.BUNDLE_CONTENTS) || stack.has(DataComponents.CONTAINER_LOOT)
-                || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
-                || !stack.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).isEmpty();
-        return Matter.makeable(stack.is(Quantum.NOT_MAKEABLE), holdsItems, !stack.getComponentsPatch().isEmpty());
+        boolean holdsItems = !Stacks.canFitInsideContainerItems(stack.getItem()) || Stacks.has(stack, DataComponents.CONTAINER_LOOT)
+                || Stacks.getOrDefault(stack, DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext();
+        return Matter.makeable(Stacks.is(stack, Quantum.NOT_MAKEABLE), holdsItems, !Stacks.plain(stack));
     }
 
     /** The cost of making one of this item. An entry for the item counts before one for a tag, and the dearest tag counts. */
     static Cost of(RegistryAccess registries, ItemStack stack) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String id = Kind.of(stack).id().toString(), every = Kind.of(stack).item().getRegistryName().toString();
         @Nullable Cost byItem = null, byTag = null;
-        for (MatterCost entry : registries.registryOrThrow(REGISTRY)) {
+        for (MatterCost entry : registries.registryOrThrow(REGISTRY).stream().toList()) {
             Cost cost = new Cost(entry.pellets, entry.fe);
-            if (entry.item.equals(id.toString())) byItem = cost;
-            else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(entry.item.substring(1))))
+            if (entry.item.equals(id) || entry.item.equals(every) && byItem == null) byItem = cost;
+            else if (entry.item.startsWith("#") && Stacks.is(stack, TagKey.create(Registries.ITEM, Ids.parse(entry.item.substring(1))))
                     && (byTag == null || cost.fe() > byTag.fe())) byTag = cost;
         }
         return Matter.cost(Rarity.values()[Math.min(stack.getRarity().ordinal(), Rarity.values().length - 1)], byItem != null ? byItem : byTag, Quantum.matterSettings());
