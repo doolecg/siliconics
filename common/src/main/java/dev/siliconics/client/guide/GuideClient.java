@@ -33,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Opens the book, from its item, a key or a tooltip, and keeps the recipes the server has sent. */
 public final class GuideClient {
+    /** The group of every key of the mod. A second one with the same name would crash the controls screen of 1.12.2, which sorts groups by name and counts them by id. */
     public static final String CATEGORY = "key.category.siliconics.guide";
     private static final KeyMapping OPEN = new KeyMapping("key.siliconics.guide", InputConstants.NONE, CATEGORY);
     /** Held while a tooltip is up, to see that item at work, or to read about it if it has no scene. */

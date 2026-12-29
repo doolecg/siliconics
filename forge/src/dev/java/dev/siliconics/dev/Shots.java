@@ -320,6 +320,16 @@ public final class Shots {
                 System.out.println("SHOTS: JEI " + (taken ? "took" : "left") + " the click");
                 ReflectionHelper.setPrivateValue(Mouse.class, null, -1, "eventButton");
             }
+            // screen <name>: a screen of the game that lists something of ours
+            case "screen" -> mc.displayGuiScreen(switch (a[1]) {
+                case "controls" -> new net.minecraft.client.gui.GuiControls(null, mc.gameSettings);
+                case "options" -> new net.minecraft.client.gui.GuiOptions(null, mc.gameSettings);
+                case "advancements" -> new net.minecraft.client.gui.advancements.GuiScreenAdvancements(mc.player.connection.getAdvancementManager());
+                case "stats" -> new net.minecraft.client.gui.achievement.GuiStats(null, mc.player.getStatFileWriter());
+                case "creative" -> new net.minecraft.client.gui.inventory.GuiContainerCreative(mc.player);
+                case "config" -> net.minecraftforge.fml.client.FMLClientHandler.instance().getGuiFactoryFor(net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("siliconics")).createConfigGui(null);
+                default -> throw new IllegalArgumentException("no screen " + a[1]);
+            });
             // modlist: the list of mods, with ours picked out
             case "modlist" -> {
                 var list = new net.minecraftforge.fml.client.GuiModList(null);

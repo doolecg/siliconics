@@ -117,6 +117,7 @@ public final class PolishTests {
     static void register() {
         SharedGameTests.add("settingsHaveWords", 20, PolishTests::settingsHaveWords);
         SharedGameTests.add("everyItemObtainable", 40, PolishTests::everyItemObtainable);
+        SharedGameTests.add("keyGroupsDoNotShareAName", 40, PolishTests::keyGroupsDoNotShareAName);
         SharedGameTests.add("noMissingTexturesOrNames", 40, PolishTests::noMissingTexturesOrNames);
         SharedGameTests.add("everyBlockDropsItself", 40, PolishTests::everyBlockDropsItself);
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
@@ -220,6 +221,16 @@ public final class PolishTests {
     }
 
     // ------------------------------------------------------------------ names, models, keys, sounds, tags
+    /** The controls screen of the game crashes on two key groups with the same name. */
+    private static void keyGroupsDoNotShareAName(GameTestHelper h) {
+        Bench b = new Bench(h);
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(Siliconics.class.getResourceAsStream("/assets/siliconics/lang/en_us.lang"), java.nio.charset.StandardCharsets.UTF_8))) {
+            List<String> names = in.lines().filter(l -> l.startsWith("key.category.")).map(l -> l.substring(l.indexOf('=') + 1)).toList();
+            b.check(!names.isEmpty() && names.stream().distinct().count() == names.size(), "key groups: " + names);
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        h.succeed();
+    }
+
     private static void noMissingTexturesOrNames(GameTestHelper h) {
         Map<String, String> words = words();
         Set<String> wrong = new TreeSet<>(), models = new HashSet<>();

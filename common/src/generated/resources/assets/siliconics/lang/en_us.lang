@@ -274,7 +274,6 @@ jei.siliconics.lithography.clean=Needs a clean room
 jei.siliconics.recovery=Recovery
 jei.siliconics.recovery.chance=%s%% chance
 key.category.siliconics.guide=Siliconics
-key.category.siliconics.main=Siliconics
 key.siliconics.guide=Open the guidebook
 key.siliconics.guide_item=See how the pointed item works
 key.siliconics.portable_terminal=Open portable terminal

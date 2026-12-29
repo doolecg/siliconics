@@ -4,6 +4,7 @@ import dev.siliconics.Packets;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Cables;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.guide.GuideClient;
 import dev.siliconics.mc.BlockEntityRendererProvider;
 import dev.siliconics.mc.Entities;
 import dev.siliconics.mc.InputConstants;
@@ -12,7 +13,7 @@ import net.minecraft.client.Minecraft;
 
 /** The key that opens a portable terminal and the renderer of the item display. */
 public final class WifiClient {
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.NONE, "key.category.siliconics.main");
+    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.portable_terminal", InputConstants.NONE, GuideClient.CATEGORY);
 
     private WifiClient() {}
 
