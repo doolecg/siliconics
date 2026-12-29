@@ -87,9 +87,9 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         build();
         tab(tabs, Text.of("rack.back"), () -> back.accept(menu)).shown(() -> menu.back);
         button(imageWidth - Layout.WORDS - Theme.width("speaker") + 1, 7, Theme.width("speaker"), Theme.height("speaker"), Text.of("sound"), () -> { if (Sounds.SILENT.get()) SoundClient.silence(); else menu.mute(); })
-                .flat(() -> Sounds.SILENT.get() || menu.muted() ? "speaker_off" : "speaker").shown(menu::speaks)
+                .flat(() -> Sounds.SILENT.get() || menu.muted() ? "speaker_off" : "speaker").shown(menu::speaks).usable(() -> Sounds.SILENT.get() || menu.mayMute())
                 .tip(() -> List.of(Text.of(Sounds.SILENT.get() ? "sound.off" : menu.muted() ? "sound.block.off" : "sound.block.on"),
-                        Text.of(Sounds.SILENT.get() ? "sound.tip" : "sound.block.tip").copy().withStyle(ChatFormatting.GRAY)));
+                        Text.of(Sounds.SILENT.get() ? "sound.tip" : menu.mayMute() ? "sound.block.tip" : "refused.manage").copy().withStyle(ChatFormatting.GRAY)));
     }
 
     protected final void light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) { lights.add(new Light(label, level, figures)); }
