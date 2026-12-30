@@ -132,6 +132,8 @@ Build on a pad and store it all on a world disk. Your quantum computer keeps it 
 | 1.21.1 | NeoForge 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
 | 1.12.2 | Forge 14.23.5.2847 or newer | [`port/1.12.2`](https://github.com/doolecg/siliconics/tree/port/1.12.2) |
 
+**1.12.2 is not recommended.** That backport is lacking compared with the other versions. Use a newer Minecraft version if you can.
+
 Any mod's FE will power it.
 
 | Works with | On | What you get |
