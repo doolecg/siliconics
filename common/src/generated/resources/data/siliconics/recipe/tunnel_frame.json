@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cpc",
+    "psp",
+    "cpc"
+  ],
+  "key": {
+    "c": "siliconics:quantum_casing",
+    "p": "minecraft:ender_pearl",
+    "s": "minecraft:sculk"
+  },
+  "result": {
+    "id": "siliconics:tunnel_frame",
+    "count": 8
+  }
+}

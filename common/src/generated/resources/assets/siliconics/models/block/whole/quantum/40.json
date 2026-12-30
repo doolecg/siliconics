@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "siliconics:models/block/whole/quantum/40.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "siliconics:block/machine_side",
+    "static": "siliconics:block/whole/quantum_static"
+  }
+}

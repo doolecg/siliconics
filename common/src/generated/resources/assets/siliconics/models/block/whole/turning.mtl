@@ -1,0 +1,10 @@
+newmtl turning
+Ka 0 0 0
+Kd 1 1 1
+map_Kd #turning
+
+newmtl turning_glow
+Ka 1 1 1
+Kd 1 1 1
+map_Kd #turning
+

@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "siliconics:models/block/whole/quantum_crystal_glow.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "siliconics:block/machine_side",
+    "turning": "siliconics:block/whole/quantum_turning_warn"
+  }
+}

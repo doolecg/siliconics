@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nqn",
+    "lsr",
+    "nqn"
+  ],
+  "key": {
+    "n": "minecraft:netherite_block",
+    "q": "siliconics:chip_quantum",
+    "s": "minecraft:nether_star",
+    "l": "minecraft:water_bucket",
+    "r": "minecraft:lava_bucket"
+  },
+  "result": {
+    "id": "siliconics:cobblestone_drive"
+  }
+}

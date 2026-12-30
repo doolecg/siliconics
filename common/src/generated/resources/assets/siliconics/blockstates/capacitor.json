@@ -1,79 +1,82 @@
 {
   "variants": {
-    "facing=north,charge=0": {
+    "facing=north,charge=0,formed=false": {
       "model": "siliconics:block/capacitor_0"
     },
-    "facing=north,charge=1": {
+    "facing=north,charge=1,formed=false": {
       "model": "siliconics:block/capacitor_1"
     },
-    "facing=north,charge=2": {
+    "facing=north,charge=2,formed=false": {
       "model": "siliconics:block/capacitor_2"
     },
-    "facing=north,charge=3": {
+    "facing=north,charge=3,formed=false": {
       "model": "siliconics:block/capacitor_3"
     },
-    "facing=north,charge=4": {
+    "facing=north,charge=4,formed=false": {
       "model": "siliconics:block/capacitor_4"
     },
-    "facing=east,charge=0": {
+    "facing=east,charge=0,formed=false": {
       "model": "siliconics:block/capacitor_0",
       "y": 90
     },
-    "facing=east,charge=1": {
+    "facing=east,charge=1,formed=false": {
       "model": "siliconics:block/capacitor_1",
       "y": 90
     },
-    "facing=east,charge=2": {
+    "facing=east,charge=2,formed=false": {
       "model": "siliconics:block/capacitor_2",
       "y": 90
     },
-    "facing=east,charge=3": {
+    "facing=east,charge=3,formed=false": {
       "model": "siliconics:block/capacitor_3",
       "y": 90
     },
-    "facing=east,charge=4": {
+    "facing=east,charge=4,formed=false": {
       "model": "siliconics:block/capacitor_4",
       "y": 90
     },
-    "facing=south,charge=0": {
+    "facing=south,charge=0,formed=false": {
       "model": "siliconics:block/capacitor_0",
       "y": 180
     },
-    "facing=south,charge=1": {
+    "facing=south,charge=1,formed=false": {
       "model": "siliconics:block/capacitor_1",
       "y": 180
     },
-    "facing=south,charge=2": {
+    "facing=south,charge=2,formed=false": {
       "model": "siliconics:block/capacitor_2",
       "y": 180
     },
-    "facing=south,charge=3": {
+    "facing=south,charge=3,formed=false": {
       "model": "siliconics:block/capacitor_3",
       "y": 180
     },
-    "facing=south,charge=4": {
+    "facing=south,charge=4,formed=false": {
       "model": "siliconics:block/capacitor_4",
       "y": 180
     },
-    "facing=west,charge=0": {
+    "facing=west,charge=0,formed=false": {
       "model": "siliconics:block/capacitor_0",
       "y": 270
     },
-    "facing=west,charge=1": {
+    "facing=west,charge=1,formed=false": {
       "model": "siliconics:block/capacitor_1",
       "y": 270
     },
-    "facing=west,charge=2": {
+    "facing=west,charge=2,formed=false": {
       "model": "siliconics:block/capacitor_2",
       "y": 270
     },
-    "facing=west,charge=3": {
+    "facing=west,charge=3,formed=false": {
       "model": "siliconics:block/capacitor_3",
       "y": 270
     },
-    "facing=west,charge=4": {
+    "facing=west,charge=4,formed=false": {
       "model": "siliconics:block/capacitor_4",
       "y": 270
+    },
+    "formed=true": {
+      "model": "siliconics:block/whole/quantum/capacitor"
     }
   }
 }
