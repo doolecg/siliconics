@@ -40,6 +40,34 @@ class SnapshotTest {
         assertEquals(Map.of(STONE, 100L), rig.vault.restore(snap, List.of(rig.other)));
     }
 
+    @Test void burntArrayIsRestorable() {
+        Rig r = new Rig(FailureMode.RECOVERABLE);
+        RaidArray a = r.array(RaidLevel.RAID5, 3);
+        a.insert(STONE, 100, true);
+        Snapshot snap = r.vault.snapshot(List.of(r.nas));
+        List<UUID> drives = List.of(a.driveAt(0), a.driveAt(1), a.driveAt(2));
+        r.vault.unmountAll(r.nas);
+        r.vault.destroyDrive(drives.get(0));
+        r.drive(SSD);
+        assertTrue(r.vault.restore(snap, List.of(r.nas)).isEmpty(), "two of three drives still hold it all");
+        r.vault.destroyDrive(drives.get(1));
+        assertEquals(Map.of(STONE, 100L), r.vault.restore(snap, List.of(r.nas)));
+        assertEquals(Map.of(STONE, 100L), r.everywhere());
+        r.vault.destroyDrive(drives.get(2));
+        assertTrue(r.vault.restore(snap, List.of(r.nas)).isEmpty());
+    }
+
+    @Test void arrayLostBeforeTheUpdateIsRestorable() {
+        Rig r = new Rig(FailureMode.RECOVERABLE);
+        RaidArray a = r.array(RaidLevel.RAID1, 2);
+        a.insert(STONE, 100, true);
+        Snapshot snap = r.vault.snapshot(List.of(r.nas));
+        VaultSave save = r.vault.save(true);
+        Vault old = Vault.load(new VaultSave(List.of(), save.arrays(), save.wrecks()), Rig.settings(FailureMode.RECOVERABLE));
+        old.mount(r.nas, old.create(UUID.randomUUID(), SSD).id());
+        assertEquals(Map.of(STONE, 100L), old.restore(snap, List.of(r.nas)));
+    }
+
     @Test void restoreReturnsOnlyWhatIsMissing() {
         Drive doomed = rig.drive(SSD), safe = rig.drive(SSD);
         doomed.insert(STONE, 60, true);

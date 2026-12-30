@@ -47,6 +47,11 @@ class QuantumTest {
         assertEquals(new Cost(7, 2_000_000), Matter.cost(Rarity.EPIC, new Cost(7, 2_000_000), SETTINGS));
         assertEquals(new Cost(9_000, 900_000_000), Matter.cost(Rarity.COMMON, new Cost(9_000, 900_000_000), SETTINGS));
     }
+    @Test void storageBlockCostsNineItems() {
+        assertEquals(new Cost(36, 9_000_000), Matter.cost(Rarity.COMMON, null, true, SETTINGS));
+        assertEquals(new Cost(4, 1_000_000), Matter.cost(Rarity.COMMON, null, false, SETTINGS));
+        assertEquals(new Cost(7, 2_000_000), Matter.cost(Rarity.COMMON, new Cost(7, 2_000_000), true, SETTINGS));
+    }
     @Test void packCostCannotGoBelowTheFloor() {
         assertEquals(new Cost(1, 1_000_000), Matter.cost(Rarity.EPIC, new Cost(0, 0), SETTINGS));
         assertEquals(new Cost(1, 1_000_000), Matter.cost(Rarity.EPIC, new Cost(-5, 999_999), SETTINGS));

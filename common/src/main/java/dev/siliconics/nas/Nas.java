@@ -39,6 +39,7 @@ import dev.siliconics.world.Milestones;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
@@ -290,6 +291,9 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
             now.add(d.id());
             if (!known.contains(d.id()) && !spare(i) && !d.inArray()) repairWith(d);
         }
+        // Backups lie on the drives. They go with the last one to be taken out, and come in with it elsewhere.
+        for (UUID id : now) if (!known.contains(id)) store().move(id, hostId());
+        if (now.isEmpty() && !known.isEmpty()) store().move(hostId(), known.iterator().next());
         known = now;
         fitSpares();
         dirty();
@@ -313,7 +317,8 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
 
     /** The block is about to go. Call before the device leaves the network. */
     public void release() {
-        store().drop(hostId());
+        if (known.isEmpty()) store().drop(hostId());
+        else store().move(hostId(), known.iterator().next());
         releaseDrives();
     }
 
@@ -342,6 +347,12 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         for (NetDevice d : targets()) if (d.id() == device) return (BackupTarget) d;
         return null;
     }
+
+    /** A drive is gone for good, and the backups that went with it. */
+    public static void lost(MinecraftServer server, UUID drive) { Backups.of(server).drop(drive); }
+    /** The backups that lie on this NAS, whoever made them. */
+    public List<Backup> held() { return store().on(hostId()); }
+    long heldKb() { return store().sizeKb(hostId()); }
 
     /** The backups on the chosen target, oldest first. */
     public List<Backup> backups() {
