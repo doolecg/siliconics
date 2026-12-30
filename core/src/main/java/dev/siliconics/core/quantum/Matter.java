@@ -3,6 +3,8 @@ package dev.siliconics.core.quantum;
 public final class Matter {
     /** No setting or pack file may price an item below this. */
     public static final Cost FLOOR = new Cost(1, 1_000_000);
+    /** Items in a storage block. */
+    private static final int PACKED = 9;
 
     private Matter() { }
 
@@ -16,8 +18,13 @@ public final class Matter {
     }
 
     /** {@code pack} is the cost a data pack gives this item, or null when it gives none. */
-    public static Cost cost(Rarity rarity, Cost pack, QuantumSettings settings) {
-        return pack == null ? cost(rarity, settings) : floored(pack);
+    public static Cost cost(Rarity rarity, Cost pack, QuantumSettings settings) { return cost(rarity, pack, false, settings); }
+
+    /** {@code packed} is whether it is a storage block. Without a cost of its own it costs as much as the nine items it is made of. */
+    public static Cost cost(Rarity rarity, Cost pack, boolean packed, QuantumSettings settings) {
+        if (pack != null) return floored(pack);
+        Cost one = cost(rarity, settings);
+        return packed ? new Cost(Math.multiplyExact(one.pellets(), PACKED), Math.multiplyExact(one.fe(), PACKED)) : one;
     }
 
     /** Pellets the condenser makes from this many items. */

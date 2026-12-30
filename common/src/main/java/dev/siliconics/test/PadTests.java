@@ -98,6 +98,7 @@ final class PadTests {
         b.h.setBlock(PAD.offset(2, 0, 1), Blocks.WATER);
         List<BlockPos> plants = List.of(PAD.offset(1, 1, 1), PAD.offset(3, 1, 1));
         for (BlockPos at : plants) b.h.setBlock(at, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, age));
+        b.h.setBlock(PAD.offset(2, 1, 1), Blocks.GLOWSTONE);
         return plants;
     }
 
@@ -157,6 +158,8 @@ final class PadTests {
         BlockPos at = PAD.offset(2, 1, 2);
         h.setBlock(at.below(), Blocks.DIRT);
         h.setBlock(at, Blocks.OAK_SAPLING);
+        // Plants need light, and it may be night by the time this test runs.
+        h.setBlock(at.west(), Blocks.GLOWSTONE);
         h.succeedWhen(() -> b.check(h.getBlockState(at).is(BlockTags.LOGS), "no tree has grown"));
     }
 

@@ -53,7 +53,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
             tab(i, Text.of(tabs[i]), () -> { menu.tab = tab; armed = null; }).on(() -> menu.tab == tab);
         }
         light(Text.of("nas.light.raid"), this::raidLevel, this::raidFigures);
-        light(Text.of("nas.light.disk"), this::diskLevel, () -> List.of(used(menu.usedKb, menu.capacityKb)));
+        light(Text.of("nas.light.disk"), this::diskLevel, this::diskFigures);
         light(Text.of("nas.light.backup"), this::backupLevel, this::backupFigures);
         buildBays();
         buildArray();
@@ -235,16 +235,23 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
         return out;
     }
+    private List<Component> diskFigures() {
+        Component used = used(menu.usedKb, menu.capacityKb);
+        return menu.held == 0 ? List.of(used) : List.of(used, held());
+    }
+    private Component held() { return Text.of("nas.held", menu.held, Text.size(menu.heldKb)); }
     private Theme.Level backupLevel() {
         if (!menu.running) return Theme.Level.OFF;
         if (menu.progress > 0) return Theme.Level.LINK;
         if (!menu.backups.isEmpty()) return Theme.Level.OK;
+        if (menu.held > 0 && menu.schedule == Nas.Schedule.OFF) return Theme.Level.OK;
         return menu.schedule == Nas.Schedule.OFF ? Theme.Level.OFF : Theme.Level.WARN;
     }
     private List<Component> backupFigures() {
-        if (menu.backups.isEmpty()) return List.of(Text.of("nas.backup.none"));
-        NasMenu.BackupView b = menu.backups.getFirst();
-        return List.of(Text.of("nas.backup.row", b.source(), b.minutes()));
+        List<Component> out = new ArrayList<>();
+        if (!menu.backups.isEmpty()) out.add(Text.of("nas.backup.row", menu.backups.getFirst().source(), menu.backups.getFirst().minutes()));
+        if (menu.held > 0) out.add(held());
+        return out.isEmpty() ? List.of(Text.of("nas.backup.none")) : out;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -373,13 +380,13 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
         if (!menu.note.isEmpty()) status(g, LEFT, WORK_Y, INNER, Theme.Level.WARN, Text.of("nas." + menu.note), Theme.WARN, null);
         else if (menu.progress > 0) status(g, LEFT, WORK_Y, INNER, Theme.Level.LINK, Text.of("nas.backup.working", Text.percent(menu.progress)), Theme.LINK, null);
-        else status(g, LEFT, WORK_Y, INNER, backupLevel(), backupFigures().getFirst(), menu.backups.isEmpty() ? Theme.DIM : Theme.TEXT, null);
+        else status(g, LEFT, WORK_Y, INNER, backupLevel(), backupFigures().getFirst(), menu.backups.isEmpty() && menu.held == 0 ? Theme.DIM : Theme.TEXT, null);
         Theme.meter(g, menu.progress, Theme.Level.LINK, LEFT, FOOT_Y + Layout.BUTTON - 8, INNER);
     }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (menu.tab == BAYS) {
-            if (over(LEFT, NasMenu.METER_Y, INNER, 8)) tip(g, List.of(used(menu.usedKb, menu.capacityKb)));
+            if (over(LEFT, NasMenu.METER_Y, INNER, 8)) tip(g, diskFigures());
             if (over(LEFT, NasMenu.STATUS_Y, INNER, Layout.STATUS)) tip(g, attention());
             for (int i = 0; i < menu.bays; i++) {
                 NasMenu.BayView v = bay(i);

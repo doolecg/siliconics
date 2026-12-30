@@ -15,8 +15,8 @@ public final class Wholes {
     private Wholes() {}
 
     public static final Config.Option<Integer>
-            TUNNEL_QUBITS = Config.number("tunnel.qubits", 16, 0, 1_000_000, "Qubits that a Quantum Tunnel holds for each Receiver."),
-            TUNNEL_FE = Config.number("tunnel.fePerTick", 200, 0, 1_000_000, "FE each end of a Quantum Tunnel uses each tick while it is linked.");
+            TUNNEL_QUBITS = Config.number("tunnel.qubits", 32, 0, 1_000_000, "Qubits that a Quantum Tunnel holds for each Receiver."),
+            TUNNEL_FE = Config.number("tunnel.fePerTick", 500, 0, 1_000_000, "FE each end of a Quantum Tunnel uses each tick while it is linked.");
     public static final Config.Option<Double> TUNNEL_GB = Config.number("tunnel.gb", 1_000.0, 0.001, 1_000_000, "Speed in Gb between the networks at the two ends of a Quantum Tunnel.");
     public static final Config.Option<Boolean> TUNNEL_LOADS = Config.flag("tunnel.keepLoaded", true, "Whether both ends of a Quantum Tunnel, and the quantum computer that runs it, keep their own chunk and the 8 around it loaded.");
     public static final Config.Option<Long>

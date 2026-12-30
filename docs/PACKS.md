@@ -17,7 +17,7 @@ Use the namespace and entry path of the JSON file to set its ID. For example, `d
 | Registry path | Fields |
 |---|---|
 | `data/<namespace>/siliconics/part/<item path>.json` | Required `type` and `stats`, with optional `tier` defaulting to 1. The file ID must match the registered item ID. Tier ranges from 0 to 100. Stats are numbers between 0 and 10¹⁵. |
-| `data/<namespace>/siliconics/matter_cost/<name>.json` | Required `item` (item ID or `#namespace:tag`), `pellets` and `fe` for making one item. Use positive whole numbers for the costs. A direct item match wins over tags. Of matching tags, the highest FE cost wins. Items without an override use the settings for their rarity. |
+| `data/<namespace>/siliconics/matter_cost/<name>.json` | Required `item` (item ID or `#namespace:tag`), `pellets` and `fe` for making one item. Use positive whole numbers for the costs. A direct item match wins over tags. Of matching tags, the highest FE cost wins. Items without an override use the settings for their rarity, times nine if they are in `#c:storage_blocks`. |
 | `data/<namespace>/siliconics/pad_ore/<name>.json` | Required `block` (block ID or `#namespace:tag`) and integer `weight` from 1 to 1,000,000. The ore disk chooses among entries by weight, then picks a member of a selected tag uniformly. Missing blocks and empty tags are skipped. |
 
 ### Part statistics
@@ -286,10 +286,10 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `terminal.sort` | Sort order | Client | `0` | Terminal sort order: 0 name, 1 count, 2 mod. |
 | `terminal.view` | Items shown | Client | `0` | Terminal view: 0 all, 1 stored, 2 craftable. |
 | `terminal.watts` | Terminal power | Server | `5.0` | Watts that a terminal or a job monitor draws. |
-| `tunnel.fePerTick` | Tunnel power | Server | `200` | FE each end of a Quantum Tunnel uses each tick while it is linked. |
+| `tunnel.fePerTick` | Tunnel power | Server | `500` | FE each end of a Quantum Tunnel uses each tick while it is linked. |
 | `tunnel.gb` | Tunnel speed | Server | `1000.0` | Speed in Gb between the networks at the two ends of a Quantum Tunnel. |
 | `tunnel.keepLoaded` | Keep tunnels loaded | Server | `true` | Whether both ends of a Quantum Tunnel, and the quantum computer that runs it, keep their own chunk and the 8 around it loaded. |
-| `tunnel.qubits` | Qubits per Receiver | Server | `16` | Qubits that a Quantum Tunnel holds for each Receiver. |
+| `tunnel.qubits` | Qubits per Receiver | Server | `32` | Qubits that a Quantum Tunnel holds for each Receiver. |
 | `updates.check` | Tell me about updates | Client | `true` | Ask CurseForge for a newer version when the game starts, and say so in chat when you join a world. |
 | `updates.server` | Server update check | Server | `true` | Ask CurseForge for a newer version when a dedicated server starts, and say so in its log. |
 | `wifi.modules` | Range modules | Server | `4` | Range modules that one access point takes. |
