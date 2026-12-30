@@ -22,8 +22,8 @@ A tunnel joins two places in any dimension: one network, shared power, and playe
 
 | Needs | Amount |
 |---|---|
-| Each Receiver | 16 qubits |
-| Each end | 200 FE a tick |
+| Each Receiver | 32 qubits |
+| Each end | 500 FE a tick |
 
 - One Broadcaster can have many Receivers. Click it to choose where players come out.
 - From a Receiver, players come out at its Broadcaster.

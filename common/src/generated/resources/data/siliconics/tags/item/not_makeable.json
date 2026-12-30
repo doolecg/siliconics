@@ -19,8 +19,15 @@
     "minecraft:trial_spawner",
     "minecraft:vault",
     "siliconics:chemical",
+    "siliconics:cobblestone_drive",
+    "siliconics:lava_drive",
     "siliconics:matter_pellet",
+    "siliconics:quantum_drive_16p",
+    "siliconics:reactor_cell",
+    "siliconics:reactor_core",
+    "siliconics:replicator",
     "siliconics:scan_chip",
+    "siliconics:spent_reactor_cell",
     "siliconics:unknown_item"
   ]
 }

@@ -12,6 +12,7 @@ import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
 import dev.siliconics.mc.StreamCodecs;
+import dev.siliconics.nas.Nas;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Storage;
 import java.util.ArrayList;
@@ -92,8 +93,13 @@ public final class DriveItem extends HardwareItem {
         return !stack.has(Hardware.OS_LABEL.get()) && (l == null || l.usedKb == 0 && l.array.isEmpty());
     }
 
-    /** A drive item that burns or blows up is gone for good, so what it held becomes something a backup can bring back. */
     @Override @SuppressWarnings("deprecation") public void onDestroyed(ItemEntity entity) {
+        lost(entity);
+        super.onDestroyed(entity);
+    }
+    /** Call when an item that lay about is gone for good. What a drive held becomes something a backup can bring back. */
+    public static void lost(ItemEntity entity) {
+        if (!(entity.getItem().getItem() instanceof DriveItem)) return;
         UUID id = id(entity.getItem());
         if (entity.level() instanceof ServerLevel level) {
             Storage storage = Networks.of(level.getServer()).storage();
@@ -102,6 +108,7 @@ public final class DriveItem extends HardwareItem {
             if (d != null && d.host() == null) {
                 storage.vault().destroyDrive(id);
                 storage.setDirty();
+                Nas.lost(level.getServer(), id);
             }
             UUID os = OsLabel.id(entity.getItem());
             OsDrives all = OsDrives.of(level.getServer());
@@ -111,7 +118,6 @@ public final class DriveItem extends HardwareItem {
                 all.setDirty();
             }
         }
-        super.onDestroyed(entity);
     }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {

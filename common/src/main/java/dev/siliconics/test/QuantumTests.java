@@ -67,6 +67,7 @@ final class QuantumTests {
         SharedGameTests.add("matterLoopLosesValue", 500, QuantumTests::matterLoopLosesValue);
         SharedGameTests.add("replicatorNeedsCleanRoomAndPower", 500, QuantumTests::replicatorNeedsCleanRoomAndPower);
         SharedGameTests.add("packCostUsed", 1200, QuantumTests::packCostUsed);
+        SharedGameTests.add("packedItemsCostMore", 100, QuantumTests::packedItemsCostMore);
         SharedGameTests.add("petabytesAreCounted", 100, QuantumTests::petabytesAreCounted);
         SharedGameTests.add("lithographyMendsQpu", 200, QuantumTests::lithographyMendsQpu);
         SharedGameTests.add("strangerCannotEject", 100, QuantumTests::strangerCannotEject);
@@ -503,7 +504,9 @@ final class QuantumTests {
         Condenser condenser = matter(b, "matter_condenser", A, Condenser.class);
         Scanner scanner = matter(b, "scanner", B, Scanner.class);
         b.check(condenser.canPlaceItem(Condenser.INPUT, new ItemStack(Items.COBBLESTONE)), "cobblestone refused");
-        for (ItemStack banned : new ItemStack[] {new ItemStack(Items.DRAGON_EGG), named(Items.STICK), Bench.stack("matter_pellet", 1)}) {
+        for (ItemStack banned : new ItemStack[] {new ItemStack(Items.DRAGON_EGG), named(Items.STICK), Bench.stack("matter_pellet", 1),
+                Bench.stack("reactor_cell", 1), Bench.stack("spent_reactor_cell", 1), Bench.stack("reactor_core", 1), Bench.stack("replicator", 1), Bench.stack("quantum_drive_16p", 1),
+                Bench.stack("lava_drive", 1), Bench.stack("cobblestone_drive", 1)}) {
             b.check(!condenser.canPlaceItem(Condenser.INPUT, banned), "the condenser takes " + banned);
             b.check(!scanner.canPlaceItem(Scanner.INPUT, banned), "the scanner takes " + banned);
         }
@@ -646,6 +649,22 @@ final class QuantumTests {
             b.same(r.heldPellets() + r.getItem(Replicator.PELLETS).getCount(), 0, "pellets left");
             h.succeed();
         });
+    }
+
+    private static void packedItemsCostMore(GameTestHelper h) {
+        Replicator r = matter(new Bench(h), "replicator", A, Replicator.class);
+        costs(h, r, Items.DIAMOND, 4, 1_000_000);
+        costs(h, r, Items.DIAMOND_BLOCK, 36, 9_000_000);
+        costs(h, r, Items.NETHERITE_INGOT, 16, 4_000_000);
+        costs(h, r, Items.NETHERITE_BLOCK, 144, 36_000_000);
+        costs(h, r, Items.BEACON, 160, 40_000_000);
+        h.succeed();
+    }
+    private static void costs(GameTestHelper h, Replicator r, Item item, long pellets, long fe) {
+        r.setItem(Replicator.CHIP, ScanChips.written(item));
+        Bench b = new Bench(h);
+        b.same(r.cost().pellets(), pellets, "pellets for " + item);
+        b.same(r.cost().fe(), fe, "FE for " + item);
     }
 
     private static void strangerCannotEject(GameTestHelper h) {

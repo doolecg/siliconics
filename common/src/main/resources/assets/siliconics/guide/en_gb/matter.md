@@ -20,6 +20,15 @@ Matter machines turn spare items into ones you want.
 | Rare | 64 | 16,000,000 FE |
 | Epic | 256 | 64,000,000 FE |
 
-Items with items or custom data in them cannot be made. The Sides tab joins a machine to chests beside it.
+| Exception | Pellets | Power |
+|---|---|---|
+| Storage blocks, such as a block of diamond | 9 × the item | 9 × the item |
+| Netherite Ingot | 16 | 4,000,000 FE |
+| Block of Netherite | 144 | 36,000,000 FE |
+| Elytra | 96 | 24,000,000 FE |
+| Nether Star | 128 | 32,000,000 FE |
+| Beacon | 160 | 40,000,000 FE |
+
+Items with items or custom data in them cannot be made. Nor can reactor cells, reactor cores, replicators, 16 PB drives, and lava or cobblestone drives. The Sides tab joins a machine to chests beside it.
 
 {recipe:matter_condenser}

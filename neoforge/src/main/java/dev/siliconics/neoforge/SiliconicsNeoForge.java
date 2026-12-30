@@ -4,6 +4,7 @@ import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
+import dev.siliconics.computer.DriveItem;
 import dev.siliconics.computer.Part;
 import dev.siliconics.pocket.PadOre;
 import dev.siliconics.pocket.Pockets;
@@ -35,6 +36,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -129,6 +133,13 @@ public final class SiliconicsNeoForge {
             }
         });
         game.addListener(NeoForgePlatform::joining);
+        // An item is not told when it lies about for too long or falls out of the world.
+        game.addListener((EntityLeaveLevelEvent e) -> {
+            if (!(e.getEntity() instanceof ItemEntity i) || i.getRemovalReason() != Entity.RemovalReason.DISCARDED) return;
+            // The game's /give drops a copy for show that cannot be picked up and goes a tick later. The player has the real one.
+            if (i.hasPickUpDelay() && i.getAge() >= i.lifespan - 1) return;
+            if (i.getAge() >= i.lifespan || i.getY() < i.level().getMinBuildHeight() - 64) DriveItem.lost(i);
+        });
         game.addListener((EntityTravelToDimensionEvent e) -> { if (!Pockets.mayTravel(e.getEntity(), e.getDimension())) e.setCanceled(true); });
         game.addListener((PlayerInteractEvent.EntityInteract e) -> {
             InteractionResult done = Hooks.entityUsed(e.getEntity(), e.getTarget(), e.getHand());
