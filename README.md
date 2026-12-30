@@ -23,7 +23,7 @@
   <a href="#modpacks-and-servers">Modpacks</a> |
   <a href="https://github.com/doolecg/siliconics/wiki">Wiki</a> |
   <a href="#build-from-source">Build from source</a> |
-  <a href="https://discord.gg/Bn29VqQS8n">Discord</a> |
+  <a href="https://discord.gg/2vVK69Byt2">Discord</a> |
   <a href="https://github.com/doolecg/siliconics/issues">Report a problem</a>
 </p>
 
@@ -169,7 +169,7 @@ Each Minecraft version has its own branch, and the branches are never merged int
 
 ## Report a problem
 
-For questions and help, join the [Discord](https://discord.gg/Bn29VqQS8n).
+For questions and help, join the [Discord](https://discord.gg/2vVK69Byt2).
 
 Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 
