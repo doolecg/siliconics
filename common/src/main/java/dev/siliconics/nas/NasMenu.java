@@ -50,7 +50,9 @@ public final class NasMenu extends SyncedMenu {
     public String name = "", note = "";
     public boolean running;
     public int priority, take;
-    public double usedKb, capacityKb, progress;
+    public double usedKb, capacityKb, progress, heldKb;
+    /** Backups that lie on this NAS. */
+    public int held;
     public List<BayView> view = List.of();
     public List<ArrayView> arrayViews = List.of();
     public Nas.Schedule schedule = Nas.Schedule.OFF;
@@ -106,8 +108,10 @@ public final class NasMenu extends SyncedMenu {
         buf.writeBoolean(nas.on());
         buf.writeInt(nas.priority());
         buf.writeInt(nas.take());
-        buf.writeDouble(nas.usedKb());
+        buf.writeDouble(nas.usedKb() + nas.heldKb());
         buf.writeDouble(nas.capacityKb());
+        buf.writeVarInt(nas.held().size());
+        buf.writeDouble(nas.heldKb());
         buf.writeDouble(Math.round(nas.progress() * 100) / 100.0);
         for (int i = 0; i < bays; i++) {
             Drive d = nas.drive(i);
@@ -155,7 +159,7 @@ public final class NasMenu extends SyncedMenu {
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
         name = buf.readUtf(); note = buf.readUtf(); running = buf.readBoolean(); priority = buf.readInt(); take = buf.readInt();
-        usedKb = buf.readDouble(); capacityKb = buf.readDouble(); progress = buf.readDouble();
+        usedKb = buf.readDouble(); capacityKb = buf.readDouble(); held = buf.readVarInt(); heldKb = buf.readDouble(); progress = buf.readDouble();
         List<BayView> bayViews = new ArrayList<>();
         for (int i = 0; i < bays; i++) bayViews.add(new BayView(buf.readEnum(Nas.Light.class), buf.readVarInt(), buf.readBoolean()));
         view = bayViews;
