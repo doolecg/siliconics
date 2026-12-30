@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "nen",
+    "qlq",
+    "nsn"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "e": {
+      "item": "minecraft:ender_eye"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "l": {
+      "item": "siliconics:entangled_link"
+    },
+    "s": {
+      "item": "minecraft:noteblock"
+    }
+  },
+  "result": {
+    "item": "siliconics:tunnel_broadcaster"
+  }
+}

@@ -126,7 +126,9 @@ public final class Quantum {
     public static final Reg.Entry<MenuType<CryostatMenu>> CRYOSTAT_MENU = Reg.menu("cryostat", CryostatMenu::new);
 
     // ------------------------------------------------------------------ the quantum computer
-    public static final Reg.Entry<ShellBlocks.Casing> CASING = Reg.block("quantum_casing", ShellBlocks.Casing::new, Quantum::panel);
+    // A piece of the model does not fill its block. To redstone and to what stands on it the casing is a full block all the same.
+    public static final Reg.Entry<ShellBlocks.Casing> CASING = Reg.block("quantum_casing", ShellBlocks.Casing::new,
+            () -> panel().noOcclusion().isRedstoneConductor((state, level, pos) -> true).isSuffocating((state, level, pos) -> true));
     public static final Reg.Entry<ShellBlocks.Glass> GLASS = Reg.block("quantum_glass", ShellBlocks.Glass::new,
             () -> BlockProperties.of().strength(1, 6).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));

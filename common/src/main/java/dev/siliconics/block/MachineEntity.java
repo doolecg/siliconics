@@ -36,6 +36,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import org.jspecify.annotations.Nullable;
@@ -107,6 +108,12 @@ public abstract class MachineEntity extends BaseBlockEntity implements DeviceHos
         if (States.hasAnalogOutputSignal(Tiles.getBlockState(be))) Levels.updateNeighbourForOutputSignal(level, be.getPos(), Tiles.getBlockState(be).getBlock());
     }
     @Override public void markDirty() { saved(this); }
+
+    /** Keeps the chunk of a block and the eight around it loaded while nobody is near, or lets go of them. */
+    public static void loadAround(WorldServer level, BlockPos pos, boolean on) {
+        ChunkPos at = new ChunkPos(pos);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) Platform.GET.loadChunk(level, pos, new ChunkPos(at.x + x, at.z + z), on);
+    }
 
     /** Saves, and sends the look to nearby players. */
     public final void sync() {

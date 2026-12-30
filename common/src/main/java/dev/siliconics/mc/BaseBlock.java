@@ -89,7 +89,8 @@ public class BaseBlock extends Block {
     }
     /** Set by the loader on a client. */
     public static @Nullable Models models;
-    @Override public final boolean canRenderInLayer(IBlockState state, BlockRenderLayer layer) { return models == null ? super.canRenderInLayer(state, layer) : models.draws(state, layer); }
+    // The game asks before it asks for what a block shows, so a block with such a state goes through every layer and its model sorts it out.
+    @Override public final boolean canRenderInLayer(IBlockState state, BlockRenderLayer layer) { return models == null ? super.canRenderInLayer(state, layer) : !shown().isEmpty() || models.draws(state, layer); }
     @Override public final IBlockState getExtendedState(IBlockState state, IBlockAccess level, BlockPos pos) {
         Object look = models == null ? null : models.look(state, level, pos);
         return look == null ? state : ((IExtendedBlockState) state).withProperty(LOOK, look);
@@ -115,7 +116,9 @@ public class BaseBlock extends Block {
     }
     private static <T extends Comparable<T>> IBlockState as(IBlockState s, IProperty<T> p, IBlockState like) { return s.withProperty(p, like.getValue(p)); }
     @Override public final IBlockState getActualState(IBlockState state, IBlockAccess level, BlockPos pos) {
-        return !shown().isEmpty() && level.getTileEntity(keeper(state, pos)) instanceof BaseBlockEntity e && e.look() instanceof IBlockState look && look.getBlock() == this ? showing(state, look) : state;
+        if (shown().isEmpty()) return state;
+        // A chunk keeps the very state that was put into it until it is saved, so what is not saved is taken out again here.
+        return level.getTileEntity(keeper(state, pos)) instanceof BaseBlockEntity e && e.look() instanceof IBlockState look && look.getBlock() == this ? showing(state, look) : saved(state);
     }
 
     private IBlockState[] byMeta() { return byMeta != null ? byMeta : (byMeta = blockState.getValidStates().stream().filter(s -> saved(s) == s).toArray(IBlockState[]::new)); }

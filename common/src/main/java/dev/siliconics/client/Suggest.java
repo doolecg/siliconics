@@ -4,6 +4,7 @@ import dev.siliconics.ChemicalItem;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
+import dev.siliconics.comms.Comms;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.cron.Typing;
@@ -21,10 +22,10 @@ import dev.siliconics.mc.Stacks;
 import dev.siliconics.mc.TagKey;
 import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.gui.FontRenderer;
@@ -70,7 +71,7 @@ public final class Suggest {
      * @param right and {@code floor} the edges it must not cross
      * @return nothing if there is nothing to suggest
      */
-    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Collection<String> contacts, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
+    static @Nullable Suggest of(Typing.Next next, List<String> hosts, Map<String, String> contacts, List<Comms.Near> near, Consumer<String> take, FontRenderer font, int x, int top, int bottom, int right, int floor) {
         String typed = next.typed();
         List<Entry> out = new ArrayList<>();
         if (next.slot() == Typing.Slot.PLACE || next.slot() == Typing.Slot.HOST) {
@@ -80,7 +81,11 @@ public final class Suggest {
                     : Stream.concat(Stream.of(Task.STORE), hosts.stream());
             places.filter(p -> p.startsWith(typed)).map(Entry::word).forEach(out::add);
         }
-        if (next.slot() == Typing.Slot.CONTACT) contacts.stream().filter(c -> c.startsWith(typed)).map(Entry::word).forEach(out::add);
+        if (next.slot() == Typing.Slot.CONTACT) {
+            contacts.forEach((name, address) -> { if (name.startsWith(typed)) out.add(new Entry(name, ItemStack.EMPTY, Component.literal(address))); });
+            near.stream().filter(c -> !contacts.containsValue(c.address()) && (c.address().startsWith(typed) || c.name().toLowerCase(Locale.ROOT).contains(typed)))
+                    .map(c -> new Entry(c.address(), ItemStack.EMPTY, c.name().isEmpty() ? Text.of("comms.computers.unnamed") : Component.literal(c.name()))).forEach(out::add);
+        }
         next.words().stream().filter(word -> word.startsWith(typed)).map(Entry::word).forEach(out::add);
         if (!typed.isEmpty() && next.slot() == Typing.Slot.ITEM) {
             if (typed.startsWith("#")) tags(typed, out);

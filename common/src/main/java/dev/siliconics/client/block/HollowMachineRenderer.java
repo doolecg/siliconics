@@ -7,6 +7,10 @@ import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.whole.WholeRenderer;
+import dev.siliconics.quantum.Cryostat;
+import dev.siliconics.quantum.ShellBlocks;
+import dev.siliconics.whole.Glow;
 import dev.siliconics.making.Making;
 import dev.siliconics.mc.Axis;
 import dev.siliconics.mc.BlockEntityRenderer;
@@ -38,6 +42,8 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
     public enum Kind { LITHOGRAPHY, FABRICATOR, RECOVERY_BENCH, MATTER_CONDENSER, SCANNER, REPLICATOR, CRYOSTAT, MEMORY_READER }
 
     private static final int FULL_BRIGHT = 0xF000F0;
+    /** The power of a quantum computer that has nearly reached the cold. The mist waits until it is there. */
+    private static final float COOLING = 0.55f;
     private static final ResourceLocation TEX_IRON = tex("block/hollow_iron");
     private static final ResourceLocation TEX_COPPER = tex("block/hollow_copper");
     private static final ResourceLocation TEX_DARK = tex("block/part/dark");
@@ -96,6 +102,10 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         State state = new State();
         state.lit = active;
         state.time = t;
+        if (entity instanceof Cryostat c && States.hasProperty(bs, ShellBlocks.FORMED) && bs.getValue(ShellBlocks.FORMED)) {
+            WholeRenderer.quantum(c, active, bs.getValue(Glow.WARN), active ? 1 : COOLING * c.rising(), partialTicks);
+            return;
+        }
         if (entity instanceof Fabricator f) {
             state.grown = f.grown(partialTicks);
             state.reach = f.reach(t, active);

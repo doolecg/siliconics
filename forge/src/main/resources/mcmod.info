@@ -3,7 +3,7 @@
   "name": "${mod_name}",
   "version": "${mod_version}",
   "mcversion": "${minecraft_version}",
-  "description": "Storage and automation built from computers, cables and switches.",
+  "description": "Storage and automation built from computers, cables and switches.\n\nDiscord: https://discord.gg/2vVK69Byt2",
   "url": "https://www.curseforge.com/minecraft/mc-mods/siliconics",
   "logoFile": "assets/${mod_id}/textures/gui/logo.png"
 }]

@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "siliconics:models/block/whole/quantum/19.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "siliconics:block/machine_side",
+    "static": "siliconics:block/whole/quantum_static_off",
+    "pane": "siliconics:block/whole/quantum_pane_off"
+  },
+  "render_type": "minecraft:cutout"
+}

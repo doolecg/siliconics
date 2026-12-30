@@ -57,6 +57,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -133,6 +134,7 @@ public final class ClientSides extends Sides {
 
     // ------------------------------------------------------------------ events
     @SubscribeEvent public void models(ModelRegistryEvent e) { Models.register(); }
+    @SubscribeEvent public void baked(ModelBakeEvent e) { Models.loose(); }
     /** Cables, racks and screens name their pictures while they are drawn, so every one is brought along. */
     @SubscribeEvent public void pictures(TextureStitchEvent.Pre e) {
         if (e.getMap() != Minecraft.getMinecraft().getTextureMapBlocks()) return;

@@ -1,10 +1,12 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.mc.BaseItem;
 import dev.siliconics.mc.Component;
 import dev.siliconics.mc.ItemProperties;
+import dev.siliconics.mc.RegistryAccess;
 import dev.siliconics.mc.TooltipContext;
 import dev.siliconics.mc.TooltipFlag;
 import java.util.List;
@@ -33,7 +35,8 @@ public class HardwareItem extends BaseItem {
             case PSU -> lines.accept(Text.of("part.psu", Text.number(p.watts())));
             case COOLER -> lines.accept(Text.of("part.cooler", Text.number(p.cooling())));
             case DRIVE -> {
-                lines.accept(Text.of("part.drive", Text.size(p.gb() * 1_000_000), Text.count((long) p.stat("ops"))));
+                if (p.source() != null) lines.accept(Text.of("part.source", Keys.in(RegistryAccess.EMPTY).name(p.source())));
+                else lines.accept(Text.of("part.drive", Text.size(p.gb() * 1_000_000), Text.count((long) p.stat("ops"))));
                 if (p.stat("hours") > 0) lines.accept(Text.of("part.wear_hours", Text.number(p.stat("hours"))));
                 if (p.stat("writes") > 0) lines.accept(Text.of("part.wear_writes", Text.count((long) p.stat("writes"))));
                 if (p.stat("cold") > 0) lines.accept(Text.of("part.needs_cold"));

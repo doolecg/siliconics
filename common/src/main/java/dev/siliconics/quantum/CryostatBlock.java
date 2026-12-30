@@ -1,6 +1,7 @@
 package dev.siliconics.quantum;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.whole.Glow;
 import dev.siliconics.mc.BlockEntityType;
 import dev.siliconics.mc.BlockHitResult;
 import dev.siliconics.mc.BlockPlaceContext;
@@ -11,7 +12,9 @@ import dev.siliconics.mc.ItemInteractionResult;
 import dev.siliconics.mc.Levels;
 import dev.siliconics.mc.StateDefinition;
 import dev.siliconics.mc.States;
+import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.IBlockState;
@@ -34,15 +37,18 @@ public final class CryostatBlock extends MachineBlock {
 
     CryostatBlock(BlockProperties properties, Supplier<? extends BlockEntityType<?>> type) {
         super(properties, type, null);
-        registerDefaultState(getDefaultState().withProperty(HALF, DoubleBlockHalf.LOWER));
+        registerDefaultState(getDefaultState().withProperty(HALF, DoubleBlockHalf.LOWER).withProperty(ShellBlocks.FORMED, false).withProperty(Glow.WARN, false));
     }
 
     private static boolean upper(IBlockState state) { return state.getValue(HALF) == DoubleBlockHalf.UPPER; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(HALF);
+        b.add(HALF, ShellBlocks.FORMED, Glow.WARN);
     }
+    // Both do not fit in a block on this line. The lower half keeps them for both.
+    @Override protected Set<IProperty<?>> shown() { return Set.of(ShellBlocks.FORMED, Glow.WARN); }
+    @Override protected BlockPos keeper(IBlockState state, BlockPos pos) { return upper(state) ? pos.down() : pos; }
 
     @Override public @Nullable IBlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();

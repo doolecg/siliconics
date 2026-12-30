@@ -56,6 +56,7 @@ import net.minecraftforge.client.model.ICustomModelLoader;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ItemLayerModel;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.common.model.IModelState;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
@@ -66,8 +67,10 @@ import org.jspecify.annotations.Nullable;
  */
 final class Models implements ICustomModelLoader {
     private final Map<ResourceLocation, JsonObject> files = new HashMap<>();
+    /** Many states have the same model, which is then read and made once. */
+    private final Map<String, Unbaked> states = new HashMap<>();
 
-    @Override public void onResourceManagerReload(IResourceManager resources) { files.clear(); }
+    @Override public void onResourceManagerReload(IResourceManager resources) { files.clear(); states.clear(); }
     @Override public boolean accepts(ResourceLocation id) { return id.getNamespace().equals(Siliconics.ID); }
 
     @Override public IModel loadModel(ResourceLocation id) throws IOException {
@@ -117,9 +120,20 @@ final class Models implements ICustomModelLoader {
         for (Map.Entry<String, JsonElement> e : variants.entrySet()) {
             if (!e.getKey().isEmpty() && !e.getKey().equals("normal") && !state.containsAll(List.of(e.getKey().split(",")))) continue;
             JsonObject v = e.getValue().getAsJsonObject();
-            return new Unbaked(new Chain(new ResourceLocation(JsonUtils.getString(v, "model"))), ModelRotation.getModelRotation(JsonUtils.getInt(v, "x", 0), JsonUtils.getInt(v, "y", 0)));
+            String model = JsonUtils.getString(v, "model");
+            ModelRotation turn = ModelRotation.getModelRotation(JsonUtils.getInt(v, "x", 0), JsonUtils.getInt(v, "y", 0));
+            return states.computeIfAbsent(model + turn, k -> new Unbaked(new Chain(new ResourceLocation(model)), turn));
         }
         throw new IllegalArgumentException("No variant for " + at);
+    }
+
+    /** The models that belong to no block, which the renderers of large machines draw. */
+    static void loose() {
+        for (ClientReg.Loose part : ClientReg.LOOSE) {
+            IModel model = ModelLoaderRegistry.getModelOrLogError(part.id, "No model " + part.id);
+            List<BakedQuad> quads = model.bake(model.getDefaultState(), DefaultVertexFormats.ITEM, ModelLoader.defaultTextureGetter()).getQuads(null, null, 0);
+            part.baked = () -> quads;
+        }
     }
 
     // ------------------------------------------------------------------ files
@@ -197,6 +211,7 @@ final class Models implements ICustomModelLoader {
         private final ModelRotation turn;
         private final String loader;
         private final List<Marked> marked = new ArrayList<>();
+        private @Nullable IBakedModel baked;
 
         Unbaked(Chain chain, ModelRotation turn) {
             this.chain = chain;
@@ -221,6 +236,10 @@ final class Models implements ICustomModelLoader {
         }
 
         @Override public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> sprites) {
+            if (baked == null) baked = made(state, format, sprites);
+            return baked;
+        }
+        private IBakedModel made(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> sprites) {
             BlockRenderLayer layer = OwnModel.layer(chain.text("render_type", "minecraft:solid"));
             ItemCameraTransforms transforms = chain.transforms();
             JsonObject own = chain.itself();
@@ -228,7 +247,7 @@ final class Models implements ICustomModelLoader {
                 case "siliconics:connected": return new ConnectedModel(sprites, ConnectedModel.Geometry.read(own), layer, transforms);
                 case "siliconics:power_bank": return new BankModel(sprites, BankModel.Geometry.read(own), layer, transforms);
                 case "siliconics:boxes": return new BoxModel(sprites, layer, transforms);
-                case "", "siliconics:turned": break;
+                case "", "siliconics:turned", "neoforge:obj": break;
                 default: throw new IllegalArgumentException("Unknown kind of model " + loader);
             }
             OwnModel.Quads quads = new OwnModel.Quads();
@@ -238,6 +257,8 @@ final class Models implements ICustomModelLoader {
                 for (int i = 0; chain.texture("layer" + i) instanceof ResourceLocation t; i++) layers.add(t);
                 if (particle == null && !layers.isEmpty()) particle = layers.get(0);
                 for (BakedQuad q : new ItemLayerModel(ImmutableList.copyOf(layers)).bake(state, DefaultVertexFormats.ITEM, sprites).getQuads(null, null, 0)) quads.add(null, q);
+            } else if (loader.equals("neoforge:obj")) {
+                mesh(quads, own, sprites);
             } else if (!chain.drawnByCode) {
                 JsonElement parts = chain.find(loader.isEmpty() ? "elements" : "parts");
                 if (parts != null) elements(quads, parts.getAsJsonArray(), sprites);
@@ -254,12 +275,28 @@ final class Models implements ICustomModelLoader {
                 };
             }
             TextureAtlasSprite dust = particle == null ? Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite() : sprites.apply(particle);
-            return new OwnModel.Fixed(layer, dust, transforms, quads, !chain.flat && !chain.drawnByCode, chain.drawnByCode, overrides);
+            boolean corners = chain.find("ambientocclusion") == null || chain.find("ambientocclusion").getAsBoolean();
+            return new OwnModel.Fixed(layer, dust, transforms, quads, !chain.flat && !chain.drawnByCode, chain.drawnByCode, corners, overrides);
+        }
+
+        private void mesh(OwnModel.Quads quads, JsonObject own, Function<ResourceLocation, TextureAtlasSprite> sprites) {
+            OwnModel.Quads unturned = new OwnModel.Quads();
+            try {
+                ObjQuads.read(new ResourceLocation(own.get("model").getAsString()), name -> name, name -> sprites.apply(chain.texture(name)), unturned);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            Matrix4f block = block();
+            for (BakedQuad q : unturned.done().all(null)) quads.add(null, turn == ModelRotation.X0_Y0 ? q : QuadMaker.moved(q, block));
+        }
+        /** The turn of the whole block, about its middle. */
+        private Matrix4f block() {
+            return new Matrix4f().translation(0.5f, 0.5f, 0.5f).rotateY((float) Math.toRadians(-degrees(turn, 'y'))).rotateX((float) Math.toRadians(-degrees(turn, 'x'))).translate(-0.5f, -0.5f, -0.5f);
         }
 
         private void elements(OwnModel.Quads quads, JsonArray elements, Function<ResourceLocation, TextureAtlasSprite> sprites) {
             // A side that is turned freely is turned by its element first, and then with the whole block about its middle.
-            Matrix4f block = new Matrix4f().translation(0.5f, 0.5f, 0.5f).rotateY((float) Math.toRadians(-degrees(turn, 'y'))).rotateX((float) Math.toRadians(-degrees(turn, 'x'))).translate(-0.5f, -0.5f, -0.5f);
+            Matrix4f block = block();
             for (JsonElement e : elements) {
                 JsonObject one = new JsonObject();
                 e.getAsJsonObject().entrySet().forEach(x -> one.add(x.getKey(), x.getValue()));

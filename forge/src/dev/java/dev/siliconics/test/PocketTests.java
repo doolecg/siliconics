@@ -69,6 +69,9 @@ final class PocketTests {
         SharedGameTests.add("networkBringsCoolant", 200, PocketTests::networkBringsCoolant);
         SharedGameTests.add("quantumPortRefusesThinPower", 100, PocketTests::quantumPortRefusesThinPower);
         SharedGameTests.add("worldKeepsEverything", 400, PocketTests::worldKeepsEverything);
+        SharedGameTests.add("sleepingWorldKeepsCreatures", 1200, h -> worldKeepsCreatures(h, 260));
+        // Two ticks, because on 1.12.2 the world a creature has left forgets it only in its next tick. Until then the loader refuses.
+        SharedGameTests.add("freshWorldKeepsCreatures", 400, h -> worldKeepsCreatures(h, 2));
         SharedGameTests.add("refusedWorldMoveKeepsContents", 400, PocketTests::refusedWorldMoveKeepsContents);
         SharedGameTests.add("worldRunsInComputer", 600, PocketTests::worldRunsInComputer);
         SharedGameTests.add("stoppedWorldKills", 1000, PocketTests::stoppedWorldKills);
@@ -126,14 +129,18 @@ final class PocketTests {
         long full = capacitor(b).energy().stored();
         h.runAfterDelay(60, () -> {
             b.check(c.formed(), "the shell is whole but did not form");
-            b.check(h.getBlockState(casing).getValue(ShellBlocks.FORMED), "the casing does not show it");
+            // The south-east corner of the second layer: nine blocks lie under it and seven before it.
+            b.same(h.getBlockState(casing).getValue(ShellBlocks.PART), 17, "the piece the casing shows");
+            b.check(h.getBlockState(casing).getValue(dev.siliconics.block.MachineBlock.LIT), "the casing is dark while the computer runs");
+            for (int y = 0; y < 3; y++) b.check(h.getBlockState(CORE.up(y)).getValue(ShellBlocks.FORMED), "what stands in the middle does not show its piece");
             b.check(c.started(), "it did not start");
             b.check(full - capacitor(b).energy().stored() >= Quantum.START_FE.get(), "the start took too little energy");
             b.same(c.qubits(), 128L * Quantum.FACTOR.get(), "qubits offered");
             h.setBlock(casing, Blocks.AIR);
             h.runAfterDelay(5, () -> {
                 b.check(!c.formed() && !c.started(), "it runs with a hole in its shell");
-                b.check(!h.getBlockState(CORE.add(-1, 0, 1)).getValue(ShellBlocks.FORMED), "the rest of the shell is still lit");
+                b.same(h.getBlockState(CORE.add(-1, 0, 1)).getValue(ShellBlocks.PART), 0, "the piece the rest of the shell still shows");
+                for (int y = 0; y < 3; y++) b.check(!h.getBlockState(CORE.up(y)).getValue(ShellBlocks.FORMED), "what stands in the middle still shows its piece");
                 b.same(c.qubits(), 0, "qubits with a hole in its shell");
                 h.setBlock(casing, Quantum.CASING.get());
                 h.runAfterDelay(5, () -> {
@@ -265,6 +272,23 @@ final class PocketTests {
         return p;
     }
 
+    /** A world is put back after a while in which nobody came near it, or at once: whoever stood in it comes back with it. */
+    private static void worldKeepsCreatures(GameTestHelper h, int wait) {
+        Bench b = new Bench(h);
+        served(b);
+        WorldLoader l = loader(b, "world_disk");
+        port(b, PAD.add(1, 0, 1), EnumFacing.DOWN);
+        h.spawn(Acts.ARMOR_STAND, PAD.add(2, 0, 2));
+        h.runAfterDelay(START, () -> {
+            stored(b, l);
+            h.startSequence().thenIdle(wait)
+                    .thenExecute(() -> b.check(l.load(h.getLevel(), b.player.getUniqueID()), "the loader refused to load: " + l.said()))
+                    .thenWaitUntil(() -> b.check(l.said().equals("loaded"), "the world does not come back: " + l.said()))
+                    .thenExecute(() -> b.same(Levels.getEntitiesOfClass(h.getLevel(), EntityArmorStand.class, h.getBounds()).size(), 1, "armour stands"))
+                    .thenSucceed();
+        });
+    }
+
     private static void refusedWorldMoveKeepsContents(GameTestHelper h) {
         Bench b = new Bench(h);
         served(b);
@@ -295,7 +319,6 @@ final class PocketTests {
         Bench b = new Bench(h);
         served(b);
         WorldLoader l = loader(b, "world_disk");
-        WorldServer pockets = Pockets.level(h.getLevel().getMinecraftServer());
         BlockPos chest = PAD.add(0, 1, 0), one = PAD, two = PAD.add(4, 0, 0), stone = PAD.add(2, 3, 3);
         h.setBlock(chest, Blocks.CHEST);
         b.entity(chest, TileEntityChest.class).setInventorySlotContents(3, Stacks.of(Items.DIAMOND, 7));
@@ -306,6 +329,8 @@ final class PocketTests {
         h.spawn(Acts.ARMOR_STAND, PAD.add(2, 0, 2));
         h.runAfterDelay(START, () -> {
             Pocket p = stored(b, l);
+            // Asked for only now: the game unloads an empty dimension and makes another when it is wanted again.
+            WorldServer pockets = Pockets.level(h.getLevel().getMinecraftServer());
             b.same(p.width(), WIDE, "width");
             b.same(p.depth(), DEEP, "depth");
             for (int x = 0; x < WIDE; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < DEEP; z++) b.check(States.isAir(h.getBlockState(PAD.add(x, y, z))), "something was left on the pad");

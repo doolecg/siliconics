@@ -118,7 +118,9 @@ public final class DriveItem extends HardwareItem {
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
-        Label l = Stacks.get(stack, Hardware.DRIVE_LABEL.get());
+        PartSpec p = Part.of(context.registries(), stack);
+        // An endless drive has nothing to say about what is on it.
+        Label l = p != null && p.source() != null ? null : Stacks.get(stack, Hardware.DRIVE_LABEL.get());
         OsLabel os = Stacks.get(stack, Hardware.OS_LABEL.get());
         if (os != null) {
             lines.accept(Text.of("os.drive").copy().withStyle(TextFormatting.GOLD));
@@ -137,7 +139,6 @@ public final class DriveItem extends HardwareItem {
             if (l.types > l.most.size() && !l.most.isEmpty()) lines.accept(Text.of("drive.more", Text.count(l.types - l.most.size())).copy().withStyle(TextFormatting.DARK_GRAY));
         }
         super.appendHoverText(stack, context, tooltip, flag);
-        PartSpec p = Part.of(context.registries(), stack);
         if (os == null && p != null && Computer.canBeOs(p) && OsLabel.refusal(stack) == null) lines.accept(Text.of("os.can_be").copy().withStyle(TextFormatting.DARK_GRAY));
     }
 }

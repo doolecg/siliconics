@@ -84,20 +84,22 @@ abstract class OwnModel implements IBakedModel {
     /** A model that looks the same everywhere. */
     static final class Fixed extends OwnModel {
         private final Quads quads;
-        private final boolean deep, drawnByCode;
+        private final boolean deep, drawnByCode, corners;
         private final ItemOverrideList overrides;
         private final boolean glows;
-        Fixed(BlockRenderLayer layer, TextureAtlasSprite particle, ItemCameraTransforms transforms, Quads quads, boolean deep, boolean drawnByCode, ItemOverrideList overrides) {
+        Fixed(BlockRenderLayer layer, TextureAtlasSprite particle, ItemCameraTransforms transforms, Quads quads, boolean deep, boolean drawnByCode, boolean corners, ItemOverrideList overrides) {
             super(layer, particle, transforms);
             this.quads = quads.done();
             this.deep = deep;
             this.drawnByCode = drawnByCode;
+            this.corners = corners;
             this.overrides = overrides;
             glows = quads.glows();
         }
         @Override boolean draws(BlockRenderLayer in) { return in == layer || glows && in == lamps; }
         @Override Quads quads(@Nullable Object look) { return quads; }
         @Override public boolean isGui3d() { return deep; }
+        @Override public boolean isAmbientOcclusion() { return corners && super.isAmbientOcclusion(); }
         @Override public boolean isBuiltInRenderer() { return drawnByCode; }
         @Override public ItemOverrideList getOverrides() { return overrides; }
     }

@@ -7,6 +7,8 @@ import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.mc.Component;
+import dev.siliconics.whole.TunnelEnd;
+import dev.siliconics.whole.Tunnels;
 import dev.siliconics.mc.DataComponentType;
 import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.mc.GlobalPos;
@@ -29,8 +31,9 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.WorldServer;
+import org.jspecify.annotations.Nullable;
 
-/** Use on a block, then on a link. */
+/** Use on a block, then on a link, or on one end of a tunnel and then the other. */
 public final class LinkTool extends HandTool {
     /** A block a link may be bound to, as it was when the player pointed at it. */
     public record Target(GlobalPos pos, ResourceLocation block) {
@@ -67,9 +70,32 @@ public final class LinkTool extends HandTool {
                 return EnumActionResult.SUCCESS;
             }
         }
+        if (Tunnels.at(level, pos) instanceof TunnelEnd end) {
+            tunnel(player, stack, level, end, saved);
+            return EnumActionResult.SUCCESS;
+        }
         Stacks.set(stack, TARGET.get(), Links.targetOf(level, pos));
         say(player, Text.of("link.saved"));
         return EnumActionResult.SUCCESS;
+    }
+
+    /** Click one end of a tunnel, then the other. */
+    private static void tunnel(EntityPlayerMP player, ItemStack stack, WorldServer level, TunnelEnd end, @Nullable Target saved) {
+        if (player.isSneaking()) {
+            boolean may = end.allows(player, Right.REWIRE) && Players.mayInteract(player, level, end.getPos());
+            if (may) Tunnels.part(level.getMinecraftServer(), end);
+            say(player, Text.of(may ? "tunnel.parted" : "refused.rewire"));
+            return;
+        }
+        Target own = Links.targetOf(level, end.getPos());
+        if (saved == null || !Tunnels.isEnd(saved.block()) || saved.block().equals(own.block())) {
+            Stacks.set(stack, TARGET.get(), own);
+            say(player, Text.of(end.receiver() ? "tunnel.saved.receiver" : "tunnel.saved.broadcaster"));
+            return;
+        }
+        String problem = Tunnels.link(player, end, saved.pos());
+        if (problem == null) Stacks.remove(stack, TARGET.get());
+        say(player, Component.translatable(problem == null ? "siliconics.tunnel.linked" : problem));
     }
 
     private static void say(EntityPlayerMP player, Component what) { Players.displayClientMessage(player, what, true); }

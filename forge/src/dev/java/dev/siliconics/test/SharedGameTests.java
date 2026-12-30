@@ -39,6 +39,7 @@ public final class SharedGameTests {
         WorldTests.register();
         MovedTests.register();
         QuantumTests.register();
+        WholeTests.register();
         TerminalTests.register();
         CardsTests.register();
         FilterTests.register();

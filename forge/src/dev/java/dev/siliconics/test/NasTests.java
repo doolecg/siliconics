@@ -1,5 +1,9 @@
 package dev.siliconics.test;
 
+import dev.siliconics.computer.Computer;
+import dev.siliconics.mc.Fluids;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.Keys;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.computer.DriveItem;
 import dev.siliconics.core.ResKey;
@@ -64,6 +68,8 @@ final class NasTests {
         SharedGameTests.add("breakingNasKeepsDrives", 80, NasTests::breakingNasKeepsDrives);
         SharedGameTests.add("arrayNeedsRight", 80, NasTests::arrayNeedsRight);
         SharedGameTests.add("ownerHearsOfFailureOnce", 120, NasTests::ownerHearsOfFailureOnce);
+        SharedGameTests.add("endlessDrivesNeverRunOut", 100, NasTests::endlessDrivesNeverRunOut);
+        SharedGameTests.add("waterDriveWorksInComputer", 200, NasTests::waterDriveWorksInComputer);
         SharedGameTests.add("brokenPartsAreRepaired", 400, NasTests::brokenPartsAreRepaired);
         SharedGameTests.add("benchRunsFromPowerCable", 400, NasTests::benchRunsFromPowerCable);
     }
@@ -128,6 +134,46 @@ final class NasTests {
                 });
             });
         });
+    }
+
+    private static ResKey fluid(GameTestHelper h, dev.siliconics.mc.Fluid fluid) { return Keys.in(Levels.registryAccess(h.getLevel())).of(fluid, DataComponentPatch.EMPTY); }
+
+    private static void endlessDrivesNeverRunOut(GameTestHelper h) {
+        Rig r = new Rig(h);
+        Nas nas = r.nas(A, "nas_4", "water_drive", "hdd");
+        ResKey water = fluid(h, Fluids.WATER), lava = fluid(h, Fluids.LAVA);
+        r.after(5, () -> {
+            for (int i = 0; i < 3; i++) r.b.same(nas.network().extract(null, 0, water, 1_000_000_000L, true), 1_000_000_000L, "water taken out");
+            r.b.same(r.count(nas, water), Drive.ENDLESS, "water left");
+            r.b.same(r.count(nas, lava), 0, "lava on the network");
+            nas.setInventorySlotContents(2, Bench.stack("lava_drive", 1));
+            nas.setInventorySlotContents(3, Bench.stack("cobblestone_drive", 1));
+            r.b.same(nas.usedKb(), 0, "room used");
+            ResKey dirt = r.b.key("minecraft:dirt");
+            r.store(nas, dirt, 100);
+            r.b.same(r.drive(nas, 1).count(dirt), 100, "dirt on the hard drive");
+            r.b.check(nas.light(0) == Nas.Light.HEALTHY, "the bay of the water drive is " + nas.light(0));
+            r.b.check(nas.warnings().isEmpty(), "the NAS warns of " + nas.warnings().size() + " things");
+            ItemStack held = nas.decrStackSize(0, 1);
+            r.after(3, () -> {
+                r.b.same(r.count(nas, water), 0, "water without the drive");
+                for (ResKey key : List.of(lava, r.stone())) r.b.same(nas.network().extract(null, 0, key, 1_000_000, true), 1_000_000, key + " taken out");
+                nas.setInventorySlotContents(0, held);
+                r.after(3, () -> {
+                    r.b.same(r.count(nas, water), Drive.ENDLESS, "water with the drive back in");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void waterDriveWorksInComputer(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer pc = b.computer(A, "water_drive");
+        h.onEachTick(() -> b.energy(A));
+        ResKey water = fluid(h, Fluids.WATER);
+        b.check(!pc.isItemValidForSlot(Computer.OS, Bench.stack("water_drive", 1)), "a water drive can be the OS drive");
+        h.succeedWhen(() -> b.check(pc.network() != null && pc.network().extract(null, 0, water, 64_000, true) == 64_000, "no water from the drive in the computer"));
     }
 
     private static void labelTellsWhatTheArrayHolds(GameTestHelper h) {

@@ -33,6 +33,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
+import net.minecraft.world.MinecraftException;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.storage.RegionFileCache;
@@ -85,6 +86,14 @@ final class Acts {
             return in == null ? null : CompressedStreamTools.read(in).getCompoundTag("Level");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+    /** Writes a world as /save-all does. */
+    static void save(WorldServer level) {
+        try {
+            level.saveAllChunks(true, null);
+        } catch (MinecraftException e) {
+            throw new IllegalStateException(e);
         }
     }
     /** The saved files in a folder, read anew as after a restart. */

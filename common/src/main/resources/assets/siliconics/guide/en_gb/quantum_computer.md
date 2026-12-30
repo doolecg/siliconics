@@ -14,7 +14,7 @@ Build a shell 3 blocks wide, 3 deep and 5 tall around a [cryostat](page:cryostat
 - Close in all sides and the top with [Quantum Casing](item:quantum_casing) or [Quantum Glass](item:quantum_glass).
 - Put at least one [Quantum Port](item:quantum_port) anywhere in the shell.
 
-The seams light up once it is whole. If they stay dark, click the shell and it names the block that is missing.
+It turns into one machine once it is whole. If it does not, click the shell and it names the block that is missing. Windows appear on all four sides, whatever you used, and each port stays where you put it.
 
 Data cables and one heavy cable for each side plug into a port. A thin power cable does not fit. Put the QPU and the drives in through the screen, which any part of the shell opens.
 

@@ -1,6 +1,7 @@
 package dev.siliconics.energy;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.quantum.ShellBlocks;
 import dev.siliconics.mc.BlockEntityType;
 import dev.siliconics.mc.BlockProperties;
 import dev.siliconics.mc.StateDefinition;
@@ -20,12 +21,12 @@ public final class StoreBlock extends MachineBlock {
 
     StoreBlock(BlockProperties properties, Supplier<? extends BlockEntityType<?>> type, @Nullable VoxelShape shape) {
         super(properties, type, shape);
-        registerDefaultState(getDefaultState().withProperty(CHARGE, 0));
+        registerDefaultState(getDefaultState().withProperty(CHARGE, 0).withProperty(ShellBlocks.FORMED, false));
     }
 
-    @Override protected Set<IProperty<?>> shown() { return Set.of(CHARGE); }
+    @Override protected Set<IProperty<?>> shown() { return Set.of(CHARGE, ShellBlocks.FORMED); }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, IBlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(CHARGE);
+        b.add(CHARGE, ShellBlocks.FORMED);
     }
 }

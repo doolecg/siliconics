@@ -162,7 +162,11 @@ final class CommsTests {
         Base a = base(b, A), c = base(b, B);
         h.runAfterDelay(25, () -> {
             refused(b, Comms.mail(a.computer, b.player, c.computer.address(), "hello"), Refusal.NO_ROUTE);
+            b.check(Comms.near(a.computer, b.player.getUniqueID()).isEmpty(), "a computer without a way there is listed");
             b.fine(Dishes.pair(b.player, a.dish, c.dish.id()));
+            c.computer.rename("Iron Farm");
+            List<Comms.Near> near = Comms.near(a.computer, b.player.getUniqueID());
+            b.check(near.equals(List.of(new Comms.Near("Iron Farm", c.computer.address(), true))), "the list is " + near);
             sent(b, Comms.mail(a.computer, b.player, c.computer.address(), "hello"));
             Mail m = mails(c.computer).getFirst();
             b.check(m.text().equals("hello") && m.job() == 0 && m.owner().equals(b.player.getUniqueID()) && m.address().equals(a.computer.address()), "the mail is " + m);
@@ -507,6 +511,7 @@ final class CommsTests {
             sent(b, Comms.mail(mine.computer, b.player, theirs.computer.address(), "hello"));
             sent(b, Comms.mail(theirs.computer, other.player, mine.computer.address(), "hello"));
             b.check(mine.computer.network() != theirs.computer.network(), "the bases are one network");
+            b.check(Comms.near(mine.computer, b.player.getUniqueID()).equals(List.of(new Comms.Near("", theirs.computer.address(), false))), "the list is " + Comms.near(mine.computer, b.player.getUniqueID()));
             b.same(b.network(theirs.computer).count(stone), 0, "stone seen by the other base");
             b.check(!b.networks().allows(other.player, mine.computer.id(), dev.siliconics.core.security.Right.VIEW), "the other player got rights");
             b.check(mine.dish.status() == Dish.Status.LINKED, "the dish says " + mine.dish.status());
@@ -577,6 +582,11 @@ final class CommsTests {
         b.networks().bridge(b.networks().newRunId(), mine, theirs, 1);
         h.runAfterDelay(25, () -> {
             DesktopMenu menu = open(b, b, mine, DesktopMenu.App.COMMS);
+            b.check(seen(b, menu).near.equals(List.of(new Comms.Near("", theirs.address(), true))), "the list is " + seen(b, menu).near);
+            theirs.os().mail().mailLevel(Level.OWNER);
+            b.check(Comms.near(mine, b.player.getUniqueID()).isEmpty(), "a computer that takes no mail from this player is listed");
+            b.same(Comms.near(mine, other.player.getUniqueID()).size(), 1, "computers its owner sees");
+            theirs.os().mail().mailLevel(Level.EVERYONE);
             press(b, mine, DesktopMenu.CONTACT, buf -> { buf.writeUtf("Iron Farm"); buf.writeUtf(theirs.address()); });
             b.check(theirs.address().equals(mine.os().mail().contacts().get("iron-farm")), "contacts: " + mine.os().mail().contacts());
             press(b, mine, DesktopMenu.CONTACT, buf -> { buf.writeUtf("10.0.0.1"); buf.writeUtf(theirs.address()); });

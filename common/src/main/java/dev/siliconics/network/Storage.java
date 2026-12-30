@@ -80,7 +80,8 @@ public final class Storage extends Saves.Data {
     private static final Codec<DriveSpec> SPEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("id").forGetter(DriveSpec::id), Codec.LONG.fieldOf("kb").forGetter(DriveSpec::capacityKb), Codec.LONG.fieldOf("ops").forGetter(DriveSpec::opsPerTick),
             Codec.DOUBLE.fieldOf("endurance").forGetter(DriveSpec::endurance), GraphCodecs.names(Wear.class).fieldOf("wear").forGetter(DriveSpec::wear),
-            Codec.BOOL.optionalFieldOf("cold", false).forGetter(DriveSpec::needsCold)).apply(i, DriveSpec::new));
+            Codec.BOOL.optionalFieldOf("cold", false).forGetter(DriveSpec::needsCold), GraphCodecs.KEY.optionalFieldOf("source").forGetter(s -> maybe(s.source()))
+    ).apply(i, (id, kb, ops, endurance, wear, cold, source) -> new DriveSpec(id, kb, ops, endurance, wear, cold, source.orElse(null))));
     private static final Codec<Drive.Membership> MEMBER = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.CODEC.fieldOf("array").forGetter(Drive.Membership::array), Codec.INT.fieldOf("slot").forGetter(Drive.Membership::slot),
             Codec.LONG.fieldOf("generation").forGetter(Drive.Membership::generation)).apply(i, Drive.Membership::new));

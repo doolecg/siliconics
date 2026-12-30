@@ -57,9 +57,10 @@ final class StorageApp extends App {
         Component place = system ? Text.of("slot.os") : f.slot() < Computer.SATA ? Text.of("os.storage.m2", f.slot() - Computer.M2 + 1) : Text.of("os.storage.sata", f.slot() - Computer.SATA + 1);
         Theme.text(g, font, place, left + 16, top + 4, system ? Theme.GOLD : Theme.TEXT);
         int name = left + 58, right = left + wide - 4;
-        if (system) {
-            Theme.textRight(g, font, Text.of("os.storage.system"), right, top + 4, Theme.MUTED);
-            Theme.text(g, font, Theme.fit(font, f.name(), right - name - Fonts.width(font, Text.of("os.storage.system")) - Layout.GAP), name, top + 4, Theme.DIM);
+        if (system || f.endless()) {
+            Component what = Text.of(system ? "os.storage.system" : "os.storage.endless");
+            Theme.textRight(g, font, what, right, top + 4, Theme.MUTED);
+            Theme.text(g, font, Theme.fit(font, f.name(), right - name - Fonts.width(font, what) - Layout.GAP), name, top + 4, Theme.DIM);
             return;
         }
         Theme.meter(g, f.capacityKb() <= 0 ? 0 : (double) f.usedKb() / f.capacityKb(), f.state() == Drive.State.HEALTHY ? Theme.Level.OK : f.state() == Drive.State.FAILED ? Theme.Level.BAD : Theme.Level.WARN, right - METER, top + 4, METER);

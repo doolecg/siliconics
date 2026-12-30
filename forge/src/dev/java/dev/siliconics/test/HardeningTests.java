@@ -323,6 +323,8 @@ final class HardeningTests {
             checks[0]++;
             if (barrels != inBarrels) behind[0]++;
         });
+        // An autosave writes no more than 24 chunks, so among those of all the other tests this one might not get its turn in time.
+        h.runAfterDelay(20, () -> Acts.save(h.getLevel()));
         h.runAfterDelay(20, () -> h.succeedWhen(() -> {
             b.check(began[0] > 0 && h.getTick() > began[0] + 600, "still running");
             b.check(b.networks().storage().vault().drive(id).count(key) + held(right, b, key) > 30, "hardly anything moved");

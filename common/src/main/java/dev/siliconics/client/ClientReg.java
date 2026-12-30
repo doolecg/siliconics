@@ -17,9 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
@@ -69,6 +71,18 @@ public final class ClientReg {
      * component's name that is 1 while an item has it.
      */
     public static final List<Reg.Entry<? extends DataComponentType<?>>> MARKS = new ArrayList<>();
+
+    /** A model that belongs to no block or item, such as a wheel that turns inside a machine. */
+    public static final class Loose implements Supplier<List<BakedQuad>> {
+        public final ResourceLocation id;
+        /** Set by the loader. */
+        public Supplier<List<BakedQuad>> baked;
+        private Loose(ResourceLocation id) { this.id = id; }
+        @Override public List<BakedQuad> get() { return baked.get(); }
+    }
+    public static final List<Loose> LOOSE = new ArrayList<>();
+    /** Has to be called before the loader reads models. */
+    public static Loose loose(ResourceLocation id) { Loose l = new Loose(id); LOOSE.add(l); return l; }
 
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();

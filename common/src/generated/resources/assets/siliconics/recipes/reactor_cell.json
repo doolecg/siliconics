@@ -1,0 +1,25 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "pcp",
+    "gsg",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:matter_pellet"
+    },
+    "c": {
+      "item": "siliconics:chip_quantum"
+    },
+    "g": {
+      "item": "siliconics:quantum_glass"
+    },
+    "s": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "item": "siliconics:reactor_cell"
+  }
+}

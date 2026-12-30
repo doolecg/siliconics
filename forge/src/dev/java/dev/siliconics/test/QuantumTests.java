@@ -2,6 +2,7 @@ package dev.siliconics.test;
 
 import dev.siliconics.Text;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.clean.Reason;
 import dev.siliconics.core.clean.RoomCheck;
@@ -52,9 +53,11 @@ final class QuantumTests {
     static void register() {
         SharedGameTests.add("findsMissingWall", 300, QuantumTests::findsMissingWall);
         SharedGameTests.add("namesDirtyBlock", 200, QuantumTests::namesDirtyBlock);
+        SharedGameTests.add("roomAtTheBottomIsChecked", 100, QuantumTests::roomAtTheBottomIsChecked);
         SharedGameTests.add("everySizeForms", 200, QuantumTests::everySizeForms);
         SharedGameTests.add("suitKeepsItClean", 300, QuantumTests::suitKeepsItClean);
         SharedGameTests.add("doorLowersCleanliness", 300, QuantumTests::doorLowersCleanliness);
+        SharedGameTests.add("quantumLampsClimbWithTheCold", 400, QuantumTests::lampsClimbWithTheCold);
         SharedGameTests.add("batteryPreventsLoss", 800, QuantumTests::batteryPreventsLoss);
         SharedGameTests.add("faultTakesQubitsOnce", 500, QuantumTests::faultTakesQubitsOnce);
         SharedGameTests.add("warmDriveKeepsItems", 300, QuantumTests::warmDriveKeepsItems);
@@ -135,6 +138,19 @@ final class QuantumTests {
             b.check(c.check() instanceof RoomCheck.Fault f && f.reason() == Reason.DIRTY_BLOCK
                     && f.at().x() == want.getX() && f.at().y() == want.getY() && f.at().z() == want.getZ(), "a furnace inside reads as " + c.check());
             b.check(c.cleanliness() == 0, "a dirty room got cleaner");
+            h.succeed();
+        });
+    }
+
+    /** Part of what a controller reads lies below the world here, as in a flat one. */
+    private static void roomAtTheBottomIsChecked(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos at = Positions.atY(h.absolutePos(CORNER), 8);
+        h.getLevel().setBlockState(at, block("clean_controller").getDefaultState(), 3);
+        CleanController c = (CleanController) h.getLevel().getTileEntity(at);
+        h.runAfterDelay(40, () -> {
+            h.getLevel().setBlockToAir(at);
+            b.check(c.check() instanceof RoomCheck.Fault, "a controller without a room says " + c.check());
             h.succeed();
         });
     }
@@ -239,6 +255,34 @@ final class QuantumTests {
         int id = b.networks().newRunId();
         b.networks().bridge(id, c.link(), other, 1);
         return id;
+    }
+
+    /** While it cools down its lamps climb from the floor up, and they go out when the cooling stops. */
+    private static void lampsClimbWithTheCold(GameTestHelper h) {
+        Bench b = new Bench(h);
+        room(b);
+        Cryostat c = computer(b);
+        boolean[] power = {true};
+        h.onEachTick(() -> { b.energy(CONTROLLER); if (power[0]) b.energy(CORE); });
+        c.temperature(150);
+        java.util.function.IntPredicate lit = y -> h.getBlockState(CORE.add(1, y, 1)).getValue(MachineBlock.LIT);
+        h.runAfterDelay(70, () -> {
+            b.check(!c.cold() && c.rising() > 0.3 && c.rising() < 0.9, "at " + c.temperature() + " K it has come " + c.rising() + " of the way");
+            b.check(lit.test(-1) && lit.test(0) && !lit.test(3), "the lamps do not climb from the floor");
+            c.temperature(0);
+            h.runAfterDelay(80, () -> {
+                b.check(c.rising() == 0 && lit.test(-1) && lit.test(3), "it is cold and not all lamps are on");
+                c.temperature(150);
+                h.runAfterDelay(70, () -> {
+                    power[0] = false;
+                    c.clear();
+                    h.runAfterDelay(60, () -> {
+                        b.check(c.rising() == 0 && !lit.test(-1) && !lit.test(3), "lamps stay on without anything to cool");
+                        h.succeed();
+                    });
+                });
+            });
+        });
     }
 
     private static void batteryPreventsLoss(GameTestHelper h) {

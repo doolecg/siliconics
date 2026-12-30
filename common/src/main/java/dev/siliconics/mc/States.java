@@ -50,6 +50,13 @@ public final class States {
     private static final String TAGGED = "block";
 
     public static boolean is(IBlockState s, Block block) { return s.getBlock() == block; }
+    /** The state at a place with everything its block shows, which {@code getBlockState} alone does not give on this line. */
+    public static IBlockState at(IBlockAccess level, BlockPos pos) { return level.getBlockState(pos).getActualState(level, pos); }
+    /** Puts a block into a state, through its block entity where that keeps part of it. */
+    public static void set(World level, BlockPos pos, IBlockState next, int flags) {
+        if (next.getBlock() == level.getBlockState(pos).getBlock() && level.getTileEntity(pos) instanceof BaseBlockEntity e) e.become(next, flags);
+        else level.setBlockState(pos, next, flags);
+    }
     /** An ore is known by the ore dictionary, so {@code c:ores} and {@code c:ores/<name>} look at the damage value too. */
     public static boolean is(IBlockState s, TagKey<Block> tag) {
         if (!tag.location().getNamespace().equals("c")) return BuiltInRegistries.BLOCK.in(s.getBlock(), tag);

@@ -1,7 +1,9 @@
 package dev.siliconics.core.storage;
 
+import dev.siliconics.core.ResKey;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * One physical drive. On its own it stores things; as a member of an array it only carries the array's
@@ -12,6 +14,9 @@ public final class Drive extends Volume {
 
     /** Which slot of which array this drive was given, and the array's generation at that moment. */
     public record Membership(UUID array, int slot, long generation) {}
+
+    /** What a drive with a {@link DriveSpec#source} says it holds. Low enough that thousands of them can be added up. */
+    public static final long ENDLESS = 1_000_000_000_000_000L;
 
     private static final double KB_PER_ITEM = 1_000, TICKS_PER_HOUR = 72_000;
 
@@ -49,7 +54,7 @@ public final class Drive extends Volume {
     public UUID wreck() { return wreck; }
 
     /** Number of different things on this drive alone. */
-    public int types() { return contents.types(); }
+    public int types() { return endless() ? 1 : contents.types(); }
 
     /** From 1 when new to 0. A failed drive reads 0. */
     public double health() {
@@ -76,6 +81,29 @@ public final class Drive extends Volume {
         failed = false;
         wear = 0;
         vault.touched(this);
+    }
+
+    boolean endless() { return spec.source() != null; }
+
+    @Override void held(BiConsumer<ResKey, Long> seen) {
+        if (endless()) seen.accept(spec.source(), ENDLESS);
+        else super.held(seen);
+    }
+
+    /** An endless drive takes back what it gives, so that it does not fill up the other drives, and nothing else. */
+    @Override public long insert(ResKey k, long n, boolean commit) {
+        if (!endless()) return super.insert(k, n, commit);
+        return online() && k.equals(spec.source()) ? Math.max(0, n) : 0;
+    }
+
+    @Override public long extract(ResKey k, long n, boolean commit) {
+        if (!endless()) return super.extract(k, n, commit);
+        return Math.clamp(n, 0, count(k));
+    }
+
+    @Override public long count(ResKey k) {
+        if (!endless()) return super.count(k);
+        return online() && k.equals(spec.source()) ? ENDLESS : 0;
     }
 
     boolean warm() { return spec.needsCold() && !cold; }

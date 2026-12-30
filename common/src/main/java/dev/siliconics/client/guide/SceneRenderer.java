@@ -4,6 +4,7 @@ import dev.siliconics.client.ClientReg;
 import dev.siliconics.mc.Axis;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.PoseStack;
+import dev.siliconics.client.whole.WholeRenderer;
 import dev.siliconics.mc.RenderShape;
 import dev.siliconics.mc.States;
 import net.minecraft.client.Minecraft;
@@ -58,6 +59,17 @@ final class SceneRenderer {
             buffer.setTranslation(0, 0, 0);
             Tessellator.getInstance().draw();
         }
+        // What moves in a large model is not part of any block's model.
+        RenderHelper.enableGUIStandardItemLighting();
+        world.states.forEach((pos, state) -> {
+            float above = world.height(pos, view.time());
+            if (above < 0) return;
+            pose.pushPose();
+            pose.translate(pos.getX(), pos.getY() + above, pos.getZ());
+            WholeRenderer.picture(state, view.time());
+            pose.popPose();
+        });
+        RenderHelper.disableStandardItemLighting();
         GlStateManager.enableAlpha();
         GlStateManager.enableBlend();
         GlStateManager.shadeModel(GL11.GL_FLAT);

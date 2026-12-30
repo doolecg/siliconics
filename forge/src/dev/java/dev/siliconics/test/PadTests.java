@@ -511,7 +511,8 @@ final class PadTests {
         Stacks.set(disk, Pockets.MOB.get(), kind.id());
         return disk;
     }
-    private static int count(GameTestHelper h, EntityType<?> kind) { return Acts.living(h.getLevel(), kind, h.getBounds().grow(14)).size(); }
+    /** Mobs that came during this test. Older ones have walked over from another. */
+    private static int count(GameTestHelper h, EntityType<?> kind) { return (int) Acts.living(h.getLevel(), kind, h.getBounds().grow(14)).stream().filter(e -> e.ticksExisted <= h.getTick()).count(); }
 
     private static void mobDiskIsSetOnAMob(GameTestHelper h) {
         Bench b = new Bench(h);

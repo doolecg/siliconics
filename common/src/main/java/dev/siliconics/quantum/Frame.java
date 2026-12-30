@@ -4,6 +4,8 @@ import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.energy.CapacitorEntity;
 import dev.siliconics.energy.Energy;
+import dev.siliconics.whole.Glow;
+import dev.siliconics.whole.Sweep;
 import dev.siliconics.mc.Component;
 import dev.siliconics.mc.States;
 import java.util.ArrayList;
@@ -68,15 +70,43 @@ public final class Frame {
         return out;
     }
 
-    /** Lights the seams of the shell, or puts them out. */
-    static void show(WorldServer level, BlockPos cryostat, boolean formed) {
+    private static int step(int y) { return Sweep.step((y - LOW + 0.5) / (HIGH - LOW + 1)); }
+    /** The first step from this one on that has lamps, or the last of all. */
+    static int next(int step) {
+        for (int y = LOW; y < HIGH; y++) if (step(y) >= step) return step(y);
+        return step(HIGH);
+    }
+    /** Changes the lamps of one step of a {@link Sweep}, from the floor up. The cryostat itself has changed already. */
+    static void light(WorldServer level, BlockPos cryostat, int step, Glow glow) {
         for (BlockPos p : shell(cryostat)) {
-            if (!level.isBlockLoaded(p)) continue;
-            IBlockState s = level.getBlockState(p);
-            var lit = States.hasProperty(s, ShellBlocks.FORMED) ? ShellBlocks.FORMED : States.is(s, Quantum.PORT.get()) ? MachineBlock.LIT : null;
-            if (lit != null && s.getValue(lit) != formed) level.setBlockState(p, s.withProperty(lit, formed), 2);
+            if (step(p.getY() - cryostat.getY()) != step || !level.isBlockLoaded(p)) continue;
+            IBlockState s = States.at(level, p);
+            if (States.hasProperty(s, ShellBlocks.PART)) set(level, p, s, glow.on(s));
         }
     }
+
+    /** Lets every block show its piece of the finished computer, or itself again, with all lamps as those of the cryostat. */
+    static void show(WorldServer level, BlockPos cryostat, boolean formed) {
+        IBlockState core = States.at(level, cryostat);
+        Glow glow = formed && States.is(core, Quantum.CRYOSTAT_BLOCK.get()) ? Glow.of(core) : Glow.OFF;
+        List<BlockPos> shell = shell(cryostat);
+        for (int i = 0; i < shell.size(); i++) {
+            BlockPos p = shell.get(i);
+            if (!level.isBlockLoaded(p)) continue;
+            IBlockState s = States.at(level, p);
+            // A port shows itself wherever it stands.
+            if (States.hasProperty(s, ShellBlocks.PART)) set(level, p, s, glow.on(s.withProperty(ShellBlocks.PART, formed ? i + 1 : 0)));
+            else if (States.is(s, Quantum.PORT.get())) set(level, p, s, s.withProperty(MachineBlock.LIT, formed));
+        }
+        for (int y = 0; y < HIGH; y++) {
+            BlockPos p = cryostat.up(y);
+            IBlockState s = States.at(level, p);
+            if (!States.hasProperty(s, ShellBlocks.FORMED)) continue;
+            IBlockState next = s.withProperty(ShellBlocks.FORMED, formed);
+            set(level, p, s, y == 1 && States.is(s, Quantum.CRYOSTAT_BLOCK.get()) ? glow.on(next) : next);
+        }
+    }
+    private static void set(WorldServer level, BlockPos pos, IBlockState now, IBlockState next) { if (now != next) States.set(level, pos, next, 2); }
 
     /** The cryostat whose shell this block belongs to or would belong to, or null. */
     public static @Nullable Cryostat near(World level, BlockPos pos) {

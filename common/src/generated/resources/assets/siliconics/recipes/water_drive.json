@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "cwc",
+    "ada",
+    "cwc"
+  ],
+  "key": {
+    "c": {
+      "type": "forge:ore_dict",
+      "ore": "ingotCopper"
+    },
+    "w": {
+      "item": "minecraft:water_bucket"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "siliconics:water_drive"
+  }
+}

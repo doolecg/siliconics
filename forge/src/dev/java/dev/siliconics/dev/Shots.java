@@ -238,6 +238,13 @@ public final class Shots {
                 String problem = Laying.lay(p, CableType.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]), new LayState(Levels.dimension(p.world), List.of(point(a, 3), end)));
                 if (problem != null) throw new IllegalStateException(problem);
             });
+            // bridge <x> <y> <z> <x> <y> <z>: entangle two quantum ports, so that a cluster has an elsewhere
+            case "bridge" -> server(p -> {
+                var n = dev.siliconics.network.Networks.of(p.server);
+                var one = (dev.siliconics.quantum.QuantumPort) p.world.getTileEntity(pos(a, 1));
+                var two = (dev.siliconics.quantum.QuantumPort) p.world.getTileEntity(pos(a, 4));
+                dev.siliconics.far.Bridges.join(n, n.newRunId(), one.device(), two.device(), 100);
+            });
             // lead <x> <y> <z> <from> <to>: a thin lead between two places of a rack, -1 being its own sockets
             case "lead" -> server(p -> {
                 String problem = ((dev.siliconics.rack.RackEntity) p.world.getTileEntity(pos(a, 1))).lead(p, Integer.parseInt(a[4]), Integer.parseInt(a[5]), CableType.CAT6A);
@@ -548,6 +555,7 @@ public final class Shots {
     private static void data(ItemStack stack, String text) {
         String name = text.substring(0, text.indexOf('=')), value = text.substring(text.indexOf('=') + 1);
         if (name.equals("siliconics:portable_energy")) { Stacks.set(stack, Wifi.ENERGY.get(), Integer.parseInt(value)); return; }
+        if (name.equals("siliconics:cell_used")) { Stacks.set(stack, dev.siliconics.whole.Wholes.CELL_USED.get(), Long.parseLong(value.replace("L", ""))); return; }
         List<ItemStack> in = new ArrayList<>();
         try {
             for (net.minecraft.nbt.NBTBase one : JsonToNBT.getTagFromJson("{in:" + value + "}").getTagList("in", 10)) {

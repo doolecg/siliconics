@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "nsn",
+    "qbq",
+    "nhn"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:refined_alloy"
+    },
+    "s": {
+      "item": "minecraft:nether_star"
+    },
+    "q": {
+      "item": "siliconics:chip_quantum"
+    },
+    "b": {
+      "item": "siliconics:advanced_battery_bank"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    }
+  },
+  "result": {
+    "item": "siliconics:reactor_core"
+  }
+}

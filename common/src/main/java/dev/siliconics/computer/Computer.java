@@ -100,7 +100,7 @@ public class Computer extends NetDevice implements Slots {
         };
     }
     /** Whether this kind of drive fits the OS slot. */
-    static boolean canBeOs(PartSpec drive) { return drive.stat("cold") == 0 && !drive.m2(); }
+    static boolean canBeOs(PartSpec drive) { return drive.stat("cold") == 0 && drive.source() == null && !drive.m2(); }
     public static int group(int slot) { return slot >= OS ? OS : slot >= SATA ? SATA : slot >= M2 ? M2 : slot >= PCIE ? PCIE : slot >= RAM ? RAM : slot; }
 
     /** Whether a part may go in a slot. The board decides how many there are and how new the parts may be. */
