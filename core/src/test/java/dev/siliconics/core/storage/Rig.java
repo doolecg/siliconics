@@ -18,6 +18,8 @@ final class Rig {
     static final DriveSpec SSD = new DriveSpec("ssd", 64_000_000, 640, 1_000_000_000, Wear.WRITES, false);
     static final DriveSpec QUANTUM = new DriveSpec("quantum", 64_000_000_000L, 6_400, 0, Wear.NONE, true);
 
+    static final DriveSpec SPRING = new DriveSpec("spring", 0, 1_000_000, 0, Wear.NONE, false, WATER);
+
     final Vault vault;
     final UUID nas = UUID.randomUUID();
     final UUID other = UUID.randomUUID();

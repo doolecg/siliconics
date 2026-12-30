@@ -1,0 +1,20 @@
+newmtl static
+Ka 0 0 0
+Kd 1 1 1
+map_Kd #static
+
+newmtl static_glow
+Ka 1 1 1
+Kd 1 1 1
+map_Kd #static
+
+newmtl pane
+Ka 0 0 0
+Kd 1 1 1
+map_Kd #pane
+
+newmtl pane_glow
+Ka 1 1 1
+Kd 1 1 1
+map_Kd #pane
+

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nsn",
+    "qbq",
+    "nhn"
+  ],
+  "key": {
+    "n": "minecraft:netherite_ingot",
+    "s": "minecraft:nether_star",
+    "q": "siliconics:chip_quantum",
+    "b": "siliconics:advanced_battery_bank",
+    "h": "siliconics:heavy_cable"
+  },
+  "result": {
+    "id": "siliconics:reactor_core"
+  }
+}

@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Sends players who stand on a pad to another one. Each loader has its own, and nothing of it is saved. */
-final class PadJump {
+public final class PadJump {
     /** Ticks between two looks at who stands on the pad. */
     static final int EVERY = 5;
     /** Somebody who has just arrived. They have to step off before the pad takes them. */
@@ -147,7 +147,8 @@ final class PadJump {
         Sounds.play(there, to, Sounds.QUANTUM_LINK);
     }
 
-    private static void sparks(ServerLevel level, Vec3 at) {
+    /** Where somebody has just gone or come. */
+    public static void sparks(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 50, .3, .8, .3, .12);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 260, .35, .9, .35, .16);
     }

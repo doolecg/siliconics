@@ -105,7 +105,7 @@ public final class Vault {
         }
         for (UUID id : driveIds) {
             Drive d = drives.get(id);
-            if (d == null || d.failed || d.inArray() || d.spareFor != null || d.contents.types() > 0
+            if (d == null || d.failed || d.inArray() || d.spareFor != null || d.types() > 0
                     || d.host != null && !d.host.equals(host)) {
                 throw new IllegalArgumentException("Drive " + id + " cannot join an array");
             }
@@ -498,7 +498,11 @@ public final class Vault {
     private Map<ResKey, Long> held(Collection<UUID> hosts) {
         Map<ResKey, Long> out = new LinkedHashMap<>();
         for (UUID host : new LinkedHashSet<>(hosts)) {
-            for (Store s : stores(host)) s.each((k, n) -> out.merge(k, n, Math::addExact));
+            for (Volume v : volumes(host)) {
+                // What never runs out cannot be lost, and would make every backup too large to keep.
+                if (v instanceof Drive d && d.endless()) continue;
+                v.each((k, n) -> out.merge(k, n, Math::addExact));
+            }
         }
         return out;
     }

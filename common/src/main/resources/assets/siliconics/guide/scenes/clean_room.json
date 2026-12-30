@@ -256,67 +256,87 @@
     1,
     2
    ],
-   "to": [
-    4,
-    1,
-    4
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
-   "hidden": true
-  },
-  {
-   "id": "machine",
-   "at": [
-    2,
-    2,
-    4
-   ],
-   "to": [
-    4,
-    5,
-    4
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
-   "hidden": true
-  },
-  {
-   "id": "machine",
-   "at": [
-    2,
-    2,
-    3
-   ],
-   "to": [
-    2,
-    5,
-    3
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
-   "hidden": true
-  },
-  {
-   "id": "machine",
-   "at": [
-    4,
-    2,
-    3
-   ],
-   "to": [
-    4,
-    5,
-    3
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
+   "state": "siliconics:quantum_casing[part=1,lit=true]",
    "hidden": true
   },
   {
    "id": "machine",
    "at": [
     3,
-    5,
+    1,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=2,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    1,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=3,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    1,
     3
    ],
-   "state": "siliconics:quantum_casing[formed=true]",
+   "state": "siliconics:quantum_casing[part=4,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    1,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=5,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    1,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=6,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    1,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=7,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    1,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=8,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    1,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=9,lit=true]",
    "hidden": true
   },
   {
@@ -332,16 +352,11 @@
   {
    "id": "machine",
    "at": [
-    2,
     3,
-    2
-   ],
-   "to": [
     2,
-    5,
     2
    ],
-   "state": "siliconics:quantum_casing[formed=true]",
+   "state": "siliconics:quantum_glass[part=11,lit=true]",
    "hidden": true
   },
   {
@@ -351,42 +366,17 @@
     2,
     2
    ],
-   "to": [
-    4,
-    5,
-    2
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
+   "state": "siliconics:quantum_casing[part=12,lit=true]",
    "hidden": true
   },
   {
    "id": "machine",
    "at": [
-    3,
     2,
-    2
+    2,
+    3
    ],
-   "to": [
-    3,
-    3,
-    2
-   ],
-   "state": "siliconics:quantum_glass[formed=true]",
-   "hidden": true
-  },
-  {
-   "id": "machine",
-   "at": [
-    3,
-    4,
-    2
-   ],
-   "to": [
-    3,
-    5,
-    2
-   ],
-   "state": "siliconics:quantum_casing[formed=true]",
+   "state": "siliconics:quantum_casing[part=13,lit=true]",
    "hidden": true
   },
   {
@@ -396,7 +386,317 @@
     2,
     3
    ],
-   "state": "siliconics:cryostat",
+   "state": "siliconics:cryostat[formed=true,half=lower,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    2,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=14,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    2,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=15,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    2,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=16,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    2,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=17,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    3,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=18,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    3,
+    2
+   ],
+   "state": "siliconics:quantum_glass[part=19,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    3,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=20,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    3,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=21,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    3,
+    3
+   ],
+   "state": "siliconics:cryostat[formed=true,half=upper,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    3,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=22,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    3,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=23,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    3,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=24,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    3,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=25,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    4,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=26,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    4,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=27,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    4,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=28,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    4,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=29,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    4,
+    3
+   ],
+   "state": "siliconics:capacitor[formed=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    4,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=30,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    4,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=31,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    4,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=32,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    4,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=33,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=34,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=35,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    5,
+    2
+   ],
+   "state": "siliconics:quantum_casing[part=36,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    5,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=37,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    5,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=38,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    5,
+    3
+   ],
+   "state": "siliconics:quantum_casing[part=39,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    2,
+    5,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=40,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    3,
+    5,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=41,lit=true]",
+   "hidden": true
+  },
+  {
+   "id": "machine",
+   "at": [
+    4,
+    5,
+    4
+   ],
+   "state": "siliconics:quantum_casing[part=42,lit=true]",
    "hidden": true
   }
  ],

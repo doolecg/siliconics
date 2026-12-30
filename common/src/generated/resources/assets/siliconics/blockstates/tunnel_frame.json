@@ -1,0 +1,1406 @@
+{
+  "variants": {
+    "part=0": {
+      "type": "siliconics:connected",
+      "texture": "siliconics:block/tunnel_frame",
+      "relief": [
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "part=1,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/1"
+    },
+    "part=1,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/1_teal"
+    },
+    "part=1,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/1_off"
+    },
+    "part=1,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/1_warn"
+    },
+    "part=1,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/1",
+      "y": 90
+    },
+    "part=1,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/1_teal",
+      "y": 90
+    },
+    "part=1,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/1_off",
+      "y": 90
+    },
+    "part=1,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/1_warn",
+      "y": 90
+    },
+    "part=1,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/1",
+      "y": 180
+    },
+    "part=1,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/1_teal",
+      "y": 180
+    },
+    "part=1,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/1_off",
+      "y": 180
+    },
+    "part=1,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/1_warn",
+      "y": 180
+    },
+    "part=1,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/1",
+      "y": 270
+    },
+    "part=1,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/1_teal",
+      "y": 270
+    },
+    "part=1,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/1_off",
+      "y": 270
+    },
+    "part=1,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/1_warn",
+      "y": 270
+    },
+    "part=2,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/2"
+    },
+    "part=2,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/2_teal"
+    },
+    "part=2,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/2_off"
+    },
+    "part=2,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/2_warn"
+    },
+    "part=2,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/2",
+      "y": 90
+    },
+    "part=2,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/2_teal",
+      "y": 90
+    },
+    "part=2,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/2_off",
+      "y": 90
+    },
+    "part=2,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/2_warn",
+      "y": 90
+    },
+    "part=2,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/2",
+      "y": 180
+    },
+    "part=2,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/2_teal",
+      "y": 180
+    },
+    "part=2,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/2_off",
+      "y": 180
+    },
+    "part=2,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/2_warn",
+      "y": 180
+    },
+    "part=2,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/2",
+      "y": 270
+    },
+    "part=2,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/2_teal",
+      "y": 270
+    },
+    "part=2,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/2_off",
+      "y": 270
+    },
+    "part=2,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/2_warn",
+      "y": 270
+    },
+    "part=3,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/3"
+    },
+    "part=3,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/3_teal"
+    },
+    "part=3,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/3_off"
+    },
+    "part=3,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/3_warn"
+    },
+    "part=3,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/3",
+      "y": 90
+    },
+    "part=3,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/3_teal",
+      "y": 90
+    },
+    "part=3,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/3_off",
+      "y": 90
+    },
+    "part=3,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/3_warn",
+      "y": 90
+    },
+    "part=3,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/3",
+      "y": 180
+    },
+    "part=3,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/3_teal",
+      "y": 180
+    },
+    "part=3,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/3_off",
+      "y": 180
+    },
+    "part=3,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/3_warn",
+      "y": 180
+    },
+    "part=3,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/3",
+      "y": 270
+    },
+    "part=3,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/3_teal",
+      "y": 270
+    },
+    "part=3,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/3_off",
+      "y": 270
+    },
+    "part=3,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/3_warn",
+      "y": 270
+    },
+    "part=4,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/4"
+    },
+    "part=4,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/4_teal"
+    },
+    "part=4,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/4_off"
+    },
+    "part=4,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/4_warn"
+    },
+    "part=4,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/4",
+      "y": 90
+    },
+    "part=4,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/4_teal",
+      "y": 90
+    },
+    "part=4,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/4_off",
+      "y": 90
+    },
+    "part=4,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/4_warn",
+      "y": 90
+    },
+    "part=4,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/4",
+      "y": 180
+    },
+    "part=4,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/4_teal",
+      "y": 180
+    },
+    "part=4,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/4_off",
+      "y": 180
+    },
+    "part=4,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/4_warn",
+      "y": 180
+    },
+    "part=4,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/4",
+      "y": 270
+    },
+    "part=4,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/4_teal",
+      "y": 270
+    },
+    "part=4,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/4_off",
+      "y": 270
+    },
+    "part=4,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/4_warn",
+      "y": 270
+    },
+    "part=5,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/5"
+    },
+    "part=5,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/5_teal"
+    },
+    "part=5,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/5_off"
+    },
+    "part=5,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/5_warn"
+    },
+    "part=5,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/5",
+      "y": 90
+    },
+    "part=5,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/5_teal",
+      "y": 90
+    },
+    "part=5,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/5_off",
+      "y": 90
+    },
+    "part=5,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/5_warn",
+      "y": 90
+    },
+    "part=5,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/5",
+      "y": 180
+    },
+    "part=5,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/5_teal",
+      "y": 180
+    },
+    "part=5,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/5_off",
+      "y": 180
+    },
+    "part=5,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/5_warn",
+      "y": 180
+    },
+    "part=5,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/5",
+      "y": 270
+    },
+    "part=5,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/5_teal",
+      "y": 270
+    },
+    "part=5,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/5_off",
+      "y": 270
+    },
+    "part=5,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/5_warn",
+      "y": 270
+    },
+    "part=6,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/6"
+    },
+    "part=6,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/6_teal"
+    },
+    "part=6,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/6_off"
+    },
+    "part=6,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/6_warn"
+    },
+    "part=6,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/6",
+      "y": 90
+    },
+    "part=6,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/6_teal",
+      "y": 90
+    },
+    "part=6,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/6_off",
+      "y": 90
+    },
+    "part=6,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/6_warn",
+      "y": 90
+    },
+    "part=6,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/6",
+      "y": 180
+    },
+    "part=6,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/6_teal",
+      "y": 180
+    },
+    "part=6,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/6_off",
+      "y": 180
+    },
+    "part=6,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/6_warn",
+      "y": 180
+    },
+    "part=6,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/6",
+      "y": 270
+    },
+    "part=6,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/6_teal",
+      "y": 270
+    },
+    "part=6,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/6_off",
+      "y": 270
+    },
+    "part=6,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/6_warn",
+      "y": 270
+    },
+    "part=7,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/7"
+    },
+    "part=7,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/7_teal"
+    },
+    "part=7,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/7_off"
+    },
+    "part=7,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/7_warn"
+    },
+    "part=7,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/7",
+      "y": 90
+    },
+    "part=7,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/7_teal",
+      "y": 90
+    },
+    "part=7,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/7_off",
+      "y": 90
+    },
+    "part=7,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/7_warn",
+      "y": 90
+    },
+    "part=7,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/7",
+      "y": 180
+    },
+    "part=7,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/7_teal",
+      "y": 180
+    },
+    "part=7,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/7_off",
+      "y": 180
+    },
+    "part=7,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/7_warn",
+      "y": 180
+    },
+    "part=7,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/7",
+      "y": 270
+    },
+    "part=7,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/7_teal",
+      "y": 270
+    },
+    "part=7,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/7_off",
+      "y": 270
+    },
+    "part=7,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/7_warn",
+      "y": 270
+    },
+    "part=8,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/8"
+    },
+    "part=8,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/8_teal"
+    },
+    "part=8,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/8_off"
+    },
+    "part=8,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/8_warn"
+    },
+    "part=8,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/8",
+      "y": 90
+    },
+    "part=8,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/8_teal",
+      "y": 90
+    },
+    "part=8,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/8_off",
+      "y": 90
+    },
+    "part=8,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/8_warn",
+      "y": 90
+    },
+    "part=8,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/8",
+      "y": 180
+    },
+    "part=8,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/8_teal",
+      "y": 180
+    },
+    "part=8,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/8_off",
+      "y": 180
+    },
+    "part=8,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/8_warn",
+      "y": 180
+    },
+    "part=8,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/8",
+      "y": 270
+    },
+    "part=8,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/8_teal",
+      "y": 270
+    },
+    "part=8,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/8_off",
+      "y": 270
+    },
+    "part=8,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/8_warn",
+      "y": 270
+    },
+    "part=9,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/9"
+    },
+    "part=9,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/9_teal"
+    },
+    "part=9,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/9_off"
+    },
+    "part=9,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/9_warn"
+    },
+    "part=9,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/9",
+      "y": 90
+    },
+    "part=9,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/9_teal",
+      "y": 90
+    },
+    "part=9,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/9_off",
+      "y": 90
+    },
+    "part=9,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/9_warn",
+      "y": 90
+    },
+    "part=9,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/9",
+      "y": 180
+    },
+    "part=9,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/9_teal",
+      "y": 180
+    },
+    "part=9,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/9_off",
+      "y": 180
+    },
+    "part=9,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/9_warn",
+      "y": 180
+    },
+    "part=9,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/9",
+      "y": 270
+    },
+    "part=9,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/9_teal",
+      "y": 270
+    },
+    "part=9,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/9_off",
+      "y": 270
+    },
+    "part=9,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/9_warn",
+      "y": 270
+    },
+    "part=10,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/10"
+    },
+    "part=10,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/10_teal"
+    },
+    "part=10,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/10_off"
+    },
+    "part=10,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/10_warn"
+    },
+    "part=10,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/10",
+      "y": 90
+    },
+    "part=10,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/10_teal",
+      "y": 90
+    },
+    "part=10,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/10_off",
+      "y": 90
+    },
+    "part=10,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/10_warn",
+      "y": 90
+    },
+    "part=10,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/10",
+      "y": 180
+    },
+    "part=10,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/10_teal",
+      "y": 180
+    },
+    "part=10,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/10_off",
+      "y": 180
+    },
+    "part=10,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/10_warn",
+      "y": 180
+    },
+    "part=10,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/10",
+      "y": 270
+    },
+    "part=10,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/10_teal",
+      "y": 270
+    },
+    "part=10,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/10_off",
+      "y": 270
+    },
+    "part=10,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/10_warn",
+      "y": 270
+    },
+    "part=11,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/11"
+    },
+    "part=11,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/11_teal"
+    },
+    "part=11,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/11_off"
+    },
+    "part=11,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/11_warn"
+    },
+    "part=11,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/11",
+      "y": 90
+    },
+    "part=11,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/11_teal",
+      "y": 90
+    },
+    "part=11,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/11_off",
+      "y": 90
+    },
+    "part=11,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/11_warn",
+      "y": 90
+    },
+    "part=11,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/11",
+      "y": 180
+    },
+    "part=11,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/11_teal",
+      "y": 180
+    },
+    "part=11,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/11_off",
+      "y": 180
+    },
+    "part=11,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/11_warn",
+      "y": 180
+    },
+    "part=11,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/11",
+      "y": 270
+    },
+    "part=11,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/11_teal",
+      "y": 270
+    },
+    "part=11,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/11_off",
+      "y": 270
+    },
+    "part=11,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/11_warn",
+      "y": 270
+    },
+    "part=12,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/12"
+    },
+    "part=12,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/12_teal"
+    },
+    "part=12,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/12_off"
+    },
+    "part=12,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/12_warn"
+    },
+    "part=12,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/12",
+      "y": 90
+    },
+    "part=12,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/12_teal",
+      "y": 90
+    },
+    "part=12,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/12_off",
+      "y": 90
+    },
+    "part=12,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/12_warn",
+      "y": 90
+    },
+    "part=12,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/12",
+      "y": 180
+    },
+    "part=12,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/12_teal",
+      "y": 180
+    },
+    "part=12,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/12_off",
+      "y": 180
+    },
+    "part=12,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/12_warn",
+      "y": 180
+    },
+    "part=12,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/12",
+      "y": 270
+    },
+    "part=12,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/12_teal",
+      "y": 270
+    },
+    "part=12,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/12_off",
+      "y": 270
+    },
+    "part=12,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/12_warn",
+      "y": 270
+    },
+    "part=13,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/13"
+    },
+    "part=13,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/13_teal"
+    },
+    "part=13,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/13_off"
+    },
+    "part=13,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/13_warn"
+    },
+    "part=13,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/13",
+      "y": 90
+    },
+    "part=13,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/13_teal",
+      "y": 90
+    },
+    "part=13,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/13_off",
+      "y": 90
+    },
+    "part=13,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/13_warn",
+      "y": 90
+    },
+    "part=13,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/13",
+      "y": 180
+    },
+    "part=13,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/13_teal",
+      "y": 180
+    },
+    "part=13,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/13_off",
+      "y": 180
+    },
+    "part=13,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/13_warn",
+      "y": 180
+    },
+    "part=13,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/13",
+      "y": 270
+    },
+    "part=13,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/13_teal",
+      "y": 270
+    },
+    "part=13,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/13_off",
+      "y": 270
+    },
+    "part=13,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/13_warn",
+      "y": 270
+    },
+    "part=14,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/14"
+    },
+    "part=14,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/14_teal"
+    },
+    "part=14,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/14_off"
+    },
+    "part=14,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/14_warn"
+    },
+    "part=14,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/14",
+      "y": 90
+    },
+    "part=14,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/14_teal",
+      "y": 90
+    },
+    "part=14,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/14_off",
+      "y": 90
+    },
+    "part=14,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/14_warn",
+      "y": 90
+    },
+    "part=14,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/14",
+      "y": 180
+    },
+    "part=14,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/14_teal",
+      "y": 180
+    },
+    "part=14,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/14_off",
+      "y": 180
+    },
+    "part=14,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/14_warn",
+      "y": 180
+    },
+    "part=14,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/14",
+      "y": 270
+    },
+    "part=14,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/14_teal",
+      "y": 270
+    },
+    "part=14,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/14_off",
+      "y": 270
+    },
+    "part=14,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/14_warn",
+      "y": 270
+    },
+    "part=15,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/15"
+    },
+    "part=15,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/15_teal"
+    },
+    "part=15,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/15_off"
+    },
+    "part=15,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/15_warn"
+    },
+    "part=15,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/15",
+      "y": 90
+    },
+    "part=15,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/15_teal",
+      "y": 90
+    },
+    "part=15,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/15_off",
+      "y": 90
+    },
+    "part=15,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/15_warn",
+      "y": 90
+    },
+    "part=15,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/15",
+      "y": 180
+    },
+    "part=15,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/15_teal",
+      "y": 180
+    },
+    "part=15,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/15_off",
+      "y": 180
+    },
+    "part=15,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/15_warn",
+      "y": 180
+    },
+    "part=15,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/15",
+      "y": 270
+    },
+    "part=15,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/15_teal",
+      "y": 270
+    },
+    "part=15,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/15_off",
+      "y": 270
+    },
+    "part=15,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/15_warn",
+      "y": 270
+    },
+    "part=16,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/16"
+    },
+    "part=16,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/16_teal"
+    },
+    "part=16,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/16_off"
+    },
+    "part=16,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/16_warn"
+    },
+    "part=16,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/16",
+      "y": 90
+    },
+    "part=16,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/16_teal",
+      "y": 90
+    },
+    "part=16,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/16_off",
+      "y": 90
+    },
+    "part=16,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/16_warn",
+      "y": 90
+    },
+    "part=16,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/16",
+      "y": 180
+    },
+    "part=16,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/16_teal",
+      "y": 180
+    },
+    "part=16,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/16_off",
+      "y": 180
+    },
+    "part=16,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/16_warn",
+      "y": 180
+    },
+    "part=16,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/16",
+      "y": 270
+    },
+    "part=16,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/16_teal",
+      "y": 270
+    },
+    "part=16,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/16_off",
+      "y": 270
+    },
+    "part=16,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/16_warn",
+      "y": 270
+    },
+    "part=17,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/17"
+    },
+    "part=17,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/17_teal"
+    },
+    "part=17,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/17_off"
+    },
+    "part=17,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/17_warn"
+    },
+    "part=17,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/17",
+      "y": 90
+    },
+    "part=17,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/17_teal",
+      "y": 90
+    },
+    "part=17,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/17_off",
+      "y": 90
+    },
+    "part=17,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/17_warn",
+      "y": 90
+    },
+    "part=17,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/17",
+      "y": 180
+    },
+    "part=17,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/17_teal",
+      "y": 180
+    },
+    "part=17,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/17_off",
+      "y": 180
+    },
+    "part=17,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/17_warn",
+      "y": 180
+    },
+    "part=17,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/17",
+      "y": 270
+    },
+    "part=17,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/17_teal",
+      "y": 270
+    },
+    "part=17,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/17_off",
+      "y": 270
+    },
+    "part=17,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/17_warn",
+      "y": 270
+    },
+    "part=18,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/18"
+    },
+    "part=18,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/18_teal"
+    },
+    "part=18,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/18_off"
+    },
+    "part=18,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/18_warn"
+    },
+    "part=18,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/18",
+      "y": 90
+    },
+    "part=18,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/18_teal",
+      "y": 90
+    },
+    "part=18,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/18_off",
+      "y": 90
+    },
+    "part=18,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/18_warn",
+      "y": 90
+    },
+    "part=18,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/18",
+      "y": 180
+    },
+    "part=18,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/18_teal",
+      "y": 180
+    },
+    "part=18,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/18_off",
+      "y": 180
+    },
+    "part=18,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/18_warn",
+      "y": 180
+    },
+    "part=18,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/18",
+      "y": 270
+    },
+    "part=18,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/18_teal",
+      "y": 270
+    },
+    "part=18,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/18_off",
+      "y": 270
+    },
+    "part=18,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/18_warn",
+      "y": 270
+    },
+    "part=19,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/19"
+    },
+    "part=19,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/19_teal"
+    },
+    "part=19,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/19_off"
+    },
+    "part=19,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/19_warn"
+    },
+    "part=19,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/19",
+      "y": 90
+    },
+    "part=19,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/19_teal",
+      "y": 90
+    },
+    "part=19,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/19_off",
+      "y": 90
+    },
+    "part=19,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/19_warn",
+      "y": 90
+    },
+    "part=19,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/19",
+      "y": 180
+    },
+    "part=19,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/19_teal",
+      "y": 180
+    },
+    "part=19,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/19_off",
+      "y": 180
+    },
+    "part=19,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/19_warn",
+      "y": 180
+    },
+    "part=19,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/19",
+      "y": 270
+    },
+    "part=19,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/19_teal",
+      "y": 270
+    },
+    "part=19,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/19_off",
+      "y": 270
+    },
+    "part=19,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/19_warn",
+      "y": 270
+    },
+    "part=20,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/20"
+    },
+    "part=20,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/20_teal"
+    },
+    "part=20,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/20_off"
+    },
+    "part=20,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/20_warn"
+    },
+    "part=20,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/20",
+      "y": 90
+    },
+    "part=20,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/20_teal",
+      "y": 90
+    },
+    "part=20,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/20_off",
+      "y": 90
+    },
+    "part=20,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/20_warn",
+      "y": 90
+    },
+    "part=20,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/20",
+      "y": 180
+    },
+    "part=20,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/20_teal",
+      "y": 180
+    },
+    "part=20,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/20_off",
+      "y": 180
+    },
+    "part=20,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/20_warn",
+      "y": 180
+    },
+    "part=20,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/20",
+      "y": 270
+    },
+    "part=20,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/20_teal",
+      "y": 270
+    },
+    "part=20,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/20_off",
+      "y": 270
+    },
+    "part=20,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/20_warn",
+      "y": 270
+    },
+    "part=21,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/21"
+    },
+    "part=21,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/21_teal"
+    },
+    "part=21,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/21_off"
+    },
+    "part=21,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/21_warn"
+    },
+    "part=21,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/21",
+      "y": 90
+    },
+    "part=21,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/21_teal",
+      "y": 90
+    },
+    "part=21,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/21_off",
+      "y": 90
+    },
+    "part=21,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/21_warn",
+      "y": 90
+    },
+    "part=21,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/21",
+      "y": 180
+    },
+    "part=21,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/21_teal",
+      "y": 180
+    },
+    "part=21,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/21_off",
+      "y": 180
+    },
+    "part=21,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/21_warn",
+      "y": 180
+    },
+    "part=21,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/21",
+      "y": 270
+    },
+    "part=21,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/21_teal",
+      "y": 270
+    },
+    "part=21,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/21_off",
+      "y": 270
+    },
+    "part=21,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/21_warn",
+      "y": 270
+    },
+    "part=22,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/22"
+    },
+    "part=22,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/22_teal"
+    },
+    "part=22,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/22_off"
+    },
+    "part=22,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/22_warn"
+    },
+    "part=22,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/22",
+      "y": 90
+    },
+    "part=22,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/22_teal",
+      "y": 90
+    },
+    "part=22,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/22_off",
+      "y": 90
+    },
+    "part=22,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/22_warn",
+      "y": 90
+    },
+    "part=22,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/22",
+      "y": 180
+    },
+    "part=22,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/22_teal",
+      "y": 180
+    },
+    "part=22,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/22_off",
+      "y": 180
+    },
+    "part=22,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/22_warn",
+      "y": 180
+    },
+    "part=22,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/22",
+      "y": 270
+    },
+    "part=22,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/22_teal",
+      "y": 270
+    },
+    "part=22,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/22_off",
+      "y": 270
+    },
+    "part=22,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/22_warn",
+      "y": 270
+    },
+    "part=23,facing=north,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/23"
+    },
+    "part=23,facing=north,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/23_teal"
+    },
+    "part=23,facing=north,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/23_off"
+    },
+    "part=23,facing=north,warn=true": {
+      "model": "siliconics:block/whole/tunnel/23_warn"
+    },
+    "part=23,facing=east,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/23",
+      "y": 90
+    },
+    "part=23,facing=east,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/23_teal",
+      "y": 90
+    },
+    "part=23,facing=east,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/23_off",
+      "y": 90
+    },
+    "part=23,facing=east,warn=true": {
+      "model": "siliconics:block/whole/tunnel/23_warn",
+      "y": 90
+    },
+    "part=23,facing=south,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/23",
+      "y": 180
+    },
+    "part=23,facing=south,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/23_teal",
+      "y": 180
+    },
+    "part=23,facing=south,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/23_off",
+      "y": 180
+    },
+    "part=23,facing=south,warn=true": {
+      "model": "siliconics:block/whole/tunnel/23_warn",
+      "y": 180
+    },
+    "part=23,facing=west,lit=true,warn=false,receiver=false": {
+      "model": "siliconics:block/whole/tunnel/23",
+      "y": 270
+    },
+    "part=23,facing=west,lit=true,warn=false,receiver=true": {
+      "model": "siliconics:block/whole/tunnel/23_teal",
+      "y": 270
+    },
+    "part=23,facing=west,lit=false,warn=false": {
+      "model": "siliconics:block/whole/tunnel/23_off",
+      "y": 270
+    },
+    "part=23,facing=west,warn=true": {
+      "model": "siliconics:block/whole/tunnel/23_warn",
+      "y": 270
+    }
+  }
+}

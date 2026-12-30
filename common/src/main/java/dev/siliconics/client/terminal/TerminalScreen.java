@@ -263,7 +263,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
             if (e == null) continue;
             int x = LEFT + i % COLUMNS * CELL + 1, y = TOP + i / COLUMNS * CELL + 1;
             if (e.count() > 0) {
-                String count = e.key().kind() == ResKey.Kind.ITEM ? Text.brief(e.count()) : Text.brief(e.count() / 1_000) + "B";
+                String count = e.key().kind() == ResKey.Kind.ITEM ? Text.brief(e.count()) : Text.buckets(e.count()) + "B";
                 Theme.slotCount(g, font, count, x, y, 0xFFFFFFFF);
                 if (e.craftable()) Theme.text(g, font, Component.literal("+"), x, y - 1, Theme.LINK);
             } else {

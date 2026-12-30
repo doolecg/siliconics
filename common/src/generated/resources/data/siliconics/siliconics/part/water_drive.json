@@ -1,0 +1,11 @@
+{
+  "type": "drive",
+  "tier": 1,
+  "stats": {
+    "ops": 1000000.0,
+    "watts": 10.0
+  },
+  "source": {
+    "fluid": "minecraft:water"
+  }
+}

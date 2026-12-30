@@ -51,6 +51,12 @@ class SnapshotTest {
         assertEquals(100, safe.count(STONE));
     }
 
+    @Test void endlessWaterIsNotBackedUp() {
+        rig.drive(SPRING);
+        rig.drive(SSD).insert(STONE, 100, true);
+        assertEquals(Map.of(STONE, 100L), rig.vault.snapshot(List.of(rig.nas)).counts());
+    }
+
     @Test void itemsTakenOutDoNotComeBack() {
         Drive d = rig.drive(SSD);
         d.insert(DIAMOND, 10, true);

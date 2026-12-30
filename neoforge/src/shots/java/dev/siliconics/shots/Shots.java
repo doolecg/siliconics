@@ -187,6 +187,13 @@ public final class Shots {
                 String problem = Laying.lay(p, CableType.valueOf(a[1].toUpperCase()), Integer.parseInt(a[2]), new LayState(p.level().dimension(), List.of(point(a, 3), end)));
                 if (problem != null) throw new IllegalStateException(problem);
             });
+            // bridge <x> <y> <z> <x> <y> <z>: one network without a cable, for two quantum ports
+            case "bridge" -> server(p -> {
+                var n = dev.siliconics.network.Networks.of(p.level().getServer());
+                var one = (dev.siliconics.quantum.QuantumPort) p.level().getBlockEntity(pos(a, 1));
+                var two = (dev.siliconics.quantum.QuantumPort) p.level().getBlockEntity(pos(a, 4));
+                dev.siliconics.far.Bridges.join(n, n.newRunId(), one.device(), two.device(), 100);
+            });
             // lead <x> <y> <z> <from> <to>: a thin lead between two places of a rack, -1 being its own sockets
             case "lead" -> server(p -> {
                 String problem = ((dev.siliconics.rack.RackEntity) p.level().getBlockEntity(pos(a, 1))).lead(p, Integer.parseInt(a[4]), Integer.parseInt(a[5]), CableType.CAT6A);
@@ -212,6 +219,8 @@ public final class Shots {
             });
             // contact <x> <y> <z> <name> <address>
             case "contact" -> server(p -> computer(p, a).os().mail().contacts().put(a[4], a[5]));
+            // name <x> <y> <z> <words>
+            case "name" -> server(p -> computer(p, a).rename(line.split(" +", 5)[4]));
             // block <x> <y> <z> <player>
             case "block" -> server(p -> computer(p, a).os().mail().blocked().put(player(a[4]), a[4]));
             // job <x> <y> <z> <number> <text>: the words of a job, "/" being a new line

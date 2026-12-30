@@ -53,6 +53,7 @@ final class Features {
         Ruins.register();
         Milestones.register();
         Quantum.register();
+        dev.siliconics.whole.Wholes.register();
         dev.siliconics.pocket.Pockets.register();
         dev.siliconics.sensor.Sensing.register();
         Router.ACCESS = AccessMenu::open;
