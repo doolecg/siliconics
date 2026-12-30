@@ -5,6 +5,7 @@ import dev.siliconics.Text;
 import dev.siliconics.UnknownItem;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.terminal.Browse;
 import dev.siliconics.core.terminal.Mirror;
 import java.util.List;
@@ -52,7 +53,8 @@ final class Entries {
 
     /** A count with its unit: fluids are stored in thousandths of a bucket. */
     static String amount(ResKey key, long count) {
-        return key.kind() == ResKey.Kind.ITEM ? Text.count(count) : Text.number(count / 1_000.0) + " B";
+        boolean item = key.kind() == ResKey.Kind.ITEM;
+        return (count >= Drive.ENDLESS ? Text.brief(count) : item ? Text.count(count) : Text.number(count / 1_000.0)) + (item ? "" : " B");
     }
 
     /** One entry of the list, with the text a search looks at. The tooltip is only built if a search asks for it. */

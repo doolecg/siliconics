@@ -1,11 +1,13 @@
 package dev.siliconics.computer;
 
 import java.util.List;
+import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.sim.PartSpec;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +33,8 @@ public class HardwareItem extends Item {
             case PSU -> lines.accept(Text.of("part.psu", Text.number(p.watts())));
             case COOLER -> lines.accept(Text.of("part.cooler", Text.number(p.cooling())));
             case DRIVE -> {
-                lines.accept(Text.of("part.drive", Text.size(p.gb() * 1_000_000), Text.count((long) p.stat("ops"))));
+                if (p.source() != null) lines.accept(Text.of("part.source", Keys.in(RegistryAccess.EMPTY).name(p.source())));
+                else lines.accept(Text.of("part.drive", Text.size(p.gb() * 1_000_000), Text.count((long) p.stat("ops"))));
                 if (p.stat("hours") > 0) lines.accept(Text.of("part.wear_hours", Text.number(p.stat("hours"))));
                 if (p.stat("writes") > 0) lines.accept(Text.of("part.wear_writes", Text.count((long) p.stat("writes"))));
                 if (p.stat("cold") > 0) lines.accept(Text.of("part.needs_cold"));

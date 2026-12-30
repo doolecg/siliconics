@@ -31,6 +31,7 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -104,6 +105,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (be.getBlockState().hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(be.getBlockPos(), be.getBlockState().getBlock());
     }
     @Override public void setChanged() { saved(this); }
+
+    /** Keeps the chunk of a block and the eight around it loaded while nobody is near, or lets go of them. */
+    public static void loadAround(ServerLevel level, BlockPos pos, boolean on) {
+        ChunkPos at = new ChunkPos(pos);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) Platform.GET.loadChunk(level, pos, new ChunkPos(at.x + x, at.z + z), on);
+    }
 
     /** Saves, and sends the look to nearby players. */
     public final void sync() {

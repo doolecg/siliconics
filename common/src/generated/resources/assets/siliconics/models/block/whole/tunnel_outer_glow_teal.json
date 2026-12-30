@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "siliconics:models/block/whole/tunnel_outer_glow.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "siliconics:block/machine_side",
+    "turning": "siliconics:block/whole/tunnel_turning_teal"
+  },
+  "render_type": "minecraft:cutout"
+}

@@ -26,6 +26,22 @@ Put drives into a computer or a NAS, and they join your storage. The OS bay is f
 
 Hard drives are cheap and slow, solid state drives quick.
 
+## Endless drives
+
+These store nothing and never wear. Put one in a computer or a NAS, and the whole network has its fluid or block without end.
+
+| Drive | Gives |
+|---|---|
+| [Water Drive](item:water_drive) | Water |
+| [Lava Drive](item:lava_drive) | Lava |
+| [Cobblestone Drive](item:cobblestone_drive) | Cobblestone |
+
+{recipe:water_drive}
+
+{recipe:lava_drive}
+
+{recipe:cobblestone_drive}
+
 ## Wear
 
 Hard drives wear while switched on, the smallest in about 100 hours. Solid state drives wear with each item written. [Quantum drives](page:quantum_drives) never wear.

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.whole.WholeRenderer;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.RandomSource;
@@ -39,6 +40,7 @@ final class SceneRenderer {
             if (above < 0 || state.getRenderShape() != RenderShape.MODEL) return;
             pose.pushPose();
             pose.translate((float) pos.getX(), pos.getY() + above, (float) pos.getZ());
+            WholeRenderer.picture(pose, buffers, state, pos, view.time());
             ClientReg.blocks.draw(state, pos, world, pose, buffers, RandomSource.create(state.getSeed(pos)));
             pose.popPose();
         });

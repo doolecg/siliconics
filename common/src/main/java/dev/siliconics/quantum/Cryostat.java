@@ -29,6 +29,10 @@ import dev.siliconics.platform.Faces;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.pocket.Pockets;
 import dev.siliconics.pocket.WorldBay;
+import dev.siliconics.whole.Glow;
+import dev.siliconics.whole.Sweep;
+import dev.siliconics.whole.Tunnels;
+import dev.siliconics.whole.Wholes;
 import dev.siliconics.wifi.Wifi;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -85,6 +89,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private final QubitLoans<Component> loans = new QubitLoans<>();
     private Frame.@Nullable Whole frame;
     private Frame.@Nullable Fault fault;
+    private final Sweep sweep = new Sweep();
     private boolean look = true, started;
     /** Whether it keeps the chunks round it loaded, and whether portable terminals reach it from anywhere. */
     private boolean keeping, remote;
@@ -99,6 +104,10 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private boolean pumping;
     /** How much of it is calculating, as a load step that clients are told for its sound. */
     private int calculating;
+    /** How many steps of the lamps have come on while it cools down, and 0 at any other time. */
+    private int rising;
+    /** Ticks for which the lamps of the floor that comes next are lit, and then dark. */
+    private static final int BLINK = 10;
     private int offering, age;
 
     public Cryostat(BlockPos pos, BlockState state) { super(Quantum.CRYOSTAT.get(), pos, state); }
@@ -246,13 +255,12 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         }
     }
 
-    /** A world it runs goes on while nobody is near, and a portable terminal asks from far away, so the computer, its room and its power have to as well. */
+    /** A world or a tunnel it runs goes on while nobody is near, and a portable terminal asks from far away, so the computer, its room and its power have to as well. */
     private void keep(ServerLevel level, boolean on) {
         if (keeping == on) return;
         keeping = on;
         setChanged();
-        ChunkPos at = new ChunkPos(getBlockPos());
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) Platform.GET.loadChunk(level, getBlockPos(), new ChunkPos(at.x + x, at.z + z), on);
+        loadAround(level, getBlockPos(), on);
     }
 
     private static void free(Frame.Whole old) {
@@ -272,7 +280,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         worlds.stop(level);
         keep(level, false);
         Frame.show(level, getBlockPos(), false);
-        MachineBlock.lit(this, false);
+        glow(level, Glow.OFF);
         chill();
         sync();
     }
@@ -317,11 +325,15 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override protected void saveLook(ValueOutput out) {
         out.putBoolean("pumping", pumping);
         out.putInt("calculating", calculating);
+        out.putInt("rising", rising);
     }
     @Override protected void loadLook(ValueInput in) {
         pumping = in.getBooleanOr("pumping", false);
         calculating = in.getIntOr("calculating", 0);
+        rising = in.getIntOr("rising", 0);
     }
+    /** From 0 to 1, how far it is on its way down to the cold. */
+    public float rising() { return (float) rising / Sweep.STEPS; }
 
     /** Tells clients how much of it calculates: all of it while the network has a job, otherwise the share that worlds and loans take. */
     private void calculate() {
@@ -377,14 +389,16 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         boolean chilled = cold();
         // After a restart its room may not be there yet, which is no reason to start again.
         if (age > GRACE) started &= held && qpu != null;
+        boolean lit = false;
         if (!started && held && qpu != null && PowerFeed.enough(frame.capacitor().energy(), Quantum.START_FE.get())) {
-            started = true;
+            started = lit = true;
             Sounds.play(level, getBlockPos(), Sounds.POWER_ON);
         }
         total = held && qpu != null ? qpu.qubits() * (started ? Quantum.FACTOR.get() : 1) : 0;
         double memory = worlds.ramMb();
         worlds.tick(level, started, total, capacitor(), link.network());
-        keep(level, worlds.busy() && Pockets.KEEP_LOADED.get() || remote && started && Wifi.REMOTE_KEEP_LOADED.get());
+        keep(level, worlds.busy() && Pockets.KEEP_LOADED.get() || remote && started && Wifi.REMOTE_KEEP_LOADED.get()
+                || Wholes.TUNNEL_LOADS.get() && loans.all().stream().anyMatch(l -> l.holder() instanceof Tunnels.Loan));
         if (total == 0) loans.clear();
         loans.settle(spare(), now(level));
         int now = total - worlds.qubits() - loans.lent();
@@ -398,8 +412,40 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
             offering = now;
             link.changed();
         }
-        MachineBlock.lit(this, held);
+        glow(level, held ? coolant < LOW ? Glow.LOW : Glow.ON : frame != null && holding && !cooling && (powered || age > GRACE) ? Glow.FAULT : Glow.OFF);
+        rise(level, cooling && !held ? 1 + Sweep.step((WARM - temperature) / (WARM - Quantum.COLD_KELVIN.get())) : 0, held);
+        if (lit && age > GRACE) {
+            // All goes dark for a moment, and then the light runs up the whole shell.
+            for (int step = 0; step < Sweep.STEPS; step++) Frame.light(level, getBlockPos(), step, Glow.OFF);
+            sweep.start(Glow.of(getBlockState()));
+        }
+        sweep.tick(step -> { if (frame != null) Frame.light(level, getBlockPos(), step, Glow.of(getBlockState())); });
         if (level.getGameTime() % 20 == 0) calculate();
+    }
+
+    /** Shows how it is. The cryostat changes at once, and the shell round it follows from the floor up. */
+    private void glow(ServerLevel level, Glow next) {
+        if (Glow.of(getBlockState()) == next) return;
+        level.setBlock(getBlockPos(), next.on(getBlockState()), 3);
+        BlockState upper = level.getBlockState(getBlockPos().above());
+        if (upper.is(Quantum.CRYOSTAT_BLOCK.get())) level.setBlock(getBlockPos().above(), next.on(upper), 2);
+        if (frame != null) sweep.start(next);
+    }
+
+    /** Lets the lamps climb with the cold, floor by floor, while those of the next floor blink. */
+    private void rise(ServerLevel level, int reach, boolean held) {
+        if (frame == null || sweep.busy() || reach == 0 && rising == 0) return;
+        if (reach < rising) {
+            rising = 0;
+            // Whatever is wrong has its own lamps already. Without that they go out from the top.
+            if (!held && Glow.of(getBlockState()) == Glow.OFF) sweep.start(Glow.OFF);
+            sync();
+            return;
+        }
+        if (reach > rising) {
+            Frame.light(level, getBlockPos(), rising++, Glow.ON);
+            sync();
+        } else if (level.getGameTime() % BLINK == 0) Frame.light(level, getBlockPos(), Frame.next(rising), level.getGameTime() / BLINK % 2 == 0 ? Glow.ON : Glow.OFF);
     }
 
     /** Whether a fault now would damage the QPU. */

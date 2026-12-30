@@ -3,7 +3,7 @@ title: Parts of a Computer
 icon: motherboard
 category: computers
 order: 1
-items: motherboard, motherboard_workstation, motherboard_server, cpu_dual, cpu_octo, cpu_server, cooler, cooler_liquid, psu, psu_gold, psu_server, ram_4, ram_16, ram_64, gpu, gpu_server, nic, nic_10g, nic_100g, hdd, hdd_16, hdd_64, hdd_archive, ssd_16, ssd, nvme, ssd_enterprise
+items: motherboard, motherboard_workstation, motherboard_server, cpu_dual, cpu_octo, cpu_server, cooler, cooler_liquid, psu, psu_gold, psu_server, ram_4, ram_16, ram_64, gpu, gpu_server, nic, nic_10g, nic_100g, hdd, hdd_16, hdd_64, hdd_archive, ssd_16, ssd, nvme, ssd_enterprise, water_drive, lava_drive, cobblestone_drive
 ---
 | Part | What it gives |
 |---|---|

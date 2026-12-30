@@ -4,6 +4,9 @@ import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.whole.CoreEntity;
+import dev.siliconics.whole.Glow;
+import dev.siliconics.whole.Structure;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TransparentBlock;
@@ -21,19 +25,28 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** What the shell of a quantum computer is made of. Every one of them opens the screen of the whole. */
 public final class ShellBlocks {
     private ShellBlocks() {}
 
+    /** Whether a cryostat or its capacitor stands in a whole computer and shows a piece of that. */
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    /** The part of a pane in a reactor. It shows nothing, because the frames over and under it show its place. */
+    public static final int HIDDEN = 43;
+    /** The place of a casing or a pane in a whole shell, counted from 1 as {@link Frame#shell} does, or 0 while it stands alone. */
+    public static final IntegerProperty PART = IntegerProperty.create("part", 0, HIDDEN);
 
     /** Opens the computer, or says what it still needs. */
     private static InteractionResult use(Level level, BlockPos pos, Player player) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Cryostat c = Frame.near(level, pos);
-        if (c == null) p.displayClientMessage(Text.of("frame.no_cryostat"), true);
+        if (c == null && Structure.near(level, pos) instanceof CoreEntity whole) whole.use(p);
+        else if (c == null) p.displayClientMessage(Text.of("frame.no_cryostat"), true);
         else if (c.fault() instanceof Frame.Fault f) p.displayClientMessage(f.text(), true);
         else c.open(p);
         return InteractionResult.SUCCESS;
@@ -41,7 +54,7 @@ public final class ShellBlocks {
 
     /** While the shell is open a held block is placed against it, since that is how it gets built. */
     private static ItemInteractionResult hold(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
-        boolean formed = state.getValue(state.hasProperty(FORMED) ? FORMED : MachineBlock.LIT);
+        boolean formed = state.hasProperty(PART) ? state.getValue(PART) != 0 : state.getValue(MachineBlock.LIT);
         return !formed && stack.getItem() instanceof BlockItem ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : pour(stack, level, pos, player, hand);
     }
 
@@ -58,25 +71,38 @@ public final class ShellBlocks {
         return ItemInteractionResult.SUCCESS;
     }
 
+    /** Copied or pushed out of a shell. If it still belongs to one, the cryostat gives it its place back. */
+    private static void placed(BlockState state, Level level, BlockPos pos, BlockState old) {
+        if (old.is(state.getBlock())) return;
+        if (state.getValue(PART) != 0) level.setBlock(pos, state.getBlock().defaultBlockState(), 2);
+        Frame.changed(level, pos);
+    }
+
     public static final class Casing extends Block {
-        Casing(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(FORMED, false)); }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FORMED); }
-        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { if (!old.is(this)) Frame.changed(level, pos); }
+        Casing(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(PART, 0).setValue(MachineBlock.LIT, false).setValue(Glow.WARN, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, MachineBlock.LIT, Glow.WARN); }
+        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { placed(state, level, pos, old); }
         @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
             super.onRemove(state, level, pos, now, moved);
             if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); }
         }
         @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
+        // A piece of the model does not fill its block, so it hides no side of its neighbours and leaves no dark corners on them.
+        @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? Shapes.block() : Shapes.empty(); }
+        @Override protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? super.getShadeBrightness(state, level, pos) : 1; }
     }
 
     public static final class Glass extends TransparentBlock {
-        Glass(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(FORMED, false)); }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FORMED); }
-        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { if (!old.is(this)) Frame.changed(level, pos); }
+        Glass(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(PART, 0).setValue(MachineBlock.LIT, false).setValue(Glow.WARN, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, MachineBlock.LIT, Glow.WARN); }
+        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+            placed(state, level, pos, old);
+            if (!old.is(this)) Structure.changed(level, pos);
+        }
         @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
             super.onRemove(state, level, pos, now, moved);
-            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); }
+            if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); Structure.changed(server, pos); }
         }
         @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }

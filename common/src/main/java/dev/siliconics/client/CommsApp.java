@@ -28,9 +28,11 @@ import org.jspecify.annotations.Nullable;
 
 /** Mail to and from other computers, and the names this one knows them by. */
 final class CommsApp extends App {
-    private enum View { INBOX, WRITE, CONTACTS }
+    private enum View { INBOX, WRITE, COMPUTERS, CONTACTS }
     /** A line of the two lists, and the strip that asks for a link. */
     private static final int ROW = 14, STRIP = Layout.STATUS;
+    /** The room the longest address takes. */
+    private static final int ADDRESS = 90;
 
     private View view = View.INBOX;
     private int scroll, textScroll, bar;
@@ -38,7 +40,10 @@ final class CommsApp extends App {
     private long chosen;
     /** What is typed, kept while the window is laid out again. */
     private String to = "", text = "", name = "", address = "";
+    /** The address of the computer that is marked in the list. */
+    private String marked = "";
     private @Nullable Suggest suggest;
+    private @Nullable TextField field;
     /** Where the keys go after the click that opened this view, because a button keeps them once it was pressed. */
     private @Nullable GuiEventListener typing;
     private @Nullable MultiLineEditBox box;
@@ -75,6 +80,7 @@ final class CommsApp extends App {
         bar = x;
         tab(inboxTab(), () -> show(View.INBOX)).on(() -> view == View.INBOX).label(this::inboxTab);
         tab(Text.of("comms.write"), () -> show(View.WRITE)).on(() -> view == View.WRITE);
+        tab(Text.of("comms.computers"), () -> show(View.COMPUTERS)).on(() -> view == View.COMPUTERS).tip(() -> List.of(Text.of("comms.computers.tip")));
         tab(Text.of("comms.contacts"), () -> show(View.CONTACTS)).on(() -> view == View.CONTACTS);
         tab(Text.of("os.app.settings"), () -> os.show(DesktopMenu.App.SETTINGS)).tip(() -> List.of(Text.of("comms.settings.tip")));
         bodyY = y + Layout.BUTTON + Layout.GAP + (asked() ? STRIP + Layout.GAP : 0);
@@ -82,6 +88,7 @@ final class CommsApp extends App {
         switch (view) {
             case INBOX -> inbox();
             case WRITE -> write();
+            case COMPUTERS -> computers();
             case CONTACTS -> contacts();
         }
     }
@@ -113,14 +120,13 @@ final class CommsApp extends App {
 
     private void write() {
         int label = font.width(Text.of("comms.to")) + Layout.GAP, room = Math.min(w - label, 180);
-        TextField field = os.type(x + label, bodyY, room, Text.of("comms.to"));
+        field = os.type(x + label, bodyY, room, Text.of("comms.to"));
         field.setMaxLength(64);
         field.setHint(Text.of("comms.to.hint"));
         field.setValue(to);
         field.setResponder(typed -> {
             to = typed;
-            suggest = Suggest.of(new Typing.Next(Typing.Slot.CONTACT, List.of(), typed.strip().toLowerCase(Locale.ROOT)), List.of(), menu.contacts.keySet(), word -> { field.setValue(word); suggest = null; }, font,
-                    field.getX(), field.getY() - 1, field.getBottom() + 1, os.width - 2, os.height - 2);
+            offer();
         });
         box = os.add(new PlainTextBox(font, os.left() + x + 1, os.top() + textY() + 1, w - 2, textH() - 2, Text.of("comms.text.hint").copy().withColor(Theme.MUTED), Text.of("comms.text")));
         box.setCharacterLimit(Comms.LENGTH.get());
@@ -131,9 +137,32 @@ final class CommsApp extends App {
         os.put(x + w - wide, y + h - Layout.BUTTON, wide, Layout.BUTTON, send, this::send).usable(() -> menu.disk != null && !sending && !to.isBlank() && !text.isBlank());
         typing = to.isEmpty() ? field : box;
         os.focus(typing);
+        if (to.isEmpty()) offer();
+    }
+    /** Lists whom the message can go to, by what is typed so far. */
+    private void offer() {
+        suggest = Suggest.of(new Typing.Next(Typing.Slot.CONTACT, List.of(), to.strip().toLowerCase(Locale.ROOT)), List.of(), menu.contacts, menu.near, word -> { field.setValue(word); suggest = null; }, font,
+                field.getX(), field.getY() - 1, field.getBottom() + 1, os.width - 2, os.height - 2);
     }
     private int textY() { return bodyY + Layout.BUTTON + Layout.GAP; }
     private int textH() { return bodyH - Layout.BUTTON - Layout.GAP; }
+
+    private void computers() {
+        listW = w;
+        bar = x;
+        int foot = y + h - Layout.BUTTON;
+        foot(foot, "comms.write", () -> { to = known(marked); show(View.WRITE); }).usable(() -> near() != null);
+        foot(foot, "comms.save", () -> {
+            name = Task.host(near().name());
+            address = marked;
+            show(View.CONTACTS);
+        }).usable(() -> near() != null && !menu.contacts.containsValue(marked));
+    }
+    /** The computer that is marked, as long as there is a way to it. */
+    private Comms.@Nullable Near near() {
+        for (Comms.Near c : menu.near) if (c.address().equals(marked)) return c;
+        return null;
+    }
 
     private void contacts() {
         listW = w;
@@ -218,7 +247,13 @@ final class CommsApp extends App {
     }
 
     // ------------------------------------------------------------------ keys and mouse
-    private int count() { return view == View.CONTACTS ? menu.contacts.size() : menu.letters.size(); }
+    private int count() {
+        return switch (view) {
+            case CONTACTS -> menu.contacts.size();
+            case COMPUTERS -> menu.near.size();
+            default -> menu.letters.size();
+        };
+    }
     private int seen() { return Math.max(1, (bodyH - 4) / ROW); }
 
     @Override boolean key(KeyEvent event) {
@@ -247,11 +282,12 @@ final class CommsApp extends App {
                 return true;
             }
             suggest = null;
-        }
+        } else if (view == View.WRITE && field.isMouseOver(event.x(), event.y())) offer();
         if (view == View.WRITE || !event.isLeftMouse()) return false;
         for (int i = 0; i < seen() && i + scroll < count(); i++) {
             if (!os.at(x + 2, bodyY + 2 + i * ROW, listW - 4, ROW)) continue;
             if (view == View.INBOX) choose(menu.letters.get(i + scroll).id());
+            else if (view == View.COMPUTERS) marked = menu.near.get(i + scroll).address();
             else {
                 name = List.copyOf(menu.contacts.keySet()).get(i + scroll);
                 address = menu.contacts.get(name);
@@ -286,6 +322,7 @@ final class CommsApp extends App {
         switch (view) {
             case INBOX -> drawInbox(g);
             case WRITE -> drawWrite(g);
+            case COMPUTERS -> drawComputers(g);
             case CONTACTS -> drawContacts(g);
         }
     }
@@ -368,6 +405,24 @@ final class CommsApp extends App {
         Component count = Text.of("comms.letters", text.length(), Comms.LENGTH.get());
         Component said = answered() ? menu.answer : Comms.LOG.get() ? Text.of("comms.logged") : count;
         os.lines(g, x + 1, foot, room, 1, said, answered() ? menu.answeredWell ? Theme.OK : Theme.WARN : Theme.MUTED);
+    }
+
+    private void drawComputers(GuiGraphicsExtractor g) {
+        Theme.draw(g, "inset", x, bodyY, w, bodyH);
+        List<Comms.Near> all = menu.near;
+        scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - seen()));
+        if (all.isEmpty()) os.lines(g, x + Layout.PAD, bodyY + Layout.PAD, w - 2 * Layout.PAD, 3, Text.of("comms.computers.none"), Theme.DIM);
+        for (int i = 0; i < seen() && i + scroll < all.size(); i++) {
+            Comms.Near c = all.get(i + scroll);
+            int top = bodyY + 2 + i * ROW, words = top + (ROW - 8) / 2;
+            row(g, top, c.address().equals(marked), os.at(x + 2, top, listW - 4, ROW));
+            Component at = Component.literal(c.address()), where = c.here() ? Component.empty() : Text.of("comms.computers.linked");
+            int right = x + w - 6 - ADDRESS, room = right - x - 8 - Layout.GAP - (c.here() ? 0 : font.width(where) + Layout.GAP);
+            Theme.textRight(g, font, at, x + w - 6, words, Theme.DIM);
+            Theme.textRight(g, font, where, right, words, Theme.MUTED);
+            Theme.text(g, font, Theme.fit(font, c.name().isEmpty() ? Text.of("comms.computers.unnamed") : Component.literal(c.name()), room), x + 8, words, c.name().isEmpty() ? Theme.MUTED : Theme.TEXT);
+        }
+        bar(g, x + listW - 1, bodyY + 1, bodyH - 2, all.size(), seen(), scroll);
     }
 
     private void drawContacts(GuiGraphicsExtractor g) {

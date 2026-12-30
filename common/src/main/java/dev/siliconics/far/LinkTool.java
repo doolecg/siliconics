@@ -8,6 +8,8 @@ import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.Networks;
+import dev.siliconics.whole.TunnelEnd;
+import dev.siliconics.whole.Tunnels;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -23,8 +25,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import org.jspecify.annotations.Nullable;
 
-/** Use on a block, then on a link. */
+/** Use on a block, then on a link, or on one end of a tunnel and then the other. */
 public final class LinkTool extends HandTool {
     /** A block a link may be bound to, as it was when the player pointed at it. */
     public record Target(GlobalPos pos, ResourceLocation block) {
@@ -61,9 +64,32 @@ public final class LinkTool extends HandTool {
                 return InteractionResult.SUCCESS;
             }
         }
+        if (Tunnels.at(level, pos) instanceof TunnelEnd end) {
+            tunnel(player, stack, level, end, saved);
+            return InteractionResult.SUCCESS;
+        }
         stack.set(TARGET.get(), Links.targetOf(level, pos));
         say(player, Text.of("link.saved"));
         return InteractionResult.SUCCESS;
+    }
+
+    /** Click one end of a tunnel, then the other. */
+    private static void tunnel(ServerPlayer player, ItemStack stack, ServerLevel level, TunnelEnd end, @Nullable Target saved) {
+        if (player.isSecondaryUseActive()) {
+            boolean may = end.allows(player, Right.REWIRE) && player.mayInteract(level, end.getBlockPos());
+            if (may) Tunnels.part(level.getServer(), end);
+            say(player, Text.of(may ? "tunnel.parted" : "refused.rewire"));
+            return;
+        }
+        Target own = Links.targetOf(level, end.getBlockPos());
+        if (saved == null || !Tunnels.isEnd(saved.block()) || saved.block().equals(own.block())) {
+            stack.set(TARGET.get(), own);
+            say(player, Text.of(end.receiver() ? "tunnel.saved.receiver" : "tunnel.saved.broadcaster"));
+            return;
+        }
+        String problem = Tunnels.link(player, end, saved.pos());
+        if (problem == null) stack.remove(TARGET.get());
+        say(player, Component.translatable(problem == null ? "siliconics.tunnel.linked" : problem));
     }
 
     private static void say(ServerPlayer player, Component what) { player.displayClientMessage(what, true); }

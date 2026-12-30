@@ -51,7 +51,7 @@ public final class DesktopMenu extends PcMenu {
 
     public record Job(String text, Crontab.State state, long next) {}
     /** A drive in the computer. The OS drive has no use for the figures. */
-    public record Fitted(int slot, Component name, Drive.State state, double health, long usedKb, long capacityKb) {}
+    public record Fitted(int slot, Component name, Drive.State state, double health, long usedKb, long capacityKb, boolean endless) {}
 
     /** A message in the list. Those of the server have ids below 0, and nobody they are from. */
     public record Letter(long id, String from, long time, boolean read) {}
@@ -78,6 +78,11 @@ public final class DesktopMenu extends PcMenu {
     public @Nullable Reading reading;
     /** Names and addresses, which the jobs use too. */
     public SortedMap<String, String> contacts = new TreeMap<>();
+    /** The computers there is a way to, for comms and the jobs. */
+    public List<Comms.Near> near = List.of();
+    /** Server side: when they were looked up, which is at most once a second. */
+    private long nearAt = -SECOND;
+    private static final int SECOND = 20;
     /** What came of the last thing the player asked for, and how many answers there were, so that the same one twice is seen as two. */
     public Component answer = Component.empty();
     public int answers;
@@ -122,6 +127,7 @@ public final class DesktopMenu extends PcMenu {
                     buf.writeDouble(f.health);
                     buf.writeVarLong(f.usedKb);
                     buf.writeVarLong(f.capacityKb);
+                    buf.writeBoolean(f.endless);
                 }
             }
             case SETTINGS -> {
@@ -144,7 +150,7 @@ public final class DesktopMenu extends PcMenu {
             ItemStack stack = computer.getItem(i);
             Drive d = i == Computer.OS ? null : computer.bay().drive(stack);
             if (stack.isEmpty()) continue;
-            out.add(d == null ? new Fitted(i, stack.getHoverName(), Drive.State.HEALTHY, 1, 0, 0) : new Fitted(i, stack.getHoverName(), d.state(), Math.round(d.health() * 100) / 100.0, d.usedKb(), d.capacityKb()));
+            out.add(d == null ? new Fitted(i, stack.getHoverName(), Drive.State.HEALTHY, 1, 0, 0, false) : new Fitted(i, stack.getHoverName(), d.state(), Math.round(d.health() * 100) / 100.0, d.usedKb(), d.capacityKb(), d.spec().source() != null));
         }
         return out;
     }
@@ -158,6 +164,17 @@ public final class DesktopMenu extends PcMenu {
         Map<String, String> all = computer.os() == null ? Map.of() : computer.os().mail().contacts();
         buf.writeVarInt(all.size());
         all.forEach((name, address) -> { buf.writeUtf(name); buf.writeUtf(address); });
+        long now = computer.networks().now();
+        if (Math.abs(now - nearAt) >= SECOND) {
+            nearAt = now;
+            near = computer.os() == null ? List.of() : Comms.near(computer, player.getUUID());
+        }
+        buf.writeVarInt(near.size());
+        for (Comms.Near c : near) {
+            buf.writeUtf(c.name());
+            buf.writeUtf(c.address());
+            buf.writeBoolean(c.here());
+        }
     }
     private void writeComms(RegistryFriendlyByteBuf buf, OsDisk disk) {
         Networks n = computer.networks();
@@ -205,6 +222,9 @@ public final class DesktopMenu extends PcMenu {
         SortedMap<String, String> read = new TreeMap<>();
         for (int i = buf.readVarInt(); i > 0; i--) read.put(buf.readUtf(), buf.readUtf());
         contacts = read;
+        List<Comms.Near> all = new ArrayList<>();
+        for (int i = buf.readVarInt(); i > 0; i--) all.add(new Comms.Near(buf.readUtf(), buf.readUtf(), buf.readBoolean()));
+        near = all;
     }
     private void readComms(RegistryFriendlyByteBuf buf) {
         List<Letter> all = new ArrayList<>();
@@ -263,7 +283,7 @@ public final class DesktopMenu extends PcMenu {
             case STORAGE -> {
                 List<Fitted> read = new ArrayList<>();
                 for (int i = buf.readVarInt(); i > 0; i--) {
-                    read.add(new Fitted(buf.readByte(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readEnum(Drive.State.class), buf.readDouble(), buf.readVarLong(), buf.readVarLong()));
+                    read.add(new Fitted(buf.readByte(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readEnum(Drive.State.class), buf.readDouble(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean()));
                 }
                 drives = read;
             }

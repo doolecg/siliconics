@@ -32,7 +32,7 @@ Use the namespace and entry path of the JSON file to set its ID. For example, `d
 | `radio` | `range` in blocks, `link` in Gb per second, `watts`. |
 | `psu` | `watts` is supply capacity. |
 | `cooler` | `cooling` and `watts`. |
-| `drive` | `gb`, `ops` (items per tick), `watts`, `hours` or `writes` for endurance. A positive `m2` selects an M.2 slot. A positive `cold` requires quantum cooling. |
+| `drive` | `gb`, `ops` (items per tick), `watts`, `hours` or `writes` for endurance. A positive `m2` selects an M.2 slot. A positive `cold` requires quantum cooling. Beside `stats`, `"source": {"fluid": "<id>"}` or `{"item": "<id>"}` makes a drive that stores nothing and gives that without end. |
 | `qpu` | `qubits` is the rated qubit count. |
 
 Parts must fit the board's slots and be at or below its tier. A drive with both endurance fields uses hours. A drive with neither does not wear.
@@ -243,6 +243,8 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `radio.rainFactor` | Speed in rain | Server | `0.5` | Share of its speed that a radio link keeps while it rains at either dish. |
 | `radio.relaysPerPlayer` | Relays per player | Server | `4` | Relay computers that may keep chunks loaded for each player. |
 | `radio.thunderFactor` | Speed in a storm | Server | `0.1` | Share of its speed that a radio link keeps in a thunderstorm. |
+| `reactor.cellFe` | Energy in a cell | Server | `1440000000` | FE a reactor cell gives before it is spent. |
+| `reactor.fePerTick` | Arc Reactor output | Server | `20000` | Most FE an Arc Reactor makes each tick. It only makes what is drawn from it. |
 | `security.hackRange` | Break-in range | Server | `32` | Blocks a player may be from the kit or access point before the break-in ends. |
 | `security.hackSeconds` | Break-in time | Server | `30` | Seconds a break-in takes before it connects. |
 | `security.hackSecondsPerFirewallTier` | Time per firewall tier | Server | `30` | Extra seconds a break-in takes for each firewall tier of the network. |
@@ -284,6 +286,10 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `terminal.sort` | Sort order | Client | `0` | Terminal sort order: 0 name, 1 count, 2 mod. |
 | `terminal.view` | Items shown | Client | `0` | Terminal view: 0 all, 1 stored, 2 craftable. |
 | `terminal.watts` | Terminal power | Server | `5.0` | Watts that a terminal or a job monitor draws. |
+| `tunnel.fePerTick` | Tunnel power | Server | `200` | FE each end of a Quantum Tunnel uses each tick while it is linked. |
+| `tunnel.gb` | Tunnel speed | Server | `1000.0` | Speed in Gb between the networks at the two ends of a Quantum Tunnel. |
+| `tunnel.keepLoaded` | Keep tunnels loaded | Server | `true` | Whether both ends of a Quantum Tunnel, and the quantum computer that runs it, keep their own chunk and the 8 around it loaded. |
+| `tunnel.qubits` | Qubits per Receiver | Server | `16` | Qubits that a Quantum Tunnel holds for each Receiver. |
 | `updates.check` | Tell me about updates | Client | `true` | Ask CurseForge for a newer version when the game starts, and say so in chat when you join a world. |
 | `updates.server` | Server update check | Server | `true` | Ask CurseForge for a newer version when a dedicated server starts, and say so in its log. |
 | `wifi.modules` | Range modules | Server | `4` | Range modules that one access point takes. |

@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "siliconics:models/block/whole/reactor/17.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "siliconics:block/machine_side",
+    "static": "siliconics:block/whole/reactor_static",
+    "pane": "siliconics:block/whole/reactor_pane"
+  },
+  "render_type": "minecraft:cutout"
+}

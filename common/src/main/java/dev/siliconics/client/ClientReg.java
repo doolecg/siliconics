@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
@@ -70,6 +72,18 @@ public final class ClientReg {
      * component's name that is 1 while an item has it.
      */
     public static final List<Reg.Entry<? extends DataComponentType<?>>> MARKS = new ArrayList<>();
+
+    /** A model that belongs to no block or item, such as a wheel that turns inside a machine. */
+    public static final class Loose implements Supplier<BakedModel> {
+        public final ResourceLocation id;
+        /** Set by the loader. */
+        public Supplier<BakedModel> baked;
+        private Loose(ResourceLocation id) { this.id = id; }
+        @Override public BakedModel get() { return baked.get(); }
+    }
+    public static final List<Loose> LOOSE = new ArrayList<>();
+    /** Has to be called before the loader reads models. */
+    public static Loose loose(ResourceLocation id) { Loose l = new Loose(id); LOOSE.add(l); return l; }
 
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();

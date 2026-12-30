@@ -13,6 +13,6 @@ A [Fluid Tank](item:fluid_tank) holds 64 buckets of one fluid. Tanks that touch 
 - A tank you pick up keeps its share.
 - With Mekanism: a tank holds one chemical in place of a fluid. Radioactive ones do not go in.
 
-For endless water, use a [world card](page:world_card).
+For endless water, use a [Water Drive](item:water_drive) or a [world card](page:world_card).
 
 {recipe:fluid_tank}

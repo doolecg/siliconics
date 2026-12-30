@@ -106,8 +106,7 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     private static FormattedCharSequence text(String s) { return Component.literal(s).getVisualOrderText(); }
 
     private static String buckets(long millibuckets) {
-        long whole = millibuckets / 1000;
-        return (whole < 10 ? Text.number(millibuckets / 1000.0) : Text.brief(whole)) + " B";
+        return (millibuckets < 10_000 ? Text.number(millibuckets / 1000.0) : Text.buckets(millibuckets)) + " B";
     }
 
     private void draw(CableEntity cable, Shown shown, PoseStack pose, MultiBufferSource buffers) {

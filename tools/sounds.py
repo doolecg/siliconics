@@ -197,6 +197,8 @@ ATTENUATION = {
     "capacitor_loop": 8, "laser_loop": 8, "scanner_loop": 8, "replicator_loop": 8, "condenser_loop": 8, "fabricator_loop": 8,
     "reader_loop": 8, "bench_loop": 8, "loader_loop": 16, "sensor_loop": 16, "link_loop": 8, "antenna_loop": 8, "library_loop": 8,
     "switch_loop": 8, "nas_loop": 8, "radio_loop": 8,
+    "reactor_loop": 16, "reactor_start": 16, "reactor_stop": 16,
+    "tunnel_loop": 16, "tunnel_start": 16, "tunnel_stop": 16,
 }
 
 
@@ -599,6 +601,97 @@ def chime():
     return notes([440.0, 554.37, 659.26], 1.2, 0.13, 0.4)
 
 
+def whoosh(seconds, rng, way, wide=0.8):
+    """Air that is drawn along: noise in a band whose middle slides through these pitches."""
+    n = int(seconds * RATE)
+    at = np.arange(n) / n
+    middle = np.exp(np.interp(at, np.linspace(0, 1, len(way)), np.log(way)))
+    # Noise in bands of a third of an octave, each as loud as it is near the middle at that moment.
+    x = np.zeros(n)
+    for f in np.geomspace(min(way) / 2, max(way) * 2, 3 * int(np.log2(4 * max(way) / min(way))) + 1):
+        x += shaped_noise(n, rng, f * 0.89, f * 1.12, 0.5) * np.exp(-(np.log2(f / middle) / wide) ** 2)
+    return x / np.sqrt(np.mean(x ** 2))
+
+
+def thump(freq, seconds=0.9):
+    """Something heavy that falls into place far below."""
+    return glide([freq * 2.2, freq * 1.1, freq, freq], seconds, (1.0, 0.3, 0.1)) * rise(seconds, 0.02, 0.8 * seconds)
+
+
+# The chord of the ring reactor. It runs up to it, holds it and falls back from it.
+RING = [(55, 1.0), (82.5, 0.7), (110, 0.9), (165, 0.5), (220, 0.35), (330, 0.12)]
+
+
+def reactor_start(seconds=4.2, seed=51):
+    """The ring reactor lights: a deep thump, then the plasma gathers speed until it has the pitch of its hum."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(int((seconds + 0.8) * RATE))
+    put(x, 0.0, thump(48), 1.0)
+    for f, a in RING:
+        put(x, 0.15, glide([f * 0.3, f * 0.55, f * 0.9, f, f], seconds, (1.0, 0.25)) * rise(seconds, 2.2, 1.3), 0.5 * a)
+    put(x, 0.3, whoosh(seconds - 0.4, rng, [140, 300, 900, 1100, 700]) * rise(seconds - 0.4, 2.0, 1.4), 0.28)
+    return echoes(x, rng, 1.2, 0.3, 0.35, 2600)
+
+
+def reactor_loop(seconds=24, seed=52):
+    """The ring reactor at work: its chord, and the plasma that goes round behind the glass."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(seconds * RATE) / RATE
+    x = hum(seconds, RING + [(f + 0.25, 0.6 * a) for f, a in RING], rng)
+    # Five rounds a second, felt more than heard, and stronger and weaker over the loop.
+    spin = 1 + (0.14 + 0.06 * np.sin(2 * np.pi * 2 / seconds * t)) * np.sin(2 * np.pi * 5 * t)
+    plasma = shaped_noise(len(t), rng, 180, 1500, 0.9, knee=600, steep=1.2)
+    return x * spin + 0.5 * plasma * spin ** 3 * (0.7 + 0.3 * np.sin(2 * np.pi * 3 / seconds * t))
+
+
+def reactor_stop(seconds=3.6, seed=54):
+    """The ring reactor goes out: the hum runs down, the plasma lets go and the ring settles."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(int((seconds + 0.9) * RATE))
+    for f, a in RING:
+        put(x, 0.0, glide([f, f * 0.92, f * 0.6, f * 0.3], seconds, (1.0, 0.25)) * rise(seconds, 0.08, 2.6), 0.5 * a)
+    put(x, 0.0, whoosh(2.4, rng, [900, 500, 160]) * rise(2.4, 0.06, 2.0), 0.25)
+    put(x, 2.7, thump(44), 0.45)
+    return echoes(x, rng, 1.2, 0.3, 0.35, 2200)
+
+
+def tunnel_start(seconds=3.6, seed=55):
+    """A way opens: air is drawn in, a chord rises out of the dark, and it stands open with a soft blow."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(int((seconds + 1.4) * RATE))
+    put(x, 0.0, whoosh(2.4, rng, [180, 420, 1500, 2100]) * rise(2.4, 1.9, 0.25), 0.4)
+    put(x, 2.15, thump(62, 1.2), 1.1)
+    put(x, 2.2, whoosh(1.6, rng, [1300, 500, 260]) * rise(1.6, 0.03, 1.4), 0.3)
+    for i, f in enumerate((146.8, 220, 293.7, 440)):
+        put(x, 0.5 + 0.35 * i, glide([f * 0.75, f * 0.9, f, f], seconds - 0.35 * i, (1.0, 0.15)) * rise(seconds - 0.35 * i, 1.4, 1.5), 0.4 / (1 + 0.4 * i))
+    return echoes(x, rng, 1.8, 0.5, 0.6, 2600)
+
+
+def tunnel_loop(seconds=24, seed=56):
+    """An open tunnel: a hollow fifth that leans to and fro, a slow double beat as of something alive, and air that is drawn in."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(seconds * RATE) / RATE
+    x = np.zeros(len(t))
+    for i, (f, a) in enumerate([(65.4, 1.0), (98, 0.8), (130.8, 0.6), (196, 0.5), (311.1, 0.22), (466.2, 0.1)]):
+        x += hum(seconds, [(f, a), (f + 0.4, 0.7 * a)], rng) * (0.65 + 0.35 * np.sin(2 * np.pi * (1 + i % 3) / seconds * t + 2.1 * i))
+    for beat in range(0, seconds, 3):
+        put(x, beat + 0.2, thump(49, 0.7), 1.3)
+        put(x, beat + 0.62, thump(46, 0.7), 0.8)
+    air = shaped_noise(len(t), rng, 200, 1300, 0.9, knee=500, steep=1.0) * (0.55 + 0.45 * np.sin(2 * np.pi * 4 / seconds * t))
+    return x + 0.45 * air
+
+
+def tunnel_stop(seconds=2.8, seed=58):
+    """A way closes: the chord sinks, the air falls back and the dark plate shuts."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(int((seconds + 1.2) * RATE))
+    for i, f in enumerate((146.8, 220, 293.7, 440)):
+        put(x, 0.0, glide([f, f * 0.94, f * 0.7, f * 0.5], seconds - 0.4 * i, (1.0, 0.15)) * rise(seconds - 0.4 * i, 0.1, 1.8), 0.4 / (1 + 0.4 * i))
+    put(x, 0.1, whoosh(1.9, rng, [1500, 700, 180]) * rise(1.9, 0.5, 0.9), 0.32)
+    put(x, 1.85, thump(52, 1.0), 0.9)
+    return echoes(x, rng, 1.6, 0.4, 0.5, 2200)
+
+
 # What the script lays over a cut loop.
 OVER = {"quantum_loop": engine}
 
@@ -617,6 +710,12 @@ MADE = [
     ("beep", "beep", beep, NOTE_DB, False, False),
     ("boop", "boop", boop, NOTE_DB, False, False),
     ("chime", "chime", chime, NOTE_DB, False, False),
+    ("reactor_loop", "reactor_loop", reactor_loop, LOOP_DB, True, True),
+    ("reactor_start", "reactor_start", reactor_start, NOTE_DB, False, False),
+    ("reactor_stop", "reactor_stop", reactor_stop, NOTE_DB, False, False),
+    ("tunnel_loop", "tunnel_loop", tunnel_loop, LOOP_DB, True, True),
+    ("tunnel_start", "tunnel_start", tunnel_start, NOTE_DB, False, False),
+    ("tunnel_stop", "tunnel_stop", tunnel_stop, NOTE_DB, False, False),
 ]
 
 # The recording that a maker puts together anew, for the credits.

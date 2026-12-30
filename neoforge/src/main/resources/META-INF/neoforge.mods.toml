@@ -10,6 +10,8 @@ bannerFile = "siliconics_logo.png"
 iconFile = "siliconics_icon.png"
 description = '''
 Storage and automation built from computers, cables and switches.
+
+Discord: https://discord.gg/2vVK69Byt2
 '''
 
 [[mixins]]
@@ -32,7 +34,7 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "jei"
 type = "optional"
-versionRange = "[19.76,)"
+versionRange = "[19.27,)"
 ordering = "AFTER"
 side = "CLIENT"
 

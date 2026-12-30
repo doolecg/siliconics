@@ -3,6 +3,7 @@ package dev.siliconics.quantum;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.whole.Glow;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,14 +35,14 @@ public final class CryostatBlock extends MachineBlock {
 
     CryostatBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type) {
         super(properties, type, true, null);
-        registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));
+        registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(ShellBlocks.FORMED, false).setValue(Glow.WARN, false));
     }
 
     private static boolean upper(BlockState state) { return state.getValue(HALF) == DoubleBlockHalf.UPPER; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(HALF);
+        b.add(HALF, ShellBlocks.FORMED, Glow.WARN);
     }
 
     @Override public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {

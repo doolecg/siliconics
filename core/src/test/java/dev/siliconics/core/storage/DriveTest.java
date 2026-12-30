@@ -69,6 +69,28 @@ class DriveTest {
         assertTrue(d.usedKb() > 0);
     }
 
+    @Test void endlessDriveNeverRunsOut() {
+        Drive d = rig.drive(SPRING);
+        StorageIndex index = new StorageIndex();
+        rig.vault.join(rig.nas, index);
+        assertEquals(Drive.ENDLESS, index.count(WATER));
+        for (int i = 0; i < 3; i++) assertEquals(5_000_000_000L, d.extract(WATER, 5_000_000_000L, true));
+        assertEquals(700, d.insert(WATER, 700, true));
+        assertEquals(Drive.ENDLESS, d.count(WATER));
+        assertEquals(Drive.ENDLESS, index.count(WATER));
+        assertEquals(0, d.extract(WATER, -5, true));
+        assertEquals(0, d.insert(STONE, 64, true));
+        assertEquals(0, d.extract(STONE, 64, true));
+        rig.vault.unmount(rig.nas, d.id());
+        assertEquals(0, index.count(WATER));
+        assertEquals(0, d.usedKb());
+    }
+
+    @Test void endlessDriveJoinsNoArray() {
+        Drive a = rig.drive(SPRING), b = rig.drive(SPRING);
+        assertThrows(IllegalArgumentException.class, () -> rig.vault.createArray(UUID.randomUUID(), RaidLevel.RAID1, rig.nas, java.util.List.of(a.id(), b.id())));
+    }
+
     @Test void writesWearASolidStateDrive() {
         Drive d = rig.drive(new DriveSpec("tiny", 64_000_000, 1, 1_000, Wear.WRITES, false));
         d.insert(STONE, 500, true);

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ppp",
+    "pxp",
+    "ppp"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:matter_pellet"
+    },
+    "x": {
+      "item": "siliconics:spent_reactor_cell"
+    }
+  },
+  "result": {
+    "id": "siliconics:reactor_cell"
+  }
+}

@@ -113,7 +113,7 @@
     3,
     1
    ],
-   "state": "siliconics:quantum_casing[formed=true]"
+   "state": "siliconics:quantum_casing"
   }
  ],
  "cables": [

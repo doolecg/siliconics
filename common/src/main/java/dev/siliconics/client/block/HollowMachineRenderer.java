@@ -10,13 +10,17 @@ import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.whole.WholeRenderer;
 import dev.siliconics.making.Making;
 import dev.siliconics.nas.NasFeature;
+import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.quantum.Quantum;
 import java.util.function.BiConsumer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import dev.siliconics.quantum.ShellBlocks;
+import dev.siliconics.whole.Glow;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -84,11 +88,19 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         final MemoryReader.Slot[] sticks = new MemoryReader.Slot[MemoryReader.STICKS];
     }
 
+    /** The power of a quantum computer that has nearly reached the cold. The mist waits until it is there. */
+    private static final float COOLING = 0.55f;
+
     @Override public void render(E entity, float partialTicks, PoseStack pose, MultiBufferSource out, int light, int overlay) {
         BlockState bs = entity.getBlockState();
         Direction facing = bs.hasProperty(MachineBlock.FACING) ? bs.getValue(MachineBlock.FACING) : Direction.NORTH;
         boolean active = bs.hasProperty(MachineBlock.LIT) && bs.getValue(MachineBlock.LIT);
         long ticks = entity.getLevel() != null ? entity.getLevel().getGameTime() : 0L;
+        if (bs.hasProperty(ShellBlocks.FORMED) && bs.getValue(ShellBlocks.FORMED)) {
+            WholeRenderer.Motion motion = WholeRenderer.motion(entity, active ? 1 : entity instanceof Cryostat c ? COOLING * c.rising() : 0, partialTicks);
+            WholeRenderer.quantum(pose, out, entity.getBlockPos(), light, motion.rounds(), motion.power(), active, bs.getValue(Glow.WARN), WholeRenderer.dust(entity.getBlockPos()));
+            return;
+        }
         float t = (ticks % 24000L) + partialTicks;
         State state = new State();
         state.lit = active;

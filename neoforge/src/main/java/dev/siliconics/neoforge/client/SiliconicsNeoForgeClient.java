@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
@@ -43,6 +44,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -111,6 +113,11 @@ public final class SiliconicsNeoForgeClient {
         // A covered cable takes the colours of the block it looks like, such as the green of leaves.
         bus.addListener((RegisterColorHandlersEvent.Block e) -> e.register((state, level, pos, tint) -> level != null && pos != null && level.getBlockEntity(pos) instanceof BoxSource s
                 && s.cover() != null ? e.getBlockColors().getColor(s.cover(), CoverView.at(level, pos, s.cover()), pos, tint) : -1, Cables.BLOCK.get()));
+        bus.addListener((ModelEvent.RegisterAdditional e) -> ClientReg.LOOSE.forEach(l -> {
+            ModelResourceLocation key = ModelResourceLocation.standalone(l.id);
+            e.register(key);
+            l.baked = () -> Minecraft.getInstance().getModelManager().getModel(key);
+        }));
     }
 
     private static void hud(GuiGraphics g) {

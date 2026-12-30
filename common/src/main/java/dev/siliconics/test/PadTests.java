@@ -500,7 +500,8 @@ final class PadTests {
         disk.set(Pockets.MOB.get(), EntityType.getKey(kind));
         return disk;
     }
-    private static int count(GameTestHelper h, EntityType<?> kind) { return h.getLevel().getEntities(kind, h.getBounds().inflate(2), Entity::isAlive).size(); }
+    /** Mobs that came during this test. Older ones have walked over from another. */
+    private static int count(GameTestHelper h, EntityType<?> kind) { return h.getLevel().getEntities(kind, h.getBounds().inflate(2), e -> e.isAlive() && e.tickCount <= h.getTick()).size(); }
 
     private static void mobDiskIsSetOnAMob(GameTestHelper h) {
         Bench b = new Bench(h);

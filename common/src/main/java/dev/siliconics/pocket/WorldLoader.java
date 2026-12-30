@@ -87,6 +87,8 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     private long filled;
     private Status status = Status.IDLE;
     private @Nullable Note note;
+    /** Who asked for the world on the disk while it was still being loaded. */
+    private @Nullable UUID waiting;
     private Pad.Found pad = new Pad.Found(null, "no_pad");
 
     public WorldLoader(BlockPos pos, BlockState state) { super(Pockets.LOADER.entity().get(), pos, state); }
@@ -143,6 +145,11 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         ItemStack disk = disk();
         Pocket world = disk.isEmpty() ? null : world();
         if (world != null) Pockets.hold(level.getServer(), world.id());
+        if (waiting != null && (world == null || Pockets.awake(level.getServer(), world))) {
+            UUID by = waiting;
+            waiting = null;
+            if (world != null) load(level, by);
+        }
         if (status == Status.READY && on && pad.pad() != null && level.getGameTime() % PadJump.EVERY == 0 && disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
         if (pad.pad() != null) jump.glow(level, pad.pad());
         if (!Disks.works(disk)) { status = Status.IDLE; MachineBlock.lit(this, world != null); return; }
@@ -244,7 +251,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         }
         return false;
     }
-    /** Puts the world on the disk back on the pad. The disk is blank afterwards. */
+    /** Puts the world on the disk back on the pad, a moment later if it was not loaded. The disk is blank afterwards. */
     public boolean load(ServerLevel level, UUID by) {
         look(level);
         Pad p = pad.pad();
@@ -259,6 +266,11 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else {
             long fe = cost(level);
             if (energy.stored() < fe) { refuse("no_energy", null); return false; }
+            if (!Pockets.awake(level.getServer(), w)) {
+                waiting = by;
+                note = new Note("waking", true, null);
+                return true;
+            }
             if (!Pockets.release(w, level, p.low())) { refuse("in_the_way", p.low()); return false; }
             energy.extract(fe, true);
             disk().remove(Pockets.WORLD.get());
@@ -335,8 +347,8 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
 
     // ------------------------------------------------------------------ container
     @Override public boolean isEmpty() { return disk().isEmpty(); }
-    @Override public ItemStack removeItem(int slot, int count) { note = null; setChanged(); return ContainerHelper.removeItem(items, slot, count); }
-    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); note = null; setChanged(); }
+    @Override public ItemStack removeItem(int slot, int count) { note = null; waiting = null; setChanged(); return ContainerHelper.removeItem(items, slot, count); }
+    @Override public void setItem(int slot, ItemStack stack) { items.set(slot, stack); note = null; waiting = null; setChanged(); }
     @Override public int getMaxStackSize() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }

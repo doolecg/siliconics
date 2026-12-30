@@ -39,6 +39,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -59,6 +60,8 @@ final class PocketTests {
         SharedGameTests.add("networkBringsCoolant", 200, PocketTests::networkBringsCoolant);
         SharedGameTests.add("quantumPortRefusesThinPower", 100, PocketTests::quantumPortRefusesThinPower);
         SharedGameTests.add("worldKeepsEverything", 400, PocketTests::worldKeepsEverything);
+        SharedGameTests.add("sleepingWorldKeepsCreatures", 1200, h -> worldKeepsCreatures(h, 260));
+        SharedGameTests.add("freshWorldKeepsCreatures", 400, h -> worldKeepsCreatures(h, 0));
         SharedGameTests.add("refusedWorldMoveKeepsContents", 400, PocketTests::refusedWorldMoveKeepsContents);
         SharedGameTests.add("worldRunsInComputer", 600, PocketTests::worldRunsInComputer);
         SharedGameTests.add("stoppedWorldKills", 1000, PocketTests::stoppedWorldKills);
@@ -116,14 +119,18 @@ final class PocketTests {
         long full = capacitor(b).energy().stored();
         h.runAfterDelay(60, () -> {
             b.check(c.formed(), "the shell is whole but did not form");
-            b.check(h.getBlockState(casing).getValue(ShellBlocks.FORMED), "the casing does not show it");
+            // The south-east corner of the second layer: nine blocks lie under it and seven before it.
+            b.same(h.getBlockState(casing).getValue(ShellBlocks.PART), 17, "the piece the casing shows");
+            b.check(h.getBlockState(casing).getValue(dev.siliconics.block.MachineBlock.LIT), "the casing is dark while the computer runs");
+            for (int y = 0; y < 3; y++) b.check(h.getBlockState(CORE.above(y)).getValue(ShellBlocks.FORMED), "what stands in the middle does not show its piece");
             b.check(c.started(), "it did not start");
             b.check(full - capacitor(b).energy().stored() >= Quantum.START_FE.get(), "the start took too little energy");
             b.same(c.qubits(), 128L * Quantum.FACTOR.get(), "qubits offered");
             h.setBlock(casing, Blocks.AIR);
             h.runAfterDelay(5, () -> {
                 b.check(!c.formed() && !c.started(), "it runs with a hole in its shell");
-                b.check(!h.getBlockState(CORE.offset(-1, 0, 1)).getValue(ShellBlocks.FORMED), "the rest of the shell is still lit");
+                b.same(h.getBlockState(CORE.offset(-1, 0, 1)).getValue(ShellBlocks.PART), 0, "the piece the rest of the shell still shows");
+                for (int y = 0; y < 3; y++) b.check(!h.getBlockState(CORE.above(y)).getValue(ShellBlocks.FORMED), "what stands in the middle still shows its piece");
                 b.same(c.qubits(), 0, "qubits with a hole in its shell");
                 h.setBlock(casing, Quantum.CASING.get());
                 h.runAfterDelay(5, () -> {
@@ -307,6 +314,8 @@ final class PocketTests {
                 b.check(pockets.getBlockEntity(p.low()) instanceof TowerCase t && t.computer().id() == first, "the computer has another id");
                 b.check(b.networks().graph().networkOf(first).contains(second), "the computers are no longer joined inside");
                 b.check(l.load(h.getLevel(), b.player.getUUID()), "the loader refused to load");
+            });
+            h.startSequence().thenIdle(6).thenWaitUntil(() -> b.check(l.said().equals("loaded"), "the world does not come back: " + l.said())).thenExecute(() -> {
                 b.check(Pockets.on(h.getLevel().getServer(), l.getItem(0)) == null && !l.getItem(0).has(Pockets.WORLD.get()), "the disk still holds the world");
                 b.check(h.getBlockState(stone).is(Blocks.STONE), "the stone did not come back");
                 b.same(b.entity(chest, ChestBlockEntity.class).getItem(3).getCount(), 7, "diamonds");
@@ -318,6 +327,24 @@ final class PocketTests {
                     h.succeed();
                 });
             });
+        });
+    }
+
+    /** The game loads creatures some time after the blocks round them, so a world that was unloaded has to wait for them. */
+    private static void worldKeepsCreatures(GameTestHelper h, int wait) {
+        Bench b = new Bench(h);
+        served(b);
+        WorldLoader l = loader(b, "world_disk");
+        ServerLevel pockets = Pockets.level(h.getLevel().getServer());
+        port(b, PAD.offset(1, 0, 1), Direction.DOWN);
+        h.spawn(EntityType.ARMOR_STAND, PAD.offset(2, 0, 2));
+        h.runAfterDelay(START, () -> {
+            Pocket p = stored(b, l);
+            h.startSequence().thenIdle(wait).thenExecute(() -> b.check(!pockets.areEntitiesLoaded(new ChunkPos(p.low()).toLong()), "the world is still loaded"))
+                    .thenExecute(() -> b.check(l.load(h.getLevel(), b.player.getUUID()), "the loader refused to load: " + l.said()))
+                    .thenWaitUntil(() -> b.check(l.said().equals("loaded"), "the world does not come back: " + l.said()))
+                    .thenExecute(() -> b.same(h.getLevel().getEntitiesOfClass(ArmorStand.class, h.getBounds()).size(), 1, "armour stands"))
+                    .thenSucceed();
         });
     }
 
@@ -428,11 +455,12 @@ final class PocketTests {
         // A copy of the disk must not give a second copy of the world.
         ItemStack copy = l.getItem(0).copy();
         b.check(l.load(level, who), "it refused to load");
-        h.setBlock(PAD, Blocks.AIR);
-        h.setBlock(PAD.offset(2, 0, 2), Blocks.AIR);
-        l.setItem(0, copy);
-        b.check(!l.load(level, who), "it loaded one world twice");
-        h.succeed();
+        h.startSequence().thenWaitUntil(() -> b.check(l.said().equals("loaded"), "the world does not come back: " + l.said())).thenExecute(() -> {
+            h.setBlock(PAD, Blocks.AIR);
+            h.setBlock(PAD.offset(2, 0, 2), Blocks.AIR);
+            l.setItem(0, copy);
+            b.check(!l.load(level, who), "it loaded one world twice");
+        }).thenSucceed();
     }
 
     private static void loaderNeedsComputer(GameTestHelper h) {
