@@ -130,6 +130,8 @@ public final class RaidArray extends Volume {
     public void removeSpare(UUID driveId) {
         if (!spares.remove(driveId)) return;
         Drive d = vault.drive(driveId);
+        // A save with a drive that could not be read.
+        if (d == null) return;
         d.spareFor = null;
         vault.refresh(d);
     }
@@ -174,6 +176,13 @@ public final class RaidArray extends Volume {
             if (d != null) least = Math.min(least, d.spec.capacityKb());
         }
         return least == Long.MAX_VALUE ? 0 : least;
+    }
+
+    /** Whether the data could be read again if every drive that still exists were repaired and put back. */
+    boolean canReturn() {
+        boolean[] there = new boolean[drives.length];
+        for (int i = 0; i < drives.length; i++) there[i] = member(i) != null && left[i] == 0;
+        return level.survives(there);
     }
 
     /** Whether the data still exists, however the drives are spread about. */

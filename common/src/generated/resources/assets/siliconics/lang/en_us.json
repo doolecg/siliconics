@@ -1441,6 +1441,7 @@
   "siliconics.nas.empty_bay": "Put a data drive in this bay",
   "siliconics.nas.has_failed": "Bay %s has failed",
   "siliconics.nas.health": "Health: %s",
+  "siliconics.nas.held": "Backups held here: %s, %s",
   "siliconics.nas.level.raid0": "RAID 0",
   "siliconics.nas.level.raid1": "RAID 1",
   "siliconics.nas.level.raid10": "RAID 10",

@@ -23,7 +23,7 @@ The Arc Reactor makes up to 20,000 FE a tick from a [Reactor Cell](item:reactor_
 - The port can take the place of any of the eight housings with a violet cross.
 - It only makes what is used. At full output a cell lasts about 1 hour.
 - Pipes and [port plates](page:port_plates) at the port put cells in and take spent ones out.
-- A spent cell can be filled again.
+- A spent cell can be filled again. It takes the place of the nether star in the recipe.
 - It cannot explode.
 
 | Lamps | Meaning |

@@ -57,6 +57,11 @@ final class NasTests {
         SharedGameTests.add("labelTellsWhatTheArrayHolds", 80, NasTests::labelTellsWhatTheArrayHolds);
         SharedGameTests.add("higherPriorityFillsFirst", 80, NasTests::higherPriorityFillsFirst);
         SharedGameTests.add("burntDriveIsRestorable", 160, NasTests::burntDriveIsRestorable);
+        SharedGameTests.add("burntArrayIsRestorable", 160, NasTests::burntArrayIsRestorable);
+        SharedGameTests.add("driveInTheVoidIsRestorable", 160, NasTests::driveInTheVoidIsRestorable);
+        SharedGameTests.add("forgottenDriveIsRestorable", 160, NasTests::forgottenDriveIsRestorable);
+        SharedGameTests.add("copyForShowIsNoLoss", 160, NasTests::copyForShowIsNoLoss);
+        SharedGameTests.add("backupsGoWithTheirDrives", 160, NasTests::backupsGoWithTheirDrives);
         SharedGameTests.add("nasWithoutPowerHidesItems", 100, NasTests::nasWithoutPowerHidesItems);
         SharedGameTests.add("breakingNasKeepsDrives", 80, NasTests::breakingNasKeepsDrives);
         SharedGameTests.add("arrayNeedsRight", 80, NasTests::arrayNeedsRight);
@@ -508,6 +513,108 @@ final class NasTests {
                 r.powered.add(A);
                 r.after(20, () -> {
                     r.b.same(r.count(nas, r.stone()), 100, "items once power is back");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /** @param into where the item goes, and how it is lost there */
+    private static void lostDrive(GameTestHelper h, ItemPlace into) {
+        Rig r = new Rig(h);
+        Nas source = r.nas(A, "nas_4", "hdd"), target = r.nas(B, "nas_4", "hdd_16");
+        r.after(5, () -> {
+            r.store(source, r.stone(), 100);
+            r.b.fine(r.b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+            r.after(3, () -> {
+                source.target(target.id());
+                r.b.fine(source.snapshot());
+                UUID backup = source.backups().getFirst().id();
+                into.drop(source.removeItem(0, 1));
+                source.setItem(0, Bench.stack("hdd", 1));
+                r.after(20, () -> {
+                    r.b.same(source.restore(backup), 100, "items restored after the drive was lost");
+                    h.succeed();
+                });
+            });
+        });
+    }
+    private interface ItemPlace { void drop(ItemStack drive); }
+    private static ItemEntity dropped(GameTestHelper h, double y, ItemStack drive) {
+        var at = net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(20, 2, 10)));
+        ItemEntity out = new ItemEntity(h.getLevel(), at.x, y, at.z, drive);
+        h.getLevel().addFreshEntity(out);
+        return out;
+    }
+    private static void driveInTheVoidIsRestorable(GameTestHelper h) { lostDrive(h, drive -> dropped(h, h.getLevel().getMinY() - 70, drive)); }
+    private static void forgottenDriveIsRestorable(GameTestHelper h) { lostDrive(h, drive -> {
+        ItemEntity item = dropped(h, h.absolutePos(A).getY() + 1, drive);
+        // This leaves it one tick, like one that has lain there for five minutes.
+        item.makeFakeItem();
+        item.setNoPickUpDelay();
+    }); }
+    private static void copyForShowIsNoLoss(GameTestHelper h) {
+        Rig r = new Rig(h);
+        Nas nas = r.nas(A, "nas_4", "hdd");
+        r.after(5, () -> {
+            r.store(nas, r.stone(), 100);
+            ItemStack drive = nas.removeItem(0, 1);
+            dropped(h, h.absolutePos(A).getY() + 1, drive.copy()).makeFakeItem();
+            r.after(20, () -> {
+                nas.setItem(0, drive);
+                r.after(3, () -> {
+                    r.b.same(r.count(nas, r.stone()), 100, "items on the drive after a copy for show went");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void burntArrayIsRestorable(GameTestHelper h) {
+        Rig r = new Rig(h);
+        Nas source = r.nas(A, "nas_4", "hdd", "hdd", "hdd"), target = r.nas(B, "nas_4", "hdd_16");
+        r.after(5, () -> {
+            r.b.fine(source.makeArray(RaidLevel.RAID5, 0, 1, 2));
+            r.after(3, () -> {
+                r.store(source, r.stone(), 100);
+                r.b.fine(r.b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+                r.after(3, () -> {
+                    source.target(target.id());
+                    r.b.fine(source.snapshot());
+                    UUID backup = source.backups().getFirst().id();
+                    for (int i = 0; i < 3; i++) dropped(h, h.absolutePos(A).getY() + 1, source.removeItem(i, 1)).hurtServer(h.getLevel(), h.getLevel().damageSources().lava(), 1_000);
+                    source.setItem(0, Bench.stack("hdd", 1));
+                    r.after(5, () -> {
+                        r.b.same(source.restore(backup), 100, "items restored after the array burnt");
+                        h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static void backupsGoWithTheirDrives(GameTestHelper h) {
+        Rig r = new Rig(h);
+        Nas source = r.nas(A, "nas_4", "hdd"), first = r.nas(B, "nas_4", "hdd", "hdd"), second = r.nas(new BlockPos(12, 1, 17), "nas_4");
+        r.after(5, () -> {
+            r.store(source, r.stone(), 100);
+            r.b.fine(r.b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+            r.after(3, () -> {
+                source.target(first.id());
+                r.b.fine(source.snapshot());
+                r.b.same(first.held().size(), 1, "backups the target says it holds");
+                ItemStack one = first.removeItem(0, 1);
+                r.b.same(source.backups().size(), 1, "backups with one drive left");
+                ItemStack two = first.removeItem(1, 1);
+                r.b.same(first.held().size() + source.backups().size(), 0, "backups without drives");
+                second.setItem(3, two);
+                r.b.same(second.held().size(), 1, "backups that came with the last drive");
+                second.setItem(0, one);
+                r.b.same(second.held().size(), 1, "backups with both drives");
+                h.getLevel().destroyBlock(h.absolutePos(new BlockPos(12, 1, 17)), true);
+                r.after(3, () -> {
+                    for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(new BlockPos(12, 1, 17))).inflate(3), e -> DriveItem.id(e.getItem()) != null)) { first.setItem(first.getItem(0).isEmpty() ? 0 : 1, e.getItem().copy()); e.discard(); }
+                    r.b.same(source.backups().size(), 1, "backups after the other NAS was broken");
                     h.succeed();
                 });
             });

@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -25,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record MatterCost(String item, long pellets, long fe) {
     public static final ResourceKey<Registry<MatterCost>> REGISTRY = ResourceKey.createRegistryKey(Siliconics.id("matter_cost"));
+    private static final TagKey<Item> STORAGE_BLOCKS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "storage_blocks"));
     public static final Codec<MatterCost> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("item").forGetter(MatterCost::item), Codec.LONG.fieldOf("pellets").forGetter(MatterCost::pellets),
             Codec.LONG.fieldOf("fe").forGetter(MatterCost::fe)).apply(i, MatterCost::new));
@@ -48,6 +50,6 @@ public record MatterCost(String item, long pellets, long fe) {
             else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, Identifier.parse(entry.item.substring(1))))
                     && (byTag == null || cost.fe() > byTag.fe())) byTag = cost;
         }
-        return Matter.cost(Rarity.values()[Math.min(stack.getRarity().ordinal(), Rarity.values().length - 1)], byItem != null ? byItem : byTag, Quantum.matterSettings());
+        return Matter.cost(Rarity.values()[Math.min(stack.getRarity().ordinal(), Rarity.values().length - 1)], byItem != null ? byItem : byTag, stack.is(STORAGE_BLOCKS), Quantum.matterSettings());
     }
 }

@@ -154,6 +154,8 @@ public final class Vault {
         d.publish(null);
         d.failed = true;
         if (a == null) wreckContents(d);
+        // No repair brings back a drive that is gone, so an array that needed it is as lost as a single drive.
+        else if (!a.canReturn()) destroy(a);
         else afterLoss(a);
         Map<ResKey, Long> lost = d.contents.drainChanged();
         if (!lost.isEmpty()) gone.computeIfAbsent(id, key -> new LinkedHashMap<>()).putAll(lost);
@@ -345,6 +347,8 @@ public final class Vault {
             w.contents.load(s.contents());
             vault.wrecks.put(w.id, w);
         }
+        // Up to 1.3.0 an array whose drives had all been destroyed was kept, out of reach of every backup.
+        for (RaidArray a : List.copyOf(vault.arrays.values())) if (!a.canReturn()) vault.destroy(a);
         return vault;
     }
 
