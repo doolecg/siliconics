@@ -1,6 +1,7 @@
 package dev.siliconics.energy;
 
 import dev.siliconics.block.MachineBlock;
+import dev.siliconics.quantum.ShellBlocks;
 import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -17,11 +18,11 @@ public final class StoreBlock extends MachineBlock {
 
     StoreBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type, @Nullable VoxelShape shape) {
         super(properties, type, true, shape);
-        registerDefaultState(defaultBlockState().setValue(CHARGE, 0));
+        registerDefaultState(defaultBlockState().setValue(CHARGE, 0).setValue(ShellBlocks.FORMED, false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(CHARGE);
+        b.add(CHARGE, ShellBlocks.FORMED);
     }
 }

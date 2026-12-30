@@ -25,6 +25,9 @@ abstract sealed class Volume implements Store permits Drive, RaidArray {
 
     public UUID id() { return id; }
 
+    /** Everything these contents count as, online or not. */
+    void held(BiConsumer<ResKey, Long> seen) { contents.each(seen); }
+
     /** Called after items have been written, so the drives can wear. */
     abstract void written(long kb);
 
@@ -50,16 +53,16 @@ abstract sealed class Volume implements Store permits Drive, RaidArray {
     @Override public long usedKb() { return contents.usedKb(); }
 
     @Override public void each(BiConsumer<ResKey, Long> seen) {
-        if (online()) contents.each(seen);
+        if (online()) held(seen);
     }
 
     void publish(StorageIndex to) {
         if (to == published) return;
         if (published != null) {
             StorageIndex from = published;
-            contents.each((k, n) -> from.apply(k, -n));
+            held((k, n) -> from.apply(k, -n));
         }
         published = to;
-        if (to != null) contents.each(to::apply);
+        if (to != null) held(to::apply);
     }
 }

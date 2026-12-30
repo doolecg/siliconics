@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -130,11 +131,35 @@ public final class Comms {
         if (address == null) return new Found(Refusal.NO_CONTACT, null);
         OsDisk disk = OsDrives.of(server).disks().at(address);
         if (disk == null) return new Found(Refusal.NO_COMPUTER, null);
-        if (disk.host() == 0 || n.entry(disk.host()) == null) why = Refusal.IS_OFF;
-        else if (disk != own) why = CommsMap.route(n, from.id(), disk.host());
-        if (why == null && !CommsMap.on(n, disk.host())) why = Refusal.IS_OFF;
-        if (why == null && !accepts(n, disk, sender, signal)) why = Refusal.NOT_ACCEPTED;
-        return new Found(why, disk);
+        return new Found(open(n, from, disk, sender, signal), disk);
+    }
+    /** Why this player gets nothing through from one computer to another, or null. */
+    private static @Nullable Refusal open(Networks n, Computer from, OsDisk disk, UUID sender, boolean signal) {
+        if (disk.host() == 0 || n.entry(disk.host()) == null) return Refusal.IS_OFF;
+        Refusal way = disk.host() == from.id() ? null : CommsMap.route(n, from.id(), disk.host());
+        if (way != null) return way;
+        if (!CommsMap.on(n, disk.host())) return Refusal.IS_OFF;
+        return accepts(n, disk, sender, signal) ? null : Refusal.NOT_ACCEPTED;
+    }
+
+    /**
+     * A computer to choose from.
+     *
+     * @param name what its owner calls it, or empty
+     * @param here whether it is on the same network, and not beyond a link to another base
+     */
+    public record Near(String name, String address, boolean here) {}
+    /** How many of them a screen gets. */
+    private static final int LISTED = 200;
+    /** The computers this player can write to from here. One that takes no mail from them is left out, so that it stays unknown to them. */
+    public static List<Near> near(Computer from, UUID reader) {
+        Networks n = from.networks();
+        if (from.network() == null || may(n.server(), reader) != null) return List.of();
+        Set<Long> members = from.network().members();
+        return OsDrives.of(n.server()).disks().all().stream().filter(d -> d.host() != from.id() && open(n, from, d, reader, false) == null)
+                .map(d -> new Near(n.entry(d.host()).name(), OsDisks.address(d.number()), members.contains(d.host())))
+                .sorted(Comparator.comparing((Near c) -> !c.here).thenComparing(c -> c.name.isEmpty()).thenComparing(Near::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Near::address))
+                .limit(LISTED).toList();
     }
 
     /** Formatting codes are taken out, because they would work wherever the text is shown. */

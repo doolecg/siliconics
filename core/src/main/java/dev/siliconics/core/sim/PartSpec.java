@@ -1,5 +1,6 @@
 package dev.siliconics.core.sim;
 
+import dev.siliconics.core.ResKey;
 import java.util.Locale;
 import java.util.Map;
 
@@ -9,8 +10,11 @@ import java.util.Map;
  * for a PSU), cooling (watts removed), qubits, m2 (1 for a drive that needs an M.2 slot) and, on a board,
  * slots.cpu, slots.ram, slots.gpu, slots.nic, slots.psu, slots.cooler, slots.drive, slots.m2, slots.radio
  * and slots.qpu. A board takes parts up to its own tier.
+ *
+ * @param source what a drive gives without end instead of storing things, or null
  */
-public record PartSpec(String id, PartType type, int tier, Map<String, Double> stats) {
+public record PartSpec(String id, PartType type, int tier, Map<String, Double> stats, ResKey source) {
+    public PartSpec(String id, PartType type, int tier, Map<String, Double> stats) { this(id, type, tier, stats, null); }
 
     public PartSpec {
         stats = Map.copyOf(stats);

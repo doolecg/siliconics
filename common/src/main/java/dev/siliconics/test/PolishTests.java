@@ -96,6 +96,7 @@ public final class PolishTests {
     public static final Map<String, String> NOT_DROPPED = new LinkedHashMap<>();
     static {
         NOT_OBTAINED.put("matter_pellet", "Only the matter condenser makes it, and the matter machines are not counted.");
+        NOT_OBTAINED.put("spent_reactor_cell", "The reactor leaves it behind.");
         NOT_DROPPED.put("world_edge", "Nobody can break it, and it has no item.");
         NOT_DROPPED.put("cable", "Has no item. It gives back the cables and parts that are in it.");
         for (String ruin : FOUND_IN_RUINS) NOT_DROPPED.put(ruin, "Breaks into scrap. Silk touch lifts it whole.");
@@ -146,6 +147,8 @@ public final class PolishTests {
 
         Set<Item> have = new HashSet<>();
         BuiltInRegistries.ITEM.forEach(item -> { if (!ours(item)) have.add(item); });
+        // The condenser presses it from anything.
+        have.add(dev.siliconics.quantum.Quantum.PELLET.get());
         var server = h.getLevel().getServer();
         Map<Identifier, List<Item>> tables = new LinkedHashMap<>();
         server.getResourceManager().listResources("loot_table", id -> id.getNamespace().equals(Siliconics.ID)).forEach((id, resource) -> {
@@ -562,7 +565,7 @@ public final class PolishTests {
         Bench b = new Bench(h);
         Map<Sounds.Cue, String> heard = new java.util.HashMap<>();
         for (String name : List.of("lithography", "scanner", "replicator", "matter_condenser", "fabricator", "memory_reader", "recovery_bench", "world_loader",
-                "quantum_sensor", "dish", "tape_library", "switch_24", "nas_4", "generator", "clean_controller")) {
+                "quantum_sensor", "tunnel_broadcaster", "reactor_core", "dish", "tape_library", "switch_24", "nas_4", "generator", "clean_controller")) {
             Block block = BuiltInRegistries.BLOCK.getValue(Siliconics.id(name));
             BlockEntity be = ((net.minecraft.world.level.block.EntityBlock) block).newBlockEntity(h.absolutePos(A), block.defaultBlockState());
             b.check(be instanceof Audible, name + " has no sound");

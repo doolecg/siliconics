@@ -423,7 +423,7 @@ final class JobsApp extends App {
         });
     }
     private @Nullable Suggest suggest(Typing.Next next, int x, int top, int bottom, Consumer<String> take) {
-        return Suggest.of(next, menu.hosts, menu.contacts.keySet(), take, font, x, top, bottom, os.width - 2, os.height - 2);
+        return Suggest.of(next, menu.hosts, menu.contacts, menu.near, take, font, x, top, bottom, os.width - 2, os.height - 2);
     }
 
     // ------------------------------------------------------------------ keys and mouse

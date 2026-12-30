@@ -8,6 +8,8 @@ bannerFile = "siliconics_logo.png"
 iconFile = "siliconics_icon.png"
 description = '''
 Storage and automation built from computers, cables and switches.
+
+Discord: https://discord.gg/2vVK69Byt2
 '''
 
 [[mixins]]

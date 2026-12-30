@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cwc",
+    "ada",
+    "cwc"
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "w": "minecraft:water_bucket",
+    "a": "siliconics:chip_advanced",
+    "d": "minecraft:diamond"
+  },
+  "result": {
+    "id": "siliconics:water_drive"
+  }
+}

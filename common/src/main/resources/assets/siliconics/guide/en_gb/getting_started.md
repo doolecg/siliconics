@@ -11,6 +11,8 @@ The Siliconics guide button on the title screen opens a world with working examp
 
 Hold G over any item of this mod to see it at work.
 
+Questions or bugs? Join the Discord: https://discord.gg/2vVK69Byt2
+
 ## What to make first
 1. A {item:tower_case} [Tower Case](item:tower_case)
 2. A [Motherboard](item:motherboard), a [Dual-Core CPU](item:cpu_dual) and a [CPU Cooler](item:cooler)
