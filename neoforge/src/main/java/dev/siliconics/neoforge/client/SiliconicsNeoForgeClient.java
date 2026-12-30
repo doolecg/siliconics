@@ -15,6 +15,7 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -25,6 +26,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
@@ -35,6 +37,8 @@ import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.neoforged.neoforge.common.NeoForge;
@@ -71,6 +75,11 @@ public final class SiliconicsNeoForgeClient {
             // Without a player the game is only building its search index, where these lines do not belong.
             if (e.getEntity() != null) ClientReg.TOOLTIPS.forEach(t -> t.accept(e.getItemStack(), e.getToolTip()));
         });
+        bus.addListener((ModelEvent.RegisterStandalone e) -> ClientReg.LOOSE.forEach(l -> {
+            var key = new StandaloneModelKey<BlockStateModelPart>(l.id::toString);
+            e.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(l.id));
+            l.baked = () -> Minecraft.getInstance().getModelManager().getStandaloneModel(key);
+        }));
         bus.addListener((RegisterPictureInPictureRenderersEvent e) -> ClientReg.pictures().forEach(p -> picture(e, p)));
         bus.addListener((RegisterClientExtensionsEvent e) -> e.registerBlock(COVER_COLOURS, Cables.BLOCK.get()));
         ClientReg.submitPicture = (graphics, make) -> graphics.submitPictureInPictureRenderState(make.apply(graphics.peekScissorStack()));

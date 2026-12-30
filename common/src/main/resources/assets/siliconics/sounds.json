@@ -626,5 +626,71 @@
         "volume": 0.25
       }
     ]
+  },
+  "reactor_loop": {
+    "subtitle": "siliconics.subtitle.reactor_loop",
+    "sounds": [
+      {
+        "name": "siliconics:reactor_loop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "reactor_start": {
+    "subtitle": "siliconics.subtitle.reactor_start",
+    "sounds": [
+      {
+        "name": "siliconics:reactor_start",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "reactor_stop": {
+    "subtitle": "siliconics.subtitle.reactor_stop",
+    "sounds": [
+      {
+        "name": "siliconics:reactor_stop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "tunnel_loop": {
+    "subtitle": "siliconics.subtitle.tunnel_loop",
+    "sounds": [
+      {
+        "name": "siliconics:tunnel_loop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "tunnel_start": {
+    "subtitle": "siliconics.subtitle.tunnel_start",
+    "sounds": [
+      {
+        "name": "siliconics:tunnel_start",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
+  },
+  "tunnel_stop": {
+    "subtitle": "siliconics.subtitle.tunnel_stop",
+    "sounds": [
+      {
+        "name": "siliconics:tunnel_stop",
+        "stream": false,
+        "attenuation_distance": 16,
+        "volume": 0.25
+      }
+    ]
   }
 }

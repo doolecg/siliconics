@@ -1,6 +1,6 @@
 {
   "variants": {
-    "formed=false": {
+    "part=0": {
       "type": "siliconics:connected",
       "texture": "siliconics:block/quantum_casing",
       "relief": [
@@ -22,141 +22,386 @@
         0.75
       ]
     },
-    "formed=true": {
-      "type": "siliconics:connected",
-      "texture": "siliconics:block/quantum_casing_on",
-      "relief": [
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75,
-        0.75
-      ],
-      "glow": {
-        "base": [
-          [
-            7,
-            7,
-            9,
-            9
-          ]
-        ],
-        "h": [
-          [
-            0,
-            3,
-            1,
-            13
-          ],
-          [
-            15,
-            6,
-            16,
-            10
-          ],
-          [
-            7,
-            7,
-            9,
-            9
-          ]
-        ],
-        "v": [
-          [
-            3,
-            0,
-            13,
-            1
-          ],
-          [
-            7,
-            7,
-            9,
-            9
-          ],
-          [
-            6,
-            15,
-            10,
-            16
-          ]
-        ],
-        "corner": [
-          [
-            3,
-            0,
-            13,
-            1
-          ],
-          [
-            0,
-            3,
-            1,
-            13
-          ],
-          [
-            15,
-            6,
-            16,
-            10
-          ],
-          [
-            7,
-            7,
-            9,
-            9
-          ],
-          [
-            6,
-            15,
-            10,
-            16
-          ]
-        ],
-        "none": [
-          [
-            0,
-            0,
-            16,
-            1
-          ],
-          [
-            0,
-            1,
-            1,
-            16
-          ],
-          [
-            15,
-            6,
-            16,
-            10
-          ],
-          [
-            7,
-            7,
-            9,
-            9
-          ],
-          [
-            6,
-            15,
-            10,
-            16
-          ]
-        ]
-      }
+    "part=43": {
+      "model": "siliconics:block/nothing"
+    },
+    "part=1,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/1_off"
+    },
+    "part=1,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/1"
+    },
+    "part=1,warn=true": {
+      "model": "siliconics:block/whole/quantum/1_warn"
+    },
+    "part=2,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/2_off"
+    },
+    "part=2,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/2"
+    },
+    "part=2,warn=true": {
+      "model": "siliconics:block/whole/quantum/2_warn"
+    },
+    "part=3,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/3_off"
+    },
+    "part=3,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/3"
+    },
+    "part=3,warn=true": {
+      "model": "siliconics:block/whole/quantum/3_warn"
+    },
+    "part=4,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/4_off"
+    },
+    "part=4,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/4"
+    },
+    "part=4,warn=true": {
+      "model": "siliconics:block/whole/quantum/4_warn"
+    },
+    "part=5,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/5_off"
+    },
+    "part=5,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/5"
+    },
+    "part=5,warn=true": {
+      "model": "siliconics:block/whole/quantum/5_warn"
+    },
+    "part=6,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/6_off"
+    },
+    "part=6,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/6"
+    },
+    "part=6,warn=true": {
+      "model": "siliconics:block/whole/quantum/6_warn"
+    },
+    "part=7,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/7_off"
+    },
+    "part=7,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/7"
+    },
+    "part=7,warn=true": {
+      "model": "siliconics:block/whole/quantum/7_warn"
+    },
+    "part=8,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/8_off"
+    },
+    "part=8,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/8"
+    },
+    "part=8,warn=true": {
+      "model": "siliconics:block/whole/quantum/8_warn"
+    },
+    "part=9,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/9_off"
+    },
+    "part=9,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/9"
+    },
+    "part=9,warn=true": {
+      "model": "siliconics:block/whole/quantum/9_warn"
+    },
+    "part=10,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/10_off"
+    },
+    "part=10,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/10"
+    },
+    "part=10,warn=true": {
+      "model": "siliconics:block/whole/quantum/10_warn"
+    },
+    "part=11,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/11_off"
+    },
+    "part=11,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/11"
+    },
+    "part=11,warn=true": {
+      "model": "siliconics:block/whole/quantum/11_warn"
+    },
+    "part=12,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/12_off"
+    },
+    "part=12,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/12"
+    },
+    "part=12,warn=true": {
+      "model": "siliconics:block/whole/quantum/12_warn"
+    },
+    "part=13,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/13_off"
+    },
+    "part=13,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/13"
+    },
+    "part=13,warn=true": {
+      "model": "siliconics:block/whole/quantum/13_warn"
+    },
+    "part=14,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/14_off"
+    },
+    "part=14,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/14"
+    },
+    "part=14,warn=true": {
+      "model": "siliconics:block/whole/quantum/14_warn"
+    },
+    "part=15,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/15_off"
+    },
+    "part=15,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/15"
+    },
+    "part=15,warn=true": {
+      "model": "siliconics:block/whole/quantum/15_warn"
+    },
+    "part=16,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/16_off"
+    },
+    "part=16,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/16"
+    },
+    "part=16,warn=true": {
+      "model": "siliconics:block/whole/quantum/16_warn"
+    },
+    "part=17,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/17_off"
+    },
+    "part=17,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/17"
+    },
+    "part=17,warn=true": {
+      "model": "siliconics:block/whole/quantum/17_warn"
+    },
+    "part=18,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/18_off"
+    },
+    "part=18,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/18"
+    },
+    "part=18,warn=true": {
+      "model": "siliconics:block/whole/quantum/18_warn"
+    },
+    "part=19,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/19_off"
+    },
+    "part=19,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/19"
+    },
+    "part=19,warn=true": {
+      "model": "siliconics:block/whole/quantum/19_warn"
+    },
+    "part=20,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/20_off"
+    },
+    "part=20,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/20"
+    },
+    "part=20,warn=true": {
+      "model": "siliconics:block/whole/quantum/20_warn"
+    },
+    "part=21,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/21_off"
+    },
+    "part=21,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/21"
+    },
+    "part=21,warn=true": {
+      "model": "siliconics:block/whole/quantum/21_warn"
+    },
+    "part=22,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/22_off"
+    },
+    "part=22,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/22"
+    },
+    "part=22,warn=true": {
+      "model": "siliconics:block/whole/quantum/22_warn"
+    },
+    "part=23,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/23_off"
+    },
+    "part=23,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/23"
+    },
+    "part=23,warn=true": {
+      "model": "siliconics:block/whole/quantum/23_warn"
+    },
+    "part=24,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/24_off"
+    },
+    "part=24,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/24"
+    },
+    "part=24,warn=true": {
+      "model": "siliconics:block/whole/quantum/24_warn"
+    },
+    "part=25,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/25_off"
+    },
+    "part=25,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/25"
+    },
+    "part=25,warn=true": {
+      "model": "siliconics:block/whole/quantum/25_warn"
+    },
+    "part=26,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/26_off"
+    },
+    "part=26,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/26"
+    },
+    "part=26,warn=true": {
+      "model": "siliconics:block/whole/quantum/26_warn"
+    },
+    "part=27,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/27_off"
+    },
+    "part=27,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/27"
+    },
+    "part=27,warn=true": {
+      "model": "siliconics:block/whole/quantum/27_warn"
+    },
+    "part=28,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/28_off"
+    },
+    "part=28,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/28"
+    },
+    "part=28,warn=true": {
+      "model": "siliconics:block/whole/quantum/28_warn"
+    },
+    "part=29,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/29_off"
+    },
+    "part=29,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/29"
+    },
+    "part=29,warn=true": {
+      "model": "siliconics:block/whole/quantum/29_warn"
+    },
+    "part=30,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/30_off"
+    },
+    "part=30,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/30"
+    },
+    "part=30,warn=true": {
+      "model": "siliconics:block/whole/quantum/30_warn"
+    },
+    "part=31,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/31_off"
+    },
+    "part=31,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/31"
+    },
+    "part=31,warn=true": {
+      "model": "siliconics:block/whole/quantum/31_warn"
+    },
+    "part=32,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/32_off"
+    },
+    "part=32,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/32"
+    },
+    "part=32,warn=true": {
+      "model": "siliconics:block/whole/quantum/32_warn"
+    },
+    "part=33,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/33_off"
+    },
+    "part=33,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/33"
+    },
+    "part=33,warn=true": {
+      "model": "siliconics:block/whole/quantum/33_warn"
+    },
+    "part=34,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/34_off"
+    },
+    "part=34,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/34"
+    },
+    "part=34,warn=true": {
+      "model": "siliconics:block/whole/quantum/34_warn"
+    },
+    "part=35,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/35_off"
+    },
+    "part=35,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/35"
+    },
+    "part=35,warn=true": {
+      "model": "siliconics:block/whole/quantum/35_warn"
+    },
+    "part=36,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/36_off"
+    },
+    "part=36,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/36"
+    },
+    "part=36,warn=true": {
+      "model": "siliconics:block/whole/quantum/36_warn"
+    },
+    "part=37,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/37_off"
+    },
+    "part=37,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/37"
+    },
+    "part=37,warn=true": {
+      "model": "siliconics:block/whole/quantum/37_warn"
+    },
+    "part=38,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/38_off"
+    },
+    "part=38,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/38"
+    },
+    "part=38,warn=true": {
+      "model": "siliconics:block/whole/quantum/38_warn"
+    },
+    "part=39,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/39_off"
+    },
+    "part=39,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/39"
+    },
+    "part=39,warn=true": {
+      "model": "siliconics:block/whole/quantum/39_warn"
+    },
+    "part=40,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/40_off"
+    },
+    "part=40,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/40"
+    },
+    "part=40,warn=true": {
+      "model": "siliconics:block/whole/quantum/40_warn"
+    },
+    "part=41,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/41_off"
+    },
+    "part=41,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/41"
+    },
+    "part=41,warn=true": {
+      "model": "siliconics:block/whole/quantum/41_warn"
+    },
+    "part=42,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/42_off"
+    },
+    "part=42,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/42"
+    },
+    "part=42,warn=true": {
+      "model": "siliconics:block/whole/quantum/42_warn"
     }
   }
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ici",
+    "cbc",
+    "ici"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "c": "siliconics:quantum_casing",
+    "b": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "siliconics:reactor_frame",
+    "count": 8
+  }
+}

@@ -39,6 +39,7 @@ public final class SiliconicsClient {
         dev.siliconics.client.energy.EnergyClient.init();
         dev.siliconics.client.tank.TankClient.init();
         dev.siliconics.client.block.HollowMachineRenderer.init();
+        dev.siliconics.client.whole.WholeRenderer.init();
         dev.siliconics.client.pocket.PocketClient.init();
         dev.siliconics.client.sensor.SensorClient.init();
         TerminalClient.init();

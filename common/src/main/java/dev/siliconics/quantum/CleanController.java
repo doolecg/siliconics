@@ -146,6 +146,8 @@ public final class CleanController extends MachineEntity implements MenuProvider
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int n = Quantum.BLOCKS_PER_TICK.get(); n > 0 && read < total; n--, read++) {
             at.setWithOffset(corner, read % side, read / (side * side), read / side % side);
+            // Below the world and above it nothing ever loads, and nothing can stand there.
+            if (level.isOutsideBuildHeight(at)) continue;
             if (level.isLoaded(at)) reading.put(CleanRooms.cell(at), CleanRooms.role(level, at));
             else {
                 unloaded = true;

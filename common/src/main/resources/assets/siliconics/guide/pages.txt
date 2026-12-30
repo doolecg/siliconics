@@ -55,6 +55,8 @@ world_ports
 pads
 jump_pads
 quantum_sensor
+quantum_tunnel
+reactor
 security
 ruins
 server_settings

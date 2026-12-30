@@ -1,0 +1,419 @@
+{
+  "title": "siliconics.scene.tunnel.title",
+  "items": [
+    "siliconics:tunnel_frame",
+    "siliconics:tunnel_broadcaster",
+    "siliconics:tunnel_receiver"
+  ],
+  "camera": {
+    "yaw": 25,
+    "pitch": 15
+  },
+  "blocks": [
+    {
+      "id": "b0_1_2",
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_2",
+      "at": [
+        0,
+        2,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_3_2",
+      "at": [
+        0,
+        3,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_4_2",
+      "at": [
+        0,
+        4,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_5_2",
+      "at": [
+        0,
+        5,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b1_0_2",
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "state": "siliconics:quantum_port[facing=north,lit=false]"
+    },
+    {
+      "id": "b1_6_2",
+      "at": [
+        1,
+        6,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b2_0_2",
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "state": "siliconics:tunnel_frame"
+    },
+    {
+      "id": "b2_6_2",
+      "at": [
+        2,
+        6,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_0_2",
+      "at": [
+        3,
+        0,
+        2
+      ],
+      "state": "siliconics:tunnel_frame"
+    },
+    {
+      "id": "b3_6_2",
+      "at": [
+        3,
+        6,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b4_0_2",
+      "at": [
+        4,
+        0,
+        2
+      ],
+      "state": "siliconics:tunnel_frame"
+    },
+    {
+      "id": "b4_6_2",
+      "at": [
+        4,
+        6,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b5_0_2",
+      "at": [
+        5,
+        0,
+        2
+      ],
+      "state": "siliconics:tunnel_frame"
+    },
+    {
+      "id": "b5_6_2",
+      "at": [
+        5,
+        6,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_2",
+      "at": [
+        6,
+        1,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_2",
+      "at": [
+        6,
+        2,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_3_2",
+      "at": [
+        6,
+        3,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_4_2",
+      "at": [
+        6,
+        4,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_5_2",
+      "at": [
+        6,
+        5,
+        2
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_0_0",
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_1_0",
+      "at": [
+        3,
+        1,
+        0
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_2_0",
+      "at": [
+        3,
+        2,
+        0
+      ],
+      "state": "siliconics:tunnel_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_3_0",
+      "at": [
+        3,
+        3,
+        0
+      ],
+      "state": "siliconics:tunnel_broadcaster[facing=north,formed=false,lit=false]",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.tunnel.1",
+      "at": [
+        3,
+        0,
+        2
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.tunnel.2",
+      "show": [
+        "b0_1_2",
+        "b0_2_2",
+        "b0_3_2",
+        "b0_4_2",
+        "b0_5_2",
+        "b1_6_2",
+        "b2_6_2",
+        "b3_6_2",
+        "b4_6_2",
+        "b5_6_2",
+        "b6_1_2",
+        "b6_2_2",
+        "b6_3_2",
+        "b6_4_2",
+        "b6_5_2"
+      ],
+      "at": [
+        3,
+        6,
+        2
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.tunnel.3",
+      "show": [
+        "b3_0_0",
+        "b3_1_0",
+        "b3_2_0"
+      ],
+      "at": [
+        3,
+        1,
+        0
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.tunnel.4",
+      "show": [
+        "b3_3_0"
+      ],
+      "at": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "ticks": 100,
+      "caption": "siliconics.scene.tunnel.5",
+      "change": [
+        {
+          "id": "b0_1_2",
+          "state": "siliconics:tunnel_frame[part=1,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_2_2",
+          "state": "siliconics:tunnel_frame[part=2,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_3_2",
+          "state": "siliconics:tunnel_frame[part=3,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_4_2",
+          "state": "siliconics:tunnel_frame[part=4,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_5_2",
+          "state": "siliconics:tunnel_frame[part=5,facing=north,lit=true]"
+        },
+        {
+          "id": "b1_0_2",
+          "state": "siliconics:quantum_port[facing=north,lit=true]"
+        },
+        {
+          "id": "b1_6_2",
+          "state": "siliconics:tunnel_frame[part=6,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_0_2",
+          "state": "siliconics:tunnel_frame[part=7,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_6_2",
+          "state": "siliconics:tunnel_frame[part=8,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_0_2",
+          "state": "siliconics:tunnel_frame[part=9,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_6_2",
+          "state": "siliconics:tunnel_frame[part=10,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_0_2",
+          "state": "siliconics:tunnel_frame[part=11,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_6_2",
+          "state": "siliconics:tunnel_frame[part=12,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_0_2",
+          "state": "siliconics:tunnel_frame[part=23,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_6_2",
+          "state": "siliconics:tunnel_frame[part=13,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_1_2",
+          "state": "siliconics:tunnel_frame[part=14,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_2",
+          "state": "siliconics:tunnel_frame[part=15,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_3_2",
+          "state": "siliconics:tunnel_frame[part=16,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_4_2",
+          "state": "siliconics:tunnel_frame[part=17,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_5_2",
+          "state": "siliconics:tunnel_frame[part=18,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_0_0",
+          "state": "siliconics:tunnel_frame[part=19,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_1_0",
+          "state": "siliconics:tunnel_frame[part=20,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_2_0",
+          "state": "siliconics:tunnel_frame[part=21,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_3_0",
+          "state": "siliconics:tunnel_broadcaster[facing=north,formed=true,lit=true]"
+        }
+      ],
+      "at": [
+        3,
+        3,
+        0
+      ]
+    }
+  ]
+}

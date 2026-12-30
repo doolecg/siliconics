@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nen",
+    "qlq",
+    "nsn"
+  ],
+  "key": {
+    "n": "minecraft:netherite_ingot",
+    "e": "minecraft:ender_eye",
+    "q": "siliconics:chip_quantum",
+    "l": "siliconics:entangled_link",
+    "s": "minecraft:sculk_shrieker"
+  },
+  "result": {
+    "id": "siliconics:tunnel_broadcaster"
+  }
+}

@@ -1,34 +1,52 @@
 {
   "variants": {
-    "facing=north,half=lower": {
+    "facing=north,half=lower,formed=false": {
       "model": "siliconics:block/cryostat"
     },
-    "facing=north,half=upper": {
+    "facing=north,half=upper,formed=false": {
       "model": "siliconics:block/cryostat_upper"
     },
-    "facing=east,half=lower": {
+    "facing=east,half=lower,formed=false": {
       "model": "siliconics:block/cryostat",
       "y": 90
     },
-    "facing=east,half=upper": {
+    "facing=east,half=upper,formed=false": {
       "model": "siliconics:block/cryostat_upper",
       "y": 90
     },
-    "facing=south,half=lower": {
+    "facing=south,half=lower,formed=false": {
       "model": "siliconics:block/cryostat",
       "y": 180
     },
-    "facing=south,half=upper": {
+    "facing=south,half=upper,formed=false": {
       "model": "siliconics:block/cryostat_upper",
       "y": 180
     },
-    "facing=west,half=lower": {
+    "facing=west,half=lower,formed=false": {
       "model": "siliconics:block/cryostat",
       "y": 270
     },
-    "facing=west,half=upper": {
+    "facing=west,half=upper,formed=false": {
       "model": "siliconics:block/cryostat_upper",
       "y": 270
+    },
+    "half=lower,formed=true,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/lower_off"
+    },
+    "half=lower,formed=true,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/lower"
+    },
+    "half=lower,formed=true,warn=true": {
+      "model": "siliconics:block/whole/quantum/lower_warn"
+    },
+    "half=upper,formed=true,lit=false,warn=false": {
+      "model": "siliconics:block/whole/quantum/upper_off"
+    },
+    "half=upper,formed=true,lit=true,warn=false": {
+      "model": "siliconics:block/whole/quantum/upper"
+    },
+    "half=upper,formed=true,warn=true": {
+      "model": "siliconics:block/whole/quantum/upper_warn"
     }
   }
 }

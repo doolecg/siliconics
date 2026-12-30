@@ -1,0 +1,973 @@
+{
+  "title": "siliconics.scene.reactor.title",
+  "items": [
+    "siliconics:reactor_frame",
+    "siliconics:reactor_core"
+  ],
+  "camera": {
+    "yaw": 28,
+    "pitch": 30
+  },
+  "blocks": [
+    {
+      "id": "b0_0_1",
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "state": "siliconics:quantum_port[facing=north,lit=false]"
+    },
+    {
+      "id": "b0_0_2",
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b0_0_3",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b0_0_4",
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b0_0_5",
+      "at": [
+        0,
+        0,
+        5
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b1_0_0",
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b1_0_6",
+      "at": [
+        1,
+        0,
+        6
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b2_0_0",
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b2_0_6",
+      "at": [
+        2,
+        0,
+        6
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b3_0_0",
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b3_0_6",
+      "at": [
+        3,
+        0,
+        6
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b4_0_0",
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b4_0_6",
+      "at": [
+        4,
+        0,
+        6
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b5_0_0",
+      "at": [
+        5,
+        0,
+        0
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b5_0_6",
+      "at": [
+        5,
+        0,
+        6
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b6_0_1",
+      "at": [
+        6,
+        0,
+        1
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b6_0_2",
+      "at": [
+        6,
+        0,
+        2
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b6_0_3",
+      "at": [
+        6,
+        0,
+        3
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b6_0_4",
+      "at": [
+        6,
+        0,
+        4
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b6_0_5",
+      "at": [
+        6,
+        0,
+        5
+      ],
+      "state": "siliconics:reactor_frame"
+    },
+    {
+      "id": "b0_1_1",
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b0_1_2",
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b0_1_3",
+      "at": [
+        0,
+        1,
+        3
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b0_1_4",
+      "at": [
+        0,
+        1,
+        4
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b0_1_5",
+      "at": [
+        0,
+        1,
+        5
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b1_1_0",
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b1_1_6",
+      "at": [
+        1,
+        1,
+        6
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b2_1_0",
+      "at": [
+        2,
+        1,
+        0
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b2_1_6",
+      "at": [
+        2,
+        1,
+        6
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b3_1_0",
+      "at": [
+        3,
+        1,
+        0
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b3_1_6",
+      "at": [
+        3,
+        1,
+        6
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b4_1_0",
+      "at": [
+        4,
+        1,
+        0
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b4_1_6",
+      "at": [
+        4,
+        1,
+        6
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b5_1_0",
+      "at": [
+        5,
+        1,
+        0
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b5_1_6",
+      "at": [
+        5,
+        1,
+        6
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_1",
+      "at": [
+        6,
+        1,
+        1
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_2",
+      "at": [
+        6,
+        1,
+        2
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_3",
+      "at": [
+        6,
+        1,
+        3
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_4",
+      "at": [
+        6,
+        1,
+        4
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b6_1_5",
+      "at": [
+        6,
+        1,
+        5
+      ],
+      "state": "siliconics:quantum_glass",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_1",
+      "at": [
+        0,
+        2,
+        1
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_2",
+      "at": [
+        0,
+        2,
+        2
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_3",
+      "at": [
+        0,
+        2,
+        3
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_4",
+      "at": [
+        0,
+        2,
+        4
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b0_2_5",
+      "at": [
+        0,
+        2,
+        5
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b1_2_0",
+      "at": [
+        1,
+        2,
+        0
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b1_2_6",
+      "at": [
+        1,
+        2,
+        6
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b2_2_0",
+      "at": [
+        2,
+        2,
+        0
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b2_2_6",
+      "at": [
+        2,
+        2,
+        6
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_2_0",
+      "at": [
+        3,
+        2,
+        0
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_2_6",
+      "at": [
+        3,
+        2,
+        6
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b4_2_0",
+      "at": [
+        4,
+        2,
+        0
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b4_2_6",
+      "at": [
+        4,
+        2,
+        6
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b5_2_0",
+      "at": [
+        5,
+        2,
+        0
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b5_2_6",
+      "at": [
+        5,
+        2,
+        6
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_1",
+      "at": [
+        6,
+        2,
+        1
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_2",
+      "at": [
+        6,
+        2,
+        2
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_3",
+      "at": [
+        6,
+        2,
+        3
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_4",
+      "at": [
+        6,
+        2,
+        4
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b6_2_5",
+      "at": [
+        6,
+        2,
+        5
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_0_3",
+      "at": [
+        3,
+        0,
+        3
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_1_3",
+      "at": [
+        3,
+        1,
+        3
+      ],
+      "state": "siliconics:reactor_frame",
+      "hidden": true
+    },
+    {
+      "id": "b3_2_3",
+      "at": [
+        3,
+        2,
+        3
+      ],
+      "state": "siliconics:reactor_core[facing=north,formed=false,lit=false]",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.reactor.1",
+      "at": [
+        3,
+        0,
+        6
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.reactor.2",
+      "show": [
+        "b3_0_3",
+        "b3_1_3",
+        "b3_2_3"
+      ],
+      "at": [
+        3,
+        1,
+        3
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.reactor.3",
+      "show": [
+        "b0_1_1",
+        "b0_1_2",
+        "b0_1_3",
+        "b0_1_4",
+        "b0_1_5",
+        "b1_1_0",
+        "b1_1_6",
+        "b2_1_0",
+        "b2_1_6",
+        "b3_1_0",
+        "b3_1_6",
+        "b4_1_0",
+        "b4_1_6",
+        "b5_1_0",
+        "b5_1_6",
+        "b6_1_1",
+        "b6_1_2",
+        "b6_1_3",
+        "b6_1_4",
+        "b6_1_5"
+      ],
+      "at": [
+        3,
+        1,
+        6
+      ]
+    },
+    {
+      "ticks": 70,
+      "caption": "siliconics.scene.reactor.4",
+      "show": [
+        "b0_2_1",
+        "b0_2_2",
+        "b0_2_3",
+        "b0_2_4",
+        "b0_2_5",
+        "b1_2_0",
+        "b1_2_6",
+        "b2_2_0",
+        "b2_2_6",
+        "b3_2_0",
+        "b3_2_6",
+        "b4_2_0",
+        "b4_2_6",
+        "b5_2_0",
+        "b5_2_6",
+        "b6_2_1",
+        "b6_2_2",
+        "b6_2_3",
+        "b6_2_4",
+        "b6_2_5"
+      ],
+      "at": [
+        3,
+        2,
+        6
+      ]
+    },
+    {
+      "ticks": 100,
+      "caption": "siliconics.scene.reactor.5",
+      "change": [
+        {
+          "id": "b0_0_1",
+          "state": "siliconics:quantum_port[facing=north,lit=true]"
+        },
+        {
+          "id": "b0_0_2",
+          "state": "siliconics:reactor_frame[part=1,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_0_3",
+          "state": "siliconics:reactor_frame[part=2,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_0_4",
+          "state": "siliconics:reactor_frame[part=3,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_0_5",
+          "state": "siliconics:reactor_frame[part=36,facing=north,lit=true]"
+        },
+        {
+          "id": "b1_0_0",
+          "state": "siliconics:reactor_frame[part=37,facing=north,lit=true]"
+        },
+        {
+          "id": "b1_0_6",
+          "state": "siliconics:reactor_frame[part=38,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_0_0",
+          "state": "siliconics:reactor_frame[part=4,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_0_6",
+          "state": "siliconics:reactor_frame[part=5,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_0_0",
+          "state": "siliconics:reactor_frame[part=6,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_0_6",
+          "state": "siliconics:reactor_frame[part=7,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_0_0",
+          "state": "siliconics:reactor_frame[part=8,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_0_6",
+          "state": "siliconics:reactor_frame[part=9,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_0_0",
+          "state": "siliconics:reactor_frame[part=39,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_0_6",
+          "state": "siliconics:reactor_frame[part=40,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_0_1",
+          "state": "siliconics:reactor_frame[part=41,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_0_2",
+          "state": "siliconics:reactor_frame[part=10,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_0_3",
+          "state": "siliconics:reactor_frame[part=11,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_0_4",
+          "state": "siliconics:reactor_frame[part=12,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_0_5",
+          "state": "siliconics:reactor_frame[part=42,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_1_1",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b0_1_2",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b0_1_3",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b0_1_4",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b0_1_5",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b1_1_0",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b1_1_6",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b2_1_0",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b2_1_6",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b3_1_0",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b3_1_6",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b4_1_0",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b4_1_6",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b5_1_0",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b5_1_6",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b6_1_1",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b6_1_2",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b6_1_3",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b6_1_4",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b6_1_5",
+          "state": "siliconics:quantum_glass[part=43]"
+        },
+        {
+          "id": "b0_2_1",
+          "state": "siliconics:reactor_frame[part=13,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_2_2",
+          "state": "siliconics:reactor_frame[part=14,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_2_3",
+          "state": "siliconics:reactor_frame[part=15,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_2_4",
+          "state": "siliconics:reactor_frame[part=16,facing=north,lit=true]"
+        },
+        {
+          "id": "b0_2_5",
+          "state": "siliconics:reactor_frame[part=17,facing=north,lit=true]"
+        },
+        {
+          "id": "b1_2_0",
+          "state": "siliconics:reactor_frame[part=18,facing=north,lit=true]"
+        },
+        {
+          "id": "b1_2_6",
+          "state": "siliconics:reactor_frame[part=19,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_2_0",
+          "state": "siliconics:reactor_frame[part=20,facing=north,lit=true]"
+        },
+        {
+          "id": "b2_2_6",
+          "state": "siliconics:reactor_frame[part=21,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_2_0",
+          "state": "siliconics:reactor_frame[part=22,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_2_6",
+          "state": "siliconics:reactor_frame[part=23,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_2_0",
+          "state": "siliconics:reactor_frame[part=24,facing=north,lit=true]"
+        },
+        {
+          "id": "b4_2_6",
+          "state": "siliconics:reactor_frame[part=25,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_2_0",
+          "state": "siliconics:reactor_frame[part=26,facing=north,lit=true]"
+        },
+        {
+          "id": "b5_2_6",
+          "state": "siliconics:reactor_frame[part=27,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_1",
+          "state": "siliconics:reactor_frame[part=28,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_2",
+          "state": "siliconics:reactor_frame[part=29,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_3",
+          "state": "siliconics:reactor_frame[part=30,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_4",
+          "state": "siliconics:reactor_frame[part=31,facing=north,lit=true]"
+        },
+        {
+          "id": "b6_2_5",
+          "state": "siliconics:reactor_frame[part=32,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_0_3",
+          "state": "siliconics:reactor_frame[part=33,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_1_3",
+          "state": "siliconics:reactor_frame[part=34,facing=north,lit=true]"
+        },
+        {
+          "id": "b3_2_3",
+          "state": "siliconics:reactor_core[facing=north,formed=true,lit=true]"
+        }
+      ],
+      "at": [
+        3,
+        2,
+        3
+      ]
+    }
+  ]
+}

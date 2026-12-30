@@ -79,3 +79,9 @@ its code and uses no recording.
 | `beep` | made by the script | | | | |
 | `boop` | made by the script | | | | |
 | `chime` | made by the script | | | | |
+| `reactor_loop` | made by the script | | | | |
+| `reactor_start` | made by the script | | | | |
+| `reactor_stop` | made by the script | | | | |
+| `tunnel_loop` | made by the script | | | | |
+| `tunnel_start` | made by the script | | | | |
+| `tunnel_stop` | made by the script | | | | |

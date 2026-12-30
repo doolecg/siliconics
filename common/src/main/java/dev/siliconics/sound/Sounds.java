@@ -99,7 +99,13 @@ public final class Sounds {
             /** An order was refused, or could not be planned. */
             BOOP = cue("boop", Volume.INTERFACE, 8),
             /** An order is finished. */
-            CHIME = cue("chime", Volume.INTERFACE, 8);
+            CHIME = cue("chime", Volume.INTERFACE, 8),
+            REACTOR_LOOP = cue("reactor_loop", Volume.MACHINES, 16),
+            REACTOR_START = cue("reactor_start", Volume.MACHINES, 16),
+            REACTOR_STOP = cue("reactor_stop", Volume.MACHINES, 16),
+            TUNNEL_LOOP = cue("tunnel_loop", Volume.MACHINES, 16),
+            TUNNEL_START = cue("tunnel_start", Volume.MACHINES, 16),
+            TUNNEL_STOP = cue("tunnel_stop", Volume.MACHINES, 16);
 
     /** The load at which a loop keeps the pitch it was made with, for a machine that only works or rests. */
     public static final double AS_MADE = 0.4;

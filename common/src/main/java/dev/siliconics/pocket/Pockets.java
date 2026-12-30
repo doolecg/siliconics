@@ -189,6 +189,12 @@ public final class Pockets {
             }
         }
     }
+    /** Loads a world. True once its creatures are there as well: the game reads them some time after the blocks, and does not find them until then. */
+    static boolean awake(MinecraftServer server, Pocket p) {
+        ServerLevel level = load(server, p);
+        return p.chunks().stream().allMatch(c -> level.areEntitiesLoaded(c.pack()) && level.isPositionEntityTicking(c.getWorldPosition()));
+    }
+    /** Check with {@link #awake} first, or creatures stay behind. */
     static boolean release(Pocket p, ServerLevel to, BlockPos low) {
         ServerLevel from = load(to.getServer(), p);
         if (!carry(from, p.low(), p, to, low)) return false;

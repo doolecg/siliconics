@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.jpg" alt="Siliconics. Enter the silicon age in your world. A base with a quantum computer in its clean room, server towers, terminals and fabricators, all joined by cables" width="100%">
+  <img src="docs/images/hero.jpg" alt="Siliconics. Enter the silicon age in your world. A base with an Arc Reactor, a quantum computer in its clean room, an open Quantum Tunnel, server towers, terminals and fabricators, all joined by cables" width="100%">
 </p>
 
 <p align="center">
@@ -93,6 +93,12 @@ Seal a clean room, cool a quantum computer, and it finds the cheapest way to cra
 Build on a pad and store it all on a world disk. Your quantum computer keeps it running.
 
 <p align="center"><img src="docs/images/world.gif" alt="A small factory goes from its pad onto a disk and comes back" width="100%"></p>
+
+### Go anywhere, power anything
+
+- **Quantum Tunnel:** a ring at each end joins two bases in any dimension. Network and power are shared, and players walk through.
+- **Arc Reactor:** up to 20,000 FE a tick from a Reactor Cell.
+- **Water, Lava and Cobblestone Drives:** endless supply for the whole network.
 
 ### More to build
 

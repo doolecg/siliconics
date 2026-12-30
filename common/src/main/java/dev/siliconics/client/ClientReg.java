@@ -61,6 +61,18 @@ public final class ClientReg {
     }
     public static ModelParts modelParts = (model, level, pos, state, random, out) -> model.collectParts(random, out);
 
+    /** A model that belongs to no block or item, such as a wheel that turns inside a machine. */
+    public static final class Loose implements Supplier<BlockStateModelPart> {
+        public final Identifier id;
+        /** Set by the loader. */
+        public Supplier<BlockStateModelPart> baked;
+        private Loose(Identifier id) { this.id = id; }
+        @Override public BlockStateModelPart get() { return baked.get(); }
+    }
+    public static final List<Loose> LOOSE = new ArrayList<>();
+    /** Has to be called before the loader reads models. */
+    public static Loose loose(Identifier id) { Loose l = new Loose(id); LOOSE.add(l); return l; }
+
     /** Key bindings for the loader to register, each with its category. */
     public static final List<KeyMapping> KEYS = new ArrayList<>();
 

@@ -10,9 +10,13 @@ import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.whole.WholeRenderer;
 import dev.siliconics.making.Making;
 import dev.siliconics.nas.NasFeature;
+import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.quantum.Quantum;
+import dev.siliconics.quantum.ShellBlocks;
+import dev.siliconics.whole.Glow;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -81,6 +85,9 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         Direction facing = Direction.NORTH;
         boolean lit;
         float time;
+        /** Of a cryostat: whether it stands in a whole quantum computer, how far the parts of that have turned, and whether its mist is near enough to see. */
+        boolean whole, warns, dust;
+        float rounds, power;
         /** Of a fabricator: what grows on the bed, how far it has grown, and how far the arm is out. */
         final ItemStackRenderState made = new ItemStackRenderState();
         ItemStack madeOf = ItemStack.EMPTY;
@@ -88,6 +95,9 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         /** Of a memory reader: what the light beside each port shows. */
         final MemoryReader.Slot[] sticks = new MemoryReader.Slot[MemoryReader.STICKS];
     }
+
+    /** The power of a quantum computer that has nearly reached the cold. The mist waits until it is there. */
+    private static final float COOLING = 0.55f;
 
     @Override public State createRenderState() { return new State(); }
 
@@ -98,6 +108,14 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         state.lit = bs.hasProperty(MachineBlock.LIT) && bs.getValue(MachineBlock.LIT);
         long ticks = entity.getLevel() != null ? entity.getLevel().getGameTime() : 0L;
         state.time = (ticks % 24000L) + partialTicks;
+        state.whole = bs.hasProperty(ShellBlocks.FORMED) && bs.getValue(ShellBlocks.FORMED);
+        if (state.whole) {
+            WholeRenderer.Motion motion = WholeRenderer.motion(entity, state.lit ? 1 : entity instanceof Cryostat c ? COOLING * c.rising() : 0, partialTicks);
+            state.warns = bs.getValue(Glow.WARN);
+            state.rounds = motion.rounds();
+            state.power = motion.power();
+            state.dust = WholeRenderer.dust(entity.getBlockPos(), camera);
+        }
         if (entity instanceof Fabricator f) {
             state.grown = f.grown(partialTicks);
             state.reach = f.reach(state.time, state.lit);
@@ -113,6 +131,10 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
     }
 
     @Override public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        if (state.whole) {
+            WholeRenderer.quantum(pose, out, camera, state.blockPos, state.lightCoords, state.rounds, state.power, state.lit, state.warns, state.dust);
+            return;
+        }
         pose.pushPose();
         pose.translate(0.5f, 0.0f, 0.5f);
         float yDeg = switch (state.facing) {

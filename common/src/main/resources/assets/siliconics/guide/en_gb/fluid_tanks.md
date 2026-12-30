@@ -12,6 +12,6 @@ A [Fluid Tank](item:fluid_tank) holds 64 buckets of one fluid. Tanks that touch 
 - Pipes of other mods work on every side.
 - A tank you pick up keeps its share.
 
-For endless water, use a [world card](page:world_card).
+For endless water, use a [Water Drive](item:water_drive) or a [world card](page:world_card).
 
 {recipe:fluid_tank}
