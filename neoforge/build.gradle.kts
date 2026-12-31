@@ -82,6 +82,11 @@ neoForge {
             // The test server leaves out the dimensions of mods, so a data pack adds ours to its preset.
             programArguments.addAll("--packs", file("gametest/packs").absolutePath)
             if (hasProperty("soak")) systemProperty("siliconicsSoakMinutes", (findProperty("soak") as String).ifBlank { "2" })
+            if (hasProperty("bases")) systemProperty("siliconicsBases", (findProperty("bases") as String).ifBlank { "10" })
+            if (hasProperty("team")) systemProperty("siliconicsTeam", (findProperty("team") as String).ifBlank { "10" })
+            if (hasProperty("windows")) systemProperty("siliconicsWindows", (findProperty("windows") as String).ifBlank { "6" })
+            if (hasProperty("restarts")) systemProperty("siliconicsRestarts", findProperty("restarts") as String)
+            if (hasProperty("seed")) systemProperty("siliconicsSeed", findProperty("seed") as String)
             if (hasProperty("benchmark")) systemProperty("siliconics.benchmark", "true")
         }
     }

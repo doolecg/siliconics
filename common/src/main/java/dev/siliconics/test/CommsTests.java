@@ -79,7 +79,7 @@ final class CommsTests {
     // ------------------------------------------------------------------ helpers
     private static MinecraftServer server(Bench b) { return b.h.getLevel().getServer(); }
     @SuppressWarnings("unchecked")
-    private static <T> void setting(String path, T value) { Config.all().stream().filter(o -> o.path.equals(path)).forEach(o -> ((Config.Option<T>) o).bind(() -> value)); }
+    static <T> void setting(String path, T value) { Config.all().stream().filter(o -> o.path.equals(path)).forEach(o -> ((Config.Option<T>) o).bind(() -> value)); }
 
     /** A computer with a radio card, and a dish four blocks south of it. */
     private record Base(Computer computer, Dish dish) {}
@@ -644,6 +644,9 @@ final class CommsTests {
             b.check(seen(b, menu).reading.mail().text().equals("Restart at noon") && seen(b, menu).unread == 0, "it cannot be read");
             press(b, c[1], DesktopMenu.DELETE, buf -> buf.writeVarLong(first.id()));
             b.check(seen(b, menu).letters.stream().noneMatch(l -> l.id() == first.id()), "it cannot be put away");
+            press(b, c[1], DesktopMenu.READ, buf -> buf.writeVarLong(-987_654));
+            press(b, c[1], DesktopMenu.DELETE, buf -> buf.writeVarLong(-987_655));
+            b.check(!c[1].os().mail().heard().contains(987_654L) && !c[1].os().mail().hidden().contains(987_655L), "made-up announcements are remembered");
             // Every inbox on the server shows it, also those of the tests that run beside this one.
             dev.siliconics.comms.CommsData.of(server).announcements().clear();
 

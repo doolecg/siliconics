@@ -8,15 +8,14 @@ import java.util.Map;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
-/** Keeps item keys that cannot be turned into stacks on the part that held them. */
+/** Keeps fluids, and item keys that cannot be turned into stacks, on the part that held them. */
 public final class TrayDrops {
     private TrayDrops() {}
 
     public static void add(Keys keys, Map<ResKey, Long> tray, ItemStack part, List<ItemStack> out) {
         Map<ResKey, Long> saved = new LinkedHashMap<>();
         tray.forEach((key, count) -> {
-            if (key.kind() != ResKey.Kind.ITEM) return;
-            ItemStack one = keys.stack(key, 1);
+            ItemStack one = key.kind() == ResKey.Kind.ITEM ? keys.stack(key, 1) : ItemStack.EMPTY;
             if (one.isEmpty()) {
                 saved.put(key, count);
                 return;

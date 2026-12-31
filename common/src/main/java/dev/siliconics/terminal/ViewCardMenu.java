@@ -1,5 +1,6 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.Keys;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import net.minecraft.core.NonNullList;
@@ -51,6 +52,7 @@ public final class ViewCardMenu extends SyncedMenu {
     }
 
     private void set(int slot, ItemStack sample) {
+        if (!sample.isEmpty() && !Keys.in(player.registryAccess()).fitsSample(sample)) return;
         samples.setItem(slot, sample.isEmpty() ? ItemStack.EMPTY : sample.copyWithCount(1));
         card.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(samples.getItems()));
     }

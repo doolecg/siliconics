@@ -4,7 +4,7 @@ import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.core.craft.Job;
-import dev.siliconics.gear.MapView;
+import dev.siliconics.core.net.NetMap;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Warning;
@@ -27,7 +27,8 @@ public final class Warnings {
     public record Row(boolean bad, Component text, Component where, @Nullable BlockPos at) {}
 
     private static final int MOST = 100;
-    private static final double NEARLY_FULL = 0.9, BUSY = 100;
+    /** A link is busy from the load that the network map shows as 100%, in its steps of five. */
+    private static final double NEARLY_FULL = 0.9, BUSY = 0.975;
 
     private Warnings() {}
 
@@ -61,6 +62,7 @@ public final class Warnings {
                 Component crash = Component.translatable(d.crashed());
                 if (own.stream().noneMatch(w -> w.text().equals(crash))) out.add(new Row(true, crash, PortPlate.nameOf(d), d.pos()));
             }
+            if (n.shut(d)) out.add(new Row(false, Text.of("warning.shut"), PortPlate.nameOf(d), d.pos()));
             for (Warning w : own) out.add(new Row(w.bad(), w.text(), PortPlate.nameOf(d), d.pos()));
         }
         links(n, self, out);
@@ -69,12 +71,14 @@ public final class Warnings {
     }
 
     private static void links(Network n, NetDevice self, List<Row> out) {
-        MapView map = MapView.of(n.networks, self.id());
-        for (MapView.Link l : map.links()) {
-            if (l.load() < BUSY) continue;
-            NetDevice from = n.networks.device(l.a()), to = n.networks.device(l.b());
-            if (from != null && to != null) out.add(new Row(false, Text.of("warning.busy", PortPlate.nameOf(to)), PortPlate.nameOf(from), from.pos()));
+        for (NetMap.Link l : NetMap.busy(n.networks.graph(), n.networks.meter(), self.id(), n.networks.now(), BUSY)) {
+            busy(n, l.a(), l.b(), out);
+            for (long tap : l.taps()) busy(n, l.a(), tap, out);
         }
+    }
+    private static void busy(Network n, long a, long b, List<Row> out) {
+        NetDevice from = n.networks.device(a), to = n.networks.device(b);
+        if (from != null && to != null) out.add(new Row(false, Text.of("warning.busy", PortPlate.nameOf(to)), PortPlate.nameOf(from), from.pos()));
     }
 
     static void write(RegistryFriendlyByteBuf buf, List<Row> rows) {

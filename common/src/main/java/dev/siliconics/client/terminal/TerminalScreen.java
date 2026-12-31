@@ -321,7 +321,7 @@ final class TerminalScreen extends SyncedScreen<TerminalMenu> {
         List<Component> lines = new ArrayList<>(e.lines());
         lines.add(Text.of("terminal.stored", Entries.amount(e.key(), e.count())));
         for (TerminalMenu.Place at : menu.places(e.mirrored.id())) lines.add(Text.of("terminal.place", Entries.amount(e.key(), at.count()), at.name()).copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        if (e.craftable()) lines.add(Text.of("terminal.can_craft"));
+        if (e.craftable()) lines.add(Text.of(e.count() == 0 ? "terminal.can_craft" : "terminal.craft_more"));
         return lines;
     }
 

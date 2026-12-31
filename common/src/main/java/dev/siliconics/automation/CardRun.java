@@ -146,6 +146,29 @@ final class CardRun {
         return (plate.inputSignal() > 0) == (rule == CardSettings.Redstone.NEEDS);
     }
 
+    private long askedAt = Long.MIN_VALUE;
+    private @Nullable Network askedIn;
+    private @Nullable Mode askedFor;
+    private boolean may;
+    /** Whether whoever placed the plate may do by hand what the card does. Asked once a second, as many cards look at each other in every run. */
+    boolean may() {
+        long now = device().networks().now();
+        Mode mode = settings().mode();
+        if (askedIn == device().network() && askedFor == mode && of == card() && now >= askedAt && now - askedAt < 20) return may;
+        askedAt = now;
+        askedIn = device().network();
+        askedFor = mode;
+        boolean stuff = switch (kind()) {
+            case ITEM, FLUID -> mode != Mode.SENSE && mode != Mode.ACCESS;
+            case WORLD -> mode != Mode.SENSE;
+            case MACHINE -> true;
+            case null, default -> false;
+        };
+        boolean one = kind() != CardKind.MACHINE;
+        return may = !stuff || (one && mode == Mode.EXPORT || device().networks().ownerAllows(device(), Right.INSERT))
+                && (one && mode == Mode.IMPORT || device().networks().ownerAllows(device(), Right.TAKE));
+    }
+
     int signal() {
         CardKind kind = kind();
         if (kind == null || of != card()) return 0;
@@ -166,6 +189,7 @@ final class CardRun {
         working = false;
         why = Why.NOTHING;
         if (!enabled()) { signal = input = 0; why = Why.PAUSED; }
+        else if (!may()) why = Why.NO_RIGHT;
         else switch (kind) {
             case REDSTONE -> { redstone(network); busy = true; }
             case ITEM, FLUID -> {
@@ -267,7 +291,7 @@ final class CardRun {
     /** Whether this card may move straight to or from another one, if there is a way between them. The move itself finds that out, since a route is dear to look for. */
     private boolean pairs(CardRun other, Mode mode) {
         // The book is as old as the network, and a card may have changed in this very tick.
-        return other != this && other.is(kind(), mode) && other.enabled() && meets(other);
+        return other != this && other.is(kind(), mode) && other.enabled() && other.may() && meets(other);
     }
 
     /**
@@ -480,7 +504,7 @@ final class CardRun {
     /** Offers the block to the network, unless another card there does so already. */
     void mount(@Nullable Network network, List<Mount> out) {
         CardKind kind = kind();
-        if (network == null || (kind != CardKind.ITEM && kind != CardKind.FLUID) || settings().mode() != Mode.STORE || CardBook.of(network).store(this) != this) return;
+        if (network == null || (kind != CardKind.ITEM && kind != CardKind.FLUID) || settings().mode() != Mode.STORE || !may() || CardBook.of(network).store(this) != this) return;
         if (store == null || of != card()) {
             clear();
             of = card();
@@ -806,8 +830,13 @@ final class CardRun {
             }
             if (!(Keys.item(key) instanceof BlockItem) || network.extract(device(), port(), vlan, key, 1, true) < 1) continue;
             ItemStack stack = keys.stack(key, 1);
-            boolean placed = Platform.GET.place(level, at, plate.direction(), stack, owner);
-            // Whatever was not used up goes back.
+            boolean placed = false;
+            try {
+                placed = Platform.GET.place(level, at, plate.direction(), stack, owner);
+            } catch (RuntimeException e) {
+                Siliconics.LOG.error("Placing {} at {} failed", key.id(), at, e);
+            }
+            // Whatever was not used up goes back, also when the block of another mod throws.
             keep(network, List.of(stack));
             if (!placed) continue;
             network.worked(1);
@@ -901,7 +930,7 @@ final class CardRun {
     }
 
     // ------------------------------------------------------------------ machines
-    List<Recipe> recipes() { return kind() == CardKind.MACHINE && enabled() ? known() : List.of(); }
+    List<Recipe> recipes() { return kind() == CardKind.MACHINE && enabled() && may() ? known() : List.of(); }
 
     /** What the recipes were read from, all of which is replaced and never changed in place, and what came of it. */
     private record Read(ItemStack card, @Nullable Object sticks, String group, List<Recipe> shared, List<RecipeFiles.File> files, List<Recipe> recipes, Set<ResKey> makes) {}

@@ -40,7 +40,7 @@ public final class ReactorMenu extends SyncedMenu {
         playerSlots(inventory, Layout.playerX(WIDTH), PLAYER_Y);
     }
 
-    private boolean mayChange() { return reactor == null || player instanceof ServerPlayer p && reactor.allows(p, Right.MANAGE); }
+    private boolean mayChange() { return reactor == null || player instanceof ServerPlayer p && reactor.allows(p, Right.MANAGE) && Remote.near(p, reactor); }
     @Override protected boolean seats(int slot) { return slot == ReactorEntity.CELL || super.seats(slot); }
     @Override public boolean stillValid(Player player) { return reactor == null || Remote.stillValid(player, reactor.device()); }
 

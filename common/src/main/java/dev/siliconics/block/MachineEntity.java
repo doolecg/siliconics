@@ -9,6 +9,8 @@ import dev.siliconics.network.Networks;
 import dev.siliconics.network.Owned;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.rack.Rack;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -136,8 +138,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     @Override public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
         if (!(level instanceof ServerLevel server)) return;
+        Networks n = Networks.of(server.getServer());
+        List<NetDevice> going = new ArrayList<>();
+        devices(going::add);
+        n.leaving(going);
         breaking(server);
-        devices(Networks.of(server.getServer())::remove);
+        devices(n::remove);
         if (upgrades() != null) Containers.dropContents(level, pos, upgrades());
         broken(server, pos);
     }

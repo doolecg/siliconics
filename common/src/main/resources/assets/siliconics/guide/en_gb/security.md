@@ -7,6 +7,8 @@ items: access_key, intrusion_kit
 ---
 Other players only do what you allow. Use an [Access Key](item:access_key) on any device to set [rights](page:router).
 
+A [card](page:port_plates) and a [job](page:tasks) of a computer only do what the player who placed them may do.
+
 {recipe:access_key}
 
 ## Hacking

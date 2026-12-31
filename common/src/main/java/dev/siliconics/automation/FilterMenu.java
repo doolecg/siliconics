@@ -150,6 +150,7 @@ public final class FilterMenu extends SyncedMenu {
 
     /** What a filter slot does with what it is given. */
     private void give(int slot, ItemStack held) {
+        if (!held.isEmpty() && !Keys.in(player.registryAccess()).fitsSample(held)) return;
         if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
         else sample(slot, held);
     }
@@ -180,8 +181,7 @@ public final class FilterMenu extends SyncedMenu {
     @Override public ItemStack quickMoveStack(Player who, int index) {
         ItemStack stack = slots.get(index).getItem();
         if (source == null || stack.isEmpty()) return ItemStack.EMPTY;
-        if (advanced) shown.setItem(0, stack.copyWithCount(1));
-        else sample(Filter.SAMPLES, stack);
+        give(advanced ? 0 : Filter.SAMPLES, stack);
         return ItemStack.EMPTY;
     }
 

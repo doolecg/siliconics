@@ -322,6 +322,9 @@ public final class DesktopMenu extends PcMenu {
     }
     private void saved() { OsDrives.of(computer.networks().server()).setDirty(); }
 
+    /** Whether the server said this. What was read and hidden is saved, so numbers that a client makes up must not get in. */
+    private boolean announced(long id) { return announcements(computer.os()).anyMatch(a -> a.id() == id); }
+
     @Override protected boolean own(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {
         if (action == OPEN) {
             app = buf.readEnum(App.class);
@@ -333,7 +336,7 @@ public final class DesktopMenu extends PcMenu {
         // Whoever may look may read, but only for those who run the computer is it then read.
         if (action == READ) {
             opened = buf.readVarLong();
-            if (allows(Right.MANAGE) && (opened > 0 ? box.read(opened) : box.heard().add(-opened))) saved();
+            if (allows(Right.MANAGE) && (opened > 0 ? box.read(opened) : announced(-opened) && box.heard().add(-opened))) saved();
             return true;
         }
         if (action == ANSWER) {
@@ -351,7 +354,7 @@ public final class DesktopMenu extends PcMenu {
             }
             case DELETE -> {
                 long id = buf.readVarLong();
-                if (id > 0 ? !box.delete(id) : !box.hidden().add(-id)) return false;
+                if (id > 0 ? !box.delete(id) : !announced(-id) || !box.hidden().add(-id)) return false;
                 saved();
             }
             case CONTACT -> {
