@@ -141,7 +141,7 @@ final class SoakTest {
 
     private void reload() {
         b.check(b.networks().loaded().isEmpty() && b.networks().running().isEmpty(), "unloaded devices or networks are still live");
-        restart();
+        restart(b);
         force(true);
         loaded = true;
         restarts++;
@@ -157,8 +157,8 @@ final class SoakTest {
     }
 
     /** Forget just the network and drive data in the live saved-data cache, then let the usual loader open them. */
-    private void restart() {
-        var server = level.getServer();
+    static void restart(Bench b) {
+        var server = b.h.getLevel().getServer();
         var files = server.overworld().getDataStorage();
         files.saveAndJoin();
         Networks old = b.networks();

@@ -42,8 +42,9 @@ final class TrayDropTests {
         var side = Direction.NORTH;
         var unknown = new ResKey(ResKey.Kind.ITEM, "removed_mod:old_part", "{\"removed_mod:mark\":7}");
         var missingComponent = new ResKey(ResKey.Kind.ITEM, "minecraft:stone", "{\"removed_mod:mark\":8}");
-        var expected = Map.of(unknown, 71L, missingComponent, 1L);
-        var tray = Map.of(unknown, 71L, missingComponent, 1L, b.key("minecraft:stone"), 3L);
+        var water = ResKey.fluid("minecraft:water");
+        var expected = Map.of(unknown, 71L, missingComponent, 1L, water, 250L);
+        var tray = Map.of(unknown, 71L, missingComponent, 1L, water, 250L, b.key("minecraft:stone"), 3L);
         b.fine(Laying.place(b.player, at, side, kind, new ItemStack(kind.item().get()), 0));
         var cable = b.bundle(pos);
         var part = cable.part(side);

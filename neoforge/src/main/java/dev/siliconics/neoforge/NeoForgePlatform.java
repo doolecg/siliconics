@@ -237,20 +237,26 @@ public final class NeoForgePlatform implements Platform {
             private @Nullable ResourcePort itemPort, fluidPort;
             private @Nullable EnergyPort energyPort;
 
+            /** The next block may lie in a chunk that is on its way out, where changes are no longer saved. */
+            private boolean gone() { return !level.isLoaded(pos); }
+
             // A whole network comes before the few slots that the same block may show as well.
             @Override public @Nullable ResourcePort items() {
+                if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
                 var now = items.getCapability();
                 if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess()); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
+                if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
                 var now = fluids.getCapability();
                 if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : HandlerPort.fluids(now, level.registryAccess()); }
                 return fluidPort;
             }
             @Override public @Nullable EnergyPort energy() {
+                if (gone()) return null;
                 var now = energy.getCapability();
                 if (now != lastEnergy) { lastEnergy = now; energyPort = now == null ? null : new HandlerEnergy(now); }
                 return energyPort;

@@ -27,6 +27,24 @@ class NetMapTest {
                 NetMap.capture(graph, meter, 45, 1).devices().stream().map(NetMap.Node::position).toList());
     }
 
+    @Test void busyLinksAreThoseOfTheMap() {
+        var graph = new NetGraph();
+        for (int id = 1; id <= 5; id++) graph.addDevice(new Device(id, Role.SWITCH, 4));
+        graph.addRun(new Run(3, new PortRef(1, 0), new PortRef(2, 0), CableType.CAT5E, 1, List.of(5L)));
+        graph.addRun(new Run(2, new PortRef(2, 1), new PortRef(3, 0), CableType.CAT6A, 1, List.of()));
+        graph.addRun(new Run(9, new PortRef(1, 1), new PortRef(2, 2), CableType.POWER, 1, List.of()));
+        graph.addBridge(1, 3, 4, 1);
+        var meter = new LinkMeter();
+        meter.use(graph.path(1, 4).orElseThrow(), 16, 0);
+        var all = NetMap.capture(graph, meter, 1, 0).links();
+        for (double load : new double[] {0, 0.2, 0.5, 0.975, 2}) {
+            assertEquals(all.stream().filter(l -> l.load() >= load).toList(), NetMap.busy(graph, meter, 1, 0, load), "load " + load);
+        }
+        assertEquals(3, all.size());
+        assertFalse(NetMap.busy(graph, meter, 1, 0, 0.975).isEmpty());
+        assertTrue(NetMap.busy(graph, meter, 1, 0, 0.975).size() < 3);
+    }
+
     @Test void buildsAndRoutesFiveThousandDevices() {
         var graph = new NetGraph();
         int count = 5_000;

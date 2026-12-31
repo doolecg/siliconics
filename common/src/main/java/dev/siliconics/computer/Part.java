@@ -39,6 +39,9 @@ public record Part(PartType type, int tier, Map<String, Double> stats, Optional<
             TYPE.fieldOf("type").forGetter(Part::type), Codec.intRange(0, 100).optionalFieldOf("tier", 1).forGetter(Part::tier),
             Codec.unboundedMap(Codec.STRING, Codec.doubleRange(0, 1e15)).fieldOf("stats").forGetter(Part::stats), SOURCE.optionalFieldOf("source").forGetter(Part::source)).apply(i, Part::new));
 
+    // Made fixed once here, or every look at a part would copy them.
+    public Part { stats = Map.copyOf(stats); }
+
     /** The figures of this item, or null if it is not a computer part. */
     public static @Nullable PartSpec of(HolderLookup.@Nullable Provider registries, ItemStack stack) {
         if (registries == null || stack.isEmpty()) return null;
