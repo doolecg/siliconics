@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.NbtException;
+import net.minecraft.nbt.ReportedNbtException;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -70,7 +72,7 @@ public final class Packets {
         if (handler == null) return;
         try {
             handler.accept(from, unpack(from.registryAccess(), message.data()));
-        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException e) {
+        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException | NbtException | ReportedNbtException e) {
             Siliconics.LOG.warn("Ignored a malformed {} message from {}: {}", message.channel(), from.getScoreboardName(), e.toString());
         }
     }

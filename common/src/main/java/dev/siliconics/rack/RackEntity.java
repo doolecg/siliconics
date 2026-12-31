@@ -207,6 +207,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         n.attach(this);
         if (!player.mayInteract(server, getBlockPos())) return "siliconics.lay.protected";
         if (!n.allows(player, a.id(), Right.REWIRE) || !n.allows(player, b.id(), Right.REWIRE)) return "siliconics.refused.rewire";
+        if (type.carriesData() && !n.mayJoin(player, a.id(), b.id())) return "siliconics.refused.older";
         OptionalInt p = n.freePort(a, type), q = n.freePort(b, type);
         if (p.isEmpty() || q.isEmpty()) return Laying.full(p.isEmpty() ? a : b, type);
         var cell = RunInfo.cell(getBlockPos());
@@ -462,6 +463,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             }
         }
         for (ItemStack lead : pull(f.device)) if (!player.isCreative()) player.getInventory().placeItemBackInInventory(lead);
+        n.leaving(List.of(f.device));
         release(f.device);
         ItemStack stack = pack(f, server);
         n.remove(f.device);

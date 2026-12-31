@@ -1,8 +1,10 @@
 package dev.siliconics.network;
 
+import dev.siliconics.Keys;
 import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.core.comms.Limiter;
 import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Planner;
@@ -28,8 +30,10 @@ import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
 
 /** Plans and runs craft jobs with the recipes that the devices of a network offer. */
@@ -153,6 +157,12 @@ public final class CraftRunner {
 
     CraftRunner(Networks networks) { this.networks = networks; }
 
+    /** Each plan copies what the network holds, and one that began cannot be stopped, so nobody may ask for them without end. */
+    private static final int PLANS = 120;
+    private final Limiter<UUID> planners = new Limiter<>();
+    /** Whether this player may have one more plan worked out now. Ask once for each plan. */
+    public boolean mayPlan(Player by) { return planners.take(by.getUUID(), PLANS, networks.now()); }
+
     public List<Maker> makers(Network n) { return n.all(Maker.class); }
 
     /** All recipes of a network, by what they make. Safe to read from another thread. */
@@ -170,6 +180,7 @@ public final class CraftRunner {
         long at = Long.MIN_VALUE;
         @Nullable Index from;
         Set<ResKey> keys = Set.of();
+        boolean failed;
     }
 
     /**
@@ -183,7 +194,14 @@ public final class CraftRunner {
         if (c.from != now || n.now() - c.at >= 20 || n.now() < c.at) {
             c.from = now;
             c.at = n.now();
-            c.keys = Set.copyOf(book(n).keySet());
+            try {
+                c.keys = Set.copyOf(book(n).keySet());
+                c.failed = false;
+            } catch (RuntimeException e) {
+                // Open terminals ask this in every tick of their player, where an error would stop the server. The last list stays.
+                if (!c.failed) Siliconics.LOG.error("The recipes of network {} could not be read", n.id, e);
+                c.failed = true;
+            }
         }
         return c.keys;
     }
@@ -257,6 +275,20 @@ public final class CraftRunner {
     public void cancel(Network n, Job job) {
         job.cancel(host(n, true));
         networks.setDirty();
+    }
+
+    /** Ends a job that no machine can carry on. What it holds goes back to storage, and to the ground where that has no room. */
+    void abandon(@Nullable Network n, Job job, ServerLevel level, BlockPos pos) {
+        ordered.remove(job);
+        if (n != null) cancel(n, job);
+        Keys keys = Keys.in(level.registryAccess());
+        // As it would be saved, which counts what a fabricator has on its bed.
+        job.save().held().forEach((key, amount) -> {
+            if (key.kind() != ResKey.Kind.ITEM) return;
+            ItemStack one = keys.stack(key, 1);
+            for (long left = one.isEmpty() ? 0 : amount; left > 0; left -= one.getMaxStackSize())
+                Block.popResource(level, pos, one.copyWithCount((int) Math.min(left, one.getMaxStackSize())));
+        });
     }
 
     void advance(Network n) {

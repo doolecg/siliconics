@@ -74,6 +74,7 @@ public final class Tunnels extends Saves.Data {
         if (reach != null) return reach;
         if (!player.mayInteract(here, at.pos()) || !player.mayInteract(there, other.pos())) return "siliconics.link.protected";
         if (!n.allows(player, end.device().id(), Right.REWIRE) || !n.allows(player, far.id(), Right.REWIRE)) return "siliconics.refused.rewire";
+        if (!n.mayJoin(player, end.device().id(), far.id())) return "siliconics.refused.older";
         long from = end.receiver() ? far.id() : end.device().id(), to = end.receiver() ? end.device().id() : far.id();
         Tunnels data = of(server);
         Way old = data.ways.get(to);
@@ -86,6 +87,7 @@ public final class Tunnels extends Saves.Data {
         if (Wholes.TUNNEL_LOADS.get()) {
             loadAround(here, at.pos(), true);
             loadAround(there, other.pos(), true);
+            for (long id : new long[] {from, to}) if (n.device(id) != null && n.device(id).host instanceof TunnelEnd e) e.asked();
         }
         for (long id : new long[] {from, to}) changed(n, id);
         return null;

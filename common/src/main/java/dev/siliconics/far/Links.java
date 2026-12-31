@@ -77,6 +77,7 @@ public final class Links {
             return refused == null ? REQUESTED : refused;
         }
         if (banned(target.block())) return "siliconics.link.banned";
+        for (Networks.Entry e : List.copyOf(n.entries())) if (e.pos().equals(to) && !n.mayJoin(player, link.device().id(), e.id())) return "siliconics.refused.older";
         FarData data = FarData.of(server);
         if (FarData.isLink(target.block())) {
             FarData.Bound other = data.links.get(to);

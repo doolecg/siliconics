@@ -6,6 +6,7 @@ import dev.siliconics.cable.CableEntity;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.cron.Clock;
+import dev.siliconics.core.security.Right;
 import dev.siliconics.network.Network;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +25,7 @@ final class TasksTests {
     private TasksTests() {}
 
     static void register() {
+        SharedGameTests.add("taskNeedsRightsOfItsOwner", 160, TasksTests::taskNeedsRightsOfItsOwner);
         SharedGameTests.add("taskMovesBothWays", 120, TasksTests::taskMovesBothWays);
         SharedGameTests.add("taskStaysOnItsNetwork", 120, TasksTests::taskStaysOnItsNetwork);
         SharedGameTests.add("taskFollowsTheClock", 160, TasksTests::taskFollowsTheClock);
@@ -80,6 +82,29 @@ final class TasksTests {
             b.same(b.network(c).count(b.key("minecraft:iron_ingot")), 40, "iron stored again");
             state(b, c, 1, Crontab.State.DONE);
             state(b, c, 2, Crontab.State.FAILED);
+            h.succeed();
+        });
+    }
+
+    private static void taskNeedsRightsOfItsOwner(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer c = setUp(b);
+        CardsTests.join(new Bench(h), plate(b, B, Direction.NORTH).device(), A.east(8));
+        h.runAfterDelay(5, () -> {
+            store(b, c, "minecraft:iron_ingot", 40);
+            CardsTests.lock(b, c, Right.VIEW, Right.REWIRE);
+            run(c, 0, "every 72000 ticks do\nmove 24 iron_ingot from store to chest");
+            run(c, 1, "every 72000 ticks do\ncraft 4 stick");
+        });
+        h.runAfterDelay(50, () -> {
+            state(b, c, 0, Crontab.State.FAILED);
+            state(b, c, 1, Crontab.State.FAILED);
+            b.same(b.network(c).count(b.key("minecraft:iron_ingot")), 40, "iron stored");
+            CardsTests.lock(b, c, Right.REWIRE, Right.TAKE);
+            run(c, 2, "every 72000 ticks do\nmove 24 iron_ingot from store to chest");
+        });
+        h.runAfterDelay(110, () -> {
+            b.same(chest(h, B).countItem(Items.IRON_INGOT), 24, "iron in the chest");
             h.succeed();
         });
     }

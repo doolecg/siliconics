@@ -653,6 +653,8 @@ final class NasTests {
             act(theirs, stranger, NasMenu.MAKE, buf -> { buf.writeVarInt(RaidLevel.RAID1.ordinal()); buf.writeVarInt(0b11); });
             r.b.same(nas.arrays().size(), 0, "arrays made by a stranger");
             r.b.check(!theirs.slots.getFirst().mayPickup(stranger), "a stranger can eject a drive");
+            stranger.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(A)));
+            r.b.check(!theirs.stillValid(stranger), "the screen stays open without the right to look");
             act(theirs, stranger, NasMenu.SPARE, buf -> buf.writeVarInt(0));
             act(theirs, stranger, NasMenu.SCHEDULE, buf -> buf.writeVarInt(Nas.Schedule.HOURLY.ordinal()));
             r.b.check(nas.schedule() == Nas.Schedule.OFF, "a stranger set the schedule");

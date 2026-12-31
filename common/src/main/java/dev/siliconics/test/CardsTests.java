@@ -25,7 +25,10 @@ import dev.siliconics.core.craft.Ingredient;
 import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.Plan;
 import dev.siliconics.core.craft.Recipe;
+import dev.siliconics.core.security.Access;
+import dev.siliconics.core.security.Right;
 import dev.siliconics.energy.EnergyStore;
+import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
 import dev.siliconics.platform.Platform;
@@ -116,6 +119,7 @@ final class CardsTests {
         SharedGameTests.add("brokenTargetLosesNothing", 100, CardsTests::brokenTargetLosesNothing);
         SharedGameTests.add("unpoweredStorageKeepsChest", 200, CardsTests::unpoweredStorageKeepsChest);
         SharedGameTests.add("unloadedPlatePausesSafely", 200, CardsTests::unloadedPlatePausesSafely);
+        for (Mode mode : List.of(Mode.IMPORT, Mode.EXPORT, Mode.STORE)) SharedGameTests.add("cardNeedsRightsOfItsOwner_" + mode.name().toLowerCase(java.util.Locale.ROOT), 160, h -> cardNeedsRightsOfItsOwner(h, mode));
         SharedGameTests.add("filterModulesWidenAndLoosen", 20, CardsTests::filterModulesWidenAndLoosen);
         SharedGameTests.add("cardsClickIntoPlates", 120, CardsTests::cardsClickIntoPlates);
     }
@@ -1140,6 +1144,44 @@ final class CardsTests {
                 b.same(held(l.chest, Items.COBBLESTONE), 0, "left in the chest with power back");
                 b.same(b.network(l.computer).count(b.key("minecraft:cobblestone")), 8, "stored");
                 h.succeed();
+            });
+        });
+    }
+
+    /** Another player gets the network, with a computer and a drive of their own on it. Not behind a computer, as that passes nothing on. */
+    static void join(Bench owner, NetDevice in, BlockPos at) {
+        Computer c = owner.computer(at, "ssd");
+        owner.networks().bridge(owner.networks().newRunId(), in, c, 10);
+        owner.networks().setAccess(in.id(), Access.ownedBy(owner.player.getUUID()));
+    }
+    /** Gives the player who placed the rest these rights on that network. */
+    static void lock(Bench b, NetDevice in, Right... rights) {
+        b.networks().setAccess(in.id(), b.networks().access(in.id()).withPlayer(b.player.getUUID(), java.util.Set.of(rights)));
+    }
+
+    /** Whoever may only rewire can connect a plate, but nothing goes through it. */
+    private static void cardNeedsRightsOfItsOwner(GameTestHelper h, Mode mode) {
+        Bench b = new Bench(h);
+        Line l = line(b);
+        ResKey stone = b.key("minecraft:cobblestone"), dirt = b.key("minecraft:dirt");
+        join(new Bench(h), l.plate.device(), A.east(8));
+        h.runAfterDelay(5, () -> {
+            b.same(b.network(l.computer).insert(null, 0, stone, 8, true), 8, "cobblestone put in");
+            l.chest.setItem(0, new ItemStack(Items.DIRT, 8));
+            lock(b, l.computer, Right.VIEW, Right.REWIRE);
+            fit(b, l.plate, card("item_card", mode(mode), "stack_module"));
+            h.runAfterDelay(60, () -> {
+                b.check(l.plate.device().network() == b.network(l.computer), "the plate is not connected");
+                b.same(b.network(l.computer).count(stone), 8, "cobblestone stored without the rights");
+                b.same(b.network(l.computer).count(dirt), 0, "dirt stored without the rights");
+                b.same(held(l.chest, Items.DIRT), 8, "dirt in the chest without the rights");
+                if (mode == Mode.STORE) lock(b, l.computer, Right.REWIRE, Right.INSERT, Right.TAKE);
+                else lock(b, l.computer, Right.REWIRE, mode == Mode.IMPORT ? Right.INSERT : Right.TAKE);
+                h.runAfterDelay(80, () -> {
+                    b.same(b.network(l.computer).count(dirt), mode == Mode.EXPORT ? 0 : 8, "dirt stored with the rights");
+                    b.same(held(l.chest, Items.COBBLESTONE), mode == Mode.EXPORT ? 8 : 0, "cobblestone in the chest with the rights");
+                    h.succeed();
+                });
             });
         });
     }

@@ -7,6 +7,7 @@ import dev.siliconics.core.craft.JobBoard;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.net.Path;
 import dev.siliconics.core.security.Access;
+import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.Capacity;
 import dev.siliconics.core.sim.Demand;
 import dev.siliconics.core.sim.Load;
@@ -106,10 +107,17 @@ public final class Network {
     }
 
     // ------------------------------------------------------------------ storage
+    private final Set<NetDevice> shut = new java.util.HashSet<>();
+    /** Whether the drives of a device are left out, because whoever placed it may not move things here. */
+    public boolean shut(NetDevice d) { return shut.contains(d); }
+
     private void remount() {
         for (NetDevice d : devices) {
             try {
-                mounts.addAll(d.mounts());
+                List<Mount> stores = d.mounts();
+                // What goes on the drives of a player leaves with them, so only those who may take things add drives.
+                if (stores.isEmpty() || networks.ownerAllows(d, Right.INSERT) && networks.ownerAllows(d, Right.TAKE)) mounts.addAll(stores);
+                else shut.add(d);
             } catch (RuntimeException | LinkageError e) {
                 d.stopped("Listing stores", e);
             }
@@ -389,6 +397,11 @@ public final class Network {
             NetDevice d = due.device();
             if (d.due != due.tick() || d.network != this) continue;
             d.due = Long.MAX_VALUE;
+            // On its way out, a chunk is no longer saved after a change. What a card took from a chest there would come back with it.
+            if (!d.level().isLoaded(d.pos())) {
+                schedule(d, now + 20);
+                continue;
+            }
             runs++;
             int next;
             networks.storage().working(d);

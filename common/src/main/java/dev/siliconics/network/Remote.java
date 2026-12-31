@@ -36,8 +36,10 @@ public final class Remote {
     public static boolean stillValid(Player player, NetDevice d) {
         // A device without an id is gone, even if its block, a rack, still stands.
         if (d.host.isRemoved() || d.id() == 0) return false;
+        // Also for someone beside it, whose right may have been taken away since the screen opened.
+        if (!d.networks().allows(player, d.id(), Right.VIEW)) return false;
         if (near(player, d.host)) return true;
         Integer menu = OPENED.get(player);
-        return menu != null && menu == player.containerMenu.containerId && d.networks().allows(player, d.id(), Right.VIEW);
+        return menu != null && menu == player.containerMenu.containerId;
     }
 }

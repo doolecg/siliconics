@@ -83,6 +83,7 @@ public final class DishEntity extends MachineEntity implements MenuProvider, Aud
         /** Points the antenna and shows whether the link works. */
         void show(int turn) {
             BlockPos at = pos();
+            if (!level().isLoaded(at)) return;
             for (BlockPos half : new BlockPos[] {at, at.above()}) {
                 BlockState s = level().getBlockState(half);
                 if (!(s.getBlock() instanceof DishBlock) || s.getValue(DishBlock.HALF) != (half == at ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)) continue;

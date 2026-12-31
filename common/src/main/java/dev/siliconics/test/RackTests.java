@@ -1,6 +1,7 @@
 package dev.siliconics.test;
 
 import dev.siliconics.Hooks;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.block.BoxSource;
 import dev.siliconics.block.ModelBox;
 import dev.siliconics.cable.LayState;
@@ -57,6 +58,7 @@ final class RackTests {
         SharedGameTests.add("emptyUnitKeepsSettings", 60, RackTests::emptyUnitKeepsSettings);
         SharedGameTests.add("crafterGivesBackContents", 100, RackTests::crafterGivesBackContents);
         SharedGameTests.add("unitKeepsDrivesWhenMoved", 80, RackTests::unitKeepsDrivesWhenMoved);
+        SharedGameTests.add("orderWaitsForUnitTakenOut", 400, RackTests::orderWaitsForUnitTakenOut);
         SharedGameTests.add("rackKeepsCablesApart", 60, RackTests::rackKeepsCablesApart);
         SharedGameTests.add("leadsJoinUnits", 80, RackTests::leadsJoinUnits);
         SharedGameTests.add("leadsComeBack", 60, RackTests::leadsComeBack);
@@ -376,6 +378,37 @@ final class RackTests {
             Hooks.CRAFTED.forEach(hook -> hook.accept(b.player, item));
             b.same(b.player.getInventory().countItem(Bench.stack("psu_gold", 1).getItem()) - before, 1, "power supplies handed back");
             h.succeed();
+        });
+    }
+
+    /** The order stays with the machines that are left, and goes on once the server with the drive is back. */
+    private static void orderWaitsForUnitTakenOut(GameTestHelper h) {
+        Bench b = bench(h);
+        RackEntity rack = rack(b, RACK);
+        Computer c = server(b, rack, 0);
+        c.setItem(Computer.SATA, Bench.stack("ssd", 1));
+        power(b, rack, RACK, GEN);
+        b.machine("fabricator", PC, Direction.SOUTH);
+        b.fine(enter(b, CableType.CAT5E, PC, Direction.NORTH, RACK));
+        b.fine(rack.lead(b.player, RackEntity.SOCKET, 0, CableType.CAT6A));
+        var planks = b.key("minecraft:oak_planks");
+        h.runAfterDelay(40, () -> {
+            b.check(RecipeFiles.install(b.network(c), h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:stick", 4, true, "", List.of(), "minecraft:oak_planks", 2)), "the recipe was not installed");
+            b.network(c).insert(null, 0, planks, 16, true);
+            h.runAfterDelay(5, () -> {
+                CardsTests.start(b, b.network(c), b.key("minecraft:stick"), 8);
+                b.same(b.network(c).count(planks), 12, "planks left while the order runs");
+                b.fine(rack.take(b.player, 0));
+                Computer again = (Computer) fit(b, rack, carried(b, "rack_server").copy(), 5);
+                b.player.getInventory().clearContent();
+                b.fine(rack.lead(b.player, RackEntity.SOCKET, 5, CableType.CAT6A));
+                h.runAfterDelay(240, () -> {
+                    b.same(b.network(again).count(planks), 12, "planks on the drive");
+                    b.same(b.network(again).count(b.key("minecraft:stick")), 8, "sticks on the drive");
+                    b.check(b.network(again).jobs().jobs().isEmpty(), "the order is still open");
+                    h.succeed();
+                });
+            });
         });
     }
 

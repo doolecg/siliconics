@@ -25,6 +25,7 @@ public final class Dishes {
         Networks.Entry other = n.entry(partner);
         if (other == null || !other.kind().equals(Dish.KIND) || partner == dish.id()) return "siliconics.dish.gone";
         if (!n.allows(player, partner, Right.REWIRE)) return "siliconics.refused.rewire";
+        if (!n.mayJoin(player, dish.id(), partner)) return "siliconics.refused.older";
         FarData data = FarData.of(n.server());
         if (MessageLinks.taken(n, dish.id()) || MessageLinks.taken(n, partner)) return "siliconics.dish.taken";
         GlobalPos here = n.entry(dish.id()).pos();
