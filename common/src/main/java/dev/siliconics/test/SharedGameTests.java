@@ -31,6 +31,21 @@ public final class SharedGameTests {
             SoakTest.register(soak);
             return;
         }
+        String bases = System.getProperty("siliconicsBases");
+        if (bases != null) {
+            BasesTest.register(bases);
+            return;
+        }
+        String windows = System.getProperty("siliconicsWindows");
+        if (windows != null) {
+            WindowsTest.register(windows);
+            return;
+        }
+        String team = System.getProperty("siliconicsTeam");
+        if (team != null) {
+            TeamTest.register(team);
+            return;
+        }
         if (Boolean.getBoolean("siliconics.benchmark")) {
             HardeningTests.benchmark();
             return;

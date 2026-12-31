@@ -93,6 +93,8 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private boolean look = true, started;
     /** Whether it keeps the chunks round it loaded, and whether portable terminals reach it from anywhere. */
     private boolean keeping, remote;
+    /** Whether the chunks were asked for or let go since this loaded. */
+    private boolean sure;
     private int bridge, total;
     private List<Integer> portBridges = List.of();
     /** Water in the cooling tank, in thousandths of a bucket. */
@@ -257,7 +259,9 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
 
     /** A world or a tunnel it runs goes on while nobody is near, and a portable terminal asks from far away, so the computer, its room and its power have to as well. */
     private void keep(ServerLevel level, boolean on) {
-        if (keeping == on) return;
+        // What was saved may differ from what the game keeps loaded, after a kill between the two saves.
+        if (keeping == on && sure) return;
+        sure = true;
         keeping = on;
         setChanged();
         loadAround(level, getBlockPos(), on);

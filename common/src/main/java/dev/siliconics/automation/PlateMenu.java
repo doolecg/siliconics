@@ -224,7 +224,7 @@ public final class PlateMenu extends SyncedMenu {
 
     @Override public boolean stillValid(Player player) {
         if (hand != null) return player.getItemInHand(hand) == held && !held.isEmpty();
-        return plate == null || !plate.cable.isRemoved() && plate.cable.part(plate.side) == plate
+        return plate == null || !plate.cable.isRemoved() && allows(Right.VIEW) && plate.cable.part(plate.side) == plate
                 && player.canInteractWithBlock(plate.cable.getBlockPos(), 4);
     }
 
@@ -441,7 +441,7 @@ public final class PlateMenu extends SyncedMenu {
             if (kind == CardKind.WORLD && key != null && key.kind() == ResKey.Kind.GAS) key = null;
             // For a world card a bucket stands for what is in it, unless it clicks with it.
             if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
-            if (key == null || samples.contains(key)) return s;
+            if (key == null || samples.contains(key) || !Keys.in(player.registryAccess()).fitsSample(given)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);
         }

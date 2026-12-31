@@ -77,6 +77,8 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
 
     public static void register() {
         Packets.onServer("menu", (player, buf) -> {
+            // As the game does for clicks. What a dead player still took out would go into pockets that have been emptied.
+            if (player.isSpectator() || player.isDeadOrDying()) return;
             int id = buf.readVarInt(), action = buf.readVarInt();
             if (!(player.containerMenu instanceof SyncedMenu menu) || menu.containerId != id || !menu.stillValid(player)) return;
             if (action == TURN_SIDE || action == RESET_SIDES) menu.side(player, action, buf);

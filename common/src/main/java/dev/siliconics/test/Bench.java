@@ -43,6 +43,31 @@ final class Bench {
     /** What the player was last told above the hotbar. */
     private Component told = Component.empty();
 
+    /**
+     * Runs steps of a long test at later ticks. The list that the game keeps for that may lose a step or run one twice when a
+     * step that is running plans another, and it is read from end to end in every tick.
+     */
+    static final class Clock {
+        private final GameTestHelper h;
+        private final java.util.TreeMap<Long, List<Runnable>> steps = new java.util.TreeMap<>();
+
+        /** @param each runs in every tick, before the steps */
+        Clock(GameTestHelper h, Runnable each) {
+            this.h = h;
+            h.startSequence().thenExecuteFor(Integer.MAX_VALUE, () -> {
+                each.run();
+                while (!steps.isEmpty() && steps.firstKey() <= h.getTick()) steps.pollFirstEntry().getValue().forEach(Runnable::run);
+            });
+        }
+        void after(int ticks, Runnable step) { steps.computeIfAbsent(h.getTick() + Math.max(1, ticks), k -> new ArrayList<>()).add(step); }
+    }
+
+    /** Everything a player carries. */
+    static List<ItemStack> held(ServerPlayer player) {
+        var bag = player.getInventory();
+        return java.util.stream.IntStream.range(0, bag.getContainerSize()).mapToObj(bag::getItem).toList();
+    }
+
     Bench(GameTestHelper h) {
         this.h = h;
         // The mock player of the game is always in creative mode, and some tests need survival.
@@ -57,6 +82,9 @@ final class Bench {
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);
         player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
+        // The bases stand at the middle of the world, where the game lets the player in and would keep the chunks loaded for them.
+        // In the other tests it stays that way, or the game would look for places to spawn mobs round hundreds of players.
+        if (System.getProperty("siliconicsBases") != null) h.getLevel().getChunkSource().move(player);
     }
 
     /** The loops a block says it sounds like now. */

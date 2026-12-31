@@ -12,6 +12,7 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Hack;
 import dev.siliconics.core.security.Right;
+import dev.siliconics.network.Network;
 import dev.siliconics.network.Firewall;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.security.AccessMenu;
@@ -57,6 +58,8 @@ final class SecurityTests {
     static void register() {
         SharedGameTests.add("viewRefused", 60, SecurityTests::viewRefused);
         SharedGameTests.add("rewireRefused", 80, SecurityTests::rewireRefused);
+        SharedGameTests.add("olderNetworkTakesNothingOver", 60, SecurityTests::olderNetworkTakesNothingOver);
+        SharedGameTests.add("drivesNeedRightsOfTheirOwner", 80, SecurityTests::drivesNeedRightsOfTheirOwner);
         SharedGameTests.add("unprotectedBlocksCanBeBroken", 40, SecurityTests::unprotectedBlocksCanBeBroken);
         SharedGameTests.add("insertRefused", 40, h -> refused(h, Right.INSERT));
         SharedGameTests.add("takeRefused", 40, h -> refused(h, Right.TAKE));
@@ -99,6 +102,8 @@ final class SecurityTests {
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(Vec3.atCenterOf(h.absolutePos(new BlockPos(9, 1, 13))));
+        // As in Bench: the game would keep the chunks at the middle of the world loaded for them.
+        if (System.getProperty("siliconicsBases") != null) h.getLevel().getChunkSource().move(player);
         return player;
     }
 
@@ -181,6 +186,42 @@ final class SecurityTests {
             guest.gameMode.destroyBlock(tower);
             b.check(!(h.getLevel().getBlockEntity(tower) instanceof TowerCase), "the right to rewire did not allow breaking the computer");
             h.succeed();
+        });
+    }
+
+    /** The rights of the older network hold for both, so a guest cannot bring theirs. A younger one they may connect. */
+    private static void olderNetworkTakesNothingOver(GameTestHelper h) {
+        Bench guest = new Bench(h), b = new Bench(h);
+        Computer theirs = guest.computer(A), c = b.computer(B);
+        h.runAfterDelay(5, () -> {
+            grant(b, c, guest.player, Set.of(Right.REWIRE));
+            b.check("siliconics.refused.older".equals(guest.cable(A, Direction.SOUTH, B, Direction.NORTH)), "a guest handed the network over");
+            b.same(b.networks().graph().runsOf(c.id()).size(), 0, "cables at the computer");
+            grant(b, c, guest.player, Set.of(Right.REWIRE, Right.MANAGE));
+            guest.fine(guest.cable(A, Direction.SOUTH, B, Direction.NORTH));
+            b.check(b.networks().access(c.id()).owner().equals(guest.player.getUUID()), "the older network did not take over with a manager's leave");
+            h.succeed();
+        });
+    }
+
+    private static void drivesNeedRightsOfTheirOwner(GameTestHelper h) {
+        Bench b = new Bench(h), guest = new Bench(h);
+        Computer c = b.computer(A);
+        Computer theirs = guest.computer(B, "ssd");
+        h.runAfterDelay(5, () -> {
+            grant(b, c, guest.player, Set.of(Right.REWIRE, Right.INSERT));
+            guest.fine(guest.cable(A, Direction.SOUTH, B, Direction.NORTH));
+            h.runAfterDelay(5, () -> {
+                Network n = b.network(c);
+                b.check(n == b.network(theirs), "the two are not one network");
+                b.same(n.insert(null, 0, b.key("minecraft:dirt"), 8, true), 0, "dirt put on the drives of a guest");
+                b.check(n.shut(theirs) && !n.shut(c), "the drives of the guest are not reported");
+                grant(b, c, guest.player, Set.of(Right.REWIRE, Right.INSERT, Right.TAKE));
+                h.runAfterDelay(5, () -> {
+                    b.same(b.network(c).insert(null, 0, b.key("minecraft:dirt"), 8, true), 8, "dirt put on the drives of a member");
+                    h.succeed();
+                });
+            });
         });
     }
 

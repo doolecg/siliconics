@@ -14,6 +14,7 @@ import dev.siliconics.core.net.Run;
 import dev.siliconics.core.security.Access;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.SimSettings;
+import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.JobBoard;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,14 +25,17 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
 
 /** Every network of one world: the cabling, who owns what, and the running {@link Network}s of the loaded part. */
@@ -247,15 +251,30 @@ public final class Networks extends Saves.Data {
         power.changed();
     }
 
+    /**
+     * Call before devices are removed together, while their drives are still in. Where they are the whole of a network, nobody is
+     * left to carry on with its jobs, so what those hold goes back.
+     */
+    public void leaving(Collection<NetDevice> going) {
+        Set<Long> ids = going.stream().map(NetDevice::id).collect(java.util.stream.Collectors.toSet());
+        for (NetDevice d : going) {
+            if (d.id == 0 || !ids.containsAll(graph.networkOf(d.id))) continue;
+            JobBoard board = jobs.remove(graph.networkId(d.id));
+            if (board != null) for (Job job : List.copyOf(board.jobs())) craft().abandon(d.network, job, d.level(), d.pos());
+        }
+    }
+
     /** Call from {@code preRemoveSideEffects}: the device is gone for good. Cuts every run that ends at it. */
     public void remove(NetDevice d) {
         if (d.id == 0 || !entries.containsKey(d.id)) return;
+        // Asked before its cables are cut, which leaves it alone with the jobs of its network.
+        Set<Long> before = graph.networkOf(d.id);
+        long network = graph.networkId(d.id);
+        leaving(List.of(d));
         for (Run r : List.copyOf(graph.runsOf(d.id))) {
             if (r.a().device() == d.id || r.b().device() == d.id) cut(r.id(), d.level(), d.pos(), true);
             else unplug(r.id(), d.id);
         }
-        Set<Long> before = graph.networkOf(d.id);
-        long network = graph.networkId(d.id);
         Access rights = access.remove(d.id);
         JobBoard board = jobs.remove(d.id);
         live.remove(d.id);
@@ -541,7 +560,12 @@ public final class Networks extends Saves.Data {
         Entry e = entries.get(id);
         return Access.ownedBy(e == null ? Access.NOBODY : e.owner);
     }
-    public void setAccess(long device, Access rights) { access.put(graph.networkId(device), rights); setDirty(); }
+    public void setAccess(long device, Access rights) {
+        access.put(graph.networkId(device), rights);
+        // Stores are listed anew, as a card may no longer or now offer one.
+        touched(device);
+        setDirty();
+    }
 
     /** Checks a right on the server. A device without an owner, such as one placed by a machine, is open to all. */
     public boolean allows(Player player, long device, Right right) {
@@ -559,9 +583,28 @@ public final class Networks extends Saves.Data {
         Access a = access(device);
         if (Access.NOBODY.equals(a.owner())) return true;
         if (player == null) return false;
+        // Teams go by the name of a player, so that things go on in the team's network while whoever placed them is away.
         ServerPlayer here = server.getPlayerList().getPlayer(player);
-        var team = here == null ? null : here.getTeam();
+        var team = here != null ? here.getTeam() : java.util.Optional.ofNullable(server.getProfileCache()).flatMap(c -> c.get(player)).map(p -> server.getScoreboard().getPlayersTeam(p.getName())).orElse(null);
         return a.allows(player, team == null ? null : team.getName(), right);
+    }
+
+    /**
+     * Whether a device may do this by itself: whoever placed it must be allowed to do it by hand. Else a player who may only
+     * rewire could connect a plate of their own and empty the network with it. What nobody placed belongs to the network.
+     */
+    public boolean ownerAllows(NetDevice d, Right right) {
+        Entry e = entries.get(d.id);
+        return e == null || Access.NOBODY.equals(e.owner) || allows(e.owner, d.id, right);
+    }
+
+    /**
+     * Whether a player may join the networks of these devices. The rights of the oldest then hold for all, so whoever may only
+     * rewire one of the others would hand it over to somebody who was never let in.
+     */
+    public boolean mayJoin(Player player, Long... devices) {
+        Access kept = access(Stream.of(devices).map(graph::networkId).min(Long::compare).orElse(0L));
+        return Stream.of(devices).allMatch(d -> access(d).equals(kept) || allows(player, d, Right.MANAGE));
     }
 
     public JobBoard jobs(long device) { return jobs.computeIfAbsent(graph.networkId(device), k -> new JobBoard()); }
@@ -604,6 +647,33 @@ public final class Networks extends Saves.Data {
 
     public Collection<Network> running() { return running.values(); }
 
+    /** Blocks whose chunk is in memory but no longer runs. They join again once it does. */
+    private final Set<BlockEntity> asleep = new LinkedHashSet<>();
+    private static final int LOOK_EVERY = 10;
+
+    /**
+     * Whether something else than this mod keeps the chunk of a block running. A look at a block keeps its chunk loaded for one
+     * more tick, so a network that worked on with nobody near would never let its own chunks go. Such a chunk is only just
+     * loaded and does not run, and further out it stays in memory without being saved.
+     */
+    private static boolean awake(BlockEntity host) {
+        if (!(host.getLevel() instanceof ServerLevel level)) return false;
+        LevelChunk chunk = level.getChunkSource().getChunkNow(host.getBlockPos().getX() >> 4, host.getBlockPos().getZ() >> 4);
+        return chunk != null && chunk.getFullStatus().isOrAfter(FullChunkStatus.BLOCK_TICKING);
+    }
+
+    /** Devices leave as their chunk stops, as if it had been unloaded, and come back when it runs again. */
+    private void rest() {
+        for (NetDevice d : List.copyOf(live.values())) if (!asleep.contains(d.host) && !awake(d.host)) asleep.add(d.host);
+        for (BlockEntity host : List.copyOf(asleep)) {
+            if (host.isRemoved()) asleep.remove(host);
+            else if (awake(host)) {
+                asleep.remove(host);
+                arrive(host);
+            } else leave(host);
+        }
+    }
+
     private void tick() {
         long began = System.nanoTime();
         now = server.overworld().getGameTime();
@@ -613,6 +683,7 @@ public final class Networks extends Saves.Data {
         }
         List<BlockEntity> in = List.of();
         synchronized (arriving) { if (!arriving.isEmpty()) { in = List.copyOf(new LinkedHashSet<>(arriving)); arriving.clear(); } }
+        if (now % LOOK_EVERY == 0) rest();
         if (!in.isEmpty()) join(in);
         if (!stale.isEmpty()) rebuild();
         power.tick(now);

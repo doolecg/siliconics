@@ -87,6 +87,7 @@ public final class PatchMenu extends SyncedMenu {
         for (NetDevice d : touched) if (!n.allows(player, d.id(), Right.REWIRE)) return false;
         Run run = n.graph().run(panel.runAt(port));
         if (run != null) for (PortRef end : List.of(run.a(), run.b())) if (!n.allows(player, end.device(), Right.REWIRE)) return false;
+        if (run != null && unit >= 0 && (!n.mayJoin(player, run.a().device(), rack.linkable(unit).id()) || !n.mayJoin(player, run.b().device(), rack.linkable(unit).id()))) return false;
         panel.link(port, unit);
         syncSoon();
         return true;

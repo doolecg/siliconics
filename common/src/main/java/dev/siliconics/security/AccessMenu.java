@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -204,15 +205,24 @@ public final class AccessMenu extends SyncedMenu {
         if (cache == null) return null;
         Path folder = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
         if (!Files.isDirectory(folder)) return null;
-        try (Stream<Path> files = Files.list(folder)) {
-            return files.map(f -> f.getFileName().toString()).filter(f -> f.length() == 40 && f.endsWith(".dat"))
-                    .map(f -> uuid(f.substring(0, 36))).filter(java.util.Objects::nonNull)
-                    .flatMap(id -> cache.get(id).stream())
-                    .filter(p -> name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
+        try {
+            // Read again only after the game has saved a player, as an old server has thousands of them.
+            FileTime at = Files.getLastModifiedTime(folder);
+            if (saved == null || !saved.folder.equals(folder) || !saved.at.equals(at)) {
+                try (Stream<Path> files = Files.list(folder)) {
+                    saved = new Saved(folder, at, files.map(f -> f.getFileName().toString()).filter(f -> f.length() == 40 && f.endsWith(".dat"))
+                            .map(f -> uuid(f.substring(0, 36))).filter(java.util.Objects::nonNull).toList());
+                }
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        return saved.players.stream().flatMap(id -> cache.get(id).stream())
+                .filter(p -> name.equalsIgnoreCase(p.getName())).findFirst().orElse(null);
     }
+    /** The players with a save file, as of the last change of their folder. */
+    private record Saved(Path folder, FileTime at, List<UUID> players) {}
+    private static @Nullable Saved saved;
 
     private static @Nullable UUID uuid(String text) {
         try {

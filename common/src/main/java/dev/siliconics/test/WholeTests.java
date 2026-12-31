@@ -18,8 +18,11 @@ import dev.siliconics.whole.Wholes;
 import dev.siliconics.core.CableType;
 import dev.siliconics.far.Bridges;
 import dev.siliconics.network.NetDevice;
+import dev.siliconics.platform.Platform;
+import java.util.List;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,6 +50,7 @@ final class WholeTests {
         SharedGameTests.add("brokenCoreClearsStructure", 200, WholeTests::brokenCoreClears);
         SharedGameTests.add("tunnelOpensAndCarries", 600, WholeTests::tunnelOpensAndCarries);
         SharedGameTests.add("tunnelWarnsWithoutQubits", 300, WholeTests::tunnelWarnsWithoutQubits);
+        SharedGameTests.add("partedTunnelLetsGoOfItsChunks", 200, WholeTests::partedTunnelLetsGoOfItsChunks);
         SharedGameTests.add("strangerCannotLinkTunnel", 100, WholeTests::strangerCannotLinkTunnel);
         SharedGameTests.add("reactorWearsItsCell", 200, WholeTests::reactorWearsItsCell);
         SharedGameTests.add("reactorFeedsCable", 200, WholeTests::reactorFeedsCable);
@@ -284,6 +288,26 @@ final class WholeTests {
                     b.check(ends[0].status() == TunnelEnd.Status.UNLINKED, "it is still linked to an end that is gone");
                     h.succeed();
                 });
+            });
+        });
+    }
+
+    /** The ends are linked before anything is built around them, so neither has asked for its chunks itself. */
+    private static void partedTunnelLetsGoOfItsChunks(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos at = new BlockPos(5, 3, 5), other = new BlockPos(9, 3, 5);
+        TunnelEnd one = (TunnelEnd) b.machine("tunnel_broadcaster", at, Direction.NORTH);
+        b.machine("tunnel_receiver", other, Direction.NORTH);
+        h.runAfterDelay(LOOK, () -> {
+            b.fine(link(b, b.player, one, other));
+            Tunnels.part(h.getLevel().getServer(), one);
+            h.runAfterDelay(LOOK, () -> {
+                for (BlockPos end : List.of(at, other)) {
+                    BlockPos pos = h.absolutePos(end);
+                    // Letting go says whether there was something to let go of.
+                    b.check(!Platform.GET.loadChunk(h.getLevel(), pos, new ChunkPos(pos), false), "the end at " + end.toShortString() + " still keeps its chunk loaded");
+                }
+                h.succeed();
             });
         });
     }

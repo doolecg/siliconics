@@ -52,6 +52,16 @@ public final class Keys {
     /** The key of this stack, or null for an empty stack or one whose data cannot be saved. */
     public @Nullable ResKey of(ItemStack stack) { return stack.isEmpty() ? null : of(stack.getItem(), stack.getComponentsPatch()); }
 
+    private static final int SAMPLE_DATA = 16_384;
+    /**
+     * Whether a filter or a recipe may keep this as a sample. What holds samples can be one itself, so two of them filled with
+     * each other in turn would soon be too large to send to a player or to save.
+     */
+    public boolean fitsSample(ItemStack stack) {
+        ResKey key = of(stack);
+        return key != null && key.data().length() <= SAMPLE_DATA;
+    }
+
     public @Nullable ResKey of(Item item, DataComponentPatch patch) {
         ResKey unknown = item instanceof UnknownItem ? UnknownItem.key(patch) : null;
         if (unknown != null) return unknown;

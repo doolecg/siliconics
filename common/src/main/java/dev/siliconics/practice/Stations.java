@@ -152,6 +152,11 @@ public final class Stations extends Builder {
         }
     }
     private final Uses uses = new Uses(this);
+    /** The same at another place of the world, for tests with several bases. */
+    public void baseAt(BlockPos origin) {
+        from(origin, false);
+        baseAtOrigin();
+    }
     /** A base and what cards do for it, in the places they count from, for tests that need a network at work. */
     public void baseAtOrigin() {
         base();

@@ -73,7 +73,7 @@ public final class FabricatorMenu extends SyncedMenu {
     private @Nullable Network network() { return fabricator.device().network(); }
 
     @Override public boolean stillValid(Player player) {
-        return fabricator == null || !fabricator.isRemoved() && player.canInteractWithBlock(fabricator.getBlockPos(), 4);
+        return fabricator == null || !fabricator.isRemoved() && may(Right.VIEW) && player.canInteractWithBlock(fabricator.getBlockPos(), 4);
     }
 
     // ------------------------------------------------------------------ the order from its own stick
@@ -95,7 +95,7 @@ public final class FabricatorMenu extends SyncedMenu {
     private void start() {
         Network n = network();
         Recipe own = fabricator.own();
-        if (n == null || own == null || running() != null) return;
+        if (n == null || own == null || running() != null || !n.networks.craft().mayPlan(player)) return;
         forget();
         order = Order.PLANNING;
         pending = n.networks.craft().plan(n, own.result().key(), fabricator.amount(), own);
@@ -121,8 +121,8 @@ public final class FabricatorMenu extends SyncedMenu {
             Sounds.tell(by, Sounds.BOOP);
             return;
         }
-        // Somebody else's order may have started here while this one was being worked out.
-        if (running() != null) {
+        // Somebody else's order may have started here while this one was being worked out, or the right to craft been taken away.
+        if (running() != null || !may(Right.CRAFT)) {
             order = Order.NONE;
             return;
         }

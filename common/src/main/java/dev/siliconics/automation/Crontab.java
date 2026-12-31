@@ -16,6 +16,7 @@ import dev.siliconics.core.cron.Program;
 import dev.siliconics.core.cron.Task;
 import dev.siliconics.core.net.NetGraph;
 import dev.siliconics.core.os.OsDisk;
+import dev.siliconics.core.security.Right;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.ResourcePort;
 import dev.siliconics.terminal.Terminals;
@@ -397,6 +398,7 @@ public final class Crontab {
         private Result move(Network n, Task.Move m, long now) {
             // Asked for anew each tick, because a host may be taken away while the task runs.
             for (Task.Place p : List.of(m.from(), m.to())) if (missing(n, p)) return Result.FAIL;
+            if (!m.to().store() && !n.networks.ownerAllows(computer, Right.TAKE) || !m.from().store() && !n.networks.ownerAllows(computer, Right.INSERT)) return fail(Text.of("plate.why.no_right"));
             List<TaskHost> from = Hosts.of(n).named(m.from().host()), to = Hosts.of(n).named(m.to().host());
             int all = (m.from().store() ? keys.size() : from.size()) * (m.to().store() ? 1 : to.size());
             // Hosts that went away since the last tick leave fewer pairs.
@@ -453,6 +455,7 @@ public final class Crontab {
         // -------------------------------------------------------------- crafting
         private Result order(Network n, Task.Craft c) {
             ResKey key = key(c.what());
+            if (!n.networks.ownerAllows(computer, Right.CRAFT)) return fail(Text.of("plate.why.no_right"));
             // Asking again every minute must not pile up the same job.
             if (n.jobs().jobs().stream().anyMatch(j -> !j.isCancelled() && j.want().key().equals(key))) return done(Text.of("tasks.log.already", name(key)));
             doing = c;

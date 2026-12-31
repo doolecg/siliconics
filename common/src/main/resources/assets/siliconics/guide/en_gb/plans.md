@@ -7,7 +7,7 @@ items: job_monitor
 ---
 A running [quantum computer](page:quantum_computer) searches for the lowest-cost route through your recipes. Every free qubit also adds 40 operations a tick to running craft jobs, with no limit on the bonus from qubits.
 
-Click an item marked Craft in a terminal and pick an amount. You get a plan before anything is used.
+Click an item marked Craft in a terminal and pick an amount. If you already have some of it, middle-click it. You get a plan before anything is used.
 
 | Column | What it means |
 |---|---|

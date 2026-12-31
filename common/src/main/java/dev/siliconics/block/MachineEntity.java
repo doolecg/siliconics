@@ -13,6 +13,8 @@ import dev.siliconics.network.Networks;
 import dev.siliconics.network.Owned;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.rack.Rack;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -138,8 +140,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         if (!(level instanceof ServerLevel server)) return;
         // Later versions drop what a container holds before this; 1.21.1 leaves it to the block.
         if (this instanceof Container container) Containers.dropContents(server, pos, container);
+        Networks n = Networks.of(server.getServer());
+        List<NetDevice> going = new ArrayList<>();
+        devices(going::add);
+        n.leaving(going);
         breaking(server);
-        devices(Networks.of(server.getServer())::remove);
+        devices(n::remove);
         if (upgrades() != null) Containers.dropContents(level, pos, upgrades());
         broken(server, pos);
     }

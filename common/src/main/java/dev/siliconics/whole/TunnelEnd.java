@@ -79,6 +79,8 @@ public final class TunnelEnd extends CoreEntity {
     };
 
     private boolean linked, powered, keeping;
+    /** Whether the chunks were asked for or let go since this loaded. What was saved may differ from what the game keeps, after a kill or a new link. */
+    private boolean sure;
     private int nextLook;
     /** Of a Broadcaster: the Receiver that players go to, or 0 for the first. */
     private long exit;
@@ -169,8 +171,12 @@ public final class TunnelEnd extends CoreEntity {
         return powered && far.powered ? Status.OPEN : Status.NO_POWER;
     }
 
+    /** Somebody else asked for the chunks of this end. It decides at its next look whether it needs them. */
+    void asked() { sure = false; }
+
     private void keep(ServerLevel level, boolean on) {
-        if (keeping == on) return;
+        if (keeping == on && sure) return;
+        sure = true;
         keeping = on;
         setChanged();
         loadAround(level, getBlockPos(), on);

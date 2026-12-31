@@ -14,15 +14,29 @@ import org.jspecify.annotations.Nullable;
 
 /** What the crafting grid makes now. */
 record GridCraft(RecipeHolder<CraftingRecipe> recipe, ItemStack result, CraftingInput.Positioned placed) {
-    static @Nullable GridCraft of(ServerLevel level, Container grid) {
+    static @Nullable GridCraft of(ServerLevel level, Container grid) { return of(level, grid, null); }
+
+    /**
+     * @param last what the grid made before. While the same kinds lie in it that recipe is tried first, as a search goes
+     *             through every recipe there is, and a shift-click makes up to a stack one by one.
+     */
+    static @Nullable GridCraft of(ServerLevel level, Container grid, @Nullable GridCraft last) {
         List<ItemStack> cells = new ArrayList<>(TerminalAccess.GRID);
-        for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getItem(i));
+        for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getItem(i).copy());
         CraftingInput.Positioned placed = CraftingInput.ofPositioned(3, 3, cells);
         if (placed.input().isEmpty()) return null;
-        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, placed.input(), level);
+        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, placed.input(), level, last != null && last.holds(placed.input()) ? last.recipe.id() : null);
         if (found.isEmpty()) return null;
         ItemStack result = found.get().value().assemble(placed.input(), level.registryAccess());
         return result.isEmpty() ? null : new GridCraft(found.get(), result, placed);
+    }
+
+    /** Whether the same kinds lie in the same places, in whatever number. */
+    private boolean holds(CraftingInput now) {
+        CraftingInput was = placed.input();
+        if (was.width() != now.width() || was.height() != now.height()) return false;
+        for (int i = 0; i < was.size(); i++) if (!ItemStack.isSameItemSameComponents(was.getItem(i), now.getItem(i))) return false;
+        return true;
     }
 
     /** What stays behind, one stack for each cell of the grid. */

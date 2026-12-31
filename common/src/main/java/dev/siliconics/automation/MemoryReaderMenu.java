@@ -60,7 +60,7 @@ public final class MemoryReaderMenu extends SyncedMenu {
     private boolean may(Right right) { return reader == null || player instanceof ServerPlayer p && reader.allows(p, right); }
 
     @Override public boolean stillValid(Player player) {
-        return reader == null || !reader.isRemoved() && player.canInteractWithBlock(reader.getBlockPos(), 4);
+        return reader == null || !reader.isRemoved() && may(Right.VIEW) && player.canInteractWithBlock(reader.getBlockPos(), 4);
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {

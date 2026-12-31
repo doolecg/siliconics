@@ -116,6 +116,10 @@ neoForge {
             // The test server takes its dimensions from the flat preset alone, so a data pack adds ours to it.
             systemProperty("siliconics.testPack", file("gametest/packs/pocket_dimension").absolutePath)
             if (hasProperty("soak")) systemProperty("siliconicsSoakMinutes", (findProperty("soak") as String).ifBlank { "2" })
+            if (hasProperty("bases")) systemProperty("siliconicsBases", (findProperty("bases") as String).ifBlank { "10" })
+            if (hasProperty("team")) systemProperty("siliconicsTeam", (findProperty("team") as String).ifBlank { "10" })
+            if (hasProperty("windows")) systemProperty("siliconicsWindows", (findProperty("windows") as String).ifBlank { "6" })
+            if (hasProperty("seed")) systemProperty("siliconicsSeed", findProperty("seed") as String)
             if (hasProperty("benchmark")) systemProperty("siliconics.benchmark", "true")
         }
     }

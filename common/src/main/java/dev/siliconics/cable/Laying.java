@@ -209,6 +209,11 @@ public final class Laying {
             if (!(joins.get(i) instanceof Strand s) && n.freePort(devices.get(i), type).isEmpty()) problem = full(devices.get(i), type);
         }
         if (problem == null && need + along > type.maxLength) problem = "siliconics.lay.too_long";
+        if (problem == null && type.carriesData()) {
+            Long[] ids = new Long[devices.size()];
+            for (int i = 0; i < ids.length; i++) ids[i] = joins.get(i) instanceof Strand s ? n.run(s.run()).plugs().getFirst().device() : devices.get(i).id();
+            if (!n.mayJoin(player, ids)) problem = "siliconics.refused.older";
+        }
         for (int i = 0; problem == null && i < 2; i++) if (joins.get(i) instanceof Strand s) {
             Joint joint = ((CableEntity) level.getBlockEntity(order.get(i).cell())).join(n, s);
             if (joint == null) { problem = "siliconics.lay.refused"; break; }

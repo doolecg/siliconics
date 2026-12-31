@@ -57,6 +57,7 @@ final class TerminalTests {
         SharedGameTests.add("failedPlanIsShownNotAwaited", 200, TerminalTests::failedPlanIsShownNotAwaited);
         SharedGameTests.add("monitorShowsAndCancelsJobs", 200, TerminalTests::monitorShowsAndCancelsJobs);
         SharedGameTests.add("gridRefillsFromNetwork", 80, TerminalTests::gridRefillsFromNetwork);
+        SharedGameTests.add("gridFollowsWhatLiesInIt", 80, TerminalTests::gridFollowsWhatLiesInIt);
         SharedGameTests.add("gridReturnsBuckets", 80, TerminalTests::gridReturnsBuckets);
         SharedGameTests.add("gridCraftsSpecialRecipes", 80, TerminalTests::gridCraftsSpecialRecipes);
         SharedGameTests.add("upgradeGivesDrivesBack", 80, TerminalTests::upgradeGivesDrivesBack);
@@ -75,6 +76,9 @@ final class TerminalTests {
         SharedGameTests.add("wallTerminalWorksOnACable", 100, TerminalTests::wallTerminalWorksOnACable);
         SharedGameTests.add("unpoweredTerminalGivesNothing", 100, TerminalTests::unpoweredTerminalGivesNothing);
         SharedGameTests.add("viewCardLimitsTheList", 40, TerminalTests::viewCardLimitsTheList);
+        SharedGameTests.add("samplesStaySmall", 40, TerminalTests::samplesStaySmall);
+        SharedGameTests.add("deadPlayerTakesNothing", 80, TerminalTests::deadPlayerTakesNothing);
+        SharedGameTests.add("stickNeedsTheCraftRight", 80, TerminalTests::stickNeedsTheCraftRight);
         SharedGameTests.add("terminalContentsSurviveASave", 80, TerminalTests::terminalContentsSurviveASave);
     }
 
@@ -357,14 +361,14 @@ final class TerminalTests {
                 fabricated ? "" : "saw", fabricated);
     }
 
-    /** Offers a recipe, but throws on the call that comes after the one that is counted down to. */
+    /** Offers a recipe, but throws while it is broken. */
     private static final class Flaky extends NetDevice implements CraftRunner.Maker {
         private final List<Recipe> recipes;
-        int fuse = -1;
+        boolean broken;
         Flaky(BlockEntity host, Recipe... recipes) { super(host, 0); this.recipes = List.of(recipes); }
         @Override public String kind() { return "siliconics.device.terminal"; }
         @Override public List<Recipe> recipes() {
-            if (fuse > 0 && --fuse == 0) throw new IllegalStateException("test: recipes broke");
+            if (broken) throw new IllegalStateException("test: recipes broke");
             return recipes;
         }
     }
@@ -380,14 +384,15 @@ final class TerminalTests {
             ResKey plank = d.b.key("minecraft:oak_planks");
             h.runAfterDelay(40, () -> {
                 d.b.check(o.entry(plank) != null && o.entry(plank).craftable(), "planks are not offered");
-                // The first read of the recipes is the check that the request is for something made; the second is the planner's.
-                f.fuse = 2;
+                f.broken = true;
                 o.ask(plank, 8);
                 d.b.check(o.menu.planning(), "no planning started");
                 h.runAfterDelay(20, () -> {
                     d.b.check(!o.menu.planning(), "still planning");
                     d.b.check(o.menu.planFailed(), "the failure was not kept");
                     d.b.check(o.menu.plan() == null, "a plan came from a failure");
+                    d.b.check(o.entry(plank).craftable(), "planks are no longer offered after an error");
+                    f.broken = false;
                     o.ask(plank, 4);
                     h.runAfterDelay(20, () -> {
                         d.b.check(o.menu.plan() != null && !o.menu.planFailed(), "asking again did not plan");
@@ -490,6 +495,33 @@ final class TerminalTests {
             d.b.same(o.holds(Items.STICK), 24, "sticks after shift");
             d.b.same(d.count("minecraft:oak_planks"), 0, "planks stored");
             d.b.check(o.grid(0).isEmpty() && o.grid(3).isEmpty(), "planks left in the grid");
+            h.succeed();
+        });
+    }
+
+    /** The recipe of the last look is tried first, but only while the same things lie in the same places. */
+    private static void gridFollowsWhatLiesInIt(GameTestHelper h) {
+        Desk d = new Desk(h, "crafting_terminal");
+        d.ready(() -> {
+            d.put("minecraft:wheat", 64 * 3);
+            Open o = d.open(d.b);
+            var rows = List.of(List.of(Items.WHEAT, Items.BREAD, 1), List.of(Items.SUGAR_CANE, Items.PAPER, 3), List.of(Items.WHEAT, Items.BREAD, 1));
+            for (var row : rows) {
+                for (int i = 0; i < 3; i++) o.grid(i, new ItemStack((net.minecraft.world.item.Item) row.get(0)));
+                o.result(ClickType.PICKUP);
+                d.b.check(o.carried().is((net.minecraft.world.item.Item) row.get(1)) && o.carried().getCount() == (int) row.get(2), row.get(0) + " made " + o.carried());
+                o.menu.setCarried(ItemStack.EMPTY);
+            }
+            // The same kinds in other places are another recipe, or none.
+            o.grid(2, ItemStack.EMPTY);
+            o.grid(4, new ItemStack(Items.WHEAT));
+            o.result(ClickType.PICKUP);
+            d.b.check(o.carried().isEmpty(), "wheat in a corner made " + o.carried());
+            o.grid(4, ItemStack.EMPTY);
+            o.grid(2, new ItemStack(Items.WHEAT));
+            long wheat = d.count("minecraft:wheat") + 3;
+            o.result(ClickType.QUICK_MOVE);
+            d.b.same(o.holds(Items.BREAD), Math.min(64, wheat / 3), "breads from one click");
             h.succeed();
         });
     }
@@ -967,6 +999,71 @@ final class TerminalTests {
     private static BlockEntity reload(GameTestHelper h, BlockEntity be) {
         var registries = h.getLevel().registryAccess();
         return BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), be.saveWithFullMetadata(registries), registries);
+    }
+
+    /** Two view cards filled with each other in turn would soon be too large to send or to save. */
+    private static void samplesStaySmall(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Keys keys = Keys.in(h.getLevel().registryAccess());
+        ItemStack one = new ItemStack(Terminals.VIEW_CARD.get()), two = new ItemStack(Terminals.VIEW_CARD.get());
+        for (int round = 0; round < 8; round++) {
+            ItemStack into = round % 2 == 0 ? one : two, sample = round % 2 == 0 ? two : one;
+            b.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, into);
+            into.use(h.getLevel(), b.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var menu = b.player.containerMenu;
+            b.check(menu != b.player.inventoryMenu, "the card did not open");
+            menu.setCarried(round == 0 ? new ItemStack(Items.STONE) : sample.copy());
+            for (int i = 0; i < ViewFilterCard.SAMPLES; i++) menu.clicked(i, 0, ClickType.PICKUP, b.player);
+            menu.setCarried(ItemStack.EMPTY);
+            b.player.closeContainer();
+            if (round == 0) b.check(ViewFilterCard.filter(List.of(one)).test(b.key("minecraft:stone")) && !ViewFilterCard.filter(List.of(one)).test(b.key("minecraft:dirt")), "a plain sample was not taken");
+        }
+        for (ItemStack card : List.of(one, two)) {
+            int size = keys.of(card).data().length();
+            b.check(size > 0 && size < 400_000, "a card holds " + size + " letters of data");
+        }
+        h.succeed();
+    }
+
+    /** The message of a click may arrive after the death of the player, whose pockets have been emptied by then. */
+    private static void deadPlayerTakesNothing(GameTestHelper h) {
+        Desk d = new Desk(h, "terminal");
+        Bench other = new Bench(h);
+        d.ready(() -> {
+            d.b.networks().setAccess(d.terminal.id(), d.b.networks().access(d.terminal.id()).withPlayer(other.player.getUUID(), Set.of(Right.values())));
+            d.put("minecraft:stone", 64);
+            Open o = d.open(other);
+            h.runAfterDelay(10, () -> {
+                int stone = o.id(d.b.key("minecraft:stone"));
+                other.player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                o.click(stone, 0, true);
+                d.b.same(d.count("minecraft:stone"), 64, "stone after a spectator took some");
+                other.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                other.player.setHealth(0);
+                o.click(stone, 0, true);
+                d.b.same(d.count("minecraft:stone"), 64, "stone after a dead player took some");
+                other.player.setHealth(20);
+                o.click(stone, 0, true);
+                d.b.same(d.count("minecraft:stone"), 0, "stone after a living player took it");
+                h.succeed();
+            });
+        });
+    }
+
+    /** A written stick replaces the recipe that everybody at the terminal sees. */
+    private static void stickNeedsTheCraftRight(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        Bench other = new Bench(h);
+        d.ready(() -> {
+            ItemStack stick = CardsTests.stick(d.b, "minecraft:stick", 4, true, "", List.of(), "minecraft:oak_planks", 2);
+            Open mine = d.open(d.b);
+            d.b.check(mine.menu.getSlot(TerminalMenu.WRITTEN).mayPlace(stick), "the owner cannot put in a stick");
+            for (var rights : List.of(Set.of(Right.VIEW, Right.INSERT), Set.of(Right.VIEW, Right.INSERT, Right.CRAFT))) {
+                d.b.networks().setAccess(d.terminal.id(), d.b.networks().access(d.terminal.id()).withPlayer(other.player.getUUID(), rights));
+                d.b.check(d.open(other).menu.getSlot(TerminalMenu.WRITTEN).mayPlace(stick) == rights.contains(Right.CRAFT), "with " + rights + " a stick is wrongly taken or refused");
+            }
+            h.succeed();
+        });
     }
 
     private static void viewCardLimitsTheList(GameTestHelper h) {

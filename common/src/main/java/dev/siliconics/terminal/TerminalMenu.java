@@ -117,6 +117,7 @@ public final class TerminalMenu extends SyncedMenu {
     private Predicate<ResKey> shown = key -> true;
     private final Consumer<StorageIndex.Changes> watcher = changes -> changes.counts().forEach(this::count);
     private List<ItemStack> seenCards = List.of(), seenGrid = List.of();
+    private @Nullable GridCraft lastCraft;
     /** The written stick as last seen. A different one that the player puts in is opened. */
     private ItemStack seenStick;
     private boolean closed, showJobs, showFiles;
@@ -183,7 +184,7 @@ public final class TerminalMenu extends SyncedMenu {
         for (int i = 0; i < GRID; i++) out.add(new Shown(ghosts, i, LEFT + 1 + i % 3 * 18, b + 1 + i / 3 * 18, this::pattern));
         for (int i = 0; i < OUTPUTS; i++) out.add(new Shown(ghosts, GRID + i, MADE_X + 1, b + 1 + i * 18, () -> pattern() && draft.processing()));
         out.add(new Stored(grid, TerminalAccess.WRITTEN, CARDS_X - Layout.GAP - Layout.SLOT + 1, b + 1) {
-            @Override public boolean mayPlace(ItemStack stack) { return RecipeStick.read(stack) != null && super.mayPlace(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return permits(Right.CRAFT) && RecipeStick.read(stack) != null && super.mayPlace(stack); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
             @Override public boolean isActive() { return pattern(); }
@@ -378,8 +379,12 @@ public final class TerminalMenu extends SyncedMenu {
                 ghosts.setItem(index, fluidSample(chemical.key(), chemical.amount()));
                 return;
             }
-            ghosts.setItem(index, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(button == 1 || !draft.processing() ? 1 : held.getCount()));
+            sample(index, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(button == 1 || !draft.processing() ? 1 : held.getCount()));
         }
+    }
+
+    private void sample(int index, ItemStack of) {
+        if (of.isEmpty() || Keys.in(player.registryAccess()).fitsSample(of)) ghosts.setItem(index, of);
     }
 
     /** A fluid or chemical in a processing recipe, shown as its bucket or its picture. */
@@ -526,7 +531,7 @@ public final class TerminalMenu extends SyncedMenu {
         List<ItemStack> now = copies(from, 0, from == ghosts ? GRID + OUTPUTS : GRID);
         if (same(now, seenGrid)) return;
         seenGrid = now;
-        GridCraft craft = GridCraft.of(p.serverLevel(), from);
+        GridCraft craft = lastCraft = GridCraft.of(p.serverLevel(), from, lastCraft);
         result.setItem(0, craft == null ? ItemStack.EMPTY : craft.result());
     }
 
@@ -537,7 +542,7 @@ public final class TerminalMenu extends SyncedMenu {
         ItemStack first = ItemStack.EMPTY;
         int made = 0;
         do {
-            GridCraft craft = GridCraft.of(p.serverLevel(), grid);
+            GridCraft craft = lastCraft = GridCraft.of(p.serverLevel(), grid, lastCraft);
             if (craft == null) break;
             ItemStack out = craft.result();
             if (first.isEmpty()) first = out.copy();
@@ -722,7 +727,7 @@ public final class TerminalMenu extends SyncedMenu {
             List<ResKey> options = cells.get(i);
             if (options.isEmpty()) continue;
             ResKey key = options.stream().filter(k -> n != null && n.count(k) > 0).findFirst().orElse(options.getFirst());
-            ghosts.setItem(i, keys.stack(key, 1));
+            sample(i, keys.stack(key, 1));
         }
     }
 
@@ -736,7 +741,7 @@ public final class TerminalMenu extends SyncedMenu {
     private void ask(ResKey key, long amount) {
         Network n = network();
         if (n == null || amount <= 0) return;
-        if (!allows(Right.CRAFT) || !n.networks.craft().book(n).containsKey(key)) {
+        if (!allows(Right.CRAFT) || !n.networks.craft().craftable(n).contains(key)) {
             if (player instanceof ServerPlayer p) Sounds.tell(p, Sounds.BOOP);
             return;
         }
@@ -749,8 +754,8 @@ public final class TerminalMenu extends SyncedMenu {
     private void replan(Network n) {
         if (pending != null) pending.cancel(false);
         plan = null;
-        planFailed = false;
-        pending = n.networks.craft().plan(n, asked, askedAmount);
+        planFailed = !n.networks.craft().mayPlan(player);
+        pending = planFailed ? null : n.networks.craft().plan(n, asked, askedAmount);
     }
 
     private void finishPlanning(ServerPlayer to) {
@@ -878,7 +883,7 @@ public final class TerminalMenu extends SyncedMenu {
                     if (one.isEmpty()) continue;
                     ItemStack sample = one.copyWithCount((int) Math.clamp(count, 1, one.getMaxStackSize()));
                     Ghost.set(sample, new Ghost("", 0, false, options));
-                    ghosts.setItem(i, sample);
+                    sample(i, sample);
                 }
             }
             default -> {}

@@ -82,14 +82,23 @@ public final class PowerGrid {
     }
 
     private void fill(Group g) {
-        long room = (long) Math.ceil(g.filling / WATTS_PER_FE.get()), spare = 0;
+        // Something else may have filled a battery since the plan was made. What it has no room for stays in the sources.
+        Map<NetDevice, Double> wanted = new LinkedHashMap<>();
+        double filling = 0;
+        for (var fill : g.fills.entrySet()) {
+            double now = Math.min(fill.getValue(), fill.getKey().wants());
+            wanted.put(fill.getKey(), now);
+            filling += now;
+        }
+        if (filling <= 0) return;
+        long room = (long) Math.ceil(filling / WATTS_PER_FE.get()), spare = 0;
         for (NetDevice s : g.sources) {
             if (spare >= room) break;
             EnergyPort port = s.stores() ? null : s.source();
             if (port != null) spare += port.extract(room - spare, true);
         }
-        double share = spare * WATTS_PER_FE.get() / g.filling;
-        for (var fill : g.fills.entrySet()) fill.getKey().got += fill.getValue() * share;
+        double share = spare * WATTS_PER_FE.get() / filling;
+        for (var fill : wanted.entrySet()) fill.getKey().got += fill.getValue() * share;
     }
 
     private void plan() {
