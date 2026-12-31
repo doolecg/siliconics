@@ -37,6 +37,9 @@ public final class NetGraph {
         Set<Integer> joins = Set.of();
         final Set<Integer> runs = new HashSet<>();
         final Set<Integer> bridges = new HashSet<>();
+        /** The runs in order, as of a {@link #layout}. */
+        List<Run> sorted = List.of();
+        long sortedAt = -1;
 
         Node(Device device) { this.device = device; }
     }
@@ -212,7 +215,13 @@ public final class NetGraph {
 
     public Collection<Run> runsOf(long id) {
         var node = node(id);
-        return node == null ? List.of() : node.runs.stream().sorted().map(runs::get).toList();
+        if (node == null) return List.of();
+        // Power is planned twice a second and asks this of every device.
+        if (node.sortedAt != layout) {
+            node.sorted = node.runs.stream().sorted().map(runs::get).toList();
+            node.sortedAt = layout;
+        }
+        return node.sorted;
     }
 
     public OptionalInt freePort(long id) {

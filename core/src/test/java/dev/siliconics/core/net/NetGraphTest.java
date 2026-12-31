@@ -225,4 +225,32 @@ class NetGraphTest {
         } while (size != reached.size());
         return reached;
     }
+
+    /** The list is kept between calls, so whatever changes a cable or a tap has to show in it. */
+    @Test void cablesOfADeviceFollowEveryChange() {
+        var random = new java.util.Random(7);
+        var graph = new NetGraph();
+        for (int id = 1; id <= 12; id++) graph.addDevice(new Device(id, Role.SWITCH, 4));
+        int next = 1;
+        for (int step = 0; step < 4_000; step++) {
+            long a = 1 + random.nextInt(12), b = 1 + random.nextInt(12);
+            switch (random.nextInt(7)) {
+                case 0, 1, 2 -> graph.addRun(new Run(next++, new PortRef(a, random.nextInt(4)), new PortRef(b, random.nextInt(4)), CableType.CAT5E, 1, List.of()));
+                case 3 -> graph.addTap(Math.max(1, next - 1 - random.nextInt(20)), a);
+                case 4 -> graph.removeTap(a);
+                case 5 -> graph.removeRun(Math.max(1, next - 1 - random.nextInt(20)));
+                default -> {
+                    if (random.nextInt(10) > 0) break;
+                    graph.removeDevice(a);
+                    graph.addDevice(new Device(a, Role.SWITCH, 4));
+                }
+            }
+            for (long id = 1; id <= 12; id++) {
+                long device = id;
+                var there = graph.snapshot().runs().stream().filter(r -> r.a().device() == device || r.b().device() == device || r.taps().contains(device))
+                        .sorted(java.util.Comparator.comparingInt(Run::id)).toList();
+                assertEquals(there, List.copyOf(graph.runsOf(id)), "step " + step);
+            }
+        }
+    }
 }

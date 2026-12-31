@@ -39,6 +39,7 @@ final class FilterTests {
         SharedGameTests.add("filterCardImportsByTag", 200, FilterTests::filterCardImportsByTag);
         SharedGameTests.add("filterCardStocksEachLine", 300, FilterTests::filterCardStocksEachLine);
         SharedGameTests.add("filterLimitsATerminal", 20, FilterTests::filterLimitsATerminal);
+        SharedGameTests.add("brokenItemIsDropped", 20, FilterTests::brokenItemIsDropped);
         SharedGameTests.add("filterListIsSetUpByHand", 20, FilterTests::filterListIsSetUpByHand);
         SharedGameTests.add("twoWindowsOnOneFilterKeepBoth", 20, FilterTests::twoWindowsOnOneFilterKeepBoth);
         SharedGameTests.add("filterLinesAreSetUpByHand", 20, FilterTests::filterLinesAreSetUpByHand);
@@ -168,6 +169,18 @@ final class FilterTests {
         filter.use(b.h.getLevel(), b.player, InteractionHand.MAIN_HAND);
         b.check(b.player.containerMenu instanceof FilterMenu, "no window opened");
         return (FilterMenu) b.player.containerMenu;
+    }
+
+    /** An item whose data ends too soon, as a broken client may send. */
+    private static void brokenItemIsDropped(GameTestHelper h) {
+        Bench b = new Bench(h);
+        open(b, Bench.stack("list_filter", 1));
+        byte[] broken = {4, 54, 5, 7, 109, 0, 7, 74, 7};
+        Bench.press(b.player, FilterMenu.SAMPLE, buf -> buf.writeBytes(broken));
+        b.player.setItemInHand(InteractionHand.MAIN_HAND, Bench.stack("item_card", 1));
+        b.player.containerMenu = new PlateMenu(1, b.player.getInventory(), InteractionHand.MAIN_HAND);
+        Bench.press(b.player, PlateMenu.SAMPLE, buf -> buf.writeBytes(broken));
+        h.succeed();
     }
 
     private static void filterListIsSetUpByHand(GameTestHelper h) {

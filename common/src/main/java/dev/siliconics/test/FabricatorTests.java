@@ -1,7 +1,9 @@
 package dev.siliconics.test;
 
+import dev.siliconics.Keys;
 import dev.siliconics.Packets;
 import dev.siliconics.automation.Fabricator;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.automation.FabricatorMenu;
 import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.automation.MemoryReaderMenu;
@@ -22,7 +24,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,6 +42,10 @@ final class FabricatorTests {
         SharedGameTests.add("fabricatorsShareAnOrder", 200, FabricatorTests::fabricatorsShareAnOrder);
         SharedGameTests.add("fabricatorMakesFromItsStick", 200, FabricatorTests::fabricatorMakesFromItsStick);
         SharedGameTests.add("twoPlayersStartOneOrder", 200, FabricatorTests::twoPlayersStartOneOrder);
+        SharedGameTests.add("orderNeedsTheRightWhenItStarts", 60, FabricatorTests::orderNeedsTheRightWhenItStarts);
+        SharedGameTests.add("orderOutlivesTheOldestMachine", 200, FabricatorTests::orderOutlivesTheOldestMachine);
+        SharedGameTests.add("orderOfALastMachineGoesBack", 60, FabricatorTests::orderOfALastMachineGoesBack);
+        SharedGameTests.add("orderWithoutDriveDrops", 60, FabricatorTests::orderWithoutDriveDrops);
         SharedGameTests.add("brokenFabricatorLosesNothing", 200, FabricatorTests::brokenFabricatorLosesNothing);
         SharedGameTests.add("memoryReaderInstalls", 200, FabricatorTests::memoryReaderInstalls);
         SharedGameTests.add("memoryReaderSaysNoRoom", 60, FabricatorTests::memoryReaderSaysNoRoom);
@@ -204,6 +212,116 @@ final class FabricatorTests {
             b.player.containerMenu = b.player.inventoryMenu;
             other.player.containerMenu = other.player.inventoryMenu;
             h.succeed();
+        });
+    }
+
+    /** The right to craft may go while the plan of an order is worked out. */
+    private static void orderNeedsTheRightWhenItStarts(GameTestHelper h) {
+        Bench b = new Bench(h), other = new Bench(h);
+        Computer c = computer(b, "ssd");
+        Fabricator f = fabricator(b, B);
+        h.runAfterDelay(5, () -> {
+            Network n = b.network(c);
+            n.insert(null, 0, b.key(PLANKS), 16, true);
+            java.util.function.Consumer<java.util.Set<dev.siliconics.core.security.Right>> rights = set -> b.networks().setAccess(f.device().id(), b.networks().access(f.device().id()).withPlayer(other.player.getUUID(), set));
+            rights.accept(java.util.Set.of(dev.siliconics.core.security.Right.values()));
+            FabricatorMenu menu = open(other, f, FabricatorMenu.class);
+            menu.getSlot(0).set(sticks(b));
+            for (int i = 0; i < 50 && menu.order != FabricatorMenu.Order.PLANNING; i++) {
+                press(other, FabricatorMenu.STOP, buf -> {});
+                press(other, FabricatorMenu.START, buf -> {});
+            }
+            b.check(menu.order == FabricatorMenu.Order.PLANNING, "the order never had to wait for its plan");
+            rights.accept(java.util.Set.of(dev.siliconics.core.security.Right.VIEW));
+            h.runAfterDelay(10, () -> {
+                menu.broadcastChanges();
+                // The network was built again when the rights changed.
+                Network now = b.network(c);
+                b.check(now.jobs().jobs().isEmpty() && menu.order == FabricatorMenu.Order.NONE, "the order is " + menu.order + " with " + now.jobs().jobs().size() + " jobs");
+                b.same(now.count(b.key(PLANKS)), 16, "planks");
+                b.check(menu.stillValid(other.player), "the screen closed for someone who may look");
+                rights.accept(java.util.Set.of());
+                b.check(!menu.stillValid(other.player), "the screen stays open without the right to look");
+                other.player.containerMenu = other.player.inventoryMenu;
+                h.succeed();
+            });
+        });
+    }
+
+    /** Orders belong to the oldest machine of a network. When it is broken the rest of the network carries on with them. */
+    private static void orderOutlivesTheOldestMachine(GameTestHelper h) {
+        BlockPos second = new BlockPos(5, 1, 14);
+        Bench b = new Bench(h);
+        computer(b);
+        Computer c = b.computer(second, "ssd");
+        c.setItem(Computer.PCIE, Bench.stack("nic", 1));
+        b.fine(b.cable(A, Direction.SOUTH, second, Direction.NORTH));
+        b.machine("fabricator", C, Direction.NORTH);
+        b.fine(b.cable(second, Direction.EAST, C, Direction.WEST));
+        h.runAfterDelay(5, () -> {
+            Network n = b.network(c);
+            install(b, n);
+            n.insert(null, 0, b.key(PLANKS), 16, true);
+            h.runAfterDelay(5, () -> CardsTests.start(b, b.network(c), b.key(STICK), 8));
+        });
+        h.runAfterDelay(20, () -> {
+            b.same(b.network(c).count(b.key(PLANKS)), 12, "planks left while the order runs");
+            h.destroyBlock(A);
+        });
+        h.runAfterDelay(170, () -> {
+            b.same(b.network(c).count(b.key(STICK)), 8, "sticks");
+            b.same(b.network(c).count(b.key(PLANKS)), 12, "planks");
+            h.succeed();
+        });
+    }
+
+    /** With no machine left to carry on, what an order held goes back on the drives. */
+    private static void orderOfALastMachineGoesBack(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer c = computer(b, "ssd");
+        fabricator(b, B);
+        h.runAfterDelay(5, () -> {
+            install(b, b.network(c));
+            b.network(c).insert(null, 0, b.key(PLANKS), 16, true);
+            h.runAfterDelay(5, () -> CardsTests.start(b, b.network(c), b.key(STICK), 8));
+        });
+        h.runAfterDelay(20, () -> {
+            ItemStack drive = c.getItem(Computer.SATA).copy();
+            h.destroyBlock(B);
+            h.destroyBlock(A);
+            Computer next = b.computer(C);
+            next.setItem(Computer.SATA, drive);
+            h.runAfterDelay(10, () -> {
+                b.same(b.network(next).count(b.key(PLANKS)), 16, "planks on the drive");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void orderWithoutDriveDrops(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer c = computer(b, "ssd");
+        fabricator(b, B);
+        h.runAfterDelay(5, () -> {
+            install(b, b.network(c));
+            b.network(c).insert(null, 0, b.key(PLANKS), 16, true);
+            h.runAfterDelay(5, () -> CardsTests.start(b, b.network(c), b.key(STICK), 8));
+        });
+        h.runAfterDelay(20, () -> {
+            c.setItem(Computer.SATA, ItemStack.EMPTY);
+            h.runAfterDelay(5, () -> {
+                h.destroyBlock(B);
+                h.destroyBlock(A);
+                int planks = 0, sticks = 0;
+                for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(A)).inflate(8))) {
+                    ResKey key = Keys.in(h.getLevel().registryAccess()).of(e.getItem());
+                    if (b.key(PLANKS).equals(key)) planks += e.getItem().getCount();
+                    if (b.key(STICK).equals(key)) sticks += e.getItem().getCount();
+                }
+                // Some of the sticks may have been made by now.
+                b.same(planks * 2 + sticks, 8, "sticks on the ground, with those that the planks would make");
+                h.succeed();
+            });
         });
     }
 

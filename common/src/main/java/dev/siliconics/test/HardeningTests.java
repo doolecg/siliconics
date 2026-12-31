@@ -48,6 +48,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import dev.siliconics.platform.Platform;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
@@ -61,6 +64,8 @@ final class HardeningTests {
         // A server writes chunks in the time a tick leaves over, so on a slow computer it is long before this one can begin.
         SharedGameTests.add("killedAtAnyTickKeepsTotals", 3_000, HardeningTests::killedAtAnyTickKeepsTotals);
         SharedGameTests.add("throwingDeviceIsFaultedNotFatal", 130, HardeningTests::throwingDeviceIsFaultedNotFatal);
+        SharedGameTests.add("chestOnItsWayOutIsLeftAlone", 600, HardeningTests::chestOnItsWayOutIsLeftAlone);
+        SharedGameTests.add("baseWithNobodyNearLetsGo", 900, HardeningTests::baseWithNobodyNearLetsGo);
         SharedGameTests.alone("wholeModBudgetHoldsAcrossNetworks", 140, HardeningTests::wholeModBudgetHoldsAcrossNetworks);
     }
 
@@ -338,6 +343,51 @@ final class HardeningTests {
             b.networks().attach(p);
             return p;
         }
+    }
+
+    /** A computer full of energy works as long as its chunk is loaded for another reason, and does not keep it loaded itself. */
+    private static void baseWithNobodyNearLetsGo(GameTestHelper h) {
+        Bench b = new Bench(h);
+        ServerLevel level = h.getLevel();
+        BlockPos far = new BlockPos(30_000, 1, 0), at = h.absolutePos(far);
+        ChunkPos chunk = ChunkPos.containing(at);
+        Computer[] c = new Computer[1];
+        long[] left = new long[1];
+        Platform.GET.loadChunk(level, at, chunk, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.isPositionEntityTicking(at), "the chunk is not loaded"))
+        .thenExecute(() -> c[0] = b.computer(far, "ssd")).thenExecuteFor(200, () -> {
+            // Nobody is near in all this time.
+            if (c[0].network() != null) left[0] = b.entity(far, dev.siliconics.computer.TowerCase.class).energyAt(null).stored();
+        }).thenExecute(() -> {
+            b.check(b.network(c[0]).count(b.key("minecraft:dirt")) == 0 && b.networks().loaded().contains(c[0]), "it stopped in a loaded chunk");
+            b.check(left[0] > 0, "it has no energy left");
+            Platform.GET.loadChunk(level, at, chunk, false);
+        }).thenIdle(100).thenExecute(() -> {
+            b.check(!level.isLoaded(at), "it still keeps its chunk loaded");
+            b.check(!b.networks().loaded().contains(c[0]), "it still works");
+            Platform.GET.loadChunk(level, at, chunk, true);
+        }).thenWaitUntil(() -> h.assertTrue(level.isPositionEntityTicking(at), "the chunk is not loaded again")).thenIdle(40).thenExecute(() -> {
+            Computer again = b.entity(far, dev.siliconics.computer.TowerCase.class).computer();
+            b.check(b.network(again).hasComputer(), "it does not work again");
+            Platform.GET.loadChunk(level, at, chunk, false);
+        }).thenSucceed();
+    }
+
+    /** What is taken from a chest after its chunk was saved is there again when the chunk comes back. */
+    private static void chestOnItsWayOutIsLeftAlone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos owner = h.absolutePos(BlockPos.ZERO), chest = owner.offset(20_000, 3, 0);
+        ChunkPos chunk = ChunkPos.containing(chest);
+        Platform.GET.loadChunk(level, owner, chunk, true);
+        Platform.Neighbour[] next = new Platform.Neighbour[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.isLoaded(chest), "the chunk is not loaded")).thenExecute(() -> {
+            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            next[0] = Platform.GET.neighbour(level, chest, Direction.UP);
+            h.assertTrue(next[0].items() != null, "the chest is not seen");
+            Platform.GET.loadChunk(level, owner, chunk, false);
+        }).thenWaitUntil(() -> h.assertTrue(!level.isLoaded(chest), "the chunk is still loaded")).thenExecuteFor(40, () ->
+            h.assertTrue(level.isLoaded(chest) || next[0].items() == null, "a chest on its way out is still used")
+        ).thenSucceed();
     }
 
     private static void throwingDeviceIsFaultedNotFatal(GameTestHelper h) {

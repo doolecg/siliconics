@@ -282,7 +282,11 @@ public final class Pockets {
         return all;
     }
     static void arrived(WorldSocket s) {
-        if (s.cable.getLevel().dimension().equals(LEVEL)) SOCKETS.computeIfAbsent(Pocket.idAt(s.cable.getBlockPos()), k -> new LinkedHashSet<>()).add(s);
+        if (!s.cable.getLevel().dimension().equals(LEVEL)) return;
+        Set<WorldSocket> all = SOCKETS.computeIfAbsent(Pocket.idAt(s.cable.getBlockPos()), k -> new LinkedHashSet<>());
+        // Those of an earlier time that this world was loaded.
+        all.removeIf(WorldSocket::gone);
+        all.add(s);
     }
 
     private static void tick(MinecraftServer server) {

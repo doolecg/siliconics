@@ -37,16 +37,29 @@ public record NetMap(List<Node> devices, List<Link> links) {
                 if (run.type().carriesData()) cables.computeIfAbsent(runId, ignored -> cable(graph, run, meter, tick));
             }
             for (int bridgeId : node.bridges) {
-                bridges.computeIfAbsent(bridgeId, ignored -> {
-                    var bridge = graph.bridge(bridgeId);
-                    return new Link(bridgeId, true, bridge.a(), bridge.b(), List.of(), null,
-                            bridge.gb(), meter.bridgeLoad(bridgeId, tick), meter.bridgeHistory(bridgeId, tick));
-                });
+                bridges.computeIfAbsent(bridgeId, ignored -> bridge(graph.bridge(bridgeId), meter, tick));
             }
         }
         var links = new ArrayList<>(cables.values());
         links.addAll(bridges.values());
         return new NetMap(devices, links);
+    }
+
+    /** The links of {@link #capture} with at least this load, without the work of a whole map. */
+    public static List<Link> busy(NetGraph graph, LinkMeter meter, long device, long tick, double load) {
+        var runs = new TreeSet<Integer>();
+        var bridges = new TreeSet<Integer>();
+        for (long id : graph.networkOf(device)) {
+            var node = graph.node(id);
+            runs.addAll(node.runs);
+            bridges.addAll(node.bridges);
+        }
+        var links = new ArrayList<Link>();
+        for (int id : runs) {
+            if (graph.run(id).type().carriesData() && meter.load(id, tick) >= load) links.add(cable(graph, graph.run(id), meter, tick));
+        }
+        for (int id : bridges) if (meter.bridgeLoad(id, tick) >= load) links.add(bridge(graph.bridge(id), meter, tick));
+        return links;
     }
 
     /** Returns the first bottleneck hop in travel order. */
@@ -59,6 +72,11 @@ public record NetMap(List<Node> devices, List<Link> links) {
         var run = graph.run(runId);
         if (run == null) return Optional.empty();
         return Optional.of(new CableReading(cable(graph, run, meter, tick), slowestHop(path)));
+    }
+
+    private static Link bridge(NetGraph.Bridge bridge, LinkMeter meter, long tick) {
+        return new Link(bridge.id(), true, bridge.a(), bridge.b(), List.of(), null,
+                bridge.gb(), meter.bridgeLoad(bridge.id(), tick), meter.bridgeHistory(bridge.id(), tick));
     }
 
     private static Link cable(NetGraph graph, Run run, LinkMeter meter, long tick) {
