@@ -1,11 +1,12 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.Keys;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.DataComponents;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
@@ -14,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 
 /** Sets the sample items of the view filter card in a hand. Samples are copies, so nothing is used up. */
 public final class ViewCardMenu extends SyncedMenu {
@@ -28,7 +29,7 @@ public final class ViewCardMenu extends SyncedMenu {
         super(Terminals.CARD_MENU.get(), id, inventory);
         this.hand = hand;
         this.card = inventory.player.getItemInHand(hand);
-        NonNullList<ItemStack> items = samples.getItems();
+        NonNullList<ItemStack> items = SlotList.items(samples);
         card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
         for (int i = 0; i < ViewFilterCard.SAMPLES; i++) {
             addSlot(new Slot(samples, i, 8 + i % 9 * 18, Layout.TOP + 1 + i / 9 * 18) {
@@ -52,9 +53,9 @@ public final class ViewCardMenu extends SyncedMenu {
     }
 
     private void set(int slot, ItemStack sample) {
-        if (!sample.isEmpty() && !Keys.in(player.registryAccess()).fitsSample(sample)) return;
+        if (!sample.isEmpty() && !Keys.in(player.level().registryAccess()).fitsSample(sample)) return;
         samples.setItem(slot, sample.isEmpty() ? ItemStack.EMPTY : sample.copyWithCount(1));
-        card.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(samples.getItems()));
+        card.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(SlotList.items(samples)));
     }
 
     /** Shift-click from the inventory makes the item a sample. */
@@ -62,7 +63,7 @@ public final class ViewCardMenu extends SyncedMenu {
         ItemStack stack = slots.get(index).getItem();
         for (int i = 0; i < ViewFilterCard.SAMPLES && !stack.isEmpty(); i++) {
             ItemStack at = samples.getItem(i);
-            if (ItemStack.isSameItemSameComponents(at, stack)) break;
+            if (ItemStack.isSameItemSameTags(at, stack)) break;
             if (at.isEmpty()) {
                 set(i, stack);
                 break;

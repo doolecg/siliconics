@@ -1,5 +1,8 @@
 package dev.siliconics.tank;
 
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import dev.siliconics.core.Maths;
 import java.util.List;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
@@ -21,11 +24,11 @@ final class TankItem extends BlockItem {
     @Override public boolean isBarVisible(ItemStack stack) { return stack.has(Tanks.HELD.get()); }
     @Override public int getBarWidth(ItemStack stack) {
         Tanks.Held held = stack.get(Tanks.HELD.get());
-        return held == null ? 0 : (int) Math.clamp(Math.round((double) BAR * held.amount() / Tanks.CAPACITY.get()), 1, BAR);
+        return held == null ? 0 : (int) Maths.clamp(Math.round((double) BAR * held.amount() / Tanks.CAPACITY.get()), 1, BAR);
     }
     @Override public int getBarColor(ItemStack stack) { return COLOUR; }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
         Tanks.Held held = stack.get(Tanks.HELD.get());

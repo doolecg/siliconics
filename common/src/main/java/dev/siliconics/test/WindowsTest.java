@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.Fabricator;
@@ -39,11 +40,10 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -150,7 +150,7 @@ final class WindowsTest {
                 step("open the block at " + x, () -> {
                     at = x;
                     stand(x);
-                    level.getBlockState(pos(x)).useWithoutItem(level, b.player, hit(pos(x), Direction.SOUTH));
+                    level.getBlockState(pos(x)).use(level, b.player, InteractionHand.MAIN_HAND, hit(pos(x), Direction.SOUTH));
                 });
             } else {
                 int x = PLATED[pick - DEVICES.length - CONTAINERS.length];
@@ -179,7 +179,7 @@ final class WindowsTest {
             step("open the generator at " + x, () -> {
                 at = x;
                 stand(x);
-                level.getBlockState(pos(x)).useWithoutItem(level, b.player, hit(pos(x), Direction.SOUTH));
+                level.getBlockState(pos(x)).use(level, b.player, InteractionHand.MAIN_HAND, hit(pos(x), Direction.SOUTH));
             });
             if (open()) screens.merge(b.player.containerMenu.getClass().getSimpleName(), 1, Integer::sum);
         }
@@ -266,7 +266,7 @@ final class WindowsTest {
             if ((menu instanceof PlateMenu && action == PlateMenu.SAMPLE || menu instanceof FilterMenu && action == FilterMenu.SAMPLE) && random.nextInt(3) > 0) {
                 int index = random.nextInt(12);
                 ItemStack shown = b.player.getInventory().getItem(random.nextInt(36)).copy();
-                step("drag a sample of " + shown + " onto " + index, () -> Bench.press(b.player, action, buf -> { buf.writeVarInt(index); ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, shown); }));
+                step("drag a sample of " + shown + " onto " + index, () -> Bench.press(b.player, action, buf -> { buf.writeVarInt(index); GameCodecs.STACK_STREAM.encode(buf, shown); }));
                 return;
             }
             step("press action " + action + " with " + java.util.Arrays.toString(extra), () -> Bench.press(b.player, action, buf -> buf.writeBytes(extra)));
@@ -274,7 +274,7 @@ final class WindowsTest {
         /** The connection breaks with the screen open, and the player comes back with what they had. */
         void leave() {
             var gone = b.player;
-            gone.connection.onDisconnect(new DisconnectionDetails(Component.literal("test")));
+            gone.connection.onDisconnect(Component.literal("test"));
             check(gone.isRemoved(), "player " + id + " is still in the world");
             check(gone.containerMenu.getCarried().isEmpty() || gone.containerMenu == gone.inventoryMenu, "player " + id + " left and the cursor still holds " + gone.containerMenu.getCarried());
             b = new Bench(h);

@@ -17,16 +17,12 @@ public record GuidePage(String title, String icon, String category, int order, L
     public List<Span> spans() {
         List<Span> out = new ArrayList<>();
         for (GuideBlock block : blocks) {
-            switch (block) {
-                case GuideBlock.Heading h -> out.addAll(h.spans());
-                case GuideBlock.Paragraph p -> out.addAll(p.spans());
-                case GuideBlock.Bullets b -> b.entries().forEach(out::addAll);
-                case GuideBlock.Table t -> t.rows().forEach(row -> row.forEach(out::addAll));
-                case GuideBlock.Code c -> c.lines().forEach(line -> out.add(Span.text(line, false)));
-                case GuideBlock.Recipe r -> {}
-                case GuideBlock.Picture p -> {}
-                case GuideBlock.Scene s -> {}
-            }
+            // Recipes, pictures and scenes have no text.
+            if (block instanceof GuideBlock.Heading h) out.addAll(h.spans());
+            else if (block instanceof GuideBlock.Paragraph p) out.addAll(p.spans());
+            else if (block instanceof GuideBlock.Bullets b) b.entries().forEach(out::addAll);
+            else if (block instanceof GuideBlock.Table t) t.rows().forEach(row -> row.forEach(out::addAll));
+            else if (block instanceof GuideBlock.Code c) c.lines().forEach(line -> out.add(Span.text(line, false)));
         }
         return out;
     }

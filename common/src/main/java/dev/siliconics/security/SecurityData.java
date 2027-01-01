@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 
@@ -31,7 +30,7 @@ public final class SecurityData extends Saves.Data {
     public record Event(long id, long time, Component line, BlockPos pos) {
         static final Codec<Event> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.fieldOf("id").forGetter(Event::id), Codec.LONG.fieldOf("time").forGetter(Event::time),
-                ComponentSerialization.CODEC.fieldOf("line").forGetter(Event::line), BlockPos.CODEC.fieldOf("pos").forGetter(Event::pos)).apply(i, Event::new));
+                net.minecraft.util.ExtraCodecs.COMPONENT.fieldOf("line").forGetter(Event::line), BlockPos.CODEC.fieldOf("pos").forGetter(Event::pos)).apply(i, Event::new));
     }
 
     private record Log(Set<Long> members, List<Event> events) {
@@ -79,7 +78,7 @@ public final class SecurityData extends Saves.Data {
         Set<Long> network = n.graph().networkOf(device);
         List<Event> events = new ArrayList<>(merged(network));
         events.add(new Event(next++, n.server().overworld().getGameTime(), line, pos));
-        if (events.size() > KEPT) events.removeFirst();
+        if (events.size() > KEPT) events.remove(0);
         // These devices now have their log here. Any that are no longer joined to them keep the old one.
         for (Log log : logs) log.members.removeAll(network);
         logs.removeIf(log -> log.members.stream().noneMatch(member -> n.entry(member) != null));

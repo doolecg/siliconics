@@ -5,7 +5,7 @@ import dev.siliconics.core.clean.RoomCheck;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.SyncedMenu;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;

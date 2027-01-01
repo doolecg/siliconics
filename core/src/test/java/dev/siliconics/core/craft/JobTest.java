@@ -281,7 +281,7 @@ class JobTest {
         TestHost host = benches(10);
         for (int tick = 0; tick < 6; tick++) host.advance(job, 20, 1);
         assertEquals(0.25, job.progress(), 1e-9, "half of the first of two");
-        assertEquals(0.5, job.batches().getFirst().progress(), 1e-9);
+        assertEquals(0.5, job.batches().get(0).progress(), 1e-9);
         assertEquals(Job.Reason.CRAFTING, job.status(Job.Shortage.NONE).reason());
     }
 
@@ -355,7 +355,7 @@ class JobTest {
         job.home(3);
         TestHost host = benches(10, 10, 10);
         host.advance(job, 20, 1);
-        assertEquals(3, job.batches().getFirst().worker().id());
+        assertEquals(3, job.batches().get(0).worker().id());
         assertEquals(3, Job.load(job.save()).home());
     }
 

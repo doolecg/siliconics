@@ -28,7 +28,8 @@ final class JobsScreen extends SyncedScreen<JobsMenu> {
         return event.isLeftMouse() && pane.click(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event.x(), event.y(), event.button());
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         scroll = Math.max(0, scroll - (int) Math.signum(scrollY));
         return true;
     }

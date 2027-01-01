@@ -103,7 +103,7 @@ final class Search {
             Integer index = at.get(r);
             if (index != null) {
                 for (Ingredient in : r.inputs()) {
-                    if (lastMade.getOrDefault(in.options().getFirst(), -1) > index) {
+                    if (lastMade.getOrDefault(in.options().get(0), -1) > index) {
                         index = null;
                         break;
                     }
@@ -411,7 +411,7 @@ final class Search {
     private static long selfInput(Recipe r, ResKey key) {
         long n = 0;
         for (Ingredient in : r.inputs()) {
-            if (in.options().size() == 1 && in.options().getFirst().equals(key)) n += in.count();
+            if (in.options().size() == 1 && in.options().get(0).equals(key)) n += in.count();
         }
         return n;
     }
@@ -450,7 +450,7 @@ final class Search {
                     }
                 }
             }
-            raw.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated()), n));
+            raw.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated(), r.setting()), n));
             left -= n;
         }
     }

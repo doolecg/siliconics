@@ -22,7 +22,6 @@ import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.level.storage.LevelResource;
@@ -72,7 +71,7 @@ final class SaveTests {
     }
 
     private static DimensionDataStorage storage(GameTestHelper h, Path folder) {
-        return new DimensionDataStorage(folder.toFile(), h.getLevel().getServer().getFixerUpper(), h.getLevel().registryAccess());
+        return new DimensionDataStorage(folder.toFile(), h.getLevel().getServer().getFixerUpper());
     }
 
     /** Writes a file as the game does, with this as its data. */
@@ -81,13 +80,13 @@ final class SaveTests {
             CompoundTag root = new CompoundTag();
             root.put("data", TagParser.parseTag(data));
             root.putInt("DataVersion", game());
-            NbtIo.writeCompressed(root, file);
+            NbtIo.writeCompressed(root, file.toFile());
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new IOException(e);
         }
     }
 
-    private static CompoundTag data(Path file) throws IOException { return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompound("data"); }
+    private static CompoundTag data(Path file) throws IOException { return NbtIo.readCompressed(file.toFile()).getCompound("data"); }
 
     private static void run(GameTestHelper h, IO test) {
         try {
@@ -171,12 +170,12 @@ final class SaveTests {
             b.check(saved.getCompound("body").getString("text").equals("hello") && !saved.getCompound("body").contains("words"), "saved as " + saved);
             b.check(!Files.exists(first.resolve(Note.PATH + ".broken")), "a file that was read in full was copied");
 
-            // Format 1 from the game before grass was renamed to short grass, which is data version 3692.
+            // Format 1 from the game before the grass path was renamed to dirt path, which is data version 2680.
             Path renamed = folder(h, "renamed");
-            write(renamed.resolve(Note.PATH), "{format:1,game:3600,body:{words:\"hi\",held:[{key:{id:\"minecraft:grass\"},n:7L},{key:{id:\"minecraft:stone\"},n:2L}]}}");
+            write(renamed.resolve(Note.PATH), "{format:1,game:2586,body:{words:\"hi\",held:[{key:{id:\"minecraft:grass_path\"},n:7L},{key:{id:\"minecraft:stone\"},n:2L}]}}");
             Note old = Note.FILE.of(storage(h, renamed), renamed);
             b.check(!old.refused() && old.text.equals("hi"), "format 1 was not read: " + old.text);
-            b.same(old.held.getOrDefault(b.key("minecraft:short_grass"), 0L), 7, "grass under its new name");
+            b.same(old.held.getOrDefault(b.key("minecraft:dirt_path"), 0L), 7, "path under its new name");
             b.same(old.held.getOrDefault(b.key("minecraft:stone"), 0L), 2, "stone");
             b.same(old.held.size(), 2, "kinds held");
         });

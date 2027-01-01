@@ -1,6 +1,7 @@
 package dev.siliconics.client.practice;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.Shortcut;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.Config;
 import dev.siliconics.Packets;
 import dev.siliconics.client.ClientReg;
@@ -24,10 +25,11 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import dev.siliconics.mc.GizmoStyle;
 import dev.siliconics.mc.Gizmos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.Difficulty;
@@ -35,6 +37,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
@@ -42,7 +47,7 @@ import org.jspecify.annotations.Nullable;
 /** The practice world as its player sees it: the button on the title screen, the task in the corner and the outlines round the blocks it is about. */
 public final class PracticeClient {
     private static final Config.Option<Boolean> BUTTON = Config.clientFlag("practice.titleButton", true, "Show the button for the guide world on the title screen.");
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.practice", InputConstants.KEY_H, GuideClient.CATEGORY);
+    private static final KeyMapping OPEN = KeyBinds.of(Shortcut.PRACTICE);
     /** The name of its folder among the saves. */
     private static final String FOLDER = "siliconics_practice";
     private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0232226, WIDEST_SCREEN = 256;
@@ -67,7 +72,6 @@ public final class PracticeClient {
     static @Nullable State state() { return state; }
 
     public static void init() {
-        ClientReg.KEYS.add(OPEN);
         ClientReg.TICK.add(PracticeClient::tick);
         ClientReg.HUD.add(PracticeClient::draw);
         ClientReg.OPENED.add(PracticeClient::opened);
@@ -86,7 +90,7 @@ public final class PracticeClient {
 
     static void ask(int what, int which) {
         var player = Minecraft.getInstance().player;
-        if (player != null) Packets.sendToServer(player.registryAccess(), Practice.CHANNEL, buf -> { buf.writeVarInt(what); buf.writeVarInt(which); });
+        if (player != null) Packets.sendToServer(player.level().registryAccess(), Practice.CHANNEL, buf -> { buf.writeVarInt(what); buf.writeVarInt(which); });
     }
 
     static Component text(String key, Object... with) { return Component.translatable("siliconics.practice." + key, with); }
@@ -112,7 +116,7 @@ public final class PracticeClient {
     private static void draw(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         State s = state;
-        if (s == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
+        if (s == null || mc.options.hideGui || mc.options.renderDebug) return;
         Font font = mc.font;
         Course.Chapter course = s.course();
         Component key = OPEN.getTranslatedKeyMessage();
@@ -177,12 +181,20 @@ public final class PracticeClient {
     private static void enter(Screen back) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getLevelSource().levelExists(FOLDER)) {
-            mc.createWorldOpenFlows().openWorld(FOLDER, () -> mc.setScreen(back));
+            mc.createWorldOpenFlows().loadLevel(back, FOLDER);
             return;
         }
         Practice.making = true;
         LevelSettings settings = new LevelSettings(text("world").getString(), GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(FOLDER, settings, new WorldOptions(1, false, false),
-                r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), back);
+                r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions().replaceOverworldGenerator(r, forest(r)));
+    }
+    /** The ground of a flat world with a forest on it. */
+    private static FlatLevelSource forest(HolderLookup.Provider r) {
+        var biomes = r.lookupOrThrow(Registries.BIOME);
+        FlatLevelGeneratorSettings flat = FlatLevelGeneratorSettings.getDefault(biomes, r.lookupOrThrow(Registries.STRUCTURE_SET), r.lookupOrThrow(Registries.PLACED_FEATURE));
+        flat = flat.withBiomeAndLayers(List.copyOf(flat.getLayersInfo()), flat.structureOverrides(), biomes.getOrThrow(Biomes.FLOWER_FOREST));
+        flat.setDecoration();
+        return new FlatLevelSource(flat);
     }
 }

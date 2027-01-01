@@ -483,7 +483,7 @@ public final class Networks extends Saves.Data {
         graph.removeTap(device);
         runs.put(run, info.withPlugs(info.plugs().stream().filter(p -> p.device() != device).toList()));
         touched(device);
-        touched(info.plugs().getFirst().device());
+        touched(info.plugs().get(0).device());
         power.changed();
         setDirty();
         blocks.refresh(this, info);

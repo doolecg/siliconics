@@ -1,19 +1,19 @@
 package dev.siliconics.cable;
 
+import net.minecraft.world.level.block.Blocks;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.Networks;
 import dev.siliconics.security.Protection;
 import dev.siliconics.sound.Sounds;
 import java.util.List;
-import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import dev.siliconics.mc.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -21,7 +21,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
@@ -39,7 +38,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** The one block that holds all cables and parts. Outline, clicks and breaking go to the piece pointed at. */
-public final class CableBlock extends Block implements EntityBlock, LiquidBlockContainer {
+public final class CableBlock extends Block implements dev.siliconics.mc.Interactive, EntityBlock, LiquidBlockContainer {
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return interact(state, level, pos, player, hand, hit);
+    }
     /** Set while it is a frame that no light comes through. */
     public static final BooleanProperty SOLID = BooleanProperty.create("solid");
 
@@ -60,7 +62,7 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new CableEntity(pos, state); }
 
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         CableEntity c = at(level, pos);
         if (c == null) return Shapes.block();
         if (context instanceof EntityCollisionContext e && e.getEntity() instanceof Player p) {
@@ -69,17 +71,17 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
         }
         return c.shape();
     }
-    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { CableEntity c = at(level, pos); return c == null ? Shapes.empty() : c.shape(); }
-    @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return Shapes.empty(); }
+    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { CableEntity c = at(level, pos); return c == null ? Shapes.empty() : c.shape(); }
+    @Override public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return Shapes.empty(); }
     /** Cuts what the cable carried when it is replaced by another block, while its block entity is still there. */
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!moved && !state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof CableEntity c) c.preRemoveSideEffects(pos, state);
         super.onRemove(state, level, pos, now, moved);
     }
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !state.getValue(SOLID); }
-    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(SOLID) ? 15 : 0; }
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return !state.getValue(SOLID); }
+    @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(SOLID) ? 15 : 0; }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         CableEntity c = at(level, pos);
         if (c != null && c.framed()) {
             BlockState look = CableWall.look(stack, level, pos, player, hand, hit);
@@ -87,7 +89,7 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
                 return ItemInteractionResult.SUCCESS;
             }
             // The same block again is meant for the place next to it.
-            if (look == null || c.cover() != null && c.cover().is(look.getBlock()) && (!look.hasBlockEntity() || ItemStack.isSameItemSameComponents(c.coverStack(), stack))) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (look == null || c.cover() != null && c.cover().is(look.getBlock()) && (!look.hasBlockEntity() || ItemStack.isSameItemSameTags(c.coverStack(), stack))) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             if (player instanceof ServerPlayer p) return CableWall.disguise(p, c, stack, look) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.FAIL;
             return ItemInteractionResult.SUCCESS;
         }
@@ -99,7 +101,7 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
         return t.part().wants(player, stack) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         CableEntity c = at(level, pos);
         CableEntity.Target t = c == null ? null : c.target(player);
         if (t == null || t.part() == null) return InteractionResult.PASS;
@@ -107,13 +109,13 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
         return t.part().wants(player, ItemStack.EMPTY) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
-    @Override protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+    @Override public void attack(BlockState state, Level level, BlockPos pos, Player player) {
         CableEntity c = at(level, pos);
         CableEntity.Target t = c == null ? null : c.target(player);
         if (t != null && t.part() != null && player instanceof ServerPlayer p) t.part().hit(p);
     }
 
-    /** NeoForge calls this by its name in place of removing the block. Only the piece pointed at goes. Returns true if the block is gone. */
+    /** Forge calls this by its name in place of removing the block. Only the piece pointed at goes. Returns true if the block is gone. */
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         CableEntity c = at(level, pos);
         if (c == null) return level.setBlock(pos, fluid.createLegacyBlock(), 11);
@@ -124,7 +126,7 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
         return false;
     }
 
-    /** NeoForge calls this by its name. Blocks with joined textures ask it what they stand beside, which is the cover if there is one. */
+    /** Forge calls this by its name. Blocks with joined textures ask it what they stand beside, which is the cover if there is one. */
     public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
         CableEntity c = at(level, pos);
         return c == null || c.cover() == null ? state : c.cover();
@@ -138,7 +140,7 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
             return true;
         }
         Networks n = Networks.of(level.getServer());
-        long device = t.part() != null ? t.part().device().id() : t.strand() != null && n.run(t.strand().run()) != null ? n.run(t.strand().run()).plugs().getFirst().device() : 0;
+        long device = t.part() != null ? t.part().device().id() : t.strand() != null && n.run(t.strand().run()) != null ? n.run(t.strand().run()).plugs().get(0).device() : 0;
         // A tool that lifts a part out with its settings is rewiring, whether or not blocks are protected.
         boolean guarded = (careful || Protection.protects()) && (t.part() == null || !t.part().removableBy(player));
         boolean refused = device != 0 ? !n.allows(player, device, Right.REWIRE) : t.part() == null && t.strand() == null && !Protection.mayRewire(player, c);
@@ -157,35 +159,40 @@ public final class CableBlock extends Block implements EntityBlock, LiquidBlockC
         return true;
     }
 
-    @Override protected void onExplosionHit(BlockState state, Level level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
+    /** Forge calls these two by their names. A conduit stands through a blast, and so drops nothing from it. */
+    public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return !(level.getBlockEntity(pos) instanceof CableEntity c && c.conduit());
+    }
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
         CableEntity c = at(level, pos);
         if (c != null && c.conduit()) return;
-        super.onExplosionHit(state, level, pos, explosion, onHit);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        wasExploded(level, pos, explosion);
     }
 
-    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
+    @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         CableEntity c = at(level, pos);
         if (c != null && !level.isClientSide()) for (CablePart p : List.copyOf(c.parts())) p.neighbourChanged();
     }
 
-    @Override protected boolean isSignalSource(BlockState state) { return true; }
+    @Override public boolean isSignalSource(BlockState state) { return true; }
     /** {@code direction} points from the block that asks to this one. */
-    @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    @Override public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         CableEntity c = at(level, pos);
         CablePart p = c == null ? null : c.part(Side.ALL[direction.getOpposite().ordinal()]);
         return p == null ? 0 : p.signal();
     }
-    @Override protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) { return getSignal(state, level, pos, direction); }
+    @Override public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) { return getSignal(state, level, pos, direction); }
 
-    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    @Override public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         CableEntity c = at(level, pos);
         if (c == null) return ItemStack.EMPTY;
         if (c.framed()) return c.cover() == null ? CableEntity.coverItem.get() : c.coverStack();
-        if (!c.strands().isEmpty()) return CableItem.stack(c.strands().getFirst().type(), c.strands().getFirst().colour(), 1);
+        if (!c.strands().isEmpty()) return CableItem.stack(c.strands().get(0).type(), c.strands().get(0).colour(), 1);
         return c.parts().isEmpty() ? ItemStack.EMPTY : new ItemStack(c.parts().iterator().next().kind.item().get());
     }
 
     /** On this line water and lava wash away any block that is not solid, so they are kept out of it instead. */
-    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
     @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
 }

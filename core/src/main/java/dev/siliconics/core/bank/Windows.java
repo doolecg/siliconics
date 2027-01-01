@@ -1,5 +1,6 @@
 package dev.siliconics.core.bank;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.Side;
 import java.util.Collection;
@@ -102,12 +103,12 @@ public final class Windows {
     public static int level(long stored, long capacity, int rows) {
         if (stored <= 0 || capacity <= 0) return 0;
         if (stored >= capacity) return rows;
-        return Math.clamp(Math.round((double) stored / capacity * rows), 1, rows - 1);
+        return Maths.clamp(Math.round((double) stored / capacity * rows), 1, rows - 1);
     }
 
     /** How many rows the level reaches over the foot of the blocks at this height, from 0 to {@link #UNDER}. */
     public static int lit(Plan plan, int level, int y) {
         if (level <= 0) return 0;
-        return Math.clamp(plan.foot() + level - 16L * y, 0, UNDER);
+        return Maths.clamp(plan.foot() + level - 16L * y, 0, UNDER);
     }
 }

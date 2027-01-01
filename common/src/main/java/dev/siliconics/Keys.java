@@ -1,16 +1,19 @@
 package dev.siliconics;
 
+import net.minecraft.resources.RegistryOps;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.terminal.Ghost;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -39,7 +42,7 @@ public final class Keys {
     private final Map<ResKey, ItemStack> stacks = lru();
     private final Map<ResKey, DataComponentPatch> patches = lru();
 
-    private Keys(RegistryAccess registries) { ops = registries.createSerializationContext(NbtOps.INSTANCE); }
+    private Keys(RegistryAccess registries) { ops = RegistryOps.create(NbtOps.INSTANCE, registries); }
 
     private static <K, V> Map<K, V> lru() {
         return new LinkedHashMap<>(256, 0.75f, true) {
@@ -89,7 +92,8 @@ public final class Keys {
 
     private @Nullable DataComponentPatch readPatch(ResKey key) {
         try {
-            return DataComponentPatch.CODEC.parse(ops, TagParser.parseTag(key.data())).result().orElse(null);
+            // The codec passes over what it does not know, so data that reads as nothing was not read.
+            return DataComponentPatch.CODEC.parse(ops, TagParser.parseTag(key.data())).result().filter(patch -> !patch.isEmpty()).orElse(null);
         } catch (Exception e) {
             return null;
         }
@@ -105,13 +109,18 @@ public final class Keys {
         try {
             CompoundTag stack = new CompoundTag();
             stack.putString("id", key.id());
-            stack.putInt("count", 1);
-            if (key.hasData()) stack.put("components", TagParser.parseTag(key.data()));
+            stack.putByte("Count", (byte) 1);
+            CompoundTag own = key.hasData() ? TagParser.parseTag(key.data()) : new CompoundTag();
+            if (own.contains("tag")) stack.put("tag", own.getCompound("tag"));
             Dynamic<Tag> fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack.copy()), from, now);
             if (fixed.getValue().equals(stack)) return key;
-            Tag parts = fixed.get("components").result().map(Dynamic::getValue).orElse(null);
+            CompoundTag parts = new CompoundTag();
+            fixed.get("tag").result().ifPresent(tag -> parts.put("tag", (Tag) tag.getValue()));
+            // What other mods attached to the stack is not the game's to fix.
+            if (own.contains("attached")) parts.put("attached", own.getCompound("attached"));
             String data = "";
-            if (parts instanceof CompoundTag extra && !extra.isEmpty()) {
+            if (!parts.isEmpty()) {
+                CompoundTag extra = parts;
                 // Read and written by this game, so that the text is the same as for a stack that comes in today.
                 DataComponentPatch patch = DataComponentPatch.CODEC.parse(ops, NbtOps.INSTANCE.convertTo(ops, extra)).result().orElse(null);
                 Tag written = patch == null ? null : DataComponentPatch.CODEC.encodeStart(ops, patch).result().map(t -> ops.convertTo(NbtOps.INSTANCE, t)).orElse(null);
@@ -160,11 +169,33 @@ public final class Keys {
     public static boolean chemical(ResKey key) { return key.kind() == ResKey.Kind.GAS && Platform.GET.chemicals().exists(key); }
 
     /** The name a player knows this thing by. Things this game no longer has show their id. */
-    /** An item that stands for this in a filter: the thing itself, a bucket of the fluid, or a picture of the chemical. */
+    /**
+     * The stack that stands for this where only a stack fits: the thing itself, or for a fluid its bucket, marked so that
+     * windows draw the fluid. A fluid without a bucket sits in the item that stands for what the game has none of.
+     */
     public ItemStack shown(ResKey key) {
         if (chemical(key)) return ChemicalItem.of(key);
         Fluid fluid = fluid(key);
-        return fluid == null ? stack(key, 1) : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        if (fluid == null) return stack(key, 1);
+        Item bucket = fluid.getBucket();
+        ItemStack out = new ItemStack(bucket == Items.AIR ? UnknownItem.ITEM.get() : bucket);
+        Ghost.set(out, new Ghost(key.id(), 1_000, false, List.of(), key.data()));
+        return out;
+    }
+
+    /** The fluid a stack stands for by its mark, or null. A real bucket carries no mark. */
+    public static @Nullable ResKey marked(ItemStack stack) {
+        Ghost ghost = Ghost.of(stack);
+        // A chemical has a picture of its own, and may share its id with a fluid.
+        if (!ghost.isFluid() || ghost.chemical()) return null;
+        ResKey key = new ResKey(ResKey.Kind.FLUID, ghost.fluid(), ghost.data());
+        return fluid(key) == null ? null : key;
+    }
+
+    /** What a stack is called: the fluid it stands for, or itself. */
+    public Component name(ItemStack shown) {
+        ResKey fluid = marked(shown);
+        return fluid == null ? shown.getHoverName() : name(fluid);
     }
 
     public Component name(ResKey key) {

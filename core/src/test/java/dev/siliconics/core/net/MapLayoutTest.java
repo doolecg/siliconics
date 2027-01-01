@@ -1,5 +1,6 @@
 package dev.siliconics.core.net;
 
+import dev.siliconics.core.Seq;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,7 +23,7 @@ class MapLayoutTest {
 
     @Test void orderOfInputDoesNotMoveDevices() {
         var one = MapLayout.of(List.of(1L, 2L, 3L, 4L, 5L), LINKS, 1);
-        var two = MapLayout.of(List.of(5L, 3L, 1L, 4L, 2L), LINKS.reversed(), 1);
+        var two = MapLayout.of(List.of(5L, 3L, 1L, 4L, 2L), Seq.reversed(LINKS), 1);
         assertEquals(one, two);
     }
 

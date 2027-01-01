@@ -48,9 +48,9 @@ final class GroundReader {
     }
     private static boolean ore(BlockState s) { return s.is(Sensing.ORES) && !s.is(Sensing.NOT_SENSED); }
 
-    /** What an ore counts as: the first tag {@code c:ores/<name>} by name, so that its stone and deepslate kinds are one, or the block. */
+    /** What an ore counts as: the first tag {@code forge:ores/<name>} by name, so that its stone and deepslate kinds are one, or the block. */
     static String kind(BlockState ore) {
-        return ore.getTags().map(t -> t.location()).filter(id -> id.getNamespace().equals("c") && id.getPath().startsWith(TAGS)).map(Object::toString).sorted().findFirst()
+        return ore.getTags().map(t -> t.location()).filter(id -> id.getNamespace().equals("forge") && id.getPath().startsWith(TAGS)).map(Object::toString).sorted().findFirst()
                 .orElseGet(() -> BuiltInRegistries.BLOCK.getKey(ore.getBlock()).toString());
     }
 

@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
@@ -96,7 +97,7 @@ final class CommsApp extends App {
     private void inbox() {
         listW = w * 2 / 5;
         if (asked()) {
-            DesktopMenu.Ask first = menu.asks.getFirst();
+            DesktopMenu.Ask first = menu.asks.get(0);
             Component yes = Text.of("comms.ask.accept"), no = Text.of("comms.ask.decline");
             int yesW = font.width(yes) + 10, noW = font.width(no) + 10, top = y + Layout.BUTTON + Layout.GAP + (STRIP - Layout.BUTTON) / 2, right = x + w - 2;
             os.put(right - noW, top, noW, Layout.BUTTON, no, () -> answer(first, false)).usable(first::mine);
@@ -128,7 +129,7 @@ final class CommsApp extends App {
             to = typed;
             offer();
         });
-        box = os.add(new PlainTextBox(font, os.left() + x + 1, os.top() + textY() + 1, w - 2, textH() - 2, Text.of("comms.text.hint").copy().withColor(Theme.MUTED), Text.of("comms.text")));
+        box = os.add(new PlainTextBox(font, os.left() + x + 1, os.top() + textY() + 1, w - 2, textH() - 2, Text.of("comms.text.hint").copy().withStyle(s -> s.withColor(Theme.MUTED)), Text.of("comms.text")));
         box.setCharacterLimit(Comms.LENGTH.get());
         box.setValue(text);
         box.setValueListener(typed -> text = typed);
@@ -142,7 +143,7 @@ final class CommsApp extends App {
     /** Lists whom the message can go to, by what is typed so far. */
     private void offer() {
         suggest = Suggest.of(new Typing.Next(Typing.Slot.CONTACT, List.of(), to.strip().toLowerCase(Locale.ROOT)), List.of(), menu.contacts, menu.near, word -> { field.setValue(word); suggest = null; }, font,
-                field.getX(), field.getY() - 1, field.getBottom() + 1, os.width - 2, os.height - 2);
+                field.getX(), field.getY() - 1, field.getY() + field.getHeight() + 1, os.width - 2, os.height - 2);
     }
     private int textY() { return bodyY + Layout.BUTTON + Layout.GAP; }
     private int textH() { return bodyH - Layout.BUTTON - Layout.GAP; }
@@ -304,7 +305,7 @@ final class CommsApp extends App {
     @Override boolean scrolled(double mx, double my, double scrollX, double scrollY) {
         int by = -(int) Math.signum(scrollY);
         if (suggest != null && suggest.over(mx, my)) suggest.scroll(scrollY);
-        else if (view != View.WRITE && os.at(x, bodyY, listW, bodyH)) scroll = Math.clamp(scroll + by, 0, Math.max(0, count() - seen()));
+        else if (view != View.WRITE && os.at(x, bodyY, listW, bodyH)) scroll = Maths.clamp(scroll + by, 0, Math.max(0, count() - seen()));
         else if (view == View.INBOX) textScroll = Math.max(0, textScroll + by);
         else return false;
         return true;
@@ -341,7 +342,7 @@ final class CommsApp extends App {
     private void drawInbox(GuiGraphicsExtractor g) {
         if (asked()) {
             int top = y + Layout.BUTTON + Layout.GAP;
-            DesktopMenu.Ask a = menu.asks.getFirst();
+            DesktopMenu.Ask a = menu.asks.get(0);
             Theme.row(g, x, top, w, STRIP, Theme.WARN, false);
             Component words = menu.asks.size() == 1 ? Text.of("comms.ask", a.owner(), a.address()) : Text.of("comms.ask.more", a.owner(), a.address(), menu.asks.size() - 1);
             int room = w - Layout.PAD - 2 - 3 * Layout.SPLIT - 20 - font.width(Text.of("comms.ask.accept")) - font.width(Text.of("comms.ask.decline")) - Layout.GAP;
@@ -356,7 +357,7 @@ final class CommsApp extends App {
         }
         Theme.draw(g, "inset", x, bodyY, listW, bodyH);
         List<DesktopMenu.Letter> all = menu.letters;
-        scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - seen()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, all.size() - seen()));
         for (int i = 0; i < seen() && i + scroll < all.size(); i++) {
             DesktopMenu.Letter l = all.get(i + scroll);
             int top = bodyY + 2 + i * ROW, words = top + (ROW - 8) / 2;
@@ -389,7 +390,7 @@ final class CommsApp extends App {
         // Drawn as it is, so that nothing in it can be clicked or takes on a colour.
         List<FormattedCharSequence> lines = font.split(Component.literal(m.text()), room - 3);
         int fits = Math.max(1, (foot - Layout.GAP - body) / Layout.LINE);
-        textScroll = Math.clamp(textScroll, 0, Math.max(0, lines.size() - fits));
+        textScroll = Maths.clamp(textScroll, 0, Math.max(0, lines.size() - fits));
         for (int i = 0; i < fits && i + textScroll < lines.size(); i++) g.text(font, lines.get(i + textScroll), in, body + i * Layout.LINE, Theme.TEXT, true);
         bar(g, left + wide - 1, body, fits * Layout.LINE, lines.size(), fits, textScroll);
         Component said = answered() ? menu.answer : server() ? Text.of("comms.by.server") : m.job() > 0 ? Text.of("comms.by.job", m.job(), m.player().isEmpty() ? Text.of("comms.nobody") : m.player(), m.address())
@@ -410,7 +411,7 @@ final class CommsApp extends App {
     private void drawComputers(GuiGraphicsExtractor g) {
         Theme.draw(g, "inset", x, bodyY, w, bodyH);
         List<Comms.Near> all = menu.near;
-        scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - seen()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, all.size() - seen()));
         if (all.isEmpty()) os.lines(g, x + Layout.PAD, bodyY + Layout.PAD, w - 2 * Layout.PAD, 3, Text.of("comms.computers.none"), Theme.DIM);
         for (int i = 0; i < seen() && i + scroll < all.size(); i++) {
             Comms.Near c = all.get(i + scroll);
@@ -428,7 +429,7 @@ final class CommsApp extends App {
     private void drawContacts(GuiGraphicsExtractor g) {
         Theme.draw(g, "inset", x, bodyY, w, bodyH);
         List<Map.Entry<String, String>> all = List.copyOf(menu.contacts.entrySet());
-        scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - seen()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, all.size() - seen()));
         if (all.isEmpty()) os.lines(g, x + Layout.PAD, bodyY + Layout.PAD, w - 2 * Layout.PAD, 2, Text.of("comms.contacts.none"), Theme.DIM);
         for (int i = 0; i < seen() && i + scroll < all.size(); i++) {
             var c = all.get(i + scroll);

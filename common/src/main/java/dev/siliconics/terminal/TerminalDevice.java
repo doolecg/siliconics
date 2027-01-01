@@ -1,5 +1,6 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.SlotList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -79,10 +80,10 @@ public final class TerminalDevice extends ScreenDevice implements TerminalAccess
         load(in, "grid", grid);
         in.child("draft").ifPresent(draft::load);
     }
-    private static void save(ValueOutput out, SimpleContainer from) { ContainerHelper.saveAllItems(out.tag(), from.getItems(), true, out.registries()); }
+    private static void save(ValueOutput out, SimpleContainer from) { ContainerHelper.saveAllItems(out.tag(), SlotList.items(from), true); }
     private static void load(ValueInput in, String name, SimpleContainer into) {
-        NonNullList<ItemStack> items = into.getItems();
+        NonNullList<ItemStack> items = SlotList.items(into);
         items.clear();
-        in.child(name).ifPresent(child -> ContainerHelper.loadAllItems(child.tag(), items, child.registries()));
+        in.child(name).ifPresent(child -> ContainerHelper.loadAllItems(child.tag(), items));
     }
 }

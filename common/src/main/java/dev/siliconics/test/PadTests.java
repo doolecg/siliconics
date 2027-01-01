@@ -109,7 +109,10 @@ final class PadTests {
         boolean[] held = {false};
         h.onEachTick(() -> held[0] |= c.qubits() == 128);
         h.succeedWhen(() -> {
-            for (BlockPos at : plants) b.same(h.getBlockState(at).getValue(CropBlock.AGE), CropBlock.MAX_AGE, "age of the wheat");
+            for (BlockPos at : plants) {
+                h.assertBlockPresent(Blocks.WHEAT, at);
+                b.same(h.getBlockState(at).getValue(CropBlock.AGE), CropBlock.MAX_AGE, "age of the wheat");
+            }
             b.check(held[0], "it grew without qubits");
         });
     }
@@ -504,7 +507,7 @@ final class PadTests {
         return disk;
     }
     /** Mobs that came during this test. Older ones have walked over from another. */
-    private static int count(GameTestHelper h, EntityType<?> kind) { return h.getLevel().getEntities(kind, h.getBounds().inflate(2), e -> e.isAlive() && e.tickCount <= h.getTick()).size(); }
+    private static int count(GameTestHelper h, EntityType<?> kind) { return h.getLevel().getEntities(kind, TestCalls.bounds(h).inflate(2), e -> e.isAlive() && e.tickCount <= h.getTick()).size(); }
 
     private static void mobDiskIsSetOnAMob(GameTestHelper h) {
         Bench b = new Bench(h);
@@ -539,7 +542,14 @@ final class PadTests {
 
     /** Long enough for four rounds with speed modules. */
     private static final int FULL = READY + 200;
+    /** Later versions wall a test in with barriers. 1.20.1 does not, so cows would walk off the platform and out of the count. */
+    private static void pen(GameTestHelper h) {
+        for (int i = 0; i < 32; i++) for (int y = 1; y <= 2; y++) {
+            for (BlockPos at : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, 31), new BlockPos(0, y, i), new BlockPos(31, y, i))) h.setBlock(at, Blocks.BARRIER);
+        }
+    }
     private static WorldLoader herd(Bench b) {
+        pen(b.h);
         PocketTests.served(b);
         WorldLoader l = loader(b, mob(EntityType.COW, 128));
         modules(l, "speed_module");
@@ -552,7 +562,7 @@ final class PadTests {
         h.runAfterDelay(FULL, () -> {
             b.same(count(h, EntityType.COW), 32, "cows");
             status(b, l, Status.CROWDED);
-            h.getLevel().getEntities(EntityType.COW, h.getBounds(), Entity::isAlive).getFirst().kill();
+            h.getLevel().getEntities(EntityType.COW, TestCalls.bounds(h), Entity::isAlive).get(0).kill();
             h.runAfterDelay(65, () -> {
                 b.same(count(h, EntityType.COW), 32, "cows after one was killed");
                 h.succeed();
@@ -566,8 +576,8 @@ final class PadTests {
         h.runAfterDelay(FULL, () -> {
             ServerLevel level = h.getLevel();
             BlockPos at = l.getBlockPos();
-            var saved = l.saveWithFullMetadata(level.registryAccess());
-            level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+            var saved = l.saveWithFullMetadata();
+            level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved));
             h.runAfterDelay(200, () -> {
                 WorldLoader again = (WorldLoader) level.getBlockEntity(at);
                 b.check(again != l, "the loader was not loaded again");

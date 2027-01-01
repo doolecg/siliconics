@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.automation.MemoryReader;
 import dev.siliconics.comms.Comms;
 import dev.siliconics.computer.Computer;
@@ -35,7 +36,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -205,7 +206,6 @@ final class BasesTest {
     // ------------------------------------------------------------------ the course of it
     private void start() {
         // This version of the game keeps the chunks round the spawn loaded, and some of the bases stand there.
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, level.getServer());
         clock = new Bench.Clock(h, this::tick);
         force(true);
         bases.forEach(Base::build);
@@ -225,8 +225,8 @@ final class BasesTest {
             a.b.fine(MessageLinks.ask(a.b.player, a.dish(RIGHT), Router.address(c.dish(LEFT).id())));
             var open = MessageLinks.open(c.tower());
             c.check(open.size() == 1, open.size() + " requests of a neighbour");
-            c.check(MessageLinks.answer(a.b.player, c.tower(), open.getFirst().id(), true) != null, "the one who asked could agree for it");
-            c.b.fine(MessageLinks.answer(c.b.player, c.tower(), open.getFirst().id(), true));
+            c.check(MessageLinks.answer(a.b.player, c.tower(), open.get(0).id(), true) != null, "the one who asked could agree for it");
+            c.b.fine(MessageLinks.answer(c.b.player, c.tower(), open.get(0).id(), true));
         }
         // Rights count only for players who are not in creative mode.
         for (Base a : bases) a.b.player.setGameMode(GameType.SURVIVAL);
@@ -302,7 +302,7 @@ final class BasesTest {
     private void tick() {
         if (!active || !loaded) return;
         worked++;
-        double ms = bases.getFirst().b.networks().cost() / 1e6;
+        double ms = bases.get(0).b.networks().cost() / 1e6;
         cost += ms;
         most = Math.max(most, ms);
         for (Base a : bases) {
@@ -327,7 +327,7 @@ final class BasesTest {
         until("the tapes are written", () -> burnt.stream().allMatch(a -> a.nas().progress() == 0 && !a.nas().backups().isEmpty()), () -> {
             say("tapes were written in %d ticks", h.getTick() - began);
             for (Base a : burnt) {
-                a.backup = a.nas().backups().getLast().id();
+                a.backup = Seq.last(a.nas().backups()).id();
                 for (int i = 0; i < 7; i++) {
                     ItemEntity drive = new ItemEntity(level, a.origin.getX() + 0.5, -58, a.origin.getZ() + 6.5, a.nas().removeItem(i, 1));
                     level.addFreshEntity(drive);
@@ -376,8 +376,8 @@ final class BasesTest {
     }
     /** The devices of the bases that are still at work, and the networks that have nothing left in them. */
     private List<String> live() {
-        Networks n = bases.getFirst().b.networks();
-        BlockPos last = bases.getLast().origin;
+        Networks n = bases.get(0).b.networks();
+        BlockPos last = Seq.last(bases).origin;
         List<String> out = new ArrayList<>();
         for (NetDevice d : n.loaded()) if (Math.abs(d.pos().getX()) < 64 && d.pos().getZ() > -64 && d.pos().getZ() < last.getZ() + 64) out.add(d.kind() + " " + d.pos());
         for (Network net : n.running()) if (net.devices().stream().noneMatch(d -> n.device(d.id()) == d)) out.add("network " + net.id);
@@ -396,7 +396,7 @@ final class BasesTest {
         for (Base a : bases) Relays.release(level.getServer(), GlobalPos.of(level.dimension(), a.tower().pos()));
         force(false);
         long began = h.getTick();
-        Bench b = bases.getFirst().b;
+        Bench b = bases.get(0).b;
         // Out of reach first, and out of memory a little later. Other tests may have left machines at the edge of what is loaded.
         until("all chunks are unloaded", () -> held().isEmpty() && live().isEmpty(), () -> {
             say("the bases were unloaded in %d ticks", h.getTick() - began);
@@ -409,7 +409,7 @@ final class BasesTest {
                 after(SETTLE, () -> {
                     for (Base a : bases) {
                         a.sameAs(a.before, "after the restart");
-                        a.check(a.nas().arrays().getFirst().state() == RaidArray.State.HEALTHY, "after the restart its array is " + a.nas().arrays().getFirst().state());
+                        a.check(a.nas().arrays().get(0).state() == RaidArray.State.HEALTHY, "after the restart its array is " + a.nas().arrays().get(0).state());
                     }
                     linked("after the restart");
                     strangers();

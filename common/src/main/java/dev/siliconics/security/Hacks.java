@@ -332,7 +332,7 @@ public final class Hacks {
         HackSettings settings = settings();
         var after = s.hack.take(now, settings);
         if (after.isEmpty() || now < NEXT_TAKE.getOrDefault(network.id, 0L)) return;
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         ItemStack one = keys.stack(key, 1);
         if (one.isEmpty()) return;
         long amount = Math.min(one.getMaxStackSize(), room(player, one));
@@ -352,7 +352,7 @@ public final class Hacks {
         long room = 0;
         for (ItemStack slot : player.getInventory().items) {
             if (slot.isEmpty()) room += of.getMaxStackSize();
-            else if (ItemStack.isSameItemSameComponents(slot, of)) room += slot.getMaxStackSize() - slot.getCount();
+            else if (ItemStack.isSameItemSameTags(slot, of)) room += slot.getMaxStackSize() - slot.getCount();
         }
         return room;
     }

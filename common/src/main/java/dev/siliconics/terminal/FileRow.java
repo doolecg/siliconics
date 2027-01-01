@@ -1,5 +1,6 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Text;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeFiles;
@@ -10,9 +11,8 @@ import dev.siliconics.network.Network;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -47,15 +47,15 @@ public record FileRow(ItemStack stack, Component where, boolean drives) {
     public static void write(RegistryFriendlyByteBuf buf, List<FileRow> rows) {
         buf.writeVarInt(rows.size());
         for (FileRow r : rows) {
-            ItemStack.STREAM_CODEC.encode(buf, r.stack);
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, r.where);
+            GameCodecs.STACK_STREAM.encode(buf, r.stack);
+            GameCodecs.TEXT_STREAM.encode(buf, r.where);
             buf.writeBoolean(r.drives);
         }
     }
 
     public static List<FileRow> read(RegistryFriendlyByteBuf buf) {
         List<FileRow> out = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) out.add(new FileRow(ItemStack.STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readBoolean()));
+        for (int i = buf.readVarInt(); i > 0; i--) out.add(new FileRow(GameCodecs.STACK_STREAM.decode(buf), GameCodecs.TEXT_STREAM.decode(buf), buf.readBoolean()));
         return out;
     }
 }

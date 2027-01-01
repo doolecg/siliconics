@@ -6,9 +6,9 @@ import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
+import dev.siliconics.mc.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import dev.siliconics.mc.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +25,10 @@ record GridCraft(RecipeHolder<CraftingRecipe> recipe, ItemStack result, Crafting
         for (int i = 0; i < TerminalAccess.GRID; i++) cells.add(grid.getItem(i).copy());
         CraftingInput.Positioned placed = CraftingInput.ofPositioned(3, 3, cells);
         if (placed.input().isEmpty()) return null;
-        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, placed.input(), level, last != null && last.holds(placed.input()) ? last.recipe.id() : null);
+        // A mod's recipe asks for a grid of this version, which the trimmed input is too.
+        Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager()
+                .<net.minecraft.world.inventory.CraftingContainer, CraftingRecipe>getRecipeFor(RecipeType.CRAFTING, placed.input(), level, last != null && last.holds(placed.input()) ? last.recipe.id() : null)
+                .map(p -> new RecipeHolder<>(p.getFirst(), p.getSecond()));
         if (found.isEmpty()) return null;
         ItemStack result = found.get().value().assemble(placed.input(), level.registryAccess());
         return result.isEmpty() ? null : new GridCraft(found.get(), result, placed);
@@ -35,7 +38,7 @@ record GridCraft(RecipeHolder<CraftingRecipe> recipe, ItemStack result, Crafting
     private boolean holds(CraftingInput now) {
         CraftingInput was = placed.input();
         if (was.width() != now.width() || was.height() != now.height()) return false;
-        for (int i = 0; i < was.size(); i++) if (!ItemStack.isSameItemSameComponents(was.getItem(i), now.getItem(i))) return false;
+        for (int i = 0; i < was.size(); i++) if (!ItemStack.isSameItemSameTags(was.getItem(i), now.getItem(i))) return false;
         return true;
     }
 

@@ -17,7 +17,7 @@ import dev.siliconics.tank.Tanks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -108,7 +108,7 @@ final class TankTests {
     }
 
     private static ItemStack drop(Bench b, BlockPos at, TankEntity tank) {
-        return Block.getDrops(b.h.getBlockState(at), b.h.getLevel(), b.h.absolutePos(at), tank, b.player, ItemStack.EMPTY).getFirst();
+        return Block.getDrops(b.h.getBlockState(at), b.h.getLevel(), b.h.absolutePos(at), tank, b.player, ItemStack.EMPTY).get(0);
     }
     private static void tankKeepsFluidAsItem(GameTestHelper h) {
         Bench b = new Bench(h);
@@ -129,16 +129,16 @@ final class TankTests {
         BlockPos at = h.absolutePos(A.east());
         var state = h.getLevel().getBlockState(at);
         h.getLevel().removeBlock(at, false);
-        ItemStack drop = Block.getDrops(state, h.getLevel(), at, two, b.player, ItemStack.EMPTY).getFirst();
+        ItemStack drop = Block.getDrops(state, h.getLevel(), at, two, b.player, ItemStack.EMPTY).get(0);
         Tanks.Held held = drop.get(Tanks.HELD.get());
         b.check(held != null, "the broken tank came out empty");
         b.same(one.joined(), 1, "tanks left together");
         b.same(one.stored() + three.stored() + held.amount(), 90_001, "water in the pieces");
         // New data for a tank in use replaces what it held.
         long had = one.stored();
-        var saved = one.saveWithoutMetadata(h.getLevel().registryAccess());
+        var saved = one.saveWithoutMetadata();
         one.extract(water(h), had, true);
-        one.loadWithComponents(saved, h.getLevel().registryAccess());
+        one.load(saved);
         b.same(one.stored(), had, "water after loading it again");
         h.succeed();
     }
@@ -151,7 +151,7 @@ final class TankTests {
         stack.set(Tanks.HELD.get(), new Tanks.Held(vapour, 12_345));
         TankEntity first = tank(b, A), tank = tank(b, A.east(4));
         first.applyComponentsFromItemStack(stack);
-        tank.loadWithComponents(first.saveWithFullMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        tank.load(first.saveWithFullMetadata());
         b.check(vapour.equals(tank.fluid()), "the tank holds " + tank.fluid());
         b.same(tank.stored(), 12_345, "chemical after loading");
         b.same(tank.insert(water(h), 1_000, true), 0, "water that went in with it");
@@ -206,7 +206,7 @@ final class TankTests {
         BlockPos at = h.absolutePos(A.east());
         var state = h.getLevel().getBlockState(at);
         h.getLevel().removeBlock(at, false);
-        Tanks.Held held = Block.getDrops(state, h.getLevel(), at, two, b.player, ItemStack.EMPTY).getFirst().get(Tanks.HELD.get());
+        Tanks.Held held = Block.getDrops(state, h.getLevel(), at, two, b.player, ItemStack.EMPTY).get(0).get(Tanks.HELD.get());
         b.check(held != null, "the broken tank came out empty");
         // Before anything else looks at the tanks that are left, as the game does in the tick of the break.
         for (int i = 0; i < 4; i++) window.broadcastChanges();

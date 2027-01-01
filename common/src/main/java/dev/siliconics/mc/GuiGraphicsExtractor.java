@@ -37,7 +37,7 @@ public final class GuiGraphicsExtractor {
     public GuiGraphics gui() { return gui; }
     public int mouseX() { return mouseX; }
     public int mouseY() { return mouseY; }
-    public float partialTicks() { return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false); }
+    public float partialTicks() { return Minecraft.getInstance().getFrameTime(); }
     public int guiWidth() { return gui.guiWidth(); }
     public int guiHeight() { return gui.guiHeight(); }
     public Pose pose() { return pose; }
@@ -93,7 +93,6 @@ public final class GuiGraphicsExtractor {
     public void blit(GuiPipeline pipeline, ResourceLocation texture, int x, int y, float u, float v, int w, int h, int uw, int vh, int textureW, int textureH) {
         gui.blit(texture, x, y, w, h, u, v, uw, vh, textureW, textureH);
     }
-    public void blitSprite(GuiPipeline pipeline, ResourceLocation sprite, int x, int y, int w, int h) { gui.blitSprite(sprite, x, y, w, h); }
     public void blitSprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h) { gui.blit(x, y, 0, w, h, sprite); }
     public void blitSprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int colour) {
         gui.blit(x, y, 0, w, h, sprite, (colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, (colour >>> 24) / 255f);

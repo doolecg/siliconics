@@ -179,7 +179,7 @@ public final class Crontab {
     private void log(Job job, boolean bad, Component text) {
         log.removeIf(e -> e.job == job.number && e.text.equals(text));
         log.add(new Entry(clock(), job.number, bad, text));
-        if (log.size() > LOG) log.removeFirst();
+        if (log.size() > LOG) log.remove(0);
     }
 
     private final class Job {
@@ -230,45 +230,43 @@ public final class Crontab {
 
         /** Starts the job if it is time, and returns the ticks until the next look at its schedule. */
         long due(Network network, long now, long clock, boolean back) {
-            return switch (task.orElseThrow().when()) {
-                case Task.Every every when every.unit().clock() -> {
-                    boolean time = !back && next != Long.MIN_VALUE && clock >= next;
-                    if (time) start();
-                    // After a night that was slept through it runs once, not once for every time it missed.
-                    if (time || back || next == Long.MIN_VALUE) next = Clock.next(clock, every.first(), every.period());
-                    yield Math.max(1, next - clock);
+            Task.When when = task.orElseThrow().when();
+            if (when instanceof Task.Every every && every.unit().clock()) {
+                boolean time = !back && next != Long.MIN_VALUE && clock >= next;
+                if (time) start();
+                // After a night that was slept through it runs once, not once for every time it missed.
+                if (time || back || next == Long.MIN_VALUE) next = Clock.next(clock, every.first(), every.period());
+                return Math.max(1, next - clock);
+            }
+            if (when instanceof Task.Every every) {
+                if (due == Long.MIN_VALUE) due = now + every.period();
+                else if (now >= due) {
+                    start();
+                    due = now + every.period();
                 }
-                case Task.Every every -> {
-                    if (due == Long.MIN_VALUE) due = now + every.period();
-                    else if (now >= due) {
-                        start();
-                        due = now + every.period();
-                    }
-                    yield Math.max(1, due - now);
-                }
-                case Task.Boot b -> {
-                    if (boot) start();
-                    boot = false;
-                    yield 0;
-                }
-                case Task.Heard h -> {
-                    Mailbox box = disk.mail();
-                    Mailbox.Waiting word = box.waiting().get(number - 1);
-                    if (word == null) yield 0;
-                    // While it still runs the word waits for the next run.
-                    if (run != null) yield 1;
-                    box.waiting().remove(number - 1);
-                    OsDrives.of(computer.level().getServer()).setDirty();
-                    if (Comms.stillAccepted(network.networks, disk, word)) start();
-                    yield 0;
-                }
-                case Task.Lit at -> {
-                    boolean is = signal(Hosts.of(network).named(at.host()));
-                    if (is && Boolean.FALSE.equals(lit)) start();
-                    lit = is;
-                    yield LOOK;
-                }
-            };
+                return Math.max(1, due - now);
+            }
+            if (when instanceof Task.Boot) {
+                if (boot) start();
+                boot = false;
+                return 0;
+            }
+            if (when instanceof Task.Heard) {
+                Mailbox box = disk.mail();
+                Mailbox.Waiting word = box.waiting().get(number - 1);
+                if (word == null) return 0;
+                // While it still runs the word waits for the next run.
+                if (run != null) return 1;
+                box.waiting().remove(number - 1);
+                OsDrives.of(computer.level().getServer()).setDirty();
+                if (Comms.stillAccepted(network.networks, disk, word)) start();
+                return 0;
+            }
+            Task.Lit at = (Task.Lit) when;
+            boolean is = signal(Hosts.of(network).named(at.host()));
+            if (is && Boolean.FALSE.equals(lit)) start();
+            lit = is;
+            return LOOK;
         }
     }
 
@@ -296,18 +294,17 @@ public final class Crontab {
         void advance(Network n, long now) {
             while (at < job.program.size()) {
                 int next = at + 1;
-                switch (job.program.get(at)) {
-                    case Program.Run r -> {
-                        Result result = work(n, r.command(), now);
-                        if (result == Result.WAIT) return;
-                        well = result == Result.OK;
-                        failed |= !well;
-                        doing = null;
-                        plan = null;
-                    }
-                    case Program.Unless u -> { if (!holds(n, u.test())) next = u.to(); }
-                    case Program.Jump j -> next = j.to();
-                }
+                var op = job.program.get(at);
+                if (op instanceof Program.Run r) {
+                    Result result = work(n, r.command(), now);
+                    if (result == Result.WAIT) return;
+                    well = result == Result.OK;
+                    failed |= !well;
+                    doing = null;
+                    plan = null;
+                } else if (op instanceof Program.Unless u) {
+                    if (!holds(n, u.test())) next = u.to();
+                } else next = ((Program.Jump) op).to();
                 at = next;
             }
             job.state = failed ? State.FAILED : State.DONE;
@@ -315,15 +312,12 @@ public final class Crontab {
         }
 
         private boolean holds(Network n, Task.Test test) {
-            return switch (test) {
-                case Task.Count c -> !missing(n, c.in()) && c.compare().test(count(n, c.what(), c.in()), c.amount());
-                case Task.HasSignal s -> !missing(n, new Task.Place(s.host(), "")) && signal(Hosts.of(n).named(s.host())) == s.on();
-                case Task.Went w -> {
-                    // A script that looks after a failure has dealt with it.
-                    failed = false;
-                    yield well == w.well();
-                }
-            };
+            if (test instanceof Task.Count c) return !missing(n, c.in()) && c.compare().test(count(n, c.what(), c.in()), c.amount());
+            if (test instanceof Task.HasSignal s) return !missing(n, new Task.Place(s.host(), "")) && signal(Hosts.of(n).named(s.host())) == s.on();
+            Task.Went w = (Task.Went) test;
+            // A script that looks after a failure has dealt with it.
+            failed = false;
+            return well == w.well();
         }
 
         private Result fail(Component why) {
@@ -338,32 +332,31 @@ public final class Crontab {
         private Result work(Network n, Task.Command command, long now) {
             if (doing instanceof Task.Move m) return move(n, m, now);
             if (doing instanceof Task.Craft c) return craft(n, c);
-            return switch (command) {
-                case Task.Move m -> begin(n, m, now);
-                case Task.Craft c -> order(n, c);
-                case Task.Keep k -> {
-                    if (missing(n, k.in())) yield Result.FAIL;
-                    long have = count(n, k.what(), k.in());
-                    if (have >= k.amount()) yield Result.OK;
-                    yield k.in().store() ? order(n, new Task.Craft(k.amount() - have, k.what())) : begin(n, new Task.Move(k.amount() - have, k.what(), Task.Place.STORE, k.in()), now);
-                }
-                case Task.Signal s -> {
-                    List<TaskHost> hosts = Hosts.of(n).named(s.host());
-                    if (hosts.isEmpty()) yield noHost(s.host());
-                    boolean held = false;
-                    for (TaskHost p : hosts) held |= p.hold(s.on());
-                    if (!held) yield fail(Text.of("tasks.log.no_signal", s.host()));
-                    yield done(Text.of(s.on() ? "tasks.log.on" : "tasks.log.off", s.host()));
-                }
-                case Task.Say s -> {
-                    Component text = Component.literal(s.text());
-                    if (s.warning()) job.warning = text;
-                    log(job, s.warning(), text);
-                    yield Result.OK;
-                }
-                case Task.Mail m -> sent(Comms.mail(computer, job.number, m.to(), m.text()), Text.of("tasks.log.mailed", m.to()), m.to());
-                case Task.Send s -> sent(Comms.signal(computer, s.to(), s.word()), Text.of("tasks.log.sent", s.word(), s.to()), s.to());
-            };
+            if (command instanceof Task.Move m) return begin(n, m, now);
+            if (command instanceof Task.Craft c) return order(n, c);
+            if (command instanceof Task.Keep k) {
+                if (missing(n, k.in())) return Result.FAIL;
+                long have = count(n, k.what(), k.in());
+                if (have >= k.amount()) return Result.OK;
+                return k.in().store() ? order(n, new Task.Craft(k.amount() - have, k.what())) : begin(n, new Task.Move(k.amount() - have, k.what(), Task.Place.STORE, k.in()), now);
+            }
+            if (command instanceof Task.Signal s) {
+                List<TaskHost> hosts = Hosts.of(n).named(s.host());
+                if (hosts.isEmpty()) return noHost(s.host());
+                boolean held = false;
+                for (TaskHost p : hosts) held |= p.hold(s.on());
+                if (!held) return fail(Text.of("tasks.log.no_signal", s.host()));
+                return done(Text.of(s.on() ? "tasks.log.on" : "tasks.log.off", s.host()));
+            }
+            if (command instanceof Task.Say s) {
+                Component text = Component.literal(s.text());
+                if (s.warning()) job.warning = text;
+                log(job, s.warning(), text);
+                return Result.OK;
+            }
+            if (command instanceof Task.Mail m) return sent(Comms.mail(computer, job.number, m.to(), m.text()), Text.of("tasks.log.mailed", m.to()), m.to());
+            Task.Send s = (Task.Send) command;
+            return sent(Comms.signal(computer, s.to(), s.word()), Text.of("tasks.log.sent", s.word(), s.to()), s.to());
         }
 
         private Result sent(@Nullable Refusal why, Component done, String to) { return why == null ? done(done) : fail(Text.of("tasks.log.not_sent", to, Text.of(Comms.key(why)))); }

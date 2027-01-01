@@ -1,5 +1,6 @@
 package dev.siliconics.comms;
 
+import dev.siliconics.core.Seq;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
@@ -145,8 +146,8 @@ public final class CommsData extends Saves.Data {
     // ------------------------------------------------------------------ operators
     public List<Announcement> announcements() { return announcements; }
     public void announce(long time, String text) {
-        announcements.add(new Announcement(announcements.isEmpty() ? 1 : announcements.getLast().id + 1, time, text));
-        if (announcements.size() > KEPT) announcements.removeFirst();
+        announcements.add(new Announcement(announcements.isEmpty() ? 1 : Seq.last(announcements).id + 1, time, text));
+        if (announcements.size() > KEPT) announcements.remove(0);
         setDirty();
     }
 }

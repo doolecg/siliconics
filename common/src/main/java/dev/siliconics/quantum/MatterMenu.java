@@ -3,7 +3,7 @@ package dev.siliconics.quantum;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -63,7 +63,7 @@ public final class MatterMenu extends SyncedMenu {
 
     /** Server side: what pressing a button does, after checking the right of the player. */
     public void act(ServerPlayer player, int action) {
-        if (action != EJECT || machine == null || !(player instanceof ServerPlayer p) || !machine.allows(p, Right.TAKE)) return;
+        if (action != EJECT || machine == null || !((Object) player instanceof ServerPlayer p) || !machine.allows(p, Right.TAKE)) return;
         machine.eject(p);
         syncSoon();
     }

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "wnw",
+    "ere",
+    "www"
+  ],
+  "key": {
+    "w": {
+      "item": "siliconics:clean_wall"
+    },
+    "n": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "siliconics:clean_controller"
+  }
+}

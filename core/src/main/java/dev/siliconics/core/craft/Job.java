@@ -93,7 +93,7 @@ public final class Job {
         Work(Step step) {
             recipe = step.recipe();
             left = step.times();
-            for (Ingredient i : recipe.inputs()) in.merge(i.options().getFirst(), i.count(), Long::sum);
+            for (Ingredient i : recipe.inputs()) in.merge(i.options().get(0), i.count(), Long::sum);
             out.merge(recipe.result().key(), recipe.result().amount(), Long::sum);
             for (ResAmount extra : recipe.extras()) out.merge(extra.key(), extra.amount(), Long::sum);
         }

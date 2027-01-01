@@ -1,5 +1,7 @@
 package dev.siliconics.client.automation;
 
+import dev.siliconics.core.Maths;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.FabricatorMenu.Current;
@@ -46,7 +48,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
 
     private Keys keys() { return Keys.in(minecraft.level.registryAccess()); }
     private Component name(ResKey key) { return keys().name(key); }
-    private @Nullable Recipe own() { return RecipeStick.read(menu.slots.getFirst().getItem()); }
+    private @Nullable Recipe own() { return RecipeStick.read(menu.slots.get(0).getItem()); }
     private boolean ready() { return menu.mayCraft && menu.state != State.NO_NETWORK && (menu.order == Order.RUNNING || own() != null && menu.order != Order.PLANNING); }
 
     @Override protected void build() {
@@ -69,7 +71,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
             long each = own() == null ? 1 : own().result().amount(), by = each * (hasShiftDown() ? 16 : 1), now = Math.max(0, parsed(amount.getValue()));
             // From 1 a step up leads to a whole craft and not to one item more than it.
             long to = direction > 0 ? now / each * each + by : (now + each - 1) / each * each - by;
-            amount.setValue(Long.toString(Math.clamp(to, 1, 999_999)));
+            amount.setValue(Long.toString(Maths.clamp(to, 1, 999_999)));
         }).usable(() -> menu.mayCraft).tip(() -> List.of(Text.of("fabricator.step.tip")));
     }
     private static long parsed(String text) {
@@ -118,7 +120,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
         for (int i = 0; i < all.size(); i++) {
             ResAmount a = all.get(i);
             int x = GRID_X + i % 3 * CELL, y = ZONE + i / 3 * CELL;
-            g.item(keys().shown(a.key()), x, y);
+            FluidPicture.item(g, keys().shown(a.key()), x, y);
             if (a.amount() > 1) Theme.slotCount(g, font, Text.brief(a.amount()), x - 1, y - 1, Theme.TEXT);
             if (over(x, y, CELL - 1, CELL - 1)) tip(g, List.of(name(a.key()), Text.of("fabricator.times", Text.count(a.amount()))));
         }
@@ -141,7 +143,7 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
             double one = Math.max(500, now.ticks() * 50.0), grown = (Util.getMillis() - since) % one / one;
             int up = 1 + (int) (grown * 16);
             g.enableScissor(middle - 8, bed - up, middle + 8, bed);
-            g.item(made, middle - 8, bed - 16);
+            FluidPicture.item(g, made, middle - 8, bed - 16);
             g.disableScissor();
             int nozzle = ZONE - 9 + 24, hit = bed - (Math.abs(head - middle) < 8 ? up / 2 : 0);
             g.fill(head - 2, nozzle, head + 2, hit, RIM);
@@ -170,10 +172,10 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
         g.pose().pushMatrix();
         g.pose().translate(MADE_X, ZONE + 4);
         g.pose().scale(2, 2);
-        g.item(made, 0, 0);
+        FluidPicture.item(g, made, 0, 0);
         g.pose().popMatrix();
         if (now.makes().amount() * now.runs() > 1) Theme.textRight(g, font, Component.literal("x" + Text.brief(now.makes().amount() * now.runs())), MADE_X + 34, ZONE + 41, Theme.TEXT);
-        if (over(MADE_X, ZONE + 4, 32, 32)) tip(g, Screen.getTooltipFromItem(minecraft, made));
+        if (over(MADE_X, ZONE + 4, 32, 32)) tip(g, Keys.marked(made) == null ? Screen.getTooltipFromItem(minecraft, made) : List.of(keys().name(made)));
     }
 
     /** What the order from the stick is up to. */
@@ -200,10 +202,10 @@ public final class FabricatorScreen extends SyncedScreen<FabricatorMenu> {
         if (menu.order == Order.NONE && own != null) {
             // Its picture says more in this place than half of its name.
             int at = SAY_X + Math.min(font.width(words) + Layout.GAP, room - 16);
-            g.item(keys().shown(own.result().key()), at, FabricatorMenu.STICK_Y + 1);
+            FluidPicture.item(g, keys().shown(own.result().key()), at, FabricatorMenu.STICK_Y + 1);
             if (own.result().amount() > 1) Theme.slotCount(g, font, Text.brief(own.result().amount()), at - 1, FabricatorMenu.STICK_Y, Theme.TEXT);
             more.add(Text.of("fabricator.times", Text.count(own.result().amount())));
-            more.addFirst(name(own.result().key()));
+            more.add(0, name(own.result().key()));
             room = at - Layout.SPLIT - SAY_X;
         }
         Theme.text(g, font, Theme.fit(font, words, room), SAY_X, CONTROLS_Y + 3, colour);

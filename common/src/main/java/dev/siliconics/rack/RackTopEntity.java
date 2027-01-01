@@ -1,5 +1,6 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.mc.Lookups;
 import net.minecraft.core.HolderLookup;
 import dev.siliconics.block.BoxCache;
 import dev.siliconics.block.BoxSource;
@@ -45,19 +46,21 @@ public final class RackTopEntity extends BlockEntity implements DeviceHost, BoxS
     @Override public @Nullable NetDevice deviceAt(Direction side, double y, CableType type) { RackEntity rack = below(); return rack == null ? null : rack.deviceAt(side, y + 1, type); }
     @Override public @Nullable BlockPos portBlock(Direction side, CableType type) { RackEntity rack = below(); return rack == null ? null : rack.portBlock(side, type); }
     @Override public @Nullable String refuses(Direction side, double y, CableType type) { RackEntity rack = below(); return rack == null ? null : rack.refuses(side, y + 1, type); }
-    @Override public boolean crimp(Player player, Direction side, double y) { return below() instanceof RackEntity rack && rack.crimp(player, side, y + 1); }
+    @Override public boolean crimp(Player player, Direction side, double y) { return (Object) below() instanceof RackEntity rack && rack.crimp(player, side, y + 1); }
     @Override public @Nullable Component portName(Direction side, double y) { RackEntity rack = below(); return rack == null ? null : rack.portName(side, y + 1); }
     @Override public @Nullable AABB portBox(Direction side, double y) {
-        AABB box = below() instanceof RackEntity rack ? rack.portBox(side, y + 1) : null;
+        AABB box = (Object) below() instanceof RackEntity rack ? rack.portBox(side, y + 1) : null;
         return box == null ? null : box.move(0, -1, 0);
     }
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { RackEntity rack = below(); return rack == null ? null : rack.energyAt(side); }
 
     @Override public List<ModelBox> boxes() { return boxes.get(() -> RackLook.boxes(looks, leads, getBlockState().getValue(RackBlock.FACING), true)); }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override public void load(CompoundTag tag) {
+
+        HolderLookup.Provider registries = Lookups.of(level);
         ValueInput in = ValueInput.of(tag, registries);
-        super.loadAdditional(tag, registries);
+        super.load(tag);
         looks = in.read("units", RackLook.CODEC.listOf()).orElse(List.of());
         leads = in.read("leads", RackLook.Lead.CODEC.listOf()).orElse(List.of());
         boxes.changed();
@@ -65,7 +68,8 @@ public final class RackTopEntity extends BlockEntity implements DeviceHost, BoxS
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public CompoundTag getUpdateTag() {
+        HolderLookup.Provider registries = Lookups.of(level);
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         RackEntity rack = below();
         out.store("units", RackLook.CODEC.listOf(), rack == null ? List.of() : rack.looks());

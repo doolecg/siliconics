@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.mc.GameCodecs;
 import static dev.siliconics.test.CardsTests.card;
 import static dev.siliconics.test.CardsTests.fit;
 import static dev.siliconics.test.CardsTests.held;
@@ -7,6 +8,8 @@ import static dev.siliconics.test.CardsTests.line;
 import static dev.siliconics.test.CardsTests.mode;
 
 import dev.siliconics.Keys;
+import dev.siliconics.UnknownItem;
+import dev.siliconics.terminal.Ghost;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.ConfigStick;
@@ -18,7 +21,7 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.terminal.ViewFilterCard;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -47,6 +50,8 @@ final class FilterTests {
         SharedGameTests.add("filterTakesADroppedSample", 20, FilterTests::filterTakesADroppedSample);
         SharedGameTests.add("cardInHandTakesADroppedSample", 20, FilterTests::cardInHandTakesADroppedSample);
         SharedGameTests.add("plateRefusesAStrangersSample", 60, FilterTests::plateRefusesAStrangersSample);
+        SharedGameTests.add("samplesTellABucketFromItsFluid", 20, FilterTests::samplesTellABucketFromItsFluid);
+        SharedGameTests.add("fluidWithoutABucketCanBeASample", 20, FilterTests::fluidWithoutABucketCanBeASample);
         SharedGameTests.add("filterIsCopiedByAConfigStick", 60, FilterTests::filterIsCopiedByAConfigStick);
     }
 
@@ -97,7 +102,7 @@ final class FilterTests {
         Bench b = new Bench(h);
         for (String good : List.of("#minecraft:logs", "#logs", " @minecraft ", "@siliconics", "stone", "minecraft:stone", "siliconics:ssd", "water", "#minecraft:water")) b.check(FilterMenu.read(good) != null, good + " was not understood");
         for (String bad : List.of("", "#", "@", "@nobody", "#minecraft:no_such_tag", "no_such_item", "Not An Id", "air", "##", "minecraft:")) b.check(FilterMenu.read(bad) == null, bad + " was taken for " + FilterMenu.read(bad));
-        b.check(FilterMenu.read("water").keys().getFirst().kind() == ResKey.Kind.FLUID, "water is no fluid");
+        b.check(FilterMenu.read("water").keys().get(0).kind() == ResKey.Kind.FLUID, "water is no fluid");
         b.check(FilterMenu.read("#logs").text().equals("#minecraft:logs"), "a short tag name was not filled in");
         h.succeed();
     }
@@ -251,7 +256,7 @@ final class FilterTests {
     private static void drop(Bench who, int action, int slot, ItemStack stack) {
         Bench.press(who.player, action, buf -> {
             buf.writeVarInt(slot);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
+            GameCodecs.STACK_STREAM.encode(buf, stack);
         });
     }
 
@@ -272,6 +277,49 @@ final class FilterTests {
         drop(b, FilterMenu.SAMPLE, 0, new ItemStack(Items.OAK_LOG, 3));
         drop(b, FilterMenu.SAMPLE, 0, ItemStack.EMPTY);
         b.check(m.example().is(Items.OAK_LOG) && m.example().getCount() == 1, "the example is " + m.example());
+        b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
+
+    private static void samplesTellABucketFromItsFluid(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Keys keys = Keys.in(h.getLevel().registryAccess());
+        ResKey water = keys.of(Fluids.WATER, DataComponentPatch.EMPTY), bucket = b.key("minecraft:water_bucket");
+        b.check(water.equals(Keys.marked(keys.shown(water))), "water is shown as " + keys.shown(water));
+        b.check(keys.shown(water).is(Items.WATER_BUCKET), "water does not sit in its bucket");
+        b.check(Keys.marked(keys.shown(bucket)) == null, "a bucket is drawn as water");
+        b.check(Keys.marked(new ItemStack(Items.WATER_BUCKET)) == null, "a real bucket is drawn as water");
+
+        ItemStack list = Bench.stack("list_filter", 1);
+        FilterMenu m = open(b, list);
+        drop(b, FilterMenu.SAMPLE, 0, new ItemStack(Items.WATER_BUCKET));
+        b.check(Filter.of(list).lines().get(0).keys().equals(List.of(bucket, water)), "a bucket samples " + Filter.of(list).lines());
+        b.check(Keys.marked(m.getSlot(0).getItem()) == null, "the bucket in the filter is drawn as water");
+        b.player.containerMenu = b.player.inventoryMenu;
+        h.succeed();
+    }
+
+    /** No fluid of the game comes without a bucket, so one is given here as a mod's would be: in the item that stands for it. */
+    private static void fluidWithoutABucketCanBeASample(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Keys keys = Keys.in(h.getLevel().registryAccess());
+        ResKey water = keys.of(Fluids.WATER, DataComponentPatch.EMPTY), nothing = ResKey.fluid("minecraft:empty");
+        ItemStack held = keys.shown(nothing);
+        b.check(held.is(UnknownItem.ITEM.get()) && nothing.equals(Keys.marked(held)), "a fluid without a bucket is shown as " + held);
+        ItemStack bare = new ItemStack(UnknownItem.ITEM.get());
+        Ghost.set(bare, new Ghost(water.id(), 1_000, false, List.of(), ""));
+        ItemStack list = Bench.stack("list_filter", 1);
+        open(b, list);
+        drop(b, FilterMenu.SAMPLE, 0, bare);
+        b.check(Filter.of(list).lines().get(0).keys().equals(List.of(water)), "the filter samples " + Filter.of(list).lines());
+        for (String name : List.of("item_card", "fluid_card")) {
+            ItemStack card = Bench.stack(name, 1);
+            b.player.setItemInHand(InteractionHand.MAIN_HAND, card);
+            b.player.containerMenu = new PlateMenu(1, b.player.getInventory(), InteractionHand.MAIN_HAND);
+            drop(b, PlateMenu.SAMPLE, 0, bare);
+            List<ResKey> want = name.equals("item_card") ? List.of() : List.of(water);
+            b.check(CardItem.settings(card).filter().equals(want), name + " samples " + CardItem.settings(card).filter());
+        }
         b.player.containerMenu = b.player.inventoryMenu;
         h.succeed();
     }
@@ -356,7 +404,7 @@ final class FilterTests {
         b.player.getInventory().add(Bench.stack("advanced_filter", 1));
         ConfigStick.paste(b.player, stick, p.in());
         List<ItemStack> modules = CardItem.modules(p.in().card(0));
-        b.check(modules.size() == 1 && Filter.of(modules.getFirst()).equals(logs), "the filter was not copied: " + modules);
+        b.check(modules.size() == 1 && Filter.of(modules.get(0)).equals(logs), "the filter was not copied: " + modules);
         b.same(b.player.getInventory().countItem(Bench.stack("advanced_filter", 1).getItem()), 0, "filters left");
         h.succeed();
     }

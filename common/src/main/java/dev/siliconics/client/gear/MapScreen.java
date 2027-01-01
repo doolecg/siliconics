@@ -1,5 +1,6 @@
 package dev.siliconics.client.gear;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -54,7 +55,7 @@ final class MapScreen extends SyncedScreen<MapMenu> {
             right = Math.max(right, x(p) + BOX_W);
             bottom = Math.max(bottom, y(p) + BOX_H);
         }
-        zoom = Math.clamp(Math.min((WIDTH - 12.0) / right, (HEIGHT - 12.0) / bottom), 0.3, 1);
+        zoom = Maths.clamp(Math.min((WIDTH - 12.0) / right, (HEIGHT - 12.0) / bottom), 0.3, 1);
         panX = (WIDTH - right * zoom) / 2;
         panY = Math.min(12, (HEIGHT - bottom * zoom) / 2);
     }
@@ -241,9 +242,10 @@ final class MapScreen extends SyncedScreen<MapMenu> {
         return true;
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         double wx = x - leftPos, wy = y - topPos;
-        if (!onMap(wx, wy)) return super.mouseScrolled(x, y, scrollX, scrollY);
+        if (!onMap(wx, wy)) return super.mouseScrolled(x, y, scrollY);
         moved = true;
         double atX = mapX(wx), atY = mapY(wy);
         zoom = Math.max(0.3, Math.min(2, zoom * Math.pow(1.2, scrollY)));

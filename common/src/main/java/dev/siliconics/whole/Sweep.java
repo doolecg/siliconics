@@ -1,5 +1,6 @@
 package dev.siliconics.whole;
 
+import dev.siliconics.core.Maths;
 import java.util.function.IntConsumer;
 
 /** Changes the lamps of a large model one after another: from the first to the last as they come on, and back as they go out. */
@@ -23,5 +24,5 @@ public final class Sweep {
     }
     public boolean busy() { return step < STEPS; }
     /** The step for a share of the way from 0 to 1. */
-    public static int step(double share) { return Math.clamp((int) (share * STEPS), 0, STEPS - 1); }
+    public static int step(double share) { return Maths.clamp((int) (share * STEPS), 0, STEPS - 1); }
 }

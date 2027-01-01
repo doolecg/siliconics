@@ -1,11 +1,11 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -41,9 +41,8 @@ public final class CryostatMenu extends SyncedMenu {
     }
 
     private final class Held extends Slot {
-        private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (cryostat == null || from.canPlaceItem(getContainerSlot(), stack)); }
+        Held(Container from, int index, int x, int y) { super(from, index, x, y); }
+        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && Cryostat.fits(player.level().registryAccess(), getContainerSlot(), stack); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }
         @Override public int getMaxStackSize(ItemStack stack) { return 1; }
@@ -60,12 +59,12 @@ public final class CryostatMenu extends SyncedMenu {
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
         buf.writeDouble(Math.round(cryostat.temperature() * 100) / 100.0);
-        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, cryostat.fault() == null ? Component.empty() : cryostat.fault().text());
+        GameCodecs.TEXT_STREAM.encode(buf, cryostat.fault() == null ? Component.empty() : cryostat.fault().text());
     }
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
         kelvin = buf.readDouble();
-        fault = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);
+        fault = GameCodecs.TEXT_STREAM.decode(buf);
     }
 
     @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {}

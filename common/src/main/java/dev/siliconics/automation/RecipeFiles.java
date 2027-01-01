@@ -64,7 +64,7 @@ public final class RecipeFiles {
         if (recipe == null) return false;
         ItemStack file = new ItemStack(ITEM.get());
         file.applyComponents(stick.getComponentsPatch());
-        file.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
+        file.remove(dev.siliconics.mc.DataComponents.MAX_STACK_SIZE);
         ResKey key = Keys.in(registries).of(file);
         if (key == null) return false;
         String name = RecipeStick.file(file);

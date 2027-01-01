@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
@@ -10,7 +11,7 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -45,7 +46,7 @@ public final class Disks {
     public static final class World extends Item {
         World(Properties properties) { super(properties.stacksTo(1)); }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             Pocket p = stack.get(Pockets.WORLD.get());
             if (p == null) { line(lines, Text.of("world_disk.blank")); return; }
@@ -84,13 +85,13 @@ public final class Disks {
             if (context.getLevel().getBlockEntity(context.getClickedPos()) != null) return InteractionResult.PASS;
             if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
             Block block = context.getLevel().getBlockState(context.getClickedPos()).getBlock();
-            boolean may = PadOre.mix(player.registryAccess()).has(block);
+            boolean may = PadOre.mix(player.level().registryAccess()).has(block);
             if (may) stack.set(Pockets.ORE.get(), BuiltInRegistries.BLOCK.getKey(block));
             player.displayClientMessage(Text.of(may ? "ore_disk.set" : "ore_disk.refused", block.getName()), true);
             return InteractionResult.SUCCESS;
         }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             line(lines, Text.of("ore_disk.tip"));
             Block ore = ore(stack);
@@ -117,7 +118,7 @@ public final class Disks {
             return InteractionResult.SUCCESS;
         }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             Fluid f = fluid(stack);
             line(lines, f == null ? Text.of("fluid_disk.blank") : Text.of("fluid_disk.holds", name(f)));
@@ -126,7 +127,7 @@ public final class Disks {
 
     public static final class Growth extends Item {
         Growth(Properties properties) { super(properties.stacksTo(1)); }
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             line(lines, Text.of("growth_disk.tip"));
             line(lines, Text.of("loader.qubits", qubits(stack)));
@@ -151,7 +152,7 @@ public final class Disks {
             return InteractionResult.SUCCESS;
         }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             GlobalPos to = stack.get(Pockets.JUMP.get());
             if (to == null) super.appendHoverText(stack, context, tooltip, flag);
@@ -161,7 +162,7 @@ public final class Disks {
 
     public static final class Mob extends Item {
         Mob(Properties properties) { super(properties.stacksTo(1)); }
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             EntityType<?> kind = mob(stack);
             if (kind == null) { line(lines, Text.of("mob_disk.blank")); return; }
@@ -216,14 +217,14 @@ public final class Disks {
     public static int next(ItemStack disk, int by) { return hold(disk, qubits(disk) + by); }
     /** What a disk that holds qubits is set to, or null. */
     public static @Nullable Component set(ItemStack disk) {
-        if (ore(disk) instanceof Block ore) return ore.getName();
+        if ((Object) ore(disk) instanceof Block ore) return ore.getName();
         if (disk.is(Pockets.GROWTH_DISK.get())) return Text.of("loader.plants");
-        if (disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return name(to.dimension());
-        return mob(disk) instanceof EntityType<?> kind ? kind.getDescription() : null;
+        if ((Object) disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return name(to.dimension());
+        return (Object) mob(disk) instanceof EntityType<?> kind ? kind.getDescription() : null;
     }
     static int hold(ItemStack disk, int qubits) {
         int most = Pockets.PAD_MOST_QUBITS.get();
-        return Math.clamp(qubits, Math.min(least(disk), most), most);
+        return Maths.clamp(qubits, Math.min(least(disk), most), most);
     }
 
     /** The fluid a fluid disk is set to, or null. */

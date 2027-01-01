@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.core.Seq;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Packets;
 import dev.siliconics.cable.CableBlock;
@@ -33,14 +34,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.Services;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -94,12 +94,12 @@ final class SecurityTests {
     private static ServerPlayer join(GameTestHelper h, EmbeddedChannel[] wire) {
         var server = h.getLevel().getServer();
         String name = "g" + UUID.randomUUID().toString().substring(0, 8);
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
-        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        GameProfile cookie = new GameProfile(UUID.randomUUID(), name);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         wire[0] = new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(Vec3.atCenterOf(h.absolutePos(new BlockPos(9, 1, 13))));
         // As in Bench: the game would keep the chunks at the middle of the world loaded for them.
@@ -116,7 +116,7 @@ final class SecurityTests {
     private static void aim(Bench b, ServerPlayer player, BlockPos pos) {
         CableEntity c = b.bundle(pos);
         b.check(c != null, "there is no cable at " + pos);
-        var bounds = c.strands().getFirst().boxes().getFirst().bounds();
+        var bounds = c.strands().get(0).boxes().get(0).bounds();
         BlockPos at = c.getBlockPos();
         Vec3 aim = new Vec3(at.getX() + (bounds.x0() + bounds.x1()) / 32, at.getY() + (bounds.y0() + bounds.y1()) / 32, at.getZ() + (bounds.z0() + bounds.z1()) / 32);
         player.setPos(aim.x, aim.y + 1, aim.z);
@@ -247,7 +247,7 @@ final class SecurityTests {
     // ------------------------------------------------------------------ the rights screen
     /** Sends what a player's game sends when a button of an open screen is pressed, true or forged. */
     private static void press(ServerPlayer player, int containerId, int action, Consumer<RegistryFriendlyByteBuf> extra) {
-        Packets.receive(new Packets.ToServer("menu", Packets.pack(player.registryAccess(), buf -> { buf.writeVarInt(containerId); buf.writeVarInt(action); extra.accept(buf); })), player);
+        Packets.receive(new Packets.ToServer("menu", Packets.pack(player.level().registryAccess(), buf -> { buf.writeVarInt(containerId); buf.writeVarInt(action); extra.accept(buf); })), player);
     }
     private static void press(ServerPlayer player, int action, Consumer<RegistryFriendlyByteBuf> extra) { press(player, player.containerMenu.containerId, action, extra); }
 
@@ -460,17 +460,17 @@ final class SecurityTests {
             toggle(owner, AccessMenu.EVERYONE, "", Right.TAKE);
             List<String> log = logged(b, c.id());
             b.same(log.size(), 50, "events kept");
-            b.check(log.getLast().equals("granted"), "the newest event is not last: " + log.getLast());
+            b.check(Seq.last(log).equals("granted"), "the newest event is not last: " + Seq.last(log));
             b.same(logged(b, other.id()).size(), 50, "events seen from another device of the network");
 
             var server = h.getLevel().getServer();
             server.overworld().getDataStorage().save();
             dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper());
             b.same(SecurityData.of(files).log(b.networks(), c.id()).size(), 50, "events after a restart");
 
-            b.networks().cut(b.bundle(CELL).strands().getFirst().run(), h.getLevel(), h.absolutePos(CELL), false);
+            b.networks().cut(b.bundle(CELL).strands().get(0).run(), h.getLevel(), h.absolutePos(CELL), false);
             h.runAfterDelay(3, () -> {
                 b.check(c.network() != other.network(), "the network was not cut in two");
                 b.same(logged(b, c.id()).size(), 50, "events of one half after the cable was cut");

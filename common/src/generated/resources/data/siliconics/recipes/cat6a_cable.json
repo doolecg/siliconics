@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "igi",
+    "www",
+    "igi"
+  ],
+  "key": {
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "g": {
+      "item": "minecraft:gold_nugget"
+    },
+    "w": {
+      "tag": "forge:wires/copper"
+    }
+  },
+  "result": {
+    "item": "siliconics:cat6a_cable",
+    "count": 16
+  }
+}

@@ -1,5 +1,7 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.core.Seq;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.computer.OsLabel;
 import dev.siliconics.computer.Part;
 import dev.siliconics.core.security.Right;
@@ -16,8 +18,7 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -82,7 +83,7 @@ public final class NasMenu extends SyncedMenu {
     private final class BaySlot extends Slot {
         BaySlot(int index, int x, int y) { super(drives, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) {
-            PartSpec p = Part.of(player.registryAccess(), stack);
+            PartSpec p = Part.of(player.level().registryAccess(), stack);
             return p != null && p.type() == PartType.DRIVE && p.stat("cold") == 0 && !OsLabel.on(stack) && mayChange();
         }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
@@ -122,7 +123,7 @@ public final class NasMenu extends SyncedMenu {
         List<RaidArray> arrays = nas.arrays();
         buf.writeVarInt(arrays.size());
         for (RaidArray a : arrays) {
-            UUIDUtil.STREAM_CODEC.encode(buf, a.id());
+            GameCodecs.UUID_STREAM.encode(buf, a.id());
             buf.writeEnum(a.level());
             buf.writeEnum(a.state());
             buf.writeVarInt(nas.survives(a));
@@ -148,8 +149,8 @@ public final class NasMenu extends SyncedMenu {
         List<Backup> backups = nas.backups();
         buf.writeVarInt(backups.size());
         long now = nas.networks().now();
-        for (Backup b : backups.reversed()) {
-            UUIDUtil.STREAM_CODEC.encode(buf, b.id());
+        for (Backup b : Seq.reversed(backups)) {
+            GameCodecs.UUID_STREAM.encode(buf, b.id());
             // In whole minutes, so that the view is not sent again every tick.
             buf.writeVarLong(Math.max(0, now - b.taken()) / 1_200);
             buf.writeUtf(b.source());
@@ -165,7 +166,7 @@ public final class NasMenu extends SyncedMenu {
         view = bayViews;
         List<ArrayView> found = new ArrayList<>();
         for (int n = buf.readVarInt(); n > 0; n--) {
-            UUID id = UUIDUtil.STREAM_CODEC.decode(buf);
+            UUID id = GameCodecs.UUID_STREAM.decode(buf);
             RaidLevel level = buf.readEnum(RaidLevel.class);
             RaidArray.State state = buf.readEnum(RaidArray.State.class);
             int survives = buf.readVarInt();
@@ -185,7 +186,7 @@ public final class NasMenu extends SyncedMenu {
         for (int n = buf.readVarInt(); n > 0; n--) choices.add(new Choice(buf.readVarLong(), buf.readUtf()));
         targets = choices;
         List<BackupView> list = new ArrayList<>();
-        for (int n = buf.readVarInt(); n > 0; n--) list.add(new BackupView(UUIDUtil.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readUtf(), buf.readDouble()));
+        for (int n = buf.readVarInt(); n > 0; n--) list.add(new BackupView(GameCodecs.UUID_STREAM.decode(buf), buf.readVarLong(), buf.readUtf(), buf.readDouble()));
         backups = list;
     }
 
@@ -200,7 +201,7 @@ public final class NasMenu extends SyncedMenu {
                 if (level == null) return;
                 said(nas.makeArray(level, mask));
             }
-            case REMOVE -> said(nas.removeArray(UUIDUtil.STREAM_CODEC.decode(buf), buf.readBoolean()));
+            case REMOVE -> said(nas.removeArray(GameCodecs.UUID_STREAM.decode(buf), buf.readBoolean()));
             case SPARE -> {
                 int bay = buf.readVarInt();
                 if (bay < 0 || bay >= bays) return;
@@ -217,7 +218,7 @@ public final class NasMenu extends SyncedMenu {
                 nas.target(id);
             }
             case SNAPSHOT -> nas.snapshot();
-            case RESTORE -> nas.restore(UUIDUtil.STREAM_CODEC.decode(buf));
+            case RESTORE -> nas.restore(GameCodecs.UUID_STREAM.decode(buf));
             case PRIORITY -> nas.priority(buf.readInt());
             case TAKE -> nas.take(buf.readInt());
             default -> { return; }

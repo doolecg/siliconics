@@ -1,6 +1,6 @@
 package dev.siliconics.quantum;
 
-import net.minecraft.world.ItemInteractionResult;
+import dev.siliconics.mc.ItemInteractionResult;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.security.Right;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.AbstractGlassBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -42,12 +42,12 @@ public final class ShellBlocks {
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, HIDDEN);
 
     /** Opens the computer, or says what it still needs. */
-    private static InteractionResult use(Level level, BlockPos pos, Player player) {
+    private static InteractionResult open(Level level, BlockPos pos, Player player) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Cryostat c = Frame.near(level, pos);
-        if (c == null && Structure.near(level, pos) instanceof CoreEntity whole) whole.use(p);
+        if (c == null && (Object) Structure.near(level, pos) instanceof CoreEntity whole) whole.use(p);
         else if (c == null) p.displayClientMessage(Text.of("frame.no_cryostat"), true);
-        else if (c.fault() instanceof Frame.Fault f) p.displayClientMessage(f.text(), true);
+        else if ((Object) c.fault() instanceof Frame.Fault f) p.displayClientMessage(f.text(), true);
         else c.open(p);
         return InteractionResult.SUCCESS;
     }
@@ -63,7 +63,7 @@ public final class ShellBlocks {
         if (Cryostat.holdsWater(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer p)) return ItemInteractionResult.SUCCESS;
         Cryostat c = Frame.near(level, pos);
-        if (c == null || !c.formed()) { use(level, pos, player); return ItemInteractionResult.SUCCESS; }
+        if (c == null || !c.formed()) { open(level, pos, player); return ItemInteractionResult.SUCCESS; }
         if (!c.allows(p, Right.MANAGE)) { p.displayClientMessage(Text.of("refused.manage"), true); return ItemInteractionResult.SUCCESS; }
         ItemStack left = c.pour(stack);
         if (left == null) p.displayClientMessage(Text.of("quantum.coolant_full"), true);
@@ -78,39 +78,45 @@ public final class ShellBlocks {
         Frame.changed(level, pos);
     }
 
-    public static final class Casing extends Block {
+    public static final class Casing extends Block implements dev.siliconics.mc.Interactive {
+        @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            return interact(state, level, pos, player, hand, hit);
+        }
         Casing(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(PART, 0).setValue(MachineBlock.LIT, false).setValue(Glow.WARN, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, MachineBlock.LIT, Glow.WARN); }
-        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { placed(state, level, pos, old); }
-        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) { placed(state, level, pos, old); }
+        @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
             super.onRemove(state, level, pos, now, moved);
             if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); }
         }
-        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
-        @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
+        @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return open(level, pos, player); }
         // A piece of the model does not fill its block, so it hides no side of its neighbours and leaves no dark corners on them.
-        @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? Shapes.block() : Shapes.empty(); }
-        @Override protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? super.getShadeBrightness(state, level, pos) : 1; }
+        @Override public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? Shapes.block() : Shapes.empty(); }
+        @Override public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(PART) == 0 ? super.getShadeBrightness(state, level, pos) : 1; }
     }
 
-    public static final class Glass extends TransparentBlock {
+    public static final class Glass extends AbstractGlassBlock implements dev.siliconics.mc.Interactive {
+        @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            return interact(state, level, pos, player, hand, hit);
+        }
         Glass(Properties properties) { super(properties); registerDefaultState(defaultBlockState().setValue(PART, 0).setValue(MachineBlock.LIT, false).setValue(Glow.WARN, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, MachineBlock.LIT, Glow.WARN); }
-        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
             placed(state, level, pos, old);
             if (!old.is(this)) Structure.changed(level, pos);
         }
-        @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
             super.onRemove(state, level, pos, now, moved);
             if (!state.is(now.getBlock()) && level instanceof ServerLevel server) { Frame.changed(server, pos); Structure.changed(server, pos); }
         }
-        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
-        @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
+        @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return open(level, pos, player); }
     }
 
     public static final class Port extends MachineBlock {
         Port(Properties properties, Supplier<? extends BlockEntityType<?>> type) { super(properties, type, false, null); }
-        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
-        @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return use(level, pos, player); }
+        @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return hold(stack, state, level, pos, player, hand); }
+        @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return open(level, pos, player); }
     }
 }

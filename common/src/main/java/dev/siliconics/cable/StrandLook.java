@@ -160,7 +160,7 @@ public final class StrandLook {
         int axis = -1;
         for (Strand s : strands) {
             if (s.ways().size() != 2 || s.ways().get(0).plug() || s.ways().get(1).plug() || s.ways().get(0).side().opposite() != s.ways().get(1).side()) return;
-            int own = s.ways().getFirst().side().axis();
+            int own = s.ways().get(0).side().axis();
             if (axis >= 0 && own != axis) return;
             axis = own;
         }

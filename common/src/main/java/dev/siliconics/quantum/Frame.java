@@ -117,6 +117,6 @@ public final class Frame {
 
     /** Call when a block a shell may be made of has come or gone. */
     public static void changed(Level level, BlockPos pos) {
-        if (!level.isClientSide() && near(level, pos) instanceof Cryostat c) c.look();
+        if (!level.isClientSide() && (Object) near(level, pos) instanceof Cryostat c) c.look();
     }
 }

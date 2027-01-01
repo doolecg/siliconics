@@ -12,7 +12,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -26,7 +25,7 @@ public final class Notices extends Saves.Data {
 
     private final Map<UUID, List<Component>> waiting = new HashMap<>();
 
-    private static final Codec<Notices> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ComponentSerialization.CODEC.listOf()).fieldOf("waiting").codec()
+    private static final Codec<Notices> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, net.minecraft.util.ExtraCodecs.COMPONENT.listOf()).fieldOf("waiting").codec()
             .xmap(read -> {
                 Notices n = new Notices();
                 read.forEach((owner, lines) -> n.waiting.put(owner, new ArrayList<>(lines)));
@@ -61,7 +60,7 @@ public final class Notices extends Saves.Data {
     public void keep(UUID owner, Component line) {
         List<Component> lines = waiting.computeIfAbsent(owner, k -> new ArrayList<>());
         lines.add(line);
-        if (lines.size() > KEPT) lines.removeFirst();
+        if (lines.size() > KEPT) lines.remove(0);
         setDirty();
     }
 

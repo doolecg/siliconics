@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="#versions"><img alt="Minecraft 1.12.2 and 1.21.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.12.2%20and%201.21.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
+  <a href="#versions"><img alt="Minecraft 1.12.2 and 1.20.1 to 26.4.1" src="https://img.shields.io/badge/Minecraft-1.12.2%20and%201.20.1%20to%2026.4.1-da7420?style=flat-square&labelColor=171619"></a>
   <a href="#versions"><img alt="Forge and NeoForge" src="https://img.shields.io/badge/loader-Forge%20and%20NeoForge-da7420?style=flat-square&labelColor=171619"></a>
   <a href="#licence"><img alt="Modpacks allowed" src="https://img.shields.io/badge/modpacks-allowed-8a68b8?style=flat-square&labelColor=171619"></a>
 </p>
@@ -36,7 +36,7 @@ Your storage runs on machines you put together yourself. The processor moves and
 
 ## Quick start
 
-1. Install Forge for Minecraft 1.12.2, or NeoForge for [a newer version](#versions).
+1. Install Forge for Minecraft 1.12.2 or 1.20.1, or NeoForge for [a newer version](#versions).
 2. Download the matching jar from [Releases](https://github.com/doolecg/siliconics/releases) and put it in the `mods` folder, on the server and on every client. No other mod is needed.
 3. Press **Siliconics guide** on the title screen. It opens a world with working examples and step-by-step chapters.
 
@@ -130,6 +130,7 @@ Build on a pad and store it all on a world disk. Your quantum computer keeps it 
 | 26.2 | NeoForge 26.2.0.95 or newer | [`port/26.2`](https://github.com/doolecg/siliconics/tree/port/26.2) |
 | 26.1.2 | NeoForge 26.1.2.130 or newer | [`port/26.1.2`](https://github.com/doolecg/siliconics/tree/port/26.1.2) |
 | 1.21.1 | NeoForge 21.1.268 or newer | [`port/1.21.1`](https://github.com/doolecg/siliconics/tree/port/1.21.1) |
+| 1.20.1 | Forge 47.4.32 or newer | [`port/1.20.1`](https://github.com/doolecg/siliconics/tree/port/1.20.1) |
 | 1.12.2 | Forge 14.23.5.2847 or newer | [`port/1.12.2`](https://github.com/doolecg/siliconics/tree/port/1.12.2) |
 
 **1.12.2 is not recommended.** That backport is lacking compared with the other versions. Use a newer Minecraft version if you can.
@@ -139,8 +140,13 @@ Any mod's FE will power it.
 | Works with | On | What you get |
 |---|---|---|
 | Applied Energistics 2 | All versions | Each network can use the other as storage |
-| Refined Storage | 1.12.2, 1.21.1, 26.1.2 | Each network can use the other as storage |
-| Mekanism | 1.12.2, 1.21.1 | Chemicals in our tanks, cards and orders |
+| Refined Storage | 1.12.2, 1.20.1, 1.21.1, 26.1.2 | Each network can use the other as storage |
+| Mekanism | 1.12.2, 1.20.1, 1.21.1 | Chemicals in our tanks, cards and orders |
+| GregTech CEu Modern | 1.20.1 (7.4.1), 1.21.1 (8, test build) | Circuit Module, Stocking Bus and Stocking Hatch |
+| Create | 1.20.1, 1.21.1 | Stock Links and Packagers use your storage |
+| Sophisticated Storage | 1.20.1 to 26.4.1 | Cards fill and empty its barrels and chests |
+| JEI | All versions | Our recipes, and a button that fills in a recipe |
+| EMI | 1.20.1, 1.21.1 | The same, with or without JEI |
 
 ## Modpacks and servers
 
@@ -155,20 +161,20 @@ You may put the unmodified mod in any modpack.
 
 ## Build from source
 
-Gradle needs Java 17 or newer to start. It then downloads the JDK the mod is built with: 25, or 21 on `port/1.21.1`.
+Gradle needs Java 17 or newer to start. It then downloads the JDK the mod is built with: 25, 21 on `port/1.21.1`, or 17 on `port/1.20.1`.
 
 ```bash
-./gradlew :neoforge:jar                  # the jar, in neoforge/build/libs
-./gradlew :neoforge:runClient            # the game with the mod
+./gradlew :forge:jar                     # the jar, in forge/build/libs
+./gradlew :forge:runClient               # the game with the mod
 ./gradlew :core:test                     # rules, tested without Minecraft
-./gradlew :neoforge:runGameTestServer    # tests inside the game
+./gradlew :forge:runGameTestServer       # tests inside the game
 ```
 
 | Folder | What is in it |
 |---|---|
 | `core` | The rules: storage, RAID, networks, planning. No Minecraft code |
 | `common` | Blocks, items and screens, with no loader code |
-| `neoforge` | The NeoForge side and the links to other mods |
+| `forge` | The Forge side and the links to other mods |
 | `docs` | Notes for pack makers |
 
 Each Minecraft version has its own branch, and the branches are never merged into each other.
@@ -179,7 +185,7 @@ For questions and help, join the [Discord](https://discord.gg/2vVK69Byt2).
 
 Open an [issue](https://github.com/doolecg/siliconics/issues) and add:
 
-- the versions of Minecraft, NeoForge and Siliconics
+- the versions of Minecraft, Forge and Siliconics
 - what you did, what you expected and what happened
 - `logs/latest.log`, and the crash report if there is one
 - whether it was on a server, and the modpack if you use one

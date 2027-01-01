@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "ccc",
+    "iii"
+  ],
+  "key": {
+    "i": {
+      "item": "siliconics:insulation"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:power_cable",
+    "count": 16
+  }
+}

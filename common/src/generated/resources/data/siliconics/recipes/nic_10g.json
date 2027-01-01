@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gkg",
+    "pcp",
+    " e "
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "k": {
+      "item": "siliconics:network_chip"
+    },
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "c": {
+      "item": "siliconics:nic"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:nic_10g"
+  }
+}

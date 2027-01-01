@@ -1,5 +1,8 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.Lookups;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
@@ -17,9 +20,9 @@ import net.minecraft.world.item.TooltipFlag;
 public class HardwareItem extends Item {
     public HardwareItem(Properties properties) { super(properties.stacksTo(16)); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
-        PartSpec p = Part.of(context.registries(), stack);
+        PartSpec p = Part.of(Lookups.of(context), stack);
         if (p != null) describe(p, l -> lines.accept(l.copy().withStyle(ChatFormatting.GRAY)));
     }
 

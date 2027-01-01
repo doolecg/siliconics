@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.network.CraftRunner;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
@@ -124,7 +125,7 @@ public final class WorldBay {
     public int priority(int slot) { return disks.get(slot).getOrDefault(Pockets.PRIORITY.get(), 0); }
     public void priority(int slot, int to) {
         if (disks.get(slot).isEmpty()) return;
-        disks.get(slot).set(Pockets.PRIORITY.get(), Math.clamp(to, -MOST, MOST));
+        disks.get(slot).set(Pockets.PRIORITY.get(), Maths.clamp(to, -MOST, MOST));
         // Orders go to the machines of the world with the highest number.
         CraftRunner.changed(computer.link().network());
         changed.run();

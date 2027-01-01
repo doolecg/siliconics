@@ -1,5 +1,6 @@
 package dev.siliconics.client.guide;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
@@ -137,10 +138,16 @@ final class GuideScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(gui, mouseX, mouseY, partialTick);
+    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        background(gui, mouseX, mouseY, partialTick);
+        super.render(gui, mouseX, mouseY, partialTick);
+    }
+
+    /** On this version a screen draws its own background, before its widgets. */
+    private void background(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        renderBackground(gui);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
-        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        partial = minecraft.getFrameTime();
         hits.clear();
         back.active = !history.isEmpty();
         Theme.window(g, left, top, wide, tall, false);
@@ -166,7 +173,7 @@ final class GuideScreen extends Screen {
     private void drawList(GuiGraphicsExtractor g) {
         int x = left + Layout.MARGIN + 1, w = listWide - Layout.MARGIN - 2, rows = (listBottom() - listTop() - 4) / Layout.LINE;
         Theme.draw(g, "inset", x - 1, listTop(), w + 2, listBottom() - listTop());
-        listScroll = Math.clamp(listScroll, 0, Math.max(0, entries.size() - rows));
+        listScroll = Maths.clamp(listScroll, 0, Math.max(0, entries.size() - rows));
         for (int i = 0; i < rows && i + listScroll < entries.size(); i++) {
             Entry entry = entries.get(i + listScroll);
             int y = listTop() + 2 + i * Layout.LINE;
@@ -203,7 +210,7 @@ final class GuideScreen extends Screen {
             flowCache.clear();
             tableCache.clear();
         }
-        scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - seen));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, contentHeight - seen));
         g.enableScissor(x0 + 1, y0 + 2, x1 - 1, y1 - 2);
         int before = hits.size();
         int start = y0 + 6 - scroll, y = start;
@@ -220,16 +227,14 @@ final class GuideScreen extends Screen {
     }
 
     private int draw(GuiGraphicsExtractor g, GuideBlock block, int x, int y, int width) {
-        return switch (block) {
-            case GuideBlock.Heading h -> heading(g, h, x, y, width);
-            case GuideBlock.Paragraph p -> text(g, p.spans(), x, y, width, Theme.TEXT);
-            case GuideBlock.Bullets b -> bullets(g, b, x, y, width);
-            case GuideBlock.Table t -> table(g, t, x, y, width);
-            case GuideBlock.Code c -> code(g, c, x, y, width);
-            case GuideBlock.Picture p -> picture(g, p, x, y, width);
-            case GuideBlock.Recipe r -> recipe(g, r, x, y, width);
-            case GuideBlock.Scene s -> scene(g, s, x, y, width);
-        };
+        if (block instanceof GuideBlock.Heading h) return heading(g, h, x, y, width);
+        if (block instanceof GuideBlock.Paragraph p) return text(g, p.spans(), x, y, width, Theme.TEXT);
+        if (block instanceof GuideBlock.Bullets b) return bullets(g, b, x, y, width);
+        if (block instanceof GuideBlock.Table t) return table(g, t, x, y, width);
+        if (block instanceof GuideBlock.Code c) return code(g, c, x, y, width);
+        if (block instanceof GuideBlock.Picture p) return picture(g, p, x, y, width);
+        if (block instanceof GuideBlock.Recipe r) return recipe(g, r, x, y, width);
+        return scene(g, (GuideBlock.Scene) block, x, y, width);
     }
 
     private int heading(GuiGraphicsExtractor g, GuideBlock.Heading heading, int x, int y, int width) {
@@ -313,7 +318,7 @@ final class GuideScreen extends Screen {
     }
 
     private TableLayout layoutTable(GuideBlock.Table table, int width) {
-        int columns = table.rows().getFirst().size();
+        int columns = table.rows().get(0).size();
         int[] natural = new int[columns];
         for (List<List<Span>> row : table.rows()) {
             for (int c = 0; c < columns; c++) {
@@ -360,7 +365,7 @@ final class GuideScreen extends Screen {
 
     private int picture(GuiGraphicsExtractor g, GuideBlock.Picture picture, int x, int y, int width) {
         int w = Math.min(width, picture.width()), h = picture.height() * w / picture.width();
-        g.blit(GuiPipeline.TEXTURED, ResourceLocation.parse(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
+        g.blit(GuiPipeline.TEXTURED, new ResourceLocation(picture.texture()), x + (width - w) / 2, y, 0, 0, w, h, w, h);
         return y + h;
     }
 
@@ -449,7 +454,8 @@ final class GuideScreen extends Screen {
         return super.mouseReleased(event.x(), event.y(), event.button());
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         if (x < pageLeft()) listScroll -= (int) Math.signum(scrollY) * 3;
         else scroll -= (int) (scrollY * 20);
         return true;

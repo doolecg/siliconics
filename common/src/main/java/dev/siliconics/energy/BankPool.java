@@ -1,5 +1,6 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.bank.Windows;
 import dev.siliconics.platform.EnergyPort;
@@ -79,7 +80,7 @@ final class BankPool {
     private BankPool(List<BankEntity> found) {
         blocks = found;
         blocks.sort(Comparator.comparing(BlockEntity::getBlockPos));
-        tier = blocks.getFirst().tier();
+        tier = blocks.get(0).tier();
         Map<BankSettings, Integer> votes = new HashMap<>();
         Set<Long> seen = new HashSet<>();
         Set<Cell> cells = new HashSet<>();
@@ -113,7 +114,7 @@ final class BankPool {
         return new BankPool(found);
     }
 
-    private long time() { return blocks.getFirst().time(); }
+    private long time() { return blocks.get(0).time(); }
     long stored() { return stored; }
     long capacity() { return blocks.size() * tier.fe.get(); }
     long most() { return blocks.size() * tier.rate.get(); }
@@ -226,7 +227,7 @@ final class BankPool {
             level = next;
             for (BankEntity b : blocks) b.show(plan.panes().getOrDefault(b.at(), Map.of()), Windows.lit(plan, level, b.getBlockPos().getY()));
         }
-        int sound = EnergyStore.humStep(blocks.getFirst().humming(), flow.rates(world.getGameTime()), most());
+        int sound = EnergyStore.humStep(blocks.get(0).humming(), flow.rates(world.getGameTime()), most());
         for (BankEntity b : blocks) b.humming(sound);
         int power = signal();
         if (power == comparator) return;
@@ -250,7 +251,7 @@ final class BankPool {
             Target t = targets.get((turn + i) % n);
             if (now - t.block.gave(t.side) < GAVE || !world.isLoaded(t.block.getBlockPos().relative(t.side))) continue;
             EnergyPort to = t.block.neighbour(world, t.side).energy();
-            if (to != null) EnergyPort.move(push, to, Math.ceilDiv(left, n - i));
+            if (to != null) EnergyPort.move(push, to, Maths.ceilDiv(left, n - i));
         }
     }
     private List<Target> targets(ServerLevel world) {

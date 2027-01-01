@@ -61,20 +61,21 @@ final class CableTests {
         b.computer(to);
         b.fine(b.cable(CableType.CAT5E, -1, from, Direction.EAST, to, Direction.WEST));
         CableEntity laid = b.bundle(from.east());
-        var registries = h.getLevel().registryAccess();
-        var full = laid.getUpdateTag(registries);
+        var full = laid.getUpdateTag();
         // A block entity of its own, as a client has one, so that the laid cable stays as it is.
         CableEntity seen = new CableEntity(laid.getBlockPos(), laid.getBlockState());
         AtomicBoolean stop = new AtomicBoolean();
         AtomicInteger drawn = new AtomicInteger();
         AtomicReference<Throwable> thrown = new AtomicReference<>();
-        Thread drawer = Thread.ofPlatform().daemon().start(() -> {
+        Thread drawer = new Thread(() -> {
             try { while (!stop.get()) { seen.boxes(); drawn.incrementAndGet(); } } catch (Throwable t) { thrown.set(t); }
         });
+        drawer.setDaemon(true);
+        drawer.start();
         int lost = 0;
         for (int i = 0; i < 3_000 && thrown.get() == null; i++) {
-            seen.loadWithComponents(new CompoundTag(), registries);
-            seen.loadWithComponents(full, registries);
+            seen.load(new CompoundTag());
+            seen.load(full);
             // The drawing that was under way has to end first, because what it leaves behind is the question.
             for (int until = drawn.get() + 2; drawn.get() < until && thrown.get() == null; ) Thread.onSpinWait();
             if (seen.boxes().isEmpty()) lost++;
@@ -127,7 +128,7 @@ final class CableTests {
             var floors = b.bundle(new BlockPos(3, 1, z)).boxes().stream().filter(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))).toList();
             b.same(floors.size(), z == 7 ? 0 : 1, "sockets at " + z);
             if (floors.isEmpty()) continue;
-            var back = floors.getFirst();
+            var back = floors.get(0);
             b.same(back.faces().size(), 6, "sides of the back of a socket, which must be closed all round");
             b.check(Math.abs(back.x1() - back.x0() - 3) < .001 && Math.abs(back.y1() - back.y0() - 3) < .001, "the socket of a thin cable is " + (back.x1() - back.x0()) + " wide");
         }
@@ -144,7 +145,7 @@ final class CableTests {
     private static void breakOneLeavesEight(GameTestHelper h) {
         Bench b = new Bench(h);
         CableEntity c = b.bundle(nine(b));
-        Strand first = c.strands().getFirst();
+        Strand first = c.strands().get(0);
         CableBlock.breakPiece(h.getLevel(), c, new CableEntity.Target(first, null, 0, c.shape()), b.player, false);
         b.same(c.strands().size(), 8, "cables left");
         b.check(c.strand(first.run()) == null, "the wrong cable went");
@@ -157,8 +158,8 @@ final class CableTests {
         CableEntity c = b.bundle(nine(b));
         var before = Set.copyOf(c.strands());
         var registries = h.getLevel().registryAccess();
-        var saved = c.saveWithFullMetadata(registries);
-        CableEntity again = (CableEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(c.getBlockPos(), c.getBlockState(), saved, registries);
+        var saved = c.saveWithFullMetadata();
+        CableEntity again = (CableEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(c.getBlockPos(), c.getBlockState(), saved);
         b.check(before.equals(Set.copyOf(again.strands())), "the cables came back different");
         h.succeed();
     }
@@ -213,7 +214,7 @@ final class CableTests {
     /** Lays a cable from the south side of a block to the cable that passes another block. */
     private static String join(Bench b, CableType type, int colour, BlockPos from, BlockPos at) {
         CableEntity c = b.bundle(at);
-        LayState.Point end = new LayState.Point(b.h.absolutePos(at), Optional.empty(), 0, Optional.of(c.strands().getFirst().run()));
+        LayState.Point end = new LayState.Point(b.h.absolutePos(at), Optional.empty(), 0, Optional.of(c.strands().get(0).run()));
         return Laying.lay(b.player, type, colour, new LayState(b.h.getLevel().dimension(), List.of(b.point(from, Direction.SOUTH), end)));
     }
     private static final BlockPos J1 = new BlockPos(4, 1, 10), J2 = new BlockPos(12, 1, 10), J3 = new BlockPos(8, 1, 4), J4 = new BlockPos(10, 1, 4), MEET = new BlockPos(8, 1, 11);
@@ -259,7 +260,7 @@ final class CableTests {
         b.check("siliconics.lay.join_unlike".equals(join(b, CableType.CAT6A, 4, J3, MEET)), "another colour was joined");
         b.check("siliconics.lay.join_unlike".equals(join(b, CableType.CAT5E, 5, J3, MEET)), "another kind was joined");
         b.same(b.networks().graph().runsOf(b.entity(J1, dev.siliconics.computer.TowerCase.class).computer().id()).size(), 1, "cables of the first computer");
-        b.check(b.bundle(MEET).strands().getFirst().joint() == 0, "a joint was left behind");
+        b.check(b.bundle(MEET).strands().get(0).joint() == 0, "a joint was left behind");
         h.succeed();
     }
 
@@ -276,11 +277,11 @@ final class CableTests {
         int run = b.networks().graph().runsOf(one.id()).iterator().next().id();
         b.networks().cut(run, h.getLevel(), h.absolutePos(MEET), true);
         b.same(b.bundle(MEET).strands().size(), 2, "cables left at the joint");
-        b.networks().cut(b.bundle(MEET).strands().getFirst().run(), h.getLevel(), h.absolutePos(MEET), true);
+        b.networks().cut(b.bundle(MEET).strands().get(0).run(), h.getLevel(), h.absolutePos(MEET), true);
         b.check(b.bundle(MEET) == null, "the last cable still hangs from its joint");
         h.runAfterDelay(2, () -> {
             int[] n = {b.player.getInventory().countItem(Cables.item(CableType.CAT5E))};
-            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, h.getBounds().inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).forEach(e -> n[0] += e.getItem().getCount());
+            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, TestCalls.bounds(h).inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).forEach(e -> n[0] += e.getItem().getCount());
             b.same(n[0], 64, "cables, of which " + left + " were left over");
             h.succeed();
         });
@@ -293,15 +294,15 @@ final class CableTests {
         three = b.computer(J3);
         b.fine(b.cable(CableType.CAT5E, -1, J1, Direction.SOUTH, J2, Direction.SOUTH));
         b.fine(join(b, CableType.CAT5E, -1, J3, MEET));
-        long joint = b.bundle(MEET).strands().getFirst().joint();
+        long joint = b.bundle(MEET).strands().get(0).joint();
         BlockPos pos = h.absolutePos(MEET);
         var level = h.getLevel();
-        var saved = b.bundle(MEET).saveWithFullMetadata(level.registryAccess());
+        var saved = b.bundle(MEET).saveWithFullMetadata();
         level.removeBlockEntity(pos);
         b.check(b.networks().graph().path(one.id(), three.id()).isEmpty(), "a joint that is not loaded passes traffic");
-        level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess()));
+        level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, level.getBlockState(pos), saved));
         h.runAfterDelay(10, () -> {
-            b.same(b.bundle(MEET).strands().getFirst().joint(), joint, "the joint");
+            b.same(b.bundle(MEET).strands().get(0).joint(), joint, "the joint");
             b.check(b.networks().graph().path(one.id(), three.id()).isPresent(), "the joint came back without its cables");
             h.succeed();
         });
@@ -315,12 +316,12 @@ final class CableTests {
         CableEntity c = b.bundle(new BlockPos(5, 1, 13));
         b.player.setGameMode(GameType.SURVIVAL);
         b.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Cables.CRIMPER.get()));
-        CableBlock.breakPiece(h.getLevel(), c, new CableEntity.Target(c.strands().getFirst(), null, 0, c.shape()), b.player, true);
+        CableBlock.breakPiece(h.getLevel(), c, new CableEntity.Target(c.strands().get(0), null, 0, c.shape()), b.player, true);
         b.check(b.networks().graph().runsOf(a.id()).isEmpty(), "the run is still there");
         b.check(b.bundle(new BlockPos(5, 1, 13)) == null, "an empty cable block was left");
         h.runAfterDelay(2, () -> {
             int[] n = {b.player.getInventory().countItem(Cables.item(CableType.CAT5E))};
-            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, h.getBounds().inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).forEach(e -> n[0] += e.getItem().getCount());
+            h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, TestCalls.bounds(h).inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).forEach(e -> n[0] += e.getItem().getCount());
             b.same(n[0], 6, "cable returned");
             h.succeed();
         });
@@ -331,7 +332,7 @@ final class CableTests {
         b.computer(A);
         b.computer(B);
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
-        int run = b.bundle(new BlockPos(5, 1, 13)).strands().getFirst().run();
+        int run = b.bundle(new BlockPos(5, 1, 13)).strands().get(0).run();
         b.networks().recolour(run, 14);
         for (int z = 11; z < 17; z++) b.same(b.bundle(new BlockPos(5, 1, z)).strand(run).colour(), 14, "colour");
         h.succeed();
@@ -339,7 +340,7 @@ final class CableTests {
 
     /** Every block of ours that a player places is in the tag Pipe Connector reads. Blocks of ruins may go. */
     private static void pipeModsDigRoundOurBlocks(GameTestHelper h) {
-        var tag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("pipe_connector", "unbreakable_blocks"));
+        var tag = TagKey.create(Registries.BLOCK, new ResourceLocation("pipe_connector", "unbreakable_blocks"));
         List<String> ruins = List.of("ruined_rack", "ruined_casing", "cracked_screen");
         List<String> missing = BuiltInRegistries.BLOCK.entrySet().stream()
                 .filter(e -> e.getKey().location().getNamespace().equals("siliconics") && !ruins.contains(e.getKey().location().getPath()))

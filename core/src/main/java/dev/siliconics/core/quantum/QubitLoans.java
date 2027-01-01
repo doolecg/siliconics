@@ -1,5 +1,6 @@
 package dev.siliconics.core.quantum;
 
+import dev.siliconics.core.Seq;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ public final class QubitLoans<U> {
     /** Ends what nobody asked for in time, then the newest until the rest fit. */
     public void settle(int free, long now) {
         loans.values().removeIf(l -> l.until < now);
-        while (lent() > free) loans.remove(all().getLast().holder);
+        while (lent() > free) loans.remove(Seq.last(all()).holder);
     }
     public boolean holds(Object holder) { return loans.containsKey(holder); }
     public int lent() {

@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -62,7 +60,7 @@ public final class DishBlock extends MachineBlock {
         BlockPos above = c.getClickedPos().above();
         return above.getY() < (c.getLevel().getMaxBuildHeight() - 1) && c.getLevel().getBlockState(above).canBeReplaced(c) ? defaultBlockState() : null;
     }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext context) { return lower(s) ? FOOT : HEAD; }
+    @Override public VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext context) { return lower(s) ? FOOT : HEAD; }
     @Override public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return lower(state) ? super.newBlockEntity(pos, state) : null; }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
@@ -71,15 +69,15 @@ public final class DishBlock extends MachineBlock {
     }
 
     // Either half goes when the other does. Only the lower half has loot, so one dish drops.
-    @Override protected BlockState updateShape(BlockState state, Direction towards, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos other) {
+    @Override public BlockState updateShape(BlockState state, Direction towards, BlockState otherState, LevelAccessor level, BlockPos pos, BlockPos other) {
         if (towards == (lower(state) ? Direction.UP : Direction.DOWN) && !(otherState.is(this) && otherState.getValue(HALF) != state.getValue(HALF))) return Blocks.AIR.defaultBlockState();
         return super.updateShape(state, towards, otherState, level, pos, other);
     }
 
-    @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    @Override public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // In creative mode the lower half would drop itself when the upper one is broken.
         if (!level.isClientSide() && player.isCreative() && !lower(state) && level.getBlockState(pos.below()).is(this)) level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 35);
-        return super.playerWillDestroy(level, pos, state, player);
+        super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
@@ -93,7 +91,7 @@ public final class DishBlock extends MachineBlock {
         return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         BlockPos at = lower(state) ? pos : pos.below();
         return super.useWithoutItem(level.getBlockState(at), level, at, player, hit);
     }

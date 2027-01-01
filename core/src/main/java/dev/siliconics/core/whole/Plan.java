@@ -45,7 +45,7 @@ public final class Plan {
         }
         List<Place> cores = read.stream().filter(p -> p.kind == Kind.CORE).toList();
         if (cores.size() != 1) throw new IllegalArgumentException("a structure needs one core and has " + cores.size());
-        Cell o = cores.getFirst().at;
+        Cell o = cores.get(0).at;
         List<Place> out = new ArrayList<>();
         // From the floor up, which is also the order in which a player hears what is missing.
         read.stream().map(p -> new Place(new Cell(p.at.x() - o.x(), p.at.y() - o.y(), p.at.z() - o.z()), p.kind, p.part, p.box))

@@ -1,5 +1,6 @@
 package dev.siliconics.wifi;
 
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.NetDevice;
@@ -18,7 +19,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -44,8 +45,8 @@ final class PortableAccess implements TerminalAccess {
         stack.getOrDefault(Wifi.CONTENTS.get(), ItemContainerContents.EMPTY).copyInto(kept);
         cards = part(CARDS);
         grid = part(CRAFTING_SLOTS);
-        for (int i = 0; i < CARDS; i++) cards.getItems().set(i, kept.get(i));
-        for (int i = 0; i < CRAFTING_SLOTS; i++) grid.getItems().set(i, kept.get(CARDS + i));
+        for (int i = 0; i < CARDS; i++) SlotList.items(cards).set(i, kept.get(i));
+        for (int i = 0; i < CRAFTING_SLOTS; i++) SlotList.items(grid).set(i, kept.get(CARDS + i));
     }
 
     private SimpleContainer part(int size) {
@@ -58,8 +59,8 @@ final class PortableAccess implements TerminalAccess {
     }
 
     private void keep() {
-        List<ItemStack> all = new ArrayList<>(cards.getItems());
-        all.addAll(grid.getItems());
+        List<ItemStack> all = new ArrayList<>(SlotList.items(cards));
+        all.addAll(SlotList.items(grid));
         stack.set(Wifi.CONTENTS.get(), ItemContainerContents.fromItems(all));
     }
 
@@ -96,7 +97,7 @@ final class PortableAccess implements TerminalAccess {
         List<Pockets.Keeper> all = n == null ? List.of() : Lending.seats(n).stream().map(Pockets.Seat::keeper).toList();
         if (all.isEmpty()) return "portable.no_signal";
         // Before anything else, or a stranger could use up qubits by trying.
-        if (!all.getFirst().allows(owner, Right.VIEW)) return "refused.view";
+        if (!all.get(0).allows(owner, Right.VIEW)) return "refused.view";
         all = all.stream().filter(Pockets.Keeper::remote).toList();
         if (all.isEmpty()) return "portable.no_signal";
         all = all.stream().filter(k -> k.started() && k.hub() != null).toList();
@@ -112,7 +113,7 @@ final class PortableAccess implements TerminalAccess {
         Set<Long> members = all.graph().networkOf(stack.get(Wifi.LINK.get()));
         if (near == null || all.device(near.id()) != near || near.network() == null || !members.contains(near.id())) {
             near = null;
-            for (long id : members) if (all.device(id) instanceof NetDevice d && d.network() != null) { near = d; break; }
+            for (long id : members) if ((Object) all.device(id) instanceof NetDevice d && d.network() != null) { near = d; break; }
         }
         return near == null ? null : near.network();
     }

@@ -80,8 +80,9 @@ final class TunnelScreen extends SyncedScreen<TunnelMenu> {
         Theme.text(g, font, Theme.fit(font, needs(), WIDE), Layout.WORDS, FOOT_Y, Theme.DIM);
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (vertical == 0) return super.mouseScrolled(x, y, horizontal, vertical);
+    @Override public boolean mouseScrolled(double x, double y, double vertical) {
+        double horizontal = 0;
+        if (vertical == 0) return super.mouseScrolled(x, y, vertical);
         top -= (int) Math.signum(vertical);
         return true;
     }

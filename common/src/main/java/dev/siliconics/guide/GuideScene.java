@@ -140,7 +140,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
 
         private BlockState state(String text) {
             int bracket = text.indexOf('[');
-            ResourceLocation id = ResourceLocation.parse(bracket < 0 ? text : text.substring(0, bracket));
+            ResourceLocation id = new ResourceLocation(bracket < 0 ? text : text.substring(0, bracket));
             if (!BuiltInRegistries.BLOCK.containsKey(id)) {
                 unknown.add(id.toString());
                 return Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
@@ -235,7 +235,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
                 JsonObject p = o.getAsJsonObject("move");
                 only(p, "item", "path");
                 String item = need(p, "item").getAsString();
-                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item))) unknown.add(item);
+                if (!BuiltInRegistries.ITEM.containsKey(new ResourceLocation(item))) unknown.add(item);
                 List<double[]> path = new ArrayList<>();
                 for (JsonElement c : need(p, "path").getAsJsonArray()) {
                     JsonArray a = c.getAsJsonArray();
@@ -263,7 +263,7 @@ public record GuideScene(String title, View camera, List<Cube> cubes, List<Wire>
             if (steps.isEmpty()) throw new IllegalArgumentException("a scene has steps");
             List<String> items = new ArrayList<>();
             for (JsonElement e : array(root, "items")) {
-                if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(e.getAsString()))) unknown.add(e.getAsString());
+                if (!BuiltInRegistries.ITEM.containsKey(new ResourceLocation(e.getAsString()))) unknown.add(e.getAsString());
                 items.add(e.getAsString());
             }
             return new GuideScene(title, camera, List.copyOf(cubes), List.copyOf(wires), List.copyOf(steps), List.copyOf(items), Set.copyOf(unknown));

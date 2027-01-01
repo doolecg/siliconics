@@ -13,15 +13,12 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import dev.siliconics.mc.ValueInput;
-import dev.siliconics.mc.ValueOutput;
 
 /**
  * Takes what the other sources on its power cable have to spare and gives it back when they fall short. Stores that touch share

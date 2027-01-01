@@ -1,7 +1,6 @@
 package dev.siliconics.nas;
 
 import dev.siliconics.mc.SimpleRecipeSerializer;
-import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -9,16 +8,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import dev.siliconics.mc.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import dev.siliconics.mc.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 
 /**
@@ -27,27 +25,27 @@ import net.minecraft.world.level.Level;
  *
  * @param ticks time the work takes
  */
-public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Result> results, int ticks) implements Recipe<SingleRecipeInput> {
+public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Result> results, int ticks) implements dev.siliconics.mc.OwnRecipe<SingleRecipeInput> {
     public record Material(Ingredient item, int count) {
         static final Codec<Material> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Ingredient.CODEC.fieldOf("item").forGetter(Material::item), Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(Material::count)).apply(i, Material::new));
+                dev.siliconics.mc.GameCodecs.INGREDIENT.fieldOf("item").forGetter(Material::item), Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(Material::count)).apply(i, Material::new));
     }
     public record Result(Item item, int weight) {
         static final Codec<Result> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Result::item), Codec.intRange(1, 1_000_000).optionalFieldOf("weight", 1).forGetter(Result::weight)).apply(i, Result::new));
     }
 
-    private static final Codec<List<Material>> MATERIAL_LIST = Material.CODEC.listOf().validate(l -> l.size() <= RecoveryBenchEntity.MATERIALS
+    private static final Codec<List<Material>> MATERIAL_LIST = net.minecraft.util.ExtraCodecs.validate(Material.CODEC.listOf(), l -> l.size() <= RecoveryBenchEntity.MATERIALS
             ? DataResult.success(l) : DataResult.error(() -> "A recovery recipe takes at most " + RecoveryBenchEntity.MATERIALS + " materials"));
     private static final MapCodec<RecoveryRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            Ingredient.CODEC.fieldOf("input").forGetter(RecoveryRecipe::input), MATERIAL_LIST.fieldOf("materials").forGetter(RecoveryRecipe::materials),
+            dev.siliconics.mc.GameCodecs.INGREDIENT.fieldOf("input").forGetter(RecoveryRecipe::input), MATERIAL_LIST.fieldOf("materials").forGetter(RecoveryRecipe::materials),
             Result.CODEC.listOf().optionalFieldOf("results", List.of()).forGetter(RecoveryRecipe::results),
             Codec.intRange(1, 1_000_000).optionalFieldOf("ticks", 200).forGetter(RecoveryRecipe::ticks)).apply(i, RecoveryRecipe::new));
 
     static RecipeSerializer<RecoveryRecipe> serializer() { return new SimpleRecipeSerializer<>(CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC.codec())); }
 
     /** Every recovery recipe known on this side. On 1.21.1 the client is sent every recipe. */
-    public static Collection<RecipeHolder<RecoveryRecipe>> all(Level level) { return level.getRecipeManager().getAllRecipesFor(NasFeature.RECOVERY.get()); }
+    public static Collection<RecipeHolder<RecoveryRecipe>> all(Level level) { return level.getRecipeManager().getAllRecipesFor(NasFeature.RECOVERY.get()).stream().map(RecipeHolder::of).toList(); }
 
     public boolean repairs() { return results.isEmpty(); }
 
@@ -58,8 +56,8 @@ public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Re
     }
 
     @Override public boolean matches(SingleRecipeInput in, Level level) { return input.test(in.item()); }
-    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return repairs() ? ItemStack.EMPTY : new ItemStack(results.getFirst().item()); }
-    @Override public ItemStack assemble(SingleRecipeInput in, HolderLookup.Provider registries) { return repairs() ? in.item().copy() : new ItemStack(results.getFirst().item()); }
+    @Override public ItemStack getResultItem(net.minecraft.core.RegistryAccess registries) { return repairs() ? ItemStack.EMPTY : new ItemStack(results.get(0).item()); }
+    @Override public ItemStack assemble(SingleRecipeInput in, net.minecraft.core.RegistryAccess registries) { return repairs() ? in.item().copy() : new ItemStack(results.get(0).item()); }
     @Override public boolean isSpecial() { return true; }
     @Override public boolean showNotification() { return false; }
     @Override public String getGroup() { return ""; }

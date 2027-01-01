@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
@@ -75,7 +76,7 @@ final class SettingsApp extends App {
                 .tip(() -> List.of(Text.of(signals ? "comms.signals.tip" : "comms.mail.tip"), Text.of(key(now.get()) + ".tip").copy().withStyle(ChatFormatting.GRAY)));
     }
     @Override boolean scrolled(double mx, double my, double scrollX, double scrollY) {
-        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.blocked.size() - seen()));
+        scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.blocked.size() - seen()));
         return true;
     }
 
@@ -114,7 +115,7 @@ final class SettingsApp extends App {
         Theme.text(g, font, Text.of("comms.signals"), left + 1, y + Layout.LINE + Layout.BUTTON + Layout.SPLIT + 3, Theme.TEXT);
         Theme.text(g, font, Text.of("comms.blocked_players"), left + 1, listY() - Layout.LINE, Theme.DIM);
         Theme.draw(g, "inset", left, listY(), rightW(), high);
-        scroll = Math.clamp(scroll, 0, Math.max(0, menu.blocked.size() - seen()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, menu.blocked.size() - seen()));
         if (menu.blocked.isEmpty()) os.lines(g, left + Layout.PAD, listY() + Layout.PAD, rightW() - 2 * Layout.PAD, Math.max(1, (high - 2 * Layout.PAD) / Layout.LINE), Text.of("comms.blocked.none"), Theme.MUTED);
         int room = rightW() - font.width(Text.of("comms.unblock")) - 10 - 2 * Layout.PAD;
         for (int i = 0; i < seen() && i + scroll < menu.blocked.size(); i++) Theme.text(g, font, Theme.fit(font, Component.literal(menu.blocked.get(i + scroll).name()), room), left + Layout.PAD, listY() + 3 + i * ROW + 3, Theme.TEXT);

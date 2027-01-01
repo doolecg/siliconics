@@ -1,5 +1,6 @@
 package dev.siliconics.menu;
 
+import dev.siliconics.mc.Stacks;
 import dev.siliconics.Packets;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.block.Sides;
@@ -11,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -102,7 +103,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
         }
         List<ItemStack> before = seated();
         super.clicked(slot, button, input, who);
-        if (!ItemStack.listMatches(before, seated())) Sounds.tell(to, Sounds.SEAT);
+        if (!Stacks.listMatches(before, seated())) Sounds.tell(to, Sounds.SEAT);
     }
 
     /** Server side: everything the screen shows that is not a slot. */
@@ -114,7 +115,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
 
     /** Client side: asks the server to do something. */
     public final void send(int action, Consumer<RegistryFriendlyByteBuf> extra) {
-        Packets.sendToServer(player.registryAccess(), "menu", buf -> { buf.writeVarInt(containerId); buf.writeVarInt(action); extra.accept(buf); });
+        Packets.sendToServer(player.level().registryAccess(), "menu", buf -> { buf.writeVarInt(containerId); buf.writeVarInt(action); extra.accept(buf); });
     }
     public final void send(int action) { send(action, buf -> {}); }
 
@@ -124,7 +125,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     @Override public void broadcastChanges() {
         super.broadcastChanges();
         if (!(player instanceof ServerPlayer to) || age++ % SYNC_EVERY != 0) return;
-        byte[] now = Packets.pack(to.registryAccess(), this::write);
+        byte[] now = Packets.pack(to.level().registryAccess(), this::write);
         if (Arrays.equals(now, sent)) return;
         sent = now;
         Packets.send(to, "menu", buf -> { buf.writeVarInt(containerId); buf.writeBytes(now); });
@@ -185,7 +186,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
                 ? moveItemStackTo(stack, firstPlayerSlot, slots.size(), true)
                 : firstPlayerSlot > 0 && moveIntoMachine(stack);
         if (!moved || stack.getCount() == before.getCount()) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY, before);
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         slot.onTake(player, stack);
         return before;
@@ -212,7 +213,7 @@ public abstract class SyncedMenu extends AbstractContainerMenu {
     public static class Only extends Slot {
         public Only(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         @Override public boolean mayPlace(ItemStack stack) { return container.canPlaceItem(getContainerSlot(), stack); }
-        @Override public int getMaxStackSize(ItemStack stack) { return Math.min(container.getMaxStackSize(stack), stack.getMaxStackSize()); }
+        @Override public int getMaxStackSize(ItemStack stack) { return Math.min(container.getMaxStackSize(), stack.getMaxStackSize()); }
     }
 
     /** A slot the player can only take from. */

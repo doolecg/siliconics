@@ -29,16 +29,15 @@ import java.util.function.Consumer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
@@ -101,7 +100,7 @@ final class WifiTests {
         void part(dev.siliconics.cable.PartKind kind, Runnable then) {
             h.runAfterDelay(2, () -> {
                 CableEntity cable = cable();
-                int run = cable.strands().getFirst().run();
+                int run = cable.strands().get(0).run();
                 b.fine(Laying.place(b.player, h.absolutePos(THROUGH), Direction.UP, kind, new ItemStack(kind.item().get()), run));
                 h.runAfterDelay(30, then);
             });
@@ -196,12 +195,12 @@ final class WifiTests {
     private static Guest guest(Site s) {
         var server = s.h.getLevel().getServer();
         String name = "w" + UUID.randomUUID().toString().substring(0, 8);
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
-        ServerPlayer player = new ServerPlayer(server, s.h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        GameProfile cookie = new GameProfile(UUID.randomUUID(), name);
+        ServerPlayer player = new ServerPlayer(server, s.h.getLevel(), cookie);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel wire = new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.SURVIVAL);
         return new Guest(player, wire);
     }
@@ -450,7 +449,7 @@ final class WifiTests {
         void ready(Runnable then) {
             BlockPos cell = PocketTests.HOST.south();
             b.h.runAfterDelay(5, () -> {
-                int run = b.bundle(cell).strands().getFirst().run();
+                int run = b.bundle(cell).strands().get(0).run();
                 b.fine(Laying.place(b.player, b.h.absolutePos(cell), Direction.UP, Wifi.ACCESS_POINT, new ItemStack(Wifi.ACCESS_POINT.item().get()), run));
             });
             b.h.runAfterDelay(PocketTests.START, () -> {
@@ -762,20 +761,20 @@ final class WifiTests {
             s.click(p);
             var registries = h.getLevel().registryAccess();
             BlockEntity cable = s.cable();
-            CableEntity again = (CableEntity) BlockEntity.loadStatic(cable.getBlockPos(), cable.getBlockState(), cable.saveWithFullMetadata(registries), registries);
+            CableEntity again = (CableEntity) BlockEntity.loadStatic(cable.getBlockPos(), cable.getBlockState(), cable.saveWithFullMetadata());
             s.b.same(((AccessPoint) again.part(UP)).modules(), 2, "modules after loading");
 
             s.cable().remove(s.point(), false, false);
-            int run = s.cable().strands().getFirst().run();
+            int run = s.cable().strands().get(0).run();
             s.b.fine(Laying.place(p, h.absolutePos(THROUGH), Direction.UP, Wifi.DISPLAY, new ItemStack(Wifi.DISPLAY.item().get()), run));
             h.runAfterDelay(30, () -> {
                 ItemStack named = new ItemStack(Items.DIAMOND_SWORD);
                 named.setDamageValue(9);
                 s.click(p, named);
                 BlockEntity now = s.cable();
-                CableEntity loaded = (CableEntity) BlockEntity.loadStatic(now.getBlockPos(), now.getBlockState(), now.saveWithFullMetadata(registries), registries);
+                CableEntity loaded = (CableEntity) BlockEntity.loadStatic(now.getBlockPos(), now.getBlockState(), now.saveWithFullMetadata());
                 ItemStack shown = ((DisplayPart) loaded.part(UP)).item();
-                s.b.check(ItemStack.isSameItemSameComponents(shown, named), "the display forgot what it shows: " + shown);
+                s.b.check(ItemStack.isSameItemSameTags(shown, named), "the display forgot what it shows: " + shown);
                 h.succeed();
             });
         });

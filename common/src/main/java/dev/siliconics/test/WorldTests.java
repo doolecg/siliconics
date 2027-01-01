@@ -12,7 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -21,12 +21,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -94,11 +93,9 @@ final class WorldTests {
 
     private static boolean registered(String item) { return BuiltInRegistries.ITEM.containsKey(Siliconics.id(item)); }
 
-    private static ResourceKey<LootTable> table(ResourceLocation id) { return ResourceKey.create(Registries.LOOT_TABLE, id); }
-
     /** Rolls a chest table many times and returns everything that came out. */
     private static List<ItemStack> roll(GameTestHelper h, ResourceLocation id, int times) {
-        LootTable table = h.getLevel().getServer().reloadableRegistries().getLootTable(table(id));
+        LootTable table = h.getLevel().getServer().getLootData().getLootTable(id);
         h.assertTrue(table != LootTable.EMPTY, "no loot table " + id);
         LootParams params = new LootParams.Builder(h.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 1, 1))))
@@ -142,16 +139,16 @@ final class WorldTests {
             }
         }
         for (String block : RUIN_BLOCKS) {
-            h.assertTrue(h.getLevel().getServer().reloadableRegistries().getLootTable(table(Siliconics.id("blocks/" + block))) != LootTable.EMPTY, "no loot table for " + block);
+            h.assertTrue(h.getLevel().getServer().getLootData().getLootTable(Siliconics.id("blocks/" + block)) != LootTable.EMPTY, "no loot table for " + block);
         }
         if (BROKEN.stream().anyMatch(WorldTests::registered)) h.assertTrue(!roll(h, Siliconics.id("chests/broken_parts"), 50).isEmpty(), "the table of broken parts gives nothing");
         h.succeed();
     }
 
     private static CompoundTag read(GameTestHelper h, ResourceLocation template) {
-        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(template.getNamespace(), "structure/" + template.getPath() + ".nbt");
+        ResourceLocation file = new ResourceLocation(template.getNamespace(), "structures/" + template.getPath() + ".nbt");
         try (InputStream in = h.getLevel().getServer().getResourceManager().getResourceOrThrow(file).open()) {
-            return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            return NbtIo.readCompressed(in);
         } catch (IOException e) {
             throw new IllegalStateException("cannot read " + file, e);
         }
@@ -164,7 +161,7 @@ final class WorldTests {
         for (int i = 0; i < palette.size(); i++) {
             CompoundTag entry = palette.getCompound(i);
             String name = entry.getString("Name");
-            var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name));
+            var block = BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(name));
             h.assertTrue(!name.isEmpty() && block.isPresent(), template + " holds an unknown block: " + entry);
             CompoundTag properties = entry.getCompound("Properties");
             for (String key : properties.getAllKeys()) {
@@ -193,18 +190,18 @@ final class WorldTests {
                     ResourceLocation block = BuiltInRegistries.BLOCK.getKey(h.getLevel().getBlockState(pos).getBlock());
                     if (block.getNamespace().equals(Siliconics.ID)) scrap++;
                     // Barrels are furniture and stay empty. Chests are what a player comes for.
-                    if (h.getLevel().getBlockState(pos).is(Blocks.CHEST) && h.getLevel().getBlockEntity(pos) instanceof RandomizableContainer chest) {
+                    if (h.getLevel().getBlockState(pos).is(Blocks.CHEST) && h.getLevel().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
                         chests++;
-                        var key = chest.getLootTable();
-                        h.assertTrue(key != null, id + " has a chest with no loot table");
-                        h.assertValueEqual(key.location(), Siliconics.id("chests/" + ruin), "loot table of a chest in " + id);
+                        String key = chest.saveWithoutMetadata().getString("LootTable");
+                        h.assertTrue(!key.isEmpty(), id + " has a chest with no loot table");
+                        TestCalls.assertValueEqual(h, new ResourceLocation(key), Siliconics.id("chests/" + ruin), "loot table of a chest in " + id);
                     }
                 }
                 h.assertTrue(chests > 0, id + " has no chest");
                 h.assertTrue(scrap > 0, id + " has no ruin block");
                 // Loot tables are taken off first, or removing a chest would spill its loot.
                 for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
-                    if (h.getLevel().getBlockEntity(pos) instanceof RandomizableContainer chest) chest.setLootTable(null);
+                    if (h.getLevel().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) chest.setLootTable(null, 0);
                     h.getLevel().removeBlockEntity(pos);
                     h.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
@@ -217,14 +214,14 @@ final class WorldTests {
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
         ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
         ItemStack silk = new ItemStack(Items.IRON_PICKAXE);
-        silk.enchant(h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+        silk.enchant(Enchantments.SILK_TOUCH, 1);
         for (String name : RUIN_BLOCKS) {
             Block block = BuiltInRegistries.BLOCK.getOptional(Siliconics.id(name)).orElse(null);
             h.assertTrue(block != null, "no block " + name);
             List<ItemStack> drops = new ArrayList<>();
             for (int i = 0; i < 300; i++) drops.addAll(Block.getDrops(block.defaultBlockState(), h.getLevel(), at, null, null, pickaxe));
             Set<ResourceLocation> items = ids(drops);
-            h.assertTrue(items.contains(ResourceLocation.withDefaultNamespace("iron_nugget")), name + " drops no iron nuggets");
+            h.assertTrue(items.contains(new ResourceLocation("iron_nugget")), name + " drops no iron nuggets");
             h.assertTrue(!items.contains(Siliconics.id(name)), name + " drops itself without silk touch");
             for (String scrap : List.of("copper_wire", "broken_board", "broken_drive")) {
                 if (registered(scrap) && (scrap.equals("copper_wire") || name.equals("ruined_rack"))) h.assertTrue(items.contains(Siliconics.id(scrap)), name + " never drops " + scrap);
@@ -233,7 +230,7 @@ final class WorldTests {
             for (ItemStack s : drops) if (BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().startsWith("broken_")) broken += s.getCount();
             h.assertTrue(broken < 100, name + " drops a broken part more than sometimes: " + broken + " in 300");
             List<ItemStack> whole = Block.getDrops(block.defaultBlockState(), h.getLevel(), at, null, null, silk);
-            h.assertTrue(whole.size() == 1 && whole.getFirst().is(block.asItem()), "silk touch does not lift " + name + " whole: " + whole);
+            h.assertTrue(whole.size() == 1 && whole.get(0).is(block.asItem()), "silk touch does not lift " + name + " whole: " + whole);
         }
         h.succeed();
     }
@@ -251,7 +248,7 @@ final class WorldTests {
     private static RandomSpreadStructurePlacement placement(GameTestHelper h, String ruin) {
         StructureSet set = registry(h, Registries.STRUCTURE_SET).get(Siliconics.id(ruin));
         h.assertTrue(set != null, "no structure set " + ruin);
-        h.assertTrue(set.structures().size() == 1 && set.structures().getFirst().structure().value() == structure(h, ruin), "the set " + ruin + " does not place its own structure");
+        h.assertTrue(set.structures().size() == 1 && set.structures().get(0).structure().value() == structure(h, ruin), "the set " + ruin + " does not place its own structure");
         h.assertTrue(set.placement() instanceof RandomSpreadStructurePlacement, ruin + " is not spread at random");
         return (RandomSpreadStructurePlacement) set.placement();
     }
@@ -317,32 +314,30 @@ final class WorldTests {
         return null;
     }
 
-    private static List<AdvancementHolder> ours(GameTestHelper h) {
-        return h.getLevel().getServer().getAdvancements().getAllAdvancements().stream().filter(a -> a.id().getNamespace().equals(Siliconics.ID)).toList();
+    private static List<Advancement> ours(GameTestHelper h) {
+        return h.getLevel().getServer().getAdvancements().getAllAdvancements().stream().filter(a -> a.getId().getNamespace().equals(Siliconics.ID)).toList();
     }
 
     private static void advancementsLoad(GameTestHelper h) {
         var loaded = h.getLevel().getServer().getAdvancements();
         for (var expected : ADVANCEMENTS.entrySet()) {
-            if (expected.getValue().stream().allMatch(WorldTests::registered)) h.assertTrue(loaded.get(Siliconics.id(expected.getKey())) != null, "no advancement " + expected.getKey());
+            if (expected.getValue().stream().allMatch(WorldTests::registered)) h.assertTrue(loaded.getAdvancement(Siliconics.id(expected.getKey())) != null, "no advancement " + expected.getKey());
         }
-        for (AdvancementHolder a : ours(h)) {
-            h.assertTrue(ADVANCEMENTS.containsKey(a.id().getPath()), "unexpected advancement " + a.id());
-            var display = a.value().display().orElse(null);
-            h.assertTrue(display != null, a.id() + " is not shown");
+        for (Advancement a : ours(h)) {
+            h.assertTrue(ADVANCEMENTS.containsKey(a.getId().getPath()), "unexpected advancement " + a.getId());
+            var display = a.getDisplay();
+            h.assertTrue(display != null, a.getId() + " is not shown");
             for (var line : List.of(display.getTitle(), display.getDescription())) {
-                h.assertTrue(line.getContents() instanceof TranslatableContents t && Language.getInstance().has(t.getKey()), a.id() + " has a line without words: " + line);
+                h.assertTrue(line.getContents() instanceof TranslatableContents t && Language.getInstance().has(t.getKey()), a.getId() + " has a line without words: " + line);
             }
-            h.assertTrue(!display.getIcon().isEmpty(), a.id() + " has no icon");
+            h.assertTrue(!display.getIcon().isEmpty(), a.getId() + " has no icon");
             Set<ResourceLocation> seen = new LinkedHashSet<>();
-            AdvancementHolder top = a;
-            while (top.value().parent().isPresent()) {
-                h.assertTrue(seen.add(top.id()), a.id() + " is its own ancestor");
-                ResourceLocation parent = top.value().parent().get();
-                top = loaded.get(parent);
-                h.assertTrue(top != null, a.id() + " hangs from a missing advancement " + parent);
+            Advancement top = a;
+            while (top.getParent() != null) {
+                h.assertTrue(seen.add(top.getId()), a.getId() + " is its own ancestor");
+                top = top.getParent();
             }
-            h.assertValueEqual(top.id(), Siliconics.id("root"), "the root above " + a.id());
+            TestCalls.assertValueEqual(h, top.getId(), Siliconics.id("root"), "the root above " + a.getId());
         }
         h.succeed();
     }
@@ -351,7 +346,7 @@ final class WorldTests {
         Bench b = new Bench(h);
         var advancements = h.getLevel().getServer().getAdvancements();
         for (String id : List.of(Milestones.RAID_SURVIVED, Milestones.RELAY, Milestones.ENTANGLED_LINK, Milestones.CLEAN_ROOM)) {
-            AdvancementHolder holder = advancements.get(Siliconics.id(id));
+            Advancement holder = advancements.getAdvancement(Siliconics.id(id));
             h.assertTrue(holder != null, "no advancement " + id);
             h.assertTrue(!b.player.getAdvancements().getOrStartProgress(holder).isDone(), id + " is done before anything happened");
             Milestones.reached(b.player, "something_else");
@@ -367,13 +362,13 @@ final class WorldTests {
     private static void vanillaChestsHoldBrokenParts(GameTestHelper h) {
         boolean any = BROKEN.stream().anyMatch(WorldTests::registered);
         for (String chest : VANILLA_CHESTS) {
-            Set<ResourceLocation> got = ids(roll(h, ResourceLocation.withDefaultNamespace(chest), 300));
+            Set<ResourceLocation> got = ids(roll(h, new ResourceLocation(chest), 300));
             for (String broken : BROKEN) {
                 if (registered(broken)) h.assertTrue(got.contains(Siliconics.id(broken)), chest + " never holds " + broken);
             }
             h.assertTrue(got.stream().anyMatch(id -> id.getNamespace().equals("minecraft")), chest + " lost its own loot");
         }
-        h.assertTrue(roll(h, ResourceLocation.withDefaultNamespace("chests/igloo_chest"), 300).stream().noneMatch(s -> isBroken(BuiltInRegistries.ITEM.getKey(s.getItem()))), "broken parts turn up in an igloo");
+        h.assertTrue(roll(h, new ResourceLocation("chests/igloo_chest"), 300).stream().noneMatch(s -> isBroken(BuiltInRegistries.ITEM.getKey(s.getItem()))), "broken parts turn up in an igloo");
         // While another package still owns the broken parts there is nothing to see, only that the chests roll.
         if (!any) Siliconics.LOG.warn("Broken parts are not registered, so their place in vanilla chests was not checked");
         h.succeed();

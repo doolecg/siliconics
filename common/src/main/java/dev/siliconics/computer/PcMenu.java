@@ -1,5 +1,6 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.Advice;
@@ -7,8 +8,7 @@ import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Network;
 import dev.siliconics.network.Remote;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
@@ -58,7 +58,7 @@ public abstract class PcMenu extends SyncedMenu {
         buf.writeUtf(worst == null ? "" : worst.suggestion());
         buf.writeUtf(computer.pulled());
         buf.writeUtf(computer.address());
-        buf.writeNullable(os == null ? null : os.id(), UUIDUtil.STREAM_CODEC);
+        buf.writeNullable(os == null ? null : os.id(), GameCodecs.UUID_STREAM::encode);
         buf.writeBoolean(computer.switched());
         buf.writeBoolean(computer.on());
         buf.writeInt(computer.priority());
@@ -70,7 +70,7 @@ public abstract class PcMenu extends SyncedMenu {
     }
     @Override public final void read(RegistryFriendlyByteBuf buf) {
         name = buf.readUtf(); problem = buf.readUtf(); advice = buf.readUtf(); pulled = buf.readUtf(); address = buf.readUtf();
-        disk = buf.readNullable(UUIDUtil.STREAM_CODEC);
+        disk = buf.readNullable(GameCodecs.UUID_STREAM::decode);
         switched = buf.readBoolean(); running = buf.readBoolean(); priority = buf.readInt(); take = buf.readInt();
         celsius = buf.readDouble(); throttleFrom = buf.readDouble(); watts = buf.readDouble(); wants = buf.readDouble(); supply = buf.readDouble(); cooling = buf.readDouble();
         operations = buf.readDouble(); operationsNeeded = buf.readDouble(); ramMb = buf.readDouble(); ramNeeded = buf.readDouble();

@@ -75,22 +75,19 @@ public final class Overlays {
     }
 
     private static void say(BlockEntity be, Look look, Consumer<Component> out) {
-        switch (be) {
-            case Overlay own -> own.lines(look, out);
-            case CableEntity cable -> cable(cable, look, out);
-            case TowerCase tower -> computer(tower.computer(), out);
-            case NasEntity nas -> nas(nas.nas(), out);
-            case Generator generator -> generator(generator, out);
-            case Lithography lithography -> lithography(lithography, out);
-            case MatterMachine machine -> matter(machine, out);
-            case RecoveryBenchEntity bench -> bench(bench, out);
-            case Cryostat cryostat -> cryostat(cryostat, out);
-            case CleanController controller -> controller(controller, out);
-            case DishEntity dish -> dish(dish.dish(), look, out);
-            case LinkEntity link -> link(link, out);
-            case dev.siliconics.energy.EnergyStore store -> energy(store, out);
-            default -> { }
-        }
+        if (be instanceof Overlay own) own.lines(look, out);
+        else if (be instanceof CableEntity cable) cable(cable, look, out);
+        else if (be instanceof TowerCase tower) computer(tower.computer(), out);
+        else if (be instanceof NasEntity nas) nas(nas.nas(), out);
+        else if (be instanceof Generator generator) generator(generator, out);
+        else if (be instanceof Lithography lithography) lithography(lithography, out);
+        else if (be instanceof MatterMachine machine) matter(machine, out);
+        else if (be instanceof RecoveryBenchEntity bench) bench(bench, out);
+        else if (be instanceof Cryostat cryostat) cryostat(cryostat, out);
+        else if (be instanceof CleanController controller) controller(controller, out);
+        else if (be instanceof DishEntity dish) dish(dish.dish(), look, out);
+        else if (be instanceof LinkEntity link) link(link, out);
+        else if (be instanceof dev.siliconics.energy.EnergyStore store) energy(store, out);
     }
 
     // ------------------------------------------------------------------ cables and what sits on them

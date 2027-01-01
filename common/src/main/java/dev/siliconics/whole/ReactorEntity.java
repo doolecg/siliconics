@@ -164,13 +164,13 @@ public final class ReactorEntity extends CoreEntity implements Slots, WorldlyCon
     @Override protected void save(ValueOutput out) {
         super.save(out);
         energy.save(out);
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
     }
     @Override protected void load(ValueInput in) {
         super.load(in);
         energy.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
     }
 
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new ReactorMenu(id, inventory, this); }

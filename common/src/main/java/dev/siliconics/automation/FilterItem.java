@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Lookups;
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.mc.Results;
@@ -38,13 +40,13 @@ public final class FilterItem extends Item {
     }
 
     /** What players call the thing a line names. */
-    public static Component name(Keys keys, Filter.Line line) { return line.keys().isEmpty() ? Component.literal(line.text()) : keys.name(line.keys().getFirst()); }
+    public static Component name(Keys keys, Filter.Line line) { return line.keys().isEmpty() ? Component.literal(line.text()) : keys.name(line.keys().get(0)); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
         Filter f = Filter.of(stack);
-        if (f.isEmpty() || !(context.registries() instanceof RegistryAccess registries)) return;
+        if (f.isEmpty() || !((Object) Lookups.of(context) instanceof RegistryAccess registries)) return;
         lines.accept(Text.of(f.deny() ? "plate.deny" : "plate.allow").copy().withStyle(ChatFormatting.AQUA));
         List<Filter.Line> all = f.lines();
         for (Filter.Line line : all.subList(0, Math.min(LISTED, all.size()))) {

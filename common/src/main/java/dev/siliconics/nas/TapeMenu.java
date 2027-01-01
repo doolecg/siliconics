@@ -5,7 +5,7 @@ import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.Remote;
 import java.util.UUID;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;

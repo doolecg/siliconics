@@ -50,7 +50,8 @@ public final class OsDisk {
         if (words[index] == null) {
             words[index] = "";
             try {
-                if (Task.parse(jobs[index]).orElse(null) instanceof Task t && t.when() instanceof Task.Heard h) words[index] = h.word();
+                Task t = Task.parse(jobs[index]).orElse(null);
+                if (t != null && t.when() instanceof Task.Heard h) words[index] = h.word();
             } catch (Problem p) {
                 // A job that cannot be read listens for nothing.
             }

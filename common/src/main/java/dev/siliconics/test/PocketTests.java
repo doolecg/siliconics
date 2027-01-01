@@ -27,14 +27,13 @@ import dev.siliconics.quantum.ShellBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +45,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -163,7 +161,7 @@ final class PocketTests {
                     long before = c.coolant();
                     b.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
                     BlockPos at = h.absolutePos(CORE.offset(1, 0, 1));
-                    h.getBlockState(CORE.offset(1, 0, 1)).useItemOn(b.player.getMainHandItem(), h.getLevel(), b.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
+                    h.getBlockState(CORE.offset(1, 0, 1)).use(h.getLevel(), b.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
                     boolean right = item == Items.WATER_BUCKET;
                     b.same(c.coolant() - before, right ? 1_000 : 0, "coolant poured in");
                     b.check(b.player.getMainHandItem().is(right ? Items.BUCKET : item), "wrong bucket left in the hand");
@@ -268,9 +266,8 @@ final class PocketTests {
         WorldLoader l = loader(b, "world_disk");
         BlockPos pos = h.absolutePos(PAD.offset(2, 0, 2));
         ArmorStand stand = new ArmorStand(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) {
-            @Override public @org.jspecify.annotations.Nullable Entity changeDimension(DimensionTransition move) {
-                return move.newLevel().dimension().equals(Pockets.LEVEL) ? null : super.changeDimension(move);
-            }
+            // The only way it could go from here is into the pocket world.
+            @Override public boolean canChangeDimensions() { return false; }
         };
         stand.setNoGravity(true);
         h.getLevel().addFreshEntity(stand);
@@ -308,7 +305,7 @@ final class PocketTests {
             for (int x = 0; x < WIDE; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < DEEP; z++) b.check(h.getBlockState(PAD.offset(x, y, z)).isAir(), "something was left on the pad");
             b.check(pockets.getBlockState(p.low().offset(2, 3, 3)).is(Blocks.STONE), "the stone is not in the world");
             b.check(pockets.getBlockEntity(p.low().above()) instanceof ChestBlockEntity c && c.getItem(3).getCount() == 7, "the chest lost its diamonds");
-            b.same(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, h.getBounds()).size(), 0, "items dropped");
+            b.same(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, TestCalls.bounds(h)).size(), 0, "items dropped");
             b.check(pockets.getBlockState(p.low().offset(-1, 0, 0)).is(Pockets.EDGE.get()), "the world has no edge");
             h.runAfterDelay(5, () -> {
                 b.check(pockets.getBlockEntity(p.low()) instanceof TowerCase t && t.computer().id() == first, "the computer has another id");
@@ -319,7 +316,7 @@ final class PocketTests {
                 b.check(Pockets.on(h.getLevel().getServer(), l.getItem(0)) == null && !l.getItem(0).has(Pockets.WORLD.get()), "the disk still holds the world");
                 b.check(h.getBlockState(stone).is(Blocks.STONE), "the stone did not come back");
                 b.same(b.entity(chest, ChestBlockEntity.class).getItem(3).getCount(), 7, "diamonds");
-                b.same(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, h.getBounds()).size(), 1, "armour stands");
+                b.same(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, TestCalls.bounds(h)).size(), 1, "armour stands");
                 b.check(pockets.getBlockState(p.low().offset(-1, 0, 0)).isAir(), "the edge of the empty world is still there");
                 h.runAfterDelay(5, () -> {
                     b.same(b.entity(one, TowerCase.class).computer().id(), first, "id of the computer");
@@ -343,7 +340,7 @@ final class PocketTests {
             h.startSequence().thenIdle(wait).thenExecute(() -> b.check(!pockets.areEntitiesLoaded(new ChunkPos(p.low()).toLong()), "the world is still loaded"))
                     .thenExecute(() -> b.check(l.load(h.getLevel(), b.player.getUUID()), "the loader refused to load: " + l.said()))
                     .thenWaitUntil(() -> b.check(l.said().equals("loaded"), "the world does not come back: " + l.said()))
-                    .thenExecute(() -> b.same(h.getLevel().getEntitiesOfClass(ArmorStand.class, h.getBounds()).size(), 1, "armour stands"))
+                    .thenExecute(() -> b.same(h.getLevel().getEntitiesOfClass(ArmorStand.class, TestCalls.bounds(h)).size(), 1, "armour stands"))
                     .thenSucceed();
         });
     }
@@ -690,7 +687,7 @@ final class PocketTests {
         BlockPos at = b.h.absolutePos(on);
         b.player.gameMode.useItemOn(b.player, b.h.getLevel(), b.player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.UP, .5), Direction.UP, at, false));
     }
-    static ResourceLocation vanilla(String path) { return ResourceLocation.withDefaultNamespace(path); }
+    static ResourceLocation vanilla(String path) { return new ResourceLocation(path); }
 
     private static void oreDiskIsSetOnOre(GameTestHelper h) {
         Bench b = new Bench(h);
@@ -763,7 +760,7 @@ final class PocketTests {
         Bench b = new Bench(h);
         Cryostat c = served(b);
         WorldLoader l = loader(b, "ore_disk");
-        l.setItem(0, tuned(ResourceLocation.fromNamespaceAndPath("gone", "ore"), 128));
+        l.setItem(0, tuned(new ResourceLocation("gone", "ore"), 128));
         h.runAfterDelay(START + 60, () -> {
             b.same(count(h, PocketTests::ore), WIDE * DEEP, "ores on the pad");
             b.same(c.qubits(), 256, "free qubits");
@@ -792,7 +789,7 @@ final class PocketTests {
         served(b);
         WorldLoader l = loader(b, "fluid_disk");
         ItemStack disk = Bench.stack("fluid_disk", 1);
-        disk.set(Pockets.FLUID.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("water"));
+        disk.set(Pockets.FLUID.get(), new net.minecraft.resources.ResourceLocation("water"));
         l.setItem(0, disk);
         h.runAfterDelay(START + 40, () -> {
             b.same(count(h, s -> !s.getFluidState().isEmpty()), 0, "water on a pad with no rim");

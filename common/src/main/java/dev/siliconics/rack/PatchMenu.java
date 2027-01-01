@@ -11,7 +11,7 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -72,7 +72,7 @@ public final class PatchMenu extends SyncedMenu {
 
     /** Server side: links a port as the screen would. Returns false if it was refused. */
     public boolean perform(ServerPlayer player, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
-        RegistryFriendlyByteBuf buf = Packets.unpack(player.registryAccess(), Packets.pack(player.registryAccess(), arguments));
+        RegistryFriendlyByteBuf buf = Packets.unpack(player.level().registryAccess(), Packets.pack(player.level().registryAccess(), arguments));
         return action == LINK && link(player, buf.readVarInt(), buf.readVarInt() - 1);
     }
 

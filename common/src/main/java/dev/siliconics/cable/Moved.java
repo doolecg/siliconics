@@ -133,7 +133,7 @@ final class Moved {
     private static void arrange(Networks networks, Set<Integer> turned) {
         if (turned.isEmpty()) return;
         List<RunInfo> runs = turned.stream().sorted().map(networks::run).toList();
-        ServerLevel level = networks.server().getLevel(runs.getFirst().level());
+        ServerLevel level = networks.server().getLevel(runs.get(0).level());
         Occupancy taken = new Occupancy();
         Set<Cell> near = new HashSet<>();
         for (RunInfo run : runs) for (Cell cell : run.cells()) {

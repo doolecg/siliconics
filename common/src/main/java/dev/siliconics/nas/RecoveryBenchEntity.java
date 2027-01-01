@@ -31,8 +31,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import dev.siliconics.mc.SingleRecipeInput;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
@@ -80,7 +79,7 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
 
     public @Nullable RecoveryRecipe recipe(ServerLevel level) {
         if (items.get(INPUT).isEmpty()) return null;
-        return level.getRecipeManager().getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).map(RecipeHolder::value).orElse(null);
+        return level.getRecipeManager().getRecipeFor(NasFeature.RECOVERY.get(), new SingleRecipeInput(items.get(INPUT)), level).orElse(null);
     }
 
     private static @Nullable Drive drive(ServerLevel level, ItemStack stack) {
@@ -177,13 +176,13 @@ public final class RecoveryBenchEntity extends MachineEntity implements Slots, M
         return out;
     }
 
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true, out.registries()); energy.save(out); out.putInt("progress", progress); }
-    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); progress = in.getIntOr("progress", 0); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true); energy.save(out); out.putInt("progress", progress); }
+    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items); energy.load(in); progress = in.getIntOr("progress", 0); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
     @Override public void setItem(int slot, ItemStack stack) {
         // Another item starts the work again.
-        if (slot == INPUT && !ItemStack.isSameItemSameComponents(stack, items.get(INPUT))) progress = 0;
+        if (slot == INPUT && !ItemStack.isSameItemSameTags(stack, items.get(INPUT))) progress = 0;
         items.set(slot, stack);
         setChanged();
     }

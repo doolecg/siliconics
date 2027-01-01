@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.GameCodecs;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
@@ -21,10 +22,10 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -89,13 +90,13 @@ public final class Pockets {
     public static final TagKey<EntityType<?>> NOT_ON_PAD = TagKey.create(Registries.ENTITY_TYPE, Siliconics.id("not_on_pad"));
 
     public static final Reg.Entry<DataComponentType<Pocket>> WORLD = Reg.component("world", Pocket.CODEC, Pocket.STREAM);
-    public static final Reg.Entry<DataComponentType<ResourceLocation>> FLUID = Reg.component("pad_fluid", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> FLUID = Reg.component("pad_fluid", ResourceLocation.CODEC, GameCodecs.ID_STREAM);
     /** The ore an ore disk favours. */
-    public static final Reg.Entry<DataComponentType<ResourceLocation>> ORE = Reg.component("pad_ore", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> ORE = Reg.component("pad_ore", ResourceLocation.CODEC, GameCodecs.ID_STREAM);
     /** The world loader a jump disk leads to. */
-    public static final Reg.Entry<DataComponentType<GlobalPos>> JUMP = Reg.component("pad_jump", GlobalPos.CODEC, GlobalPos.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<GlobalPos>> JUMP = Reg.component("pad_jump", GlobalPos.CODEC, GameCodecs.GLOBAL_POS_STREAM);
     /** The kind of mob a mob disk makes. */
-    public static final Reg.Entry<DataComponentType<ResourceLocation>> MOB = Reg.component("pad_mob", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> MOB = Reg.component("pad_mob", ResourceLocation.CODEC, GameCodecs.ID_STREAM);
     /** Qubits a disk makes its pad hold. */
     public static final Reg.Entry<DataComponentType<Integer>> PAD_QUBITS = Reg.component("pad_qubits", Codec.INT, ByteBufCodecs.VAR_INT);
 

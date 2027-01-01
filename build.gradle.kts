@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.moddev) apply false
+    alias(libs.plugins.legacyforge) apply false
 }
 
 subprojects {
@@ -39,7 +39,7 @@ abstract class CheckImports : DefaultTask() {
     }
 }
 
-val loaders = listOf("net.neoforged", "net.fabricmc")
+val loaders = listOf("net.neoforged", "net.minecraftforge", "net.fabricmc")
 mapOf("core" to loaders + listOf("net.minecraft", "com.mojang"), "common" to loaders).forEach { (name, packages) ->
     project(":$name") {
         val check = tasks.register<CheckImports>("checkImports") {

@@ -6,7 +6,7 @@ import dev.siliconics.core.terminal.Mirror;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 
 /** How the item list of a terminal travels to the client. */
 public final class TerminalWire {

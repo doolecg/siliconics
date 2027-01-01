@@ -1,5 +1,6 @@
 package dev.siliconics.client.block;
 
+import dev.siliconics.mc.Verts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -74,7 +75,7 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
     }
 
     private static ResourceLocation tex(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Siliconics.ID, "textures/" + path + ".png");
+        return new ResourceLocation(Siliconics.ID, "textures/" + path + ".png");
     }
 
     /** What the moving parts of one block show at one moment. */
@@ -384,9 +385,9 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
                              float u0, float v0, float u1, float v1,
                              Direction faces, int color, int light) {
         float nx = faces.getStepX(), ny = faces.getStepY(), nz = faces.getStepZ();
-        b.addVertex(p, x0, y0, z0).setColor(color).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x1, y1, z1).setColor(color).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x2, y2, z2).setColor(color).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        b.addVertex(p, x3, y3, z3).setColor(color).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        Verts.on(b).addVertex(p, x0, y0, z0).setColor(color).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        Verts.on(b).addVertex(p, x1, y1, z1).setColor(color).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        Verts.on(b).addVertex(p, x2, y2, z2).setColor(color).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        Verts.on(b).addVertex(p, x3, y3, z3).setColor(color).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
     }
 }

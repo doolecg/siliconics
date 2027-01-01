@@ -1,5 +1,6 @@
 package dev.siliconics.core.storage;
 
+import dev.siliconics.core.Maths;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -97,7 +98,7 @@ public final class RaidArray extends Volume {
 
     /** Ticks until a rebuilding slot is done at the speed of the drives, or 0. */
     public long rebuildTicksLeft(int slot) {
-        return left[slot] == 0 ? 0 : Math.ceilDiv(left[slot], rebuildRate(slot));
+        return left[slot] == 0 ? 0 : Maths.ceilDiv(left[slot], rebuildRate(slot));
     }
 
     /**
@@ -196,7 +197,7 @@ public final class RaidArray extends Volume {
     }
 
     @Override void written(long kb) {
-        long share = level == RaidLevel.RAID1 ? kb : Math.ceilDiv(kb, level.dataDrives(drives.length));
+        long share = level == RaidLevel.RAID1 ? kb : Maths.ceilDiv(kb, level.dataDrives(drives.length));
         List<Drive> targets = new ArrayList<>();
         for (int i = 0; i < drives.length; i++) {
             Bay bay = bay(i);
@@ -216,7 +217,7 @@ public final class RaidArray extends Volume {
             if (bay(i) != Bay.REBUILDING) continue;
             long rate = rebuildRate(i);
             long done = ticks > left[i] / rate ? left[i] : rate * ticks;
-            long used = Math.ceilDiv(done, rate);
+            long used = Maths.ceilDiv(done, rate);
             left[i] -= done;
             Drive target = member(i);
             if (target.wearsByWrites() && target.wearBy(done * KB_PER_ITEM)) broke.add(target);

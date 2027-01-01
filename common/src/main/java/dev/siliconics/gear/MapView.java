@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 
 /** What the network map shows: names, shapes and links, and which of them need attention. */
 public record MapView(List<Node> nodes, List<Link> links) {

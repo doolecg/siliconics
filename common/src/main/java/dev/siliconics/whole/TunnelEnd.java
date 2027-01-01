@@ -1,5 +1,7 @@
 package dev.siliconics.whole;
 
+import dev.siliconics.platform.Platform;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.Cell;
@@ -35,7 +37,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -114,7 +115,7 @@ public final class TunnelEnd extends CoreEntity {
     /** The Receiver that players go to from this Broadcaster, or 0. */
     long exit() {
         List<Tunnels.Way> all = Tunnels.of(device.networks().server()).from(device.id());
-        return all.stream().anyMatch(w -> w.to() == exit) ? exit : all.isEmpty() ? 0 : all.getFirst().to();
+        return all.stream().anyMatch(w -> w.to() == exit) ? exit : all.isEmpty() ? 0 : all.get(0).to();
     }
     void exit(long receiver) { exit = receiver; setChanged(); }
 
@@ -202,7 +203,7 @@ public final class TunnelEnd extends CoreEntity {
     private static final double RIM = 0.3;
 
     private AABB mouth() {
-        AABB all = AABB.encapsulatingFullBlocks(Structure.at(getBlockPos(), facing(), new Cell(-REACH, -REACH, RING)), Structure.at(getBlockPos(), facing(), new Cell(REACH, REACH, RING)));
+        AABB all = AABB.of(BoundingBox.fromCorners(Structure.at(getBlockPos(), facing(), new Cell(-REACH, -REACH, RING)), Structure.at(getBlockPos(), facing(), new Cell(REACH, REACH, RING))));
         return facing().getAxis() == Direction.Axis.Z ? all.deflate(0, 0, RIM) : all.deflate(RIM, 0, 0);
     }
 
@@ -239,11 +240,13 @@ public final class TunnelEnd extends CoreEntity {
         if (at == null) return "no_room";
         for (ServerPlayer p : who) to.inside.add(p.getUUID());
         Vec3 left = root.position();
-        if (root.changeDimension(new DimensionTransition(there, at.pos, Vec3.ZERO, at.yaw, 0, Entity::resetFallDistance)) == null) {
+        Entity moved = Platform.GET.travel(root, there, at.pos, Vec3.ZERO, at.yaw, 0);
+        if (moved == null) {
             // Another mod said no.
             for (ServerPlayer p : who) to.inside.remove(p.getUUID());
             return "refused";
         }
+        moved.resetFallDistance();
         PadJump.sparks(level, left);
         PadJump.sparks(there, at.pos);
         Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);

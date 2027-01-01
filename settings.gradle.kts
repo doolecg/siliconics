@@ -10,4 +10,4 @@ plugins {
 }
 
 rootProject.name = "siliconics"
-include("core", "common", "neoforge")
+include("core", "common", "forge")

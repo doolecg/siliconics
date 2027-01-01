@@ -1,12 +1,13 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -57,7 +58,7 @@ public final class LoaderMenu extends SyncedMenu {
         super(Pockets.LOADER_MENU.get(), id, inventory);
         this.loader = loader;
         addSlot(new Slot(held, 0, SLOT_X, SLOT_Y) {
-            @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (loader == null || loader.canPlaceItem(0, stack)); }
+            @Override public boolean mayPlace(ItemStack stack) { return mayChange() && WorldLoader.fits(stack); }
             @Override public boolean mayPickup(Player who) { return mayChange(); }
             @Override public int getMaxStackSize() { return 1; }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
@@ -67,7 +68,7 @@ public final class LoaderMenu extends SyncedMenu {
     }
 
     private boolean mayChange() { return loader == null || player instanceof ServerPlayer p && loader.allows(p, Right.MANAGE); }
-    public ItemStack disk() { return slots.getFirst().getItem(); }
+    public ItemStack disk() { return slots.get(0).getItem(); }
 
     @Override public boolean stillValid(Player player) { return loader == null || loader.stillValid(player); }
 
@@ -111,13 +112,13 @@ public final class LoaderMenu extends SyncedMenu {
         buf.writeNullable(n, (b, note) -> {
             b.writeUtf(note.key());
             b.writeBoolean(note.good());
-            b.writeNullable(note.at(), BlockPos.STREAM_CODEC);
+            b.writeNullable(note.at(), GameCodecs.BLOCK_POS_STREAM::encode);
         });
         buf.writeByteArray(seen);
         Pockets.Keeper with = loader.computer();
         buf.writeBoolean(with != null);
         buf.writeBoolean(with != null && with.started());
-        for (int i = 0; i < WorldBay.SLOTS; i++) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, with == null ? ItemStack.EMPTY : with.worlds().disk(i));
+        for (int i = 0; i < WorldBay.SLOTS; i++) GameCodecs.STACK_STREAM.encode(buf, with == null ? ItemStack.EMPTY : with.worlds().disk(i));
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {
         stored = buf.readVarLong();
@@ -136,13 +137,13 @@ public final class LoaderMenu extends SyncedMenu {
         if (buf.readBoolean()) {
             note = buf.readUtf();
             good = buf.readBoolean();
-            noteAt = buf.readNullable(BlockPos.STREAM_CODEC);
+            noteAt = buf.readNullable(GameCodecs.BLOCK_POS_STREAM::decode);
         }
         map = buf.readByteArray();
         computer = buf.readBoolean();
         started = buf.readBoolean();
         List<ItemStack> there = new ArrayList<>();
-        for (int i = 0; i < WorldBay.SLOTS; i++) there.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = 0; i < WorldBay.SLOTS; i++) there.add(GameCodecs.STACK_STREAM.decode(buf));
         worlds = there;
     }
 

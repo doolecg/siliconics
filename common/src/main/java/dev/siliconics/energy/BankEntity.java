@@ -1,5 +1,6 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.mc.DataComponentInput;
 import dev.siliconics.core.Cell;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.bank.Windows.Pane;
@@ -21,12 +22,11 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
+import dev.siliconics.mc.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -108,7 +108,7 @@ public final class BankEntity extends EnergyStore implements Audible {
     BankTier tier() { return tier; }
     @Override protected NetDevice device() { return device; }
     @Override public Buffer energy() { return whole; }
-    @Override long[] stake() { return pool().blocks.getFirst() == this ? new long[] {pool().stored(), pool().capacity()} : new long[2]; }
+    @Override long[] stake() { return pool().blocks.get(0) == this ? new long[] {pool().stored(), pool().capacity()} : new long[2]; }
     @Override public EnergyPort energyAt(@Nullable Direction side) { return sides[side == null ? 6 : side.ordinal()]; }
 
     // ------------------------------------------------------------------ the pool
@@ -219,7 +219,7 @@ public final class BankEntity extends EnergyStore implements Audible {
         settings = in.read("bank", BankSettings.CODEC).orElse(null);
     }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         long charge = components.getOrDefault(Energy.CHARGE.get(), 0L);
         if (charge == brought) return;

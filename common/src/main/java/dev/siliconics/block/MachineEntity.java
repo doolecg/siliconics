@@ -1,5 +1,10 @@
 package dev.siliconics.block;
 
+import net.minecraft.world.item.ItemStack;
+import dev.siliconics.mc.DataComponentMap;
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.mc.Lookups;
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.Saves;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.mc.ProblemReporter;
@@ -32,7 +37,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.item.component.CustomData;
+import dev.siliconics.mc.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -121,8 +126,12 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     }
 
     /** A unit that was taken out of a rack and is placed as a block brings what was in it. */
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
-        super.applyImplicitComponents(components);
+    /** This version copies nothing between a block entity and its item by itself, so the block calls these two. */
+    public final void applyComponentsFromItemStack(ItemStack stack) { applyImplicitComponents(new DataComponentInput(stack)); }
+    public final void collectInto(ItemStack stack) { collectImplicitComponents(new DataComponentMap.Builder(stack)); }
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {}
+
+    protected void applyImplicitComponents(DataComponentInput components) {
         CustomData unit = components.get(Rack.UNIT.get());
         if (unit == null || level == null || device() == null) return;
         device().load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), unit.copyTag()));
@@ -150,22 +159,25 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
         broken(server, pos);
     }
 
-    @Override protected final void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override protected final void saveAdditional(CompoundTag tag) {
+
+        HolderLookup.Provider registries = Lookups.of(level);
         ValueOutput out = ValueOutput.of(tag, registries);
         beforeSave();
-        super.saveAdditional(tag, registries);
+        super.saveAdditional(tag);
         Saves.write(out);
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         devices(d -> d.save(d.slot == 0 ? out.child("device") : out.child("device" + d.slot)));
         saveMuted(out);
         saveLook(out);
         save(out);
-        if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules").tag(), upgrades().getItems(), true, out.child("modules").registries());
+        if (upgrades() != null) ContainerHelper.saveAllItems(out.child("modules").tag(), SlotList.items(upgrades()), true);
         if (sides() != null) sides().save(out);
     }
-    @Override protected final void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override public final void load(CompoundTag tag) {
+        HolderLookup.Provider registries = Lookups.of(level);
         ValueInput in = ValueInput.of(tag, registries);
-        super.loadAdditional(tag, registries);
+        super.load(tag);
         Saves.read(in, this, () -> {
             muted = in.getBooleanOr("muted", false);
             loadLook(in);
@@ -175,15 +187,16 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
             load(in);
             if (sides() != null) sides().load(in);
             if (upgrades() != null) {
-                upgrades().getItems().clear();
-                in.child("modules").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), upgrades().getItems(), i.registries()));
+                SlotList.items(upgrades()).clear();
+                in.child("modules").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), SlotList.items(upgrades())));
             }
             devices(d -> in.child(d.slot == 0 ? "device" : "device" + d.slot).ifPresent(d::load));
         });
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public CompoundTag getUpdateTag() {
+        HolderLookup.Provider registries = Lookups.of(level);
         var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, registries);
         saveMuted(out);
         saveLook(out);

@@ -33,10 +33,10 @@ final class PlatformTests {
         chest.setItem(0, new ItemStack(Items.COBBLESTONE, 20));
         ResourcePort port = Platform.GET.neighbour(h.getLevel(), h.absolutePos(at), Direction.UP).items();
         ResKey stone = Keys.in(h.getLevel().registryAccess()).of(new ItemStack(Items.COBBLESTONE));
-        h.assertValueEqual(port.take(stone::equals, 8, (key, n, commit) -> Math.min(n, commit ? 5 : 8)), 5L, "items taken");
-        h.assertValueEqual(port.count(stone), 15L, "items left after taking");
-        h.assertValueEqual(port.fill(stone, 8, (key, n, commit) -> Math.min(n, commit ? 5 : 8)), 5L, "items put in");
-        h.assertValueEqual(port.count(stone), 20L, "items there after putting in");
+        TestCalls.assertValueEqual(h, port.take(stone::equals, 8, (key, n, commit) -> Math.min(n, commit ? 5 : 8)), 5L, "items taken");
+        TestCalls.assertValueEqual(h, port.count(stone), 15L, "items left after taking");
+        TestCalls.assertValueEqual(h, port.fill(stone, 8, (key, n, commit) -> Math.min(n, commit ? 5 : 8)), 5L, "items put in");
+        TestCalls.assertValueEqual(h, port.count(stone), 20L, "items there after putting in");
         h.succeed();
     }
 
@@ -50,9 +50,9 @@ final class PlatformTests {
         ResourcePort out = Platform.GET.neighbour(h.getLevel(), h.absolutePos(a), Direction.UP).items();
         ResourcePort in = Platform.GET.neighbour(h.getLevel(), h.absolutePos(b), Direction.UP).items();
         ResKey stone = Keys.in(h.getLevel().registryAccess()).of(new ItemStack(Items.COBBLESTONE));
-        h.assertValueEqual(out.move(in, stone::equals, 1_000), 30L, "items moved");
-        h.assertValueEqual(out.count(stone), 70L, "items left behind");
-        h.assertValueEqual(in.count(stone), 64L, "items in the second chest");
+        TestCalls.assertValueEqual(h, out.move(in, stone::equals, 1_000), 30L, "items moved");
+        TestCalls.assertValueEqual(h, out.count(stone), 70L, "items left behind");
+        TestCalls.assertValueEqual(h, in.count(stone), 64L, "items in the second chest");
         h.succeed();
     }
 }

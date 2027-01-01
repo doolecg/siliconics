@@ -28,7 +28,7 @@ public final class MapLayout {
         Map<Long, List<Long>> children = new HashMap<>();
         List<Long> roots = new ArrayList<>();
         List<Long> order = new ArrayList<>(new TreeSet<>(devices));
-        if (order.remove(root)) order.addFirst(root);
+        if (order.remove(root)) order.add(0, root);
         for (long start : order) {
             if (children.containsKey(start)) continue;
             roots.add(start);

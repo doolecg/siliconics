@@ -1,5 +1,7 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Seq;
+import dev.siliconics.core.Maths;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
@@ -24,7 +26,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -106,7 +107,7 @@ final class JobsApp extends App {
         listW = w < 320 ? 84 : 92;
         bodyY = y + Layout.BUTTON + Layout.GAP;
         listH = y + h - 2 * Layout.BUTTON - Layout.SPLIT - Layout.GAP - bodyY;
-        rowH = Math.clamp((listH - 4) / jobs.length, Layout.LINE, 14);
+        rowH = Maths.clamp((listH - 4) / jobs.length, Layout.LINE, 14);
         noteY = y + h - Layout.note(2);
         boolean fields = script || form != null || adding;
         formY = noteY - Layout.GAP - FORM;
@@ -140,7 +141,7 @@ final class JobsApp extends App {
         tool("script", () -> view(true)).on(() -> script).tip(() -> List.of(Text.of("tasks.script.tip")));
         bar += Layout.GAP;
         if (step && !at.isEmpty()) {
-            int place = at.getLast(), last = Edit.beside(task, at).size() - 1;
+            int place = Seq.last(at), last = Edit.beside(task, at).size() - 1;
             tool("up", () -> shift(-1)).usable(() -> place > 0);
             tool("down", () -> shift(1)).usable(() -> place < last);
             tool("delete", this::remove).danger();
@@ -205,7 +206,7 @@ final class JobsApp extends App {
                 TextField field = os.type(left, formY + WORDS, widths[i], Text.of("tasks.field." + c.label));
                 field.setMaxLength(200);
                 field.setValue(c.value);
-                field.moveCursorToStart(false);
+                field.moveCursorToStart();
                 field.setResponder(text -> {
                     c.value = text;
                     apply();
@@ -342,14 +343,14 @@ final class JobsApp extends App {
     private void shift(int by) {
         if (!put(Edit.move(job().task.orElseThrow(), at, by))) return;
         List<Integer> path = new ArrayList<>(at);
-        path.set(path.size() - 1, path.getLast() + by);
+        path.set(path.size() - 1, Seq.last(path) + by);
         choose(List.copyOf(path), false);
         show(at);
     }
     private void remove() { if (put(Edit.remove(job().task.orElseThrow(), at))) choose(null, false); }
 
     /** The first host of the network, to write in new steps. */
-    private String host() { return menu.hosts.isEmpty() ? "chest1" : menu.hosts.getFirst(); }
+    private String host() { return menu.hosts.isEmpty() ? "chest1" : menu.hosts.get(0); }
 
     private String filled(String line) { return line.formatted(!line.startsWith("send") ? host() : menu.contacts.isEmpty() ? "base2" : menu.contacts.keySet().iterator().next()); }
 
@@ -417,7 +418,7 @@ final class JobsApp extends App {
             case CONTACT -> new Typing.Next(Typing.Slot.CONTACT, List.of(), typed);
             default -> new Typing.Next(Typing.Slot.HOST, List.of(), typed);
         };
-        suggest = suggest(next, field.getX(), field.getY() - 1, field.getBottom() + 1, word -> {
+        suggest = suggest(next, field.getX(), field.getY() - 1, field.getY() + field.getHeight() + 1, word -> {
             boolean more = !fluid && word.equals("fluid");
             field.setValue(fluid ? "fluid " + word : more ? "fluid " : word);
             if (!more) suggest = null;
@@ -490,7 +491,7 @@ final class JobsApp extends App {
             return true;
         }
         if (os.at(x, bodyY, listW, listH)) {
-            scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, (hosts ? menu.hosts.size() : jobs.length) - rows()));
+            scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, (hosts ? menu.hosts.size() : jobs.length) - rows()));
             return true;
         }
         if (!onView(mx, my)) return false;
@@ -500,8 +501,8 @@ final class JobsApp extends App {
     }
     private void pan(double dx, double dy) {
         if (flow == null) return;
-        panX = Math.clamp(panX + dx, Math.min(0, viewW - flow.width), 0.0);
-        panY = Math.clamp(panY + dy, Math.min(0, viewH - flow.height), 0.0);
+        panX = Maths.clamp(panX + dx, Math.min(0, viewW - flow.width), 0.0);
+        panY = Maths.clamp(panY + dy, Math.min(0, viewH - flow.height), 0.0);
     }
     /** Moves the page so that a node and what comes after it can be seen. */
     private void show(List<Integer> path) {
@@ -530,7 +531,7 @@ final class JobsApp extends App {
         if (d.text.isBlank()) return Text.of("tasks.job.empty");
         if (d.task.isEmpty()) return Text.of("tasks.job", i + 1);
         Task t = d.task.get();
-        return !t.steps().isEmpty() && t.steps().getFirst() instanceof Task.Note n && !n.text().isEmpty() ? Component.literal(n.text()) : JobWords.title(t.when());
+        return !t.steps().isEmpty() && t.steps().get(0) instanceof Task.Note n && !n.text().isEmpty() ? Component.literal(n.text()) : JobWords.title(t.when());
     }
 
     private static Component problem(Problem p) {
@@ -571,7 +572,7 @@ final class JobsApp extends App {
     private void list(GuiGraphicsExtractor g) {
         Theme.draw(g, "inset", x, bodyY, listW, listH);
         int all = hosts ? menu.hosts.size() : jobs.length;
-        scroll = Math.clamp(scroll, 0, Math.max(0, all - rows()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, all - rows()));
         if (hosts && all == 0) os.lines(g, x + Layout.PAD, bodyY + Layout.PAD, listW - 2 * Layout.PAD, (listH - 2 * Layout.PAD) / Layout.LINE, Text.of("tasks.hosts.none"), Theme.DIM);
         for (int i = 0; i < rows(); i++) {
             int top = bodyY + 2 + i * rowH, job = i + scroll, words = top + (rowH - 8) / 2;
@@ -608,7 +609,7 @@ final class JobsApp extends App {
             Theme.text(g, font, Text.of("tasks.log.empty"), left + Layout.PAD, low, Theme.MUTED);
             return;
         }
-        Crontab.Entry last = menu.log.getLast();
+        Crontab.Entry last = Seq.last(menu.log);
         Theme.text(g, font, Theme.fit(font, line(last), room), left + Layout.PAD, low, last.bad() ? Theme.WARN : Theme.DIM);
         if (os.at(left, low - 1, wide, Layout.LINE)) os.say(g, menu.log.stream().map(JobsApp::line).toList());
     }

@@ -4,7 +4,7 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.core.sim.PartSpec;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.network.Remote;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -43,7 +43,7 @@ public final class ComputerMenu extends PcMenu {
     private final class PartSlot extends Slot {
         PartSlot(int index, int x, int y) { super(parts, index, x, y); }
         @Override public boolean mayPlace(ItemStack stack) {
-            PartSpec p = Part.of(player.registryAccess(), stack);
+            PartSpec p = Part.of(player.level().registryAccess(), stack);
             // A drive becomes an OS drive only when it is put in that slot on purpose.
             if (shifting && getContainerSlot() == Computer.OS && !OsLabel.on(stack)) return false;
             return p != null && mayChange() && Computer.accepts(getContainerSlot(), stack, p, board());
@@ -59,7 +59,7 @@ public final class ComputerMenu extends PcMenu {
 
     /** Parts are moved by hand, so not from a screen opened far away through the network map. */
     private boolean mayChange() { return computer == null || allows(Right.MANAGE) && Remote.near(player, computer.host); }
-    public @Nullable PartSpec board() { return Part.of(player.registryAccess(), parts.getItem(Computer.BOARD)); }
+    public @Nullable PartSpec board() { return Part.of(player.level().registryAccess(), parts.getItem(Computer.BOARD)); }
     // The right to view is checked again here, so that taking it away closes the screen.
     @Override public boolean stillValid(Player player) { return computer == null ? parts.stillValid(player) : Remote.stillValid(player, computer) && (!(player instanceof ServerPlayer) || allows(Right.VIEW)); }
 

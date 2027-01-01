@@ -95,10 +95,10 @@ final class Pool {
         if (!moved) {
             moved = true;
             for (TankEntity t : chunks) t.setChanged();
-            tanks.getFirst().settleSoon();
+            tanks.get(0).settleSoon();
         }
         Set<Network> told = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (TankEntity t : taps) if (t.network() instanceof Network network && network != by && told.add(network)) network.stored(key, n);
+        for (TankEntity t : taps) if ((Object) t.network() instanceof Network network && network != by && told.add(network)) network.stored(key, n);
         // A pool that ran dry, or got its first drop, may now belong together with the tanks beside it.
         if (apart && was != (fluid != null)) {
             List<TankEntity> edge = new ArrayList<>();

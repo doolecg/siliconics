@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Reg;
 import dev.siliconics.core.CableType;
 import dev.siliconics.network.Networks;
@@ -9,7 +10,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -25,7 +26,7 @@ public final class Cables {
             () -> BlockBehaviour.Properties.of().strength(0.3f, 1).sound(SoundType.WOOL).noOcclusion().dynamicShape().noLootTable());
     public static final Reg.Entry<BlockEntityType<CableEntity>> ENTITY = Reg.entity("cable", CableEntity::new, BLOCK);
     /** Colour of the jacket. A plain cable has none. */
-    public static final Reg.Entry<DataComponentType<DyeColor>> JACKET = Reg.component("jacket", DyeColor.CODEC, DyeColor.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<DyeColor>> JACKET = Reg.component("jacket", DyeColor.CODEC, GameCodecs.DYE_STREAM);
     /** What a cable in hand has been plugged into so far. */
     public static final Reg.Entry<DataComponentType<LayState>> LAYING = Reg.component("laying", LayState.CODEC, LayState.STREAM);
 

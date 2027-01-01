@@ -1,5 +1,6 @@
 package dev.siliconics.sensor;
 
+import dev.siliconics.core.Maths;
 import com.mojang.serialization.Codec;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineBlock;
@@ -74,11 +75,11 @@ public final class QuantumSensor extends MachineEntity implements MenuProvider, 
     public Buffer energy() { return energy; }
     public Status status() { return Sensing.MOST_CHUNKS.get() == 0 ? Status.SWITCHED_OFF : status; }
     public boolean scanning() { return scanning; }
-    public int range() { return Math.clamp(range, 1, Math.max(1, Sensing.MOST_CHUNKS.get())); }
+    public int range() { return Maths.clamp(range, 1, Math.max(1, Sensing.MOST_CHUNKS.get())); }
     /** Chunks it reaches in every direction with the next scan. */
     public void range(int chunks) {
         if (scanning) return;
-        range = Math.clamp(chunks, 1, Math.max(1, Sensing.MOST_CHUNKS.get()));
+        range = Maths.clamp(chunks, 1, Math.max(1, Sensing.MOST_CHUNKS.get()));
         setChanged();
     }
     int qubits() { return range() * Sensing.QUBITS_PER_CHUNK.get(); }

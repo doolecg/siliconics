@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.core.ResKey;
@@ -11,12 +12,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -56,23 +56,23 @@ public final class PortMenu extends SyncedMenu {
     }
 
     private boolean mayChange() { return port == null || player instanceof ServerPlayer p && port.allows(p, Right.MANAGE); }
-    public boolean card() { return slots.getFirst().hasItem(); }
+    public boolean card() { return slots.get(0).hasItem(); }
 
     @Override public boolean stillValid(Player player) { return port == null || port.stillValid(player); }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         buf.writeUtf(port.device().customName());
         buf.writeEnum(port.mode());
-        buf.writeNullable(port.face(), Direction.STREAM_CODEC);
+        buf.writeNullable(port.face(), GameCodecs.DIRECTION_STREAM::encode);
         buf.writeBoolean(port.connected());
         buf.writeBoolean(port.computer() != null);
         buf.writeVarInt(port.recipes());
         buf.writeVarInt(port.samples().size());
-        for (ResKey key : port.samples()) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(key));
+        for (ResKey key : port.samples()) GameCodecs.STACK_STREAM.encode(buf, keys.shown(key));
         buf.writeVarInt(port.held().size());
         for (Map.Entry<ResKey, Long> e : port.held().entrySet()) {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(e.getKey()));
+            GameCodecs.STACK_STREAM.encode(buf, keys.shown(e.getKey()));
             buf.writeVarLong(e.getValue());
             buf.writeBoolean(e.getKey().kind() != ResKey.Kind.ITEM);
         }
@@ -80,15 +80,15 @@ public final class PortMenu extends SyncedMenu {
     @Override public void read(RegistryFriendlyByteBuf buf) {
         name = buf.readUtf();
         mode = buf.readEnum(PortMode.class);
-        face = buf.readNullable(Direction.STREAM_CODEC);
+        face = buf.readNullable(GameCodecs.DIRECTION_STREAM::decode);
         connected = buf.readBoolean();
         running = buf.readBoolean();
         recipes = buf.readVarInt();
         List<ItemStack> shown = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) shown.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = buf.readVarInt(); i > 0; i--) shown.add(GameCodecs.STACK_STREAM.decode(buf));
         samples = shown;
         List<Held> now = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) now.add(new Held(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readBoolean()));
+        for (int i = buf.readVarInt(); i > 0; i--) now.add(new Held(GameCodecs.STACK_STREAM.decode(buf), buf.readVarLong(), buf.readBoolean()));
         held = now;
     }
 
@@ -98,7 +98,7 @@ public final class PortMenu extends SyncedMenu {
             case NAME -> port.rename(buf.readUtf(NAME_LENGTH));
             case MODE -> port.mode(buf.readEnum(PortMode.class));
             case SAMPLE -> sample(buf.readVarInt());
-            case FACE -> port.face(buf.readNullable(Direction.STREAM_CODEC));
+            case FACE -> port.face(buf.readNullable(GameCodecs.DIRECTION_STREAM::decode));
             default -> { return; }
         }
         syncSoon();
@@ -111,8 +111,8 @@ public final class PortMenu extends SyncedMenu {
             if (index >= now.size()) return;
             now.remove(index);
         } else {
-            ResKey key = Platform.GET.fluidIn(player.registryAccess(), getCarried());
-            if (key == null) key = Keys.in(player.registryAccess()).of(getCarried());
+            ResKey key = Platform.GET.fluidIn(player.level().registryAccess(), getCarried());
+            if (key == null) key = Keys.in(player.level().registryAccess()).of(getCarried());
             if (key == null || now.contains(key)) return;
             if (index < now.size()) now.set(index, key);
             else now.add(key);

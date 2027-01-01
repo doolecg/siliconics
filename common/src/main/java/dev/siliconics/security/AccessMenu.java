@@ -1,5 +1,6 @@
 package dev.siliconics.security;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Config;
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Access;
@@ -23,9 +24,8 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import com.mojang.authlib.GameProfile;
@@ -106,7 +106,7 @@ public final class AccessMenu extends SyncedMenu {
         for (Row r : out) {
             buf.writeByte(r.type);
             buf.writeUtf(r.key);
-            ComponentSerialization.STREAM_CODEC.encode(buf, r.name);
+            GameCodecs.TEXT_STREAM.encode(buf, r.name);
             buf.writeByte(r.rights);
         }
         List<SecurityData.Event> events = SecurityData.of(server).log(n, device);
@@ -115,7 +115,7 @@ public final class AccessMenu extends SyncedMenu {
         // Newest first, as it is read.
         for (int i = events.size() - 1; i >= 0; i--) {
             SecurityData.Event e = events.get(i);
-            ComponentSerialization.STREAM_CODEC.encode(buf, e.line());
+            GameCodecs.TEXT_STREAM.encode(buf, e.line());
             buf.writeVarLong(Math.max(0, now - e.time()) / 1_200);
             buf.writeBlockPos(e.pos());
         }
@@ -123,10 +123,10 @@ public final class AccessMenu extends SyncedMenu {
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
         List<Row> in = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Row(buf.readByte(), buf.readUtf(), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readByte()));
+        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Row(buf.readByte(), buf.readUtf(), GameCodecs.TEXT_STREAM.decode(buf), buf.readByte()));
         rows = in;
         List<LogLine> lines = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) lines.add(new LogLine(ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readBlockPos()));
+        for (int i = buf.readVarInt(); i > 0; i--) lines.add(new LogLine(GameCodecs.TEXT_STREAM.decode(buf), buf.readVarLong(), buf.readBlockPos()));
         log = lines;
     }
 

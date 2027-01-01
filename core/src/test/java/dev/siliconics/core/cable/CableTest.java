@@ -1,5 +1,6 @@
 package dev.siliconics.core.cable;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.core.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -147,8 +148,8 @@ class CableTest {
         var pieces = Curve.cell(0, CableType.CAT5E, List.of(new Way(Side.WEST, true, 6), new Way(Side.UP, false, 0)));
         Box first = pieces.stream().filter(b -> b.turn() != null).findFirst().orElseThrow();
         assertEquals(7.383521559941522, first.turn().ox(), 1e-6);
-        assertEquals(6, pieces.getFirst().box().x0());
-        assertEquals(7.2, pieces.getFirst().box().x1());
+        assertEquals(6, pieces.get(0).box().x0());
+        assertEquals(7.2, pieces.get(0).box().x1());
     }
 
     @Test void matchesPythonModel() {
@@ -156,9 +157,9 @@ class CableTest {
         assertEquals(11, Places.z(1));
         assertEquals(8, Places.z(3));
         var straight = Curve.cell(1, CableType.FIBRE, List.of(new Way(Side.SOUTH, true, 2)));
-        assertEquals(new Aabb(4.23, 4.23, 12.8, 5.77, 5.77, 14), straight.getFirst().box());
+        assertEquals(new Aabb(4.23, 4.23, 12.8, 5.77, 5.77, 14), straight.get(0).box());
         assertEquals(new Aabb(4.35, 4.623, 11, 5.65, 5.377, 14), straight.get(1).box());
-        assertEquals(new Aabb(3.5, 7.2, 3.5, 12.5, 8.8, 12.5), Curve.strap(List.of(1, 2), 1).getFirst().box());
+        assertEquals(new Aabb(3.5, 7.2, 3.5, 12.5, 8.8, 12.5), Curve.strap(List.of(1, 2), 1).get(0).box());
         Cell next = ORIGIN.step(Side.EAST);
         Route route = new Route(CableType.CAT5E, List.of(ORIGIN, next),
                 List.of(new End(ORIGIN, Side.NORTH), new End(ORIGIN, Side.UP), new End(next, Side.EAST)));
@@ -200,12 +201,24 @@ class CableTest {
         Cell end = new Cell(2, 0, 0);
         var path = RouteFinder.find(ORIGIN, end, 5, c -> c.x() != 1 || c.y() != 0, c -> false, c -> false).orElseThrow();
         assertEquals(5, path.size());
-        assertEquals(end, path.getLast());
+        assertEquals(end, Seq.last(path));
         assertTrue(path.stream().anyMatch(c -> c.x() == 1 && c.y() != 0));
     }
 
     @Test void givesUpWhenBoxedIn() {
         assertTrue(RouteFinder.find(ORIGIN, new Cell(1, 0, 0), 100, ORIGIN::equals, c -> false, c -> false).isEmpty());
         assertEquals(List.of(ORIGIN), RouteFinder.find(ORIGIN, ORIGIN, 1, ORIGIN::equals, c -> false, c -> false).orElseThrow());
+    }
+
+    /** The preview searches again whenever the player looks at another block, so a search may not read the world over and over. */
+    @Test void looksAtFewBlocks() {
+        int[] looks = {0};
+        Cell shut = new Cell(8, 0, 5);
+        java.util.function.Predicate<Cell> open = c -> c.y() >= 0 && (c.equals(shut) || c.toward(shut) == null);
+        java.util.function.Predicate<Cell> count = c -> { looks[0]++; return c.y() == 0; };
+        assertTrue(RouteFinder.find(ORIGIN, shut, 1_000, open, c -> false, count).isEmpty());
+        assertEquals(0, looks[0], "an end that is shut in needs no search");
+        assertTrue(RouteFinder.find(ORIGIN, new Cell(40, 0, 10), 1_000, c -> c.y() >= 0, c -> false, count).isPresent());
+        assertTrue(looks[0] < 20_000, "looked " + looks[0] + " times");
     }
 }

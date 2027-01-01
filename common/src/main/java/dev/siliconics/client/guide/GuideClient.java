@@ -1,9 +1,12 @@
 package dev.siliconics.client.guide;
 
+import dev.siliconics.mc.GameCodecs;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Packets;
+import dev.siliconics.Shortcut;
 import dev.siliconics.Siliconics;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.guide.Guide;
 import dev.siliconics.guide.GuideIndex;
 import dev.siliconics.guide.GuideRecipes;
@@ -28,10 +31,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Opens the book, from its item, a key or a tooltip, and keeps the recipes the server has sent. */
 public final class GuideClient {
-    public static final String CATEGORY = "key.category.siliconics.guide";
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.guide", InputConstants.UNKNOWN.getValue(), CATEGORY);
+    private static final KeyMapping OPEN = KeyBinds.of(Shortcut.GUIDE);
     /** Held while a tooltip is up, to see that item at work, or to read about it if it has no scene. */
-    private static final KeyMapping ITEM = new KeyMapping("key.siliconics.guide_item", InputConstants.KEY_G, CATEGORY);
+    private static final KeyMapping ITEM = KeyBinds.of(Shortcut.GUIDE_ITEM);
     private static final int HOLD = 10, BARS = 30;
 
     /** An answer that has not come yet is null. */
@@ -42,12 +44,10 @@ public final class GuideClient {
     private GuideClient() {}
 
     public static void init() {
-        ClientReg.KEYS.add(OPEN);
-        ClientReg.KEYS.add(ITEM);
         Guide.open = GuideClient::open;
         Packets.onClient(Guide.RECIPES, buf -> {
             boolean byId = buf.readBoolean();
-            ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
+            ResourceLocation id = GameCodecs.ID_STREAM.decode(buf);
             CARDS.put(key(byId, id.toString()), GuideRecipes.read(buf));
         });
         ClientReg.TOOLTIPS.add((stack, lines) -> {
@@ -147,9 +147,9 @@ public final class GuideClient {
         var player = Minecraft.getInstance().player;
         if (!CARDS.containsKey(key) && player != null) {
             CARDS.put(key, null);
-            Packets.sendToServer(player.registryAccess(), Guide.RECIPES, out -> {
+            Packets.sendToServer(player.level().registryAccess(), Guide.RECIPES, out -> {
                 out.writeBoolean(byId);
-                ResourceLocation.STREAM_CODEC.encode(out, ResourceLocation.parse(id));
+                GameCodecs.ID_STREAM.encode(out, new ResourceLocation(id));
             });
         }
         return CARDS.get(key);

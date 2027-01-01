@@ -1,5 +1,6 @@
 package dev.siliconics.core.guide;
 
+import dev.siliconics.core.Seq;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -77,7 +78,7 @@ public final class Flow {
     /** Puts down tokens that must not be split, on a new line if they do not fit on this one. */
     private void place(List<Token> word) {
         int need = word.stream().mapToInt(this::width).sum();
-        int gap = line.isEmpty() ? 0 : measure.width(" ", word.getFirst().span().bold());
+        int gap = line.isEmpty() ? 0 : measure.width(" ", word.get(0).span().bold());
         if (!line.isEmpty() && x + gap + need > width) {
             end();
             gap = 0;
@@ -99,7 +100,7 @@ public final class Flow {
     }
 
     private void add(Token token, int gap) {
-        Piece last = line.isEmpty() ? null : line.getLast();
+        Piece last = line.isEmpty() ? null : Seq.last(line);
         int w = width(token);
         if (last != null && last.span() == token.span() && token.span().kind() != Span.Kind.ICON) {
             line.set(line.size() - 1, new Piece(last.span(), last.text() + (gap > 0 ? " " : "") + token.text(), last.x(), last.width() + gap + w));

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "coc",
+    "hqh",
+    "coc"
+  ],
+  "key": {
+    "c": {
+      "item": "siliconics:quantum_casing"
+    },
+    "o": {
+      "item": "minecraft:copper_block"
+    },
+    "h": {
+      "item": "siliconics:heavy_cable"
+    },
+    "q": {
+      "item": "siliconics:chip_elite"
+    }
+  },
+  "result": {
+    "item": "siliconics:quantum_port",
+    "count": 2
+  }
+}

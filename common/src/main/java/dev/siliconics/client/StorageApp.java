@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.computer.Computer;
@@ -30,7 +31,7 @@ final class StorageApp extends App {
     @Override Component figure() { return Text.of("os.storage.used", Text.size(menu.usedKb), Text.size(menu.capacityKb)); }
 
     @Override boolean scrolled(double mx, double my, double scrollX, double scrollY) {
-        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.drives.size() - seen()));
+        scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.drives.size() - seen()));
         return true;
     }
 
@@ -41,7 +42,7 @@ final class StorageApp extends App {
         int top = listY();
         Theme.draw(g, "inset", x, top, w, y + h - top);
         List<DesktopMenu.Fitted> all = menu.drives;
-        scroll = Math.clamp(scroll, 0, Math.max(0, all.size() - seen()));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, all.size() - seen()));
         for (int i = 0; i < seen(); i++) {
             int at = top + 2 + i * STEP;
             if (i + scroll >= all.size()) break;

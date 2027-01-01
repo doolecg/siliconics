@@ -92,7 +92,8 @@ final class AccessScreen extends SyncedScreen<AccessMenu> {
         return super.keyPressed(event.key(), event.scancode(), event.modifiers());
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double across, double down) {
+    @Override public boolean mouseScrolled(double x, double y, double down) {
+        double across = 0;
         int step = down > 0 ? -1 : 1;
         if (logTab) linesFrom = Math.max(0, Math.min(menu.log.size() - LINES, linesFrom + step));
         else rowsFrom = Math.max(0, Math.min(menu.rows.size() - ROWS, rowsFrom + step));

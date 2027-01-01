@@ -1,5 +1,11 @@
 package dev.siliconics;
 
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.NbtIo;
+import dev.siliconics.mc.Lookups;
+import net.minecraft.resources.RegistryOps;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -67,9 +73,32 @@ public final class Saves {
 
         @Override public void setDirty(boolean dirty) { if (refusal == null) super.setDirty(dirty); }
 
-        @Override public final CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        @Override public final CompoundTag save(CompoundTag tag) {
             if (file == null) throw new IllegalStateException("Saved data written before it was given its file");
-            return file.write(this, tag, registries);
+            return file.write(this, tag, file.registries);
+        }
+
+        /**
+         * The game writes straight over the old file on this version, so a crash in the middle would leave neither. This writes
+         * beside it and moves the new one over it, as newer versions do.
+         */
+        @Override public void save(java.io.File target) {
+            if (!isDirty()) return;
+            CompoundTag root = new CompoundTag();
+            root.put("data", save(new CompoundTag()));
+            NbtUtils.addCurrentDataVersion(root);
+            java.io.File beside = new java.io.File(target.getParentFile(), target.getName() + ".tmp");
+            try {
+                NbtIo.writeCompressed(root, beside);
+                try {
+                    Files.move(beside.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(beside.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                super.setDirty(false);
+            } catch (IOException e) {
+                Siliconics.LOG.error("Could not write {}; it is tried again at the next save", target, e);
+            }
         }
 
         private void refuse(String why) {
@@ -128,8 +157,8 @@ public final class Saves {
                         } catch (RuntimeException e) {
                             read = DataResult.error(e::toString);
                         }
-                        if (read.isSuccess()) out.add(read.getOrThrow());
-                        else skipped(read.error().map(DataResult.Error::message).orElse("unreadable") + " in " + entry);
+                        if (read.result().isPresent()) out.add(read.getOrThrow(false, e -> {}));
+                        else skipped(read.error().map(DataResult.PartialResult::message).orElse("unreadable") + " in " + entry);
                     });
                     return Pair.of(List.copyOf(out), ops.empty());
                 });
@@ -170,7 +199,9 @@ public final class Saves {
         private final Supplier<T> fresh;
         private final Codec<T> codec;
         private final Step[] steps;
-        private final SavedData.Factory<T> type;
+        private final Versioned versioned;
+        /** Those of the server that asked last, which is the one that saves. */
+        private HolderLookup.Provider registries;
         /** The name of the file in the data folder of the world. */
         private final String name;
         private boolean halts = true;
@@ -181,8 +212,7 @@ public final class Saves {
             this.codec = codec;
             this.steps = steps;
             name = id.getNamespace() + "_" + id.getPath().replace('/', '_');
-            Versioned versioned = new Versioned();
-            type = new SavedData.Factory<>(() -> own(fresh.get()), (tag, registries) -> own(versioned.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow()), null);
+            versioned = new Versioned();
         }
 
         private T own(T data) {
@@ -192,7 +222,7 @@ public final class Saves {
 
         @SuppressWarnings("unchecked")
         private CompoundTag write(Data data, CompoundTag tag, HolderLookup.Provider registries) {
-            Tag out = new Versioned().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), (T) data).getOrThrow();
+            Tag out = new Versioned().encodeStart(RegistryOps.create(NbtOps.INSTANCE, registries), (T) data).getOrThrow(false, e -> {});
             if (out instanceof CompoundTag c) tag.merge(c);
             return tag;
         }
@@ -207,21 +237,25 @@ public final class Saves {
 
         public T of(MinecraftServer server) {
             DimensionDataStorage files = server.overworld().getDataStorage();
-            T data = files.computeIfAbsent(type, name);
+            registries = server.registryAccess();
+            T data = files.computeIfAbsent(tag -> own(versioned.parse(RegistryOps.create(NbtOps.INSTANCE, registries), tag).getOrThrow(false, e -> {})), () -> own(fresh.get()), name);
             if (!((Data) data).settled) settle(data, files, folder(server));
             return data;
         }
 
         /** @param folder where this storage keeps its files, or null if that is not known: a bad file is then not copied */
         public T of(DimensionDataStorage files, @Nullable Path folder) {
-            T data = files.computeIfAbsent(type, name);
+            // Read without a server: what is saved names only the game's own registries.
+            if (registries == null) registries = Lookups.of(null);
+            T data = files.computeIfAbsent(tag -> own(versioned.parse(RegistryOps.create(NbtOps.INSTANCE, registries), tag).getOrThrow(false, e -> {})), () -> own(fresh.get()), name);
             settle(data, files, folder);
             return data;
         }
 
         /** The data if there is a file for it. */
         public @Nullable T find(DimensionDataStorage files, @Nullable Path folder) {
-            T data = files.get(type, name);
+            if (registries == null) registries = Lookups.of(null);
+            T data = files.get(tag -> own(versioned.parse(RegistryOps.create(NbtOps.INSTANCE, registries), tag).getOrThrow(false, e -> {})), name);
             if (data != null) settle(data, files, folder);
             return data;
         }
@@ -243,7 +277,7 @@ public final class Saves {
                                 : "What it held is missing, and nothing new is kept in its place, until the file is repaired or removed.");
             } else {
                 Siliconics.LOG.error("{} entries of the saved data {} could not be read and were left out. {} The first: {}",
-                        data.skipped.size(), id, kept, data.skipped.getFirst());
+                        data.skipped.size(), id, kept, data.skipped.get(0));
             }
         }
 
@@ -271,8 +305,8 @@ public final class Saves {
                     } else {
                         for (int f = Math.max(from, 1); f < format(); f++) body = steps[f - 1].apply(body);
                         DataResult<T> read = codec.parse(body);
-                        if (read.isSuccess()) value = read.getOrThrow();
-                        else refusal = read.error().map(DataResult.Error::message).orElse("unreadable");
+                        if (read.result().isPresent()) value = read.getOrThrow(false, e -> {});
+                        else refusal = read.error().map(DataResult.PartialResult::message).orElse("unreadable");
                     }
                 } catch (RuntimeException e) {
                     refusal = e.toString();

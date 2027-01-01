@@ -1,5 +1,6 @@
 package dev.siliconics.client.tank;
 
+import dev.siliconics.mc.Verts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.siliconics.Keys;
@@ -90,7 +91,7 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity> {
         /** @param p four corners, then the place of each in the picture */
         private void quad(Direction d, float... p) {
             for (int i = 0; i < 4; i++) {
-                buffer.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(colour).setUv(sprite.getU(p[12 + i * 2]), sprite.getV(p[13 + i * 2]))
+                Verts.on(buffer).addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(colour).setUv(sprite.getU(p[12 + i * 2]), sprite.getV(p[13 + i * 2]))
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
             }
         }

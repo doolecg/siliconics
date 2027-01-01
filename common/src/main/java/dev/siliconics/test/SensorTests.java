@@ -40,7 +40,7 @@ final class SensorTests {
     }
 
     private static final BlockPos SENSOR = PocketTests.LOADER, ORE = new BlockPos(20, 2, 12), ROOM = new BlockPos(20, 2, 16);
-    private static final String IRON = "c:ores/iron";
+    private static final String IRON = "forge:ores/iron";
 
     /** A running quantum computer with a sensor on its network that is full of energy and stays so. */
     private static Cryostat served(Bench b) {
@@ -215,9 +215,9 @@ final class SensorTests {
             status(b, Status.WORKING);
             int done = sensor(b).survey().count(Survey.Read.DONE);
             b.check(done > 0, "it has read nothing yet");
-            var saved = sensor(b).saveWithFullMetadata(level.registryAccess());
+            var saved = sensor(b).saveWithFullMetadata();
             level.removeBlockEntity(at);
-            level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+            level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved));
             b.check(sensor(b).scanning(), "it forgot the scan");
             b.same(sensor(b).survey().count(Survey.Read.DONE), done, "chunks done after loading");
             loaded[0] = true;

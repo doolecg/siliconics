@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
@@ -106,10 +107,10 @@ public final class MemoryReader extends MachineEntity implements MenuProvider, A
         int all = in.getIntOr("lights", 0);
         for (int i = 0; i < STICKS; i++) shown[i] = Slot.values()[all >> 2 * i & 3];
     }
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), sticks.getItems(), true, out.registries()); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), SlotList.items(sticks), true); }
     @Override protected void load(ValueInput in) {
-        sticks.getItems().clear();
-        ContainerHelper.loadAllItems(in.tag(), sticks.getItems(), in.registries());
+        SlotList.items(sticks).clear();
+        ContainerHelper.loadAllItems(in.tag(), SlotList.items(sticks));
     }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, sticks); }
 

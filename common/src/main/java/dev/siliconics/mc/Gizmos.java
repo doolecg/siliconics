@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 /**
@@ -83,9 +82,10 @@ public final class Gizmos {
      */
     public static void draw(Matrix4f modelView, Vec3 camera) {
         if (shown.isEmpty()) return;
-        Matrix4fStack stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix();
-        stack.set(modelView);
+        PoseStack stack = RenderSystem.getModelViewStack();
+        stack.pushPose();
+        stack.setIdentity();
+        stack.mulPoseMatrix(modelView);
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setShader(GameRenderer::getRendertypeLinesShader);
         RenderSystem.enableBlend();
@@ -97,19 +97,18 @@ public final class Gizmos {
             List<Float> widths = new ArrayList<>();
             for (Line l : shown) if (l.onTop == onTop && !widths.contains(l.width)) widths.add(l.width);
             for (float width : widths) {
-                BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+                BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+                buffer.begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
                 for (Line l : shown) if (l.onTop == onTop && l.width == width) vertices(buffer, l, camera);
-                MeshData mesh = buffer.build();
-                if (mesh == null) continue;
                 RenderSystem.lineWidth(width);
-                BufferUploader.drawWithShader(mesh);
+                BufferUploader.drawWithShader(buffer.end());
             }
         }
         RenderSystem.lineWidth(1);
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
-        stack.popMatrix();
+        stack.popPose();
         RenderSystem.applyModelViewMatrix();
     }
 
@@ -117,7 +116,7 @@ public final class Gizmos {
         Vector3f from = l.from.subtract(camera).toVector3f(), to = l.to.subtract(camera).toVector3f();
         Vector3f normal = new Vector3f(to).sub(from);
         if (normal.lengthSquared() > 0) normal.normalize();
-        buffer.addVertex(from.x, from.y, from.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
-        buffer.addVertex(to.x, to.y, to.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
+        Verts.on(buffer).addVertex(from.x, from.y, from.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
+        Verts.on(buffer).addVertex(to.x, to.y, to.z).setColor(l.colour).setNormal(normal.x, normal.y, normal.z);
     }
 }

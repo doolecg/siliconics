@@ -22,7 +22,7 @@ class PlanTest {
         assertEquals(2, p.frames());
         assertEquals(new Cell(0, 0, 0), p.core().at());
         assertEquals(new Cell(1, 0, -2), p.frame(1).at());
-        assertEquals(p.frame(2), p.places().getFirst(), "the lowest comes first");
+        assertEquals(p.frame(2), p.places().get(0), "the lowest comes first");
     }
 
     @Test void turnsToTheRight() {

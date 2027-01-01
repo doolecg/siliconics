@@ -1,5 +1,6 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.Packets;
 import dev.siliconics.block.BoxCache;
 import dev.siliconics.block.BoxSource;
@@ -37,9 +38,9 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,8 +53,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuConstructor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
+import dev.siliconics.mc.CustomData;
+import dev.siliconics.mc.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.siliconics.mc.TagValueInput;
@@ -152,7 +153,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
         return facesUnits(side) ? null : side == Direction.UP || type.carriesData() ? getBlockPos().above() : getBlockPos();
     }
     @Override public @Nullable String refuses(Direction side, double y, CableType type) {
-        if (facesUnits(side)) return type.carriesData() && look(socketAt(y)) instanceof RackLook look && look.type() == UnitType.PATCH_PANEL ? null : "siliconics.lay.rack_unit";
+        if (facesUnits(side)) return type.carriesData() && (Object) look(socketAt(y)) instanceof RackLook look && look.type() == UnitType.PATCH_PANEL ? null : "siliconics.lay.rack_unit";
         return type.carriesData() || looks().stream().anyMatch(l -> l.type() == UnitType.POWER_STRIP) ? null : "siliconics.lay.no_strip";
     }
     /** The look of the unit that covers a place, also on a client, or null. */
@@ -199,8 +200,8 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
 
     /** Joins two places with a lead. Returns why not, or null when done. Does not take the lead from the player. */
     public @Nullable String lead(ServerPlayer player, int from, int to, CableType type) {
-        if (!(level instanceof ServerLevel server) || isRemoved()) return "siliconics.lay.refused";
-        for (int place : new int[] {from, to}) if (leadProblem(place) instanceof String why) return why;
+        if (!((Object) level instanceof ServerLevel server) || isRemoved()) return "siliconics.lay.refused";
+        for (int place : new int[] {from, to}) if ((Object) leadProblem(place) instanceof String why) return why;
         NetDevice a = end(from), b = end(to);
         if (a == b) return "siliconics.lay.same";
         Networks n = Networks.of(server.getServer());
@@ -224,7 +225,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     private static List<Run> leadsOf(NetDevice d) {
         if (d.id() == 0 || d.level() == null) return List.of();
         Networks n = d.networks();
-        return n.graph().runsOf(d.id()).stream().filter(r -> n.run(r.id()) instanceof RunInfo i && i.lead()).sorted(Comparator.comparingInt(Run::id)).toList();
+        return n.graph().runsOf(d.id()).stream().filter(r -> (Object) n.run(r.id()) instanceof RunInfo i && i.lead()).sorted(Comparator.comparingInt(Run::id)).toList();
     }
     /** Pulls every lead out of a unit and returns them as items. */
     private static List<ItemStack> pull(NetDevice d) {
@@ -240,8 +241,8 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
     @Override public boolean crimp(Player player, Direction side, double y) {
         if (!facesUnits(side)) return false;
         int place = socketAt(y);
-        if (!(player instanceof ServerPlayer p)) {
-            int at = look(place) instanceof RackLook look ? look.at() : place;
+        if (!((Object) player instanceof ServerPlayer p)) {
+            int at = (Object) look(place) instanceof RackLook look ? look.at() : place;
             return leads.stream().anyMatch(l -> l.from() == at || l.to() == at);
         }
         NetDevice d = end(place);
@@ -251,8 +252,8 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             p.displayClientMessage(Component.translatable("siliconics.refused.rewire"), true);
             return true;
         }
-        d.networks().cut(all.getLast().id(), null, null, false);
-        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(all.getLast().type()));
+        d.networks().cut(Seq.last(all).id(), null, null, false);
+        if (!p.isCreative()) p.getInventory().placeItemBackInInventory(Rack.lead(Seq.last(all).type()));
         changedLook();
         return true;
     }
@@ -267,7 +268,7 @@ public final class RackEntity extends MachineEntity implements MenuProvider, Fac
             for (Run r : leadsOf(d)) runs.put(r.id(), r);
         });
         List<RackLook.Lead> out = new ArrayList<>();
-        for (Run r : runs.values()) if (places.get(r.a().device()) instanceof Integer a && places.get(r.b().device()) instanceof Integer b) {
+        for (Run r : runs.values()) if ((Object) places.get(r.a().device()) instanceof Integer a && (Object) places.get(r.b().device()) instanceof Integer b) {
             out.add(new RackLook.Lead(a, b, r.type() == CableType.FIBRE));
         }
         return out;

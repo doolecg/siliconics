@@ -21,7 +21,7 @@ class PortSpeedTest {
         var graph = graph(Map.of(new PortRef(1, 0), 1.0, new PortRef(2, 0), 10.0));
         assertEquals(1, graph.path(1, 2).orElseThrow().gb());
         assertEquals(1, graph.linkGb(graph.run(5)));
-        assertEquals(1, NetMap.capture(graph, new LinkMeter(), 1, 0).links().getFirst().gb());
+        assertEquals(1, NetMap.capture(graph, new LinkMeter(), 1, 0).links().get(0).gb());
     }
 
     @Test void settingsOfPortsAndRoutersCanBeReadBack() {

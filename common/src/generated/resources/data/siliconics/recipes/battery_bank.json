@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pcp",
+    "rbr",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:copper_block"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    },
+    "b": {
+      "item": "siliconics:chip_advanced"
+    }
+  },
+  "result": {
+    "item": "siliconics:battery_bank"
+  }
+}

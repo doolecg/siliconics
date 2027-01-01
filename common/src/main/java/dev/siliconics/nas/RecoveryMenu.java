@@ -1,13 +1,13 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -65,13 +65,13 @@ public final class RecoveryMenu extends SyncedMenu {
         buf.writeEnum(entity.idle());
         buf.writeDouble(Math.round(entity.progress() * 100) / 100.0);
         buf.writeVarInt(lines.size());
-        for (Component line : lines) ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, line);
+        for (Component line : lines) GameCodecs.TEXT_STREAM.encode(buf, line);
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {
         idle = buf.readEnum(RecoveryBenchEntity.Idle.class);
         progress = buf.readDouble();
         List<Component> lines = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) lines.add(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf));
+        for (int i = buf.readVarInt(); i > 0; i--) lines.add(GameCodecs.TEXT_STREAM.decode(buf));
         needs = lines;
     }
     @Override protected void action(ServerPlayer player, int action, RegistryFriendlyByteBuf buf) {}

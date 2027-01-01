@@ -67,7 +67,7 @@ public record RunInfo(int id, CableType type, int colour, ResourceKey<Level> lev
         return 0;
     }
     /** Blocks of cable it took to lay. A run that starts at a joint shares its first block with the cable it was joined to. */
-    public int used() { return lead() ? 0 : cells.size() - (plugs.getFirst().side() == null ? 1 : 0); }
+    public int used() { return lead() ? 0 : cells.size() - (plugs.get(0).side() == null ? 1 : 0); }
     /** Whether this is a lead between two units of one rack. */
     public boolean lead() { return cells.isEmpty(); }
 

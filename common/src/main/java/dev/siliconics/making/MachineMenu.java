@@ -4,7 +4,7 @@ import dev.siliconics.block.MachineEntity;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.function.Predicate;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;

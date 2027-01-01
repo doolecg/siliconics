@@ -70,7 +70,7 @@ public final class CableTester extends HandTool {
         if (be instanceof CableEntity c) {
             CableEntity.Target target = c.target(player);
             Strand strand = target != null && target.strand() != null ? target.strand()
-                    : c.strands().stream().filter(s -> s.type().carriesData()).findFirst().orElse(c.strands().isEmpty() ? null : c.strands().getFirst());
+                    : c.strands().stream().filter(s -> s.type().carriesData()).findFirst().orElse(c.strands().isEmpty() ? null : c.strands().get(0));
             if (!map) report(p, networks, strand);
             else {
                 RunInfo info = strand == null ? null : networks.run(strand.run());
@@ -88,7 +88,7 @@ public final class CableTester extends HandTool {
     private static void report(ServerPlayer player, Networks networks, @Nullable Strand strand) {
         RunInfo info = strand == null ? null : networks.run(strand.run());
         if (info == null) { player.displayClientMessage(Text.of("tester.empty"), true); return; }
-        if (!networks.allows(player, info.plugs().getFirst().device(), Right.VIEW)) {
+        if (!networks.allows(player, info.plugs().get(0).device(), Right.VIEW)) {
             player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return;
         }

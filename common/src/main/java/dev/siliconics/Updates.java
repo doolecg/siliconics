@@ -42,7 +42,8 @@ public final class Updates {
     public static void ask() {
         Thread asks = new Thread(() -> {
             String mine = Platform.GET.version(Siliconics.ID);
-            try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()) {
+            try {
+                HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
                 var answer = http.send(HttpRequest.newBuilder(URI.create(FILES)).timeout(Duration.ofSeconds(15)).header("User-Agent", "Siliconics/" + mine).build(), HttpResponse.BodyHandlers.ofString());
                 if (answer.statusCode() != 200) throw new java.io.IOException("status " + answer.statusCode());
                 Update update = newer(answer.body(), Platform.GET.version("minecraft"), mine);

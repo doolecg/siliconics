@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.menu.Layout;
@@ -12,9 +13,9 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -100,10 +101,10 @@ public final class FilterMenu extends SyncedMenu {
 
     private void showSamples() {
         if (advanced) return;
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         for (int i = 0; i < Filter.SAMPLES; i++) {
             List<ResKey> of = i < filter.lines().size() ? filter.lines().get(i).keys() : List.of();
-            shown.setItem(i, of.isEmpty() ? ItemStack.EMPTY : keys.shown(of.getFirst()));
+            shown.setItem(i, of.isEmpty() ? ItemStack.EMPTY : keys.shown(of.get(0)));
         }
     }
 
@@ -150,7 +151,7 @@ public final class FilterMenu extends SyncedMenu {
 
     /** What a filter slot does with what it is given. */
     private void give(int slot, ItemStack held) {
-        if (!held.isEmpty() && !Keys.in(player.registryAccess()).fitsSample(held)) return;
+        if (!held.isEmpty() && !Keys.in(player.level().registryAccess()).fitsSample(held)) return;
         if (advanced) shown.setItem(0, held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
         else sample(slot, held);
     }
@@ -173,7 +174,10 @@ public final class FilterMenu extends SyncedMenu {
     }
     /** An item, with the fluid it holds if it holds one. */
     private Filter.@Nullable Line line(ItemStack stack) {
-        ResKey item = Keys.in(player.registryAccess()).of(stack), fluid = Platform.GET.fluidIn(player.registryAccess(), stack);
+        // A fluid dragged from a recipe viewer that no bucket holds: the fluid alone.
+        ResKey marked = Keys.marked(stack);
+        if (marked != null) return Filter.Line.of(marked);
+        ResKey item = Keys.in(player.level().registryAccess()).of(stack), fluid = Platform.GET.fluidIn(player.level().registryAccess(), stack);
         return item == null ? null : fluid == null ? Filter.Line.of(item) : Filter.Line.of(item, fluid);
     }
 
@@ -207,12 +211,13 @@ public final class FilterMenu extends SyncedMenu {
             }
             case ADD -> add(lines, read(buf.readUtf(Filter.LONGEST)));
             case ADD_EXAMPLE -> {
-                ResKey key = Keys.in(player.registryAccess()).of(example());
+                ResKey key = Keys.marked(example());
+                if (key == null) key = Keys.in(player.level().registryAccess()).of(example());
                 add(lines, key == null ? null : Filter.Line.of(key));
             }
             case SAMPLE -> {
                 int slot = buf.readVarInt();
-                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                ItemStack sent = GameCodecs.STACK_STREAM.decode(buf);
                 // Something dragged onto a slot never takes a sample out.
                 if (slot >= 0 && slot < shown.getContainerSize() && !sent.isEmpty()) give(slot, sent);
             }

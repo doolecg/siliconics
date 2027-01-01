@@ -1,6 +1,0 @@
-{
-  "pack": {
-    "description": "The game test server takes its dimensions from the flat preset and not from mods. Used by tests only, never shipped.",
-    "pack_format": 48
-  }
-}

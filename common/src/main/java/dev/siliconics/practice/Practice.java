@@ -1,5 +1,6 @@
 package dev.siliconics.practice;
 
+import dev.siliconics.core.Maths;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Hooks;
@@ -20,7 +21,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,8 @@ public final class Practice extends Saves.Data {
     private static final int CHECK = 5, CHEER = 30, SETTLE = 40, PATIENCE = 400;
     /** Rooms stand in a row, south of the example stations. */
     private static final int ROW = 64, APART = 40;
+    /** When the example stations are first told what to do, in ticks. */
+    private static final int WORKING = 260;
     private static final List<String> KIT = List.of("guidebook 1", "minecraft:iron_pickaxe 1", "crimper 1");
 
     private boolean active, built;
@@ -70,8 +73,8 @@ public final class Practice extends Saves.Data {
     private Practice() {}
     private Practice(Saved s) {
         active = s.active;
-        chapter = Math.clamp(s.chapter, 0, Course.CHAPTERS.size() - 1);
-        step = Math.clamp(s.step, 0, course().steps().size() - 1);
+        chapter = Maths.clamp(s.chapter, 0, Course.CHAPTERS.size() - 1);
+        step = Maths.clamp(s.step, 0, course().steps().size() - 1);
         built = s.built;
         finished.addAll(s.finished);
         stations = s.stations;
@@ -186,7 +189,7 @@ public final class Practice extends Saves.Data {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         // The room belongs to whoever started the chapter, and goes to another player once they have left or come back to life.
-        if (room == null || !players.contains(room.p)) room = new Room(players.getFirst(), origin(chapter));
+        if (room == null || !players.contains(room.p)) room = new Room(players.get(0), origin(chapter));
         age++;
         switch (phase) {
             case BUILDING -> build();
@@ -212,6 +215,7 @@ public final class Practice extends Saves.Data {
         } else if (!built) {
             // The chunks come in after the player has got there.
             if (age < CHECK || !room.loaded()) return;
+            room.clearing();
             room.clear();
             course().build().accept(room);
             built = true;
@@ -227,7 +231,8 @@ public final class Practice extends Saves.Data {
 
     /** One part of the example stations at a time, so that the game does not stand still. */
     private void buildTour() {
-        if (age % 10 != 0) return;
+        // All that stands by itself goes up quickly, so that the networks have time to come up.
+        if (age % (age < WORKING ? 5 : 10) != 0) return;
         if (stages.isEmpty()) {
             built = true;
             stations = Stations.VERSION;
@@ -238,10 +243,11 @@ public final class Practice extends Saves.Data {
             stop = -1;
             return;
         }
-        String stage = stages.getFirst();
+        String stage = stages.get(0);
         // These work on networks, which have to have come up. The last of them needs the quantum computer to have started.
-        if (age < Map.of("fill", 260, "stock", 360, "load", 480).getOrDefault(stage, 0)) return;
-        stages.removeFirst();
+        if (age < Map.of("fill", WORKING, "stock", 360, "load", 480).getOrDefault(stage, 0)) return;
+        if (stage.equals("load") && age < 480 + PATIENCE && !new Stations(room.p).lit()) return;
+        stages.remove(0);
         try {
             new Stations(room.p).stage(stage);
         } catch (RuntimeException e) {

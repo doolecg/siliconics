@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -91,8 +90,8 @@ final class Mover {
             BlockState s = from.getBlockState(p);
             if (s.isAir()) continue;
             BlockEntity be = from.getBlockEntity(p);
-            CompoundTag data = be == null ? null : be.saveWithFullMetadata(from.registryAccess());
-            BlockEntity arriving = data == null ? null : BlockEntity.loadStatic(at, s, data, to.registryAccess());
+            CompoundTag data = be == null ? null : be.saveWithFullMetadata();
+            BlockEntity arriving = data == null ? null : BlockEntity.loadStatic(at, s, data);
             if (data != null && arriving == null) return false;
             arrivals.add(new Arrival(new Piece(p.immutable(), s, data), at.immutable(), previous, arriving));
         }
@@ -125,8 +124,9 @@ final class Mover {
                     Entity vehicle = passenger.getVehicle();
                     travellers.add(new Rider(passenger.getUUID(), vehicle == null ? null : vehicle.getUUID()));
                 });
-                Entity arrived = teleport(entity, to, by, e -> arrivedEntities.put(e.getUUID(), e));
+                Entity arrived = teleport(entity, to, by);
                 if (arrived == null) return false;
+                arrived.getSelfAndPassengers().forEach(e -> arrivedEntities.put(e.getUUID(), e));
                 moved.add(arrived);
                 // A loaded plot can accept entities before its chunks start tracking them.
                 for (int i = first; i < travellers.size(); i++) {
@@ -139,7 +139,7 @@ final class Mover {
                 for (Arrival arrival : placed) to.setBlock(arrival.at(), arrival.previous(), SILENT);
                 for (Arrival arrival : cleared) restore(from, arrival.piece());
                 Vec3i back = low.subtract(dest);
-                if (from == to) for (Entity entity : moved) teleport(entity, from, back, DimensionTransition.DO_NOTHING);
+                if (from == to) for (Entity entity : moved) teleport(entity, from, back);
                 else returnTravellers(from, to, back, travellers, arrivedEntities);
             }
         }
@@ -160,7 +160,7 @@ final class Mover {
     private static void returnTravellers(ServerLevel from, ServerLevel to, Vec3i back, List<Rider> travellers, Map<UUID, Entity> arrivals) {
         for (Rider rider : travellers) {
             Entity entity = arrivals.get(rider.id());
-            if (entity != null && entity.level() == to && !entity.isRemoved()) teleport(entity, from, back, DimensionTransition.DO_NOTHING);
+            if (entity != null && entity.level() == to && !entity.isRemoved()) teleport(entity, from, back);
         }
         for (Rider rider : travellers) {
             if (rider.vehicle() == null) continue;
@@ -169,16 +169,15 @@ final class Mover {
         }
     }
 
-    private static @Nullable Entity teleport(Entity entity, ServerLevel to, Vec3i by, DimensionTransition.PostDimensionTransition after) {
+    private static @Nullable Entity teleport(Entity entity, ServerLevel to, Vec3i by) {
         Vec3 pos = entity.position().add(by.getX(), by.getY(), by.getZ());
-        return entity.changeDimension(new DimensionTransition(to, pos, entity.getDeltaMovement(),
-                entity.getYRot(), entity.getXRot(), after));
+        return Platform.GET.travel(entity, to, pos, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
     }
 
     private static void restore(ServerLevel level, Piece piece) {
         level.setBlock(piece.at(), piece.state(), SILENT);
         if (piece.data() == null) return;
-        BlockEntity entity = BlockEntity.loadStatic(piece.at(), piece.state(), piece.data(), level.registryAccess());
+        BlockEntity entity = BlockEntity.loadStatic(piece.at(), piece.state(), piece.data());
         if (entity != null) level.setBlockEntity(entity);
     }
     /** What stands against the box has to notice what came or went beside it. */

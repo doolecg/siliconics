@@ -4,6 +4,7 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.core.guide.GuideBlock;
 import dev.siliconics.core.guide.GuidePage;
 import dev.siliconics.core.guide.GuideParser;
+import dev.siliconics.platform.Platform;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -25,6 +26,9 @@ import org.jspecify.annotations.Nullable;
 /** The pages and scenes of the book, read from {@code assets/siliconics/guide/}. Pages are in the order the book lists them. */
 public final class GuideIndex {
     public static final List<String> CATEGORIES = List.of("start", "computers", "cabling", "storage", "cards", "crafting", "network", "quantum", "world", "help");
+
+    /** Pages about things that only another mod gives a use, and the mod. The book leaves them out without it. */
+    public static final Map<String, String> NEEDS = Map.of("circuit_module", "gtceu", "stocking", "gtceu");
 
     /** Where the files come from: the jar on a server, the resource packs on a client. */
     @FunctionalInterface
@@ -83,6 +87,7 @@ public final class GuideIndex {
     public static GuideIndex load(Source source, String language) {
         List<Map.Entry<String, GuidePage>> read = new ArrayList<>();
         for (String id : list(source, "pages.txt")) {
+            if (NEEDS.containsKey(id) && !Platform.GET.modLoaded(NEEDS.get(id))) continue;
             Map.Entry<String, GuidePage> page = null;
             for (String lang : new String[] {language, "en_gb", "en_us"}) {
                 String path = lang + "/" + id + ".md";

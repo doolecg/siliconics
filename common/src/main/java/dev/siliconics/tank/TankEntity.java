@@ -1,5 +1,7 @@
 package dev.siliconics.tank;
 
+import dev.siliconics.mc.DataComponentInput;
+import dev.siliconics.core.Maths;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.block.MachineEntity;
@@ -18,11 +20,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentMap;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,9 +80,9 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         @Override public long count(ResKey key) { return key.equals(pool().fluid()) ? pool().stored() : 0; }
         @Override public long usedKb() { return pool().stored() * unitKb(); }
         @Override public long capacityKb() { return pool().capacity() * unitKb(); }
-        private long unitKb() { return (pool().fluid() instanceof ResKey key ? key : water()).unitKb(); }
+        private long unitKb() { return ((Object) pool().fluid() instanceof ResKey key ? key : water()).unitKb(); }
         @Override public long opsPerTick() { return Tanks.RATE.get(); }
-        @Override public void each(BiConsumer<ResKey, Long> seen) { if (pool().fluid() instanceof ResKey key) seen.accept(key, pool().stored()); }
+        @Override public void each(BiConsumer<ResKey, Long> seen) { if ((Object) pool().fluid() instanceof ResKey key) seen.accept(key, pool().stored()); }
         @Override public boolean online() { return !isRemoved(); }
     }
     private ResKey water() { return Objects.requireNonNull(Keys.in(level.registryAccess()).of(Fluids.WATER, DataComponentPatch.EMPTY)); }
@@ -120,7 +121,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         if (other || height != shown) { shown = height; sync(); } else setChanged();
     }
     /** A drop shows, and only a full tank looks full. */
-    private static int height(long n) { return n <= 0 ? 0 : (int) Math.clamp(n * STEPS / Tanks.CAPACITY.get(), 1, STEPS); }
+    private static int height(long n) { return n <= 0 ? 0 : (int) Maths.clamp(n * STEPS / Tanks.CAPACITY.get(), 1, STEPS); }
     void settleSoon() { if (level instanceof ServerLevel server) server.scheduleTick(getBlockPos(), getBlockState().getBlock(), Pool.SETTLE); }
 
     @Override public void setRemoved() { leave(); super.setRemoved(); }
@@ -196,7 +197,7 @@ public final class TankEntity extends MachineEntity implements MenuProvider, Fac
         shown = height(amount);
     }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         Tanks.Held held = components.get(Tanks.HELD.get());
         if (held == null || held.fluid().kind() == ResKey.Kind.ITEM || held.amount() <= 0) return;

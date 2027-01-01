@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.Packets;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.Cell;
@@ -72,7 +73,7 @@ public final class Laying {
 
     private static Result route(Level level, CableType type, LayState state, boolean finish, boolean join) {
         List<LayState.Point> points = state.points();
-        if (finish && !points.getLast().ends()) return Result.no("no_port");
+        if (finish && !Seq.last(points).ends()) return Result.no("no_port");
         // Cables that meet at a joint are not in each other's way there.
         Map<Cell, Set<Integer>> joined = new HashMap<>();
         int like = -1;
@@ -91,7 +92,7 @@ public final class Laying {
         for (int i = 0; i < points.size(); i++) {
             Cell to = RunInfo.cell(points.get(i).cell());
             if (i == 0) { if (!open.test(to)) return Result.no("blocked"); cells.add(to); seen.add(to); continue; }
-            Cell from = cells.getLast();
+            Cell from = Seq.last(cells);
             if (from.equals(to)) continue;
             Optional<List<Cell>> leg = RouteFinder.find(from, to, type.maxLength - cells.size() + 1, c -> (c.equals(from) || !seen.contains(c)) && open.test(c),
                     c -> strands(level, c) > 0 == join, c -> touches(level, c));
@@ -104,7 +105,7 @@ public final class Laying {
         Occupancy taken = new Occupancy();
         Set<Cell> near = new HashSet<>(cells);
         for (Cell c : cells) for (Side s : Side.ALL) near.add(c.step(s));
-        for (Cell c : near) if (entity(level, c) instanceof CableEntity e) e.occupy(taken, joined.getOrDefault(c, Set.of()));
+        for (Cell c : near) if ((Object) entity(level, c) instanceof CableEntity e) e.occupy(taken, joined.getOrDefault(c, Set.of()));
         // A plate that is still to be made already takes its space.
         for (End e : ends) if (needsPlate(level, e)) {
             CablePart p = plate.get().make().apply(new CableEntity(RunInfo.pos(e.cell()), Cables.BLOCK.get().defaultBlockState()), e.side());
@@ -156,9 +157,9 @@ public final class Laying {
         if (r.problem() != null) return r.problem();
         List<LayState.Point> plugs = state.points().stream().filter(LayState.Point::ends).toList();
         // The run ends at the first and last point. The points between are served on the way.
-        List<LayState.Point> order = new ArrayList<>(List.of(plugs.getFirst(), plugs.getLast()));
+        List<LayState.Point> order = new ArrayList<>(List.of(plugs.get(0), Seq.last(plugs)));
         order.addAll(plugs.subList(1, plugs.size() - 1));
-        int need = r.route().cells().size() - (order.getFirst().join().isPresent() ? 1 : 0);
+        int need = r.route().cells().size() - (order.get(0).join().isPresent() ? 1 : 0);
         if (!free && count(player.getInventory(), type, colour) < need) return "siliconics.lay.too_short";
         for (Cell c : r.route().cells()) if (!Platform.GET.mayPlace(player, RunInfo.pos(c))) return "siliconics.lay.protected";
 
@@ -174,7 +175,7 @@ public final class Laying {
                 RunInfo info = s == null ? null : n.run(s.run());
                 if (info == null || devices.size() >= 2) problem = "siliconics.lay.no_port";
                 else if (s.type() != type || s.colour() != colour) problem = "siliconics.lay.join_unlike";
-                else if (!n.allows(player, info.plugs().getFirst().device(), Right.REWIRE)) problem = "siliconics.refused.rewire";
+                else if (!n.allows(player, info.plugs().get(0).device(), Right.REWIRE)) problem = "siliconics.refused.rewire";
                 else if (joins.values().stream().anyMatch(o -> o.run() == s.run()) || devices.stream().anyMatch(d -> info.plugs().stream().anyMatch(q -> q.device() == d.id()))) problem = "siliconics.lay.same";
                 if (problem != null) break;
                 joins.put(devices.size(), s);
@@ -205,16 +206,16 @@ public final class Laying {
         }
         int along = 0;
         for (int i = 0; problem == null && i < 2; i++) {
-            along += joins.get(i) instanceof Strand s ? joinedLength(n, n.run(s.run())) : joinedLength(n, devices.get(i));
-            if (!(joins.get(i) instanceof Strand s) && n.freePort(devices.get(i), type).isEmpty()) problem = full(devices.get(i), type);
+            along += (Object) joins.get(i) instanceof Strand s ? joinedLength(n, n.run(s.run())) : joinedLength(n, devices.get(i));
+            if (!((Object) joins.get(i) instanceof Strand s) && n.freePort(devices.get(i), type).isEmpty()) problem = full(devices.get(i), type);
         }
         if (problem == null && need + along > type.maxLength) problem = "siliconics.lay.too_long";
         if (problem == null && type.carriesData()) {
             Long[] ids = new Long[devices.size()];
-            for (int i = 0; i < ids.length; i++) ids[i] = joins.get(i) instanceof Strand s ? n.run(s.run()).plugs().getFirst().device() : devices.get(i).id();
+            for (int i = 0; i < ids.length; i++) ids[i] = (Object) joins.get(i) instanceof Strand s ? n.run(s.run()).plugs().get(0).device() : devices.get(i).id();
             if (!n.mayJoin(player, ids)) problem = "siliconics.refused.older";
         }
-        for (int i = 0; problem == null && i < 2; i++) if (joins.get(i) instanceof Strand s) {
+        for (int i = 0; problem == null && i < 2; i++) if ((Object) joins.get(i) instanceof Strand s) {
             Joint joint = ((CableEntity) level.getBlockEntity(order.get(i).cell())).join(n, s);
             if (joint == null) { problem = "siliconics.lay.refused"; break; }
             devices.set(i, joint);
@@ -249,7 +250,7 @@ public final class Laying {
 
     /** Blocks of cable in a run, with those of the runs it is joined on to. */
     private static int joinedLength(Networks n, RunInfo run) {
-        for (RunInfo.Plug p : run.plugs()) if (n.device(p.device()) instanceof NetDevice d && d.passesCable()) return joinedLength(n, d);
+        for (RunInfo.Plug p : run.plugs()) if ((Object) n.device(p.device()) instanceof NetDevice d && d.passesCable()) return joinedLength(n, d);
         return run.cells().size();
     }
 
@@ -317,7 +318,7 @@ public final class Laying {
         if (c != null && (c.part(side) != null || c.strands().stream().anyMatch(s -> s.passes(side) || s.plugs(side)))) return "siliconics.lay.side_taken";
         if (c != null) for (Strand s : c.strands()) {
             RunInfo info = n.run(s.run());
-            if (info != null && !n.allows(player, info.plugs().getFirst().device(), Right.REWIRE)) return "siliconics.refused.rewire";
+            if (info != null && !n.allows(player, info.plugs().get(0).device(), Right.REWIRE)) return "siliconics.refused.rewire";
         }
         c = open(level, pos, player);
         CablePart part = kind.make().apply(c, side);

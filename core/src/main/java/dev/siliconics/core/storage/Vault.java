@@ -528,10 +528,9 @@ public final class Vault {
         }
 
         private boolean here() {
-            return switch (volume) {
-                case Drive d -> drives.get(d.id) == d && host.equals(d.host) && d.spareFor == null && arrayOf(d) == null;
-                case RaidArray a -> arrays.get(a.id) == a && host.equals(a.host);
-            };
+            if (volume instanceof Drive d) return drives.get(d.id) == d && host.equals(d.host) && d.spareFor == null && arrayOf(d) == null;
+            RaidArray a = (RaidArray) volume;
+            return arrays.get(a.id) == a && host.equals(a.host);
         }
 
         @Override public long insert(ResKey k, long n, boolean commit) { return here() ? volume.insert(k, n, commit) : 0; }

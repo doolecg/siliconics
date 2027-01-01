@@ -25,7 +25,9 @@ public enum Why {
     /** The network is too slow just now, so the card skipped its turn. */
     SLOW,
     /** The redstone setting of the card keeps it from working. */
-    PAUSED;
+    PAUSED,
+    /** A recipe asks for a setting, and the machine has nowhere to take it. */
+    NO_SETTING;
 
     public String key() { return "plate.why." + name().toLowerCase(Locale.ROOT); }
     /** Whether it is something a player may want to put right, and not the normal state of a card with nothing to do. */

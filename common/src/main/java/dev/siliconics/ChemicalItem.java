@@ -3,17 +3,17 @@ package dev.siliconics;
 import com.mojang.serialization.Codec;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Platform;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Shows a chemical where a window can only show an item, as a bucket does for a fluid. No player ever gets one. */
-public final class ChemicalItem extends Item {
+public class ChemicalItem extends Item {
     private static final Reg.Entry<DataComponentType<String>> ID = Reg.component("chemical_id", Codec.STRING, ByteBufCodecs.STRING_UTF8);
-    public static final Reg.Entry<ChemicalItem> ITEM = Reg.hiddenItem("chemical", ChemicalItem::new);
+    public static final Reg.Entry<ChemicalItem> ITEM = Reg.hiddenItem("chemical", p -> Platform.GET.chemicalItem(p));
 
     public ChemicalItem(Properties properties) { super(properties); }
 

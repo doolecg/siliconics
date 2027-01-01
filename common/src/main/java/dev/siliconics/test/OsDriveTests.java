@@ -26,7 +26,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -70,10 +70,10 @@ final class OsDriveTests {
     private static Computer reload(Bench b, BlockPos at, java.util.function.Consumer<CompoundTag> change) {
         BlockPos pos = b.h.absolutePos(at);
         var level = b.h.getLevel();
-        CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess());
+        CompoundTag saved = level.getBlockEntity(pos).saveWithFullMetadata();
         change.accept(saved);
         level.removeBlockEntity(pos);
-        BlockEntity loaded = BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess());
+        BlockEntity loaded = BlockEntity.loadStatic(pos, level.getBlockState(pos), saved);
         level.setBlockEntity(loaded);
         b.networks().attach(loaded);
         return ((TowerCase) loaded).computer();
@@ -113,8 +113,8 @@ final class OsDriveTests {
         disk.put("jobs", jobs);
         disks.add(disk);
         tag.put("disks", disks);
-        OsDrives read = OsDrives.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
-        OsDisk back = OsDrives.CODEC.parse(NbtOps.INSTANCE, OsDrives.CODEC.encodeStart(NbtOps.INSTANCE, read).getOrThrow()).getOrThrow().disks().at(5);
+        OsDrives read = OsDrives.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(false, e -> {});
+        OsDisk back = OsDrives.CODEC.parse(NbtOps.INSTANCE, OsDrives.CODEC.encodeStart(NbtOps.INSTANCE, read).getOrThrow(false, e -> {})).getOrThrow(false, e -> {}).disks().at(5);
         b.check(back != null && back.id().equals(id), "the drive is not in its computer");
         b.same(back.number(), 300, "number");
         b.check(back.job(0).equals(DAILY), "the job is '" + back.job(0) + "'");

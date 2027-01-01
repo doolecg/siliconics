@@ -1,5 +1,6 @@
 package dev.siliconics.core.cron;
 
+import dev.siliconics.core.Seq;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -28,9 +29,9 @@ public final class Typing {
         if (note(line)) return new Next(Slot.NONE, List.of(), "");
         List<String> words = new ArrayList<>(Arrays.asList(words(line)));
         boolean open = !words.isEmpty() && !Character.isWhitespace(line.charAt(line.length() - 1));
-        String typed = open ? words.removeLast() : "";
+        String typed = open ? Seq.removeLast(words) : "";
         Next next = words.isEmpty() ? first ? some("every", "when") : some("move", "craft", "keep", "if", "else", "end", "signal", "echo", "warn", "mail", "send")
-                : first ? trigger(words.getFirst(), words.subList(1, words.size())) : step(words.getFirst(), words.subList(1, words.size()));
+                : first ? trigger(words.get(0), words.subList(1, words.size())) : step(words.get(0), words.subList(1, words.size()));
         return new Next(next.slot, next.words, typed);
     }
     private static Next some(String... words) { return new Next(Slot.NONE, List.of(words), ""); }
@@ -41,18 +42,18 @@ public final class Typing {
         int n = w.size();
         if (first.equals("when")) {
             if (n == 0) return some("computer", "signal", "message");
-            if (w.getFirst().equals("computer")) return n == 1 ? some("starts") : n == 2 ? some("do") : some();
-            return n == 1 ? w.getFirst().equals("message") ? some() : slot(Slot.HOST) : n == 2 ? some("do") : some();
+            if (w.get(0).equals("computer")) return n == 1 ? some("starts") : n == 2 ? some("do") : some();
+            return n == 1 ? w.get(0).equals("message") ? some() : slot(Slot.HOST) : n == 2 ? some("do") : some();
         }
         if (!first.equals("every") || w.contains("do")) return some();
         if (n == 0) return some("hour", "day", "week");
-        boolean counted = w.getFirst().matches("\\d+");
+        boolean counted = w.get(0).matches("\\d+");
         if (counted && n == 1) return some("ticks", "seconds", "hours", "days", "weeks");
         String unit = w.get(counted ? 1 : 0);
         boolean week = unit.startsWith("week"), bare = n == (counted ? 2 : 1);
-        if (w.getLast().equals("on")) return some("day");
+        if (Seq.last(w).equals("on")) return some("day");
         // A number is wanted.
-        if (w.getLast().equals("at") || !bare && w.getLast().equals("day")) return some();
+        if (Seq.last(w).equals("at") || !bare && Seq.last(w).equals("day")) return some();
         if (w.contains("at") || !week && !unit.startsWith("day")) return some("do");
         return week && bare ? some("on", "at", "do") : some("at", "do");
     }
@@ -63,11 +64,11 @@ public final class Typing {
         if (!List.of("move", "craft", "keep", "if").contains(first)) return some();
         boolean test = first.equals("if");
         if (test && !w.isEmpty()) {
-            if (w.getFirst().equals("signal")) return switch (w.size()) { case 1 -> slot(Slot.HOST); case 2 -> some("on", "off", "then"); case 3 -> some("then"); default -> some(); };
-            if (w.getFirst().equals("worked") || w.getFirst().equals("failed")) return w.size() == 1 ? some("then") : some();
+            if (w.get(0).equals("signal")) return switch (w.size()) { case 1 -> slot(Slot.HOST); case 2 -> some("on", "off", "then"); case 3 -> some("then"); default -> some(); };
+            if (w.get(0).equals("worked") || w.get(0).equals("failed")) return w.size() == 1 ? some("then") : some();
         }
         int at = 0;
-        if (!test && !w.isEmpty() && (w.getFirst().equals("all") || w.getFirst().matches("\\d+"))) at++;
+        if (!test && !w.isEmpty() && (w.get(0).equals("all") || w.get(0).matches("\\d+"))) at++;
         boolean fluid = w.size() > at && w.get(at).equals("fluid");
         if (fluid) at++;
         // Words from the thing on.

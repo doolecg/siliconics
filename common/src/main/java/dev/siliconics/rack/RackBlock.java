@@ -1,7 +1,7 @@
 package dev.siliconics.rack;
 
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.ItemInteractionResult;
+import dev.siliconics.mc.ItemInteractionResult;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.security.Protection;
 import net.minecraft.core.BlockPos;
@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,7 +56,7 @@ public final class RackBlock extends MachineBlock {
         super.setPlacedBy(level, pos, state, by, stack);
     }
 
-    @Override protected BlockState updateShape(BlockState state, Direction to, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    @Override public BlockState updateShape(BlockState state, Direction to, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         DoubleBlockHalf half = state.getValue(HALF);
         Direction other = half == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN;
         if (to == other && !(neighbour.is(this) && neighbour.getValue(HALF) != half)) return Blocks.AIR.defaultBlockState();
@@ -90,7 +88,7 @@ public final class RackBlock extends MachineBlock {
     /** The rack unit a click landed on. */
     private static int place(RackEntity rack, BlockHitResult hit) { return RackEntity.unitAt(hit.getLocation().y - rack.getBlockPos().getY()); }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (UnitType.of(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         RackEntity rack = rack(level, pos, state);
         if (rack == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
@@ -101,7 +99,7 @@ public final class RackBlock extends MachineBlock {
         return ItemInteractionResult.SUCCESS;
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         RackEntity rack = rack(level, pos, state);
         if (rack == null) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) {

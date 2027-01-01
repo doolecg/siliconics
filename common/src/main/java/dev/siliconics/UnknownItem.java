@@ -1,15 +1,17 @@
 package dev.siliconics;
 
+import dev.siliconics.mc.Lookups;
+import net.minecraft.world.level.Level;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.network.GraphCodecs;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentPatch;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -53,9 +55,9 @@ public final class UnknownItem extends Item {
         return key == null ? super.getName(stack) : Text.of("terminal.unknown_item", key.id());
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> lines, TooltipFlag flag) {
         ResKey key = key(stack.getComponentsPatch());
-        if (key == null || !(context.registries() instanceof RegistryAccess registries)) return;
+        if (key == null || !((Object) Lookups.of(context) instanceof RegistryAccess registries)) return;
         boolean back = !Keys.in(registries).stack(key, 1).isEmpty();
         lines.add((back ? Text.of("unknown_item.back") : why(key)).copy().withStyle(ChatFormatting.GRAY));
     }

@@ -28,7 +28,7 @@ public final class Profile {
         List<Network> all = networks.running().stream().sorted(Comparator.comparingLong((Network n) -> -networks.cost(n))).toList();
         source.sendSuccess(() -> Text.of("profile.total", ms(networks.cost()), Text.count(all.size()), Text.count(networks.loaded().size())), false);
         for (Network n : all.subList(0, Math.min(SHOWN, all.size()))) {
-            NetDevice first = n.devices().getFirst();
+            NetDevice first = n.devices().get(0);
             Component where = Component.literal(first.level().dimension().location() + " " + first.host.getBlockPos().toShortString());
             source.sendSuccess(() -> Text.of("profile.network", where, ms(networks.cost(n)), Text.count(n.devices().size()), Text.count(n.index().types()), Text.percent(n.speed())), false);
             // The one bad setup is usually a device or a card in it, so the dearest are named.

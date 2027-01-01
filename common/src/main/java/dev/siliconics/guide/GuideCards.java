@@ -42,7 +42,7 @@ public final class GuideCards {
         List<Component> notes = new ArrayList<>(List.of(seconds(r.ticks())));
         // Which of several results comes out is chance, so the others are named.
         for (int i = 1; i < r.results().size(); i++) notes.add(Text.of("guide.or", new ItemStack(r.results().get(i).item()).getHoverName()));
-        ItemStack made = r.repairs() ? broken.isEmpty() ? ItemStack.EMPTY : broken.getFirst() : new ItemStack(r.results().getFirst().item());
+        ItemStack made = r.repairs() ? broken.isEmpty() ? ItemStack.EMPTY : broken.get(0) : new ItemStack(r.results().get(0).item());
         return new GuideRecipes.Card(Siliconics.id("recovery"), new ItemStack(NasFeature.BENCH.block().get()), Math.min(3, inputs.size()), inputs, made, notes);
     }
 }

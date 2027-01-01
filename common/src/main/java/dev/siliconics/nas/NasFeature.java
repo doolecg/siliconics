@@ -1,11 +1,12 @@
 package dev.siliconics.nas;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -38,7 +39,7 @@ public final class NasFeature {
     public static final Reg.Entry<MenuType<RecoveryMenu>> BENCH_MENU = Reg.menu("recovery_bench", RecoveryMenu::new);
 
     /** Which backups in the world's saved data a tape carries. */
-    public static final Reg.Entry<DataComponentType<UUID>> TAPE_ID = Reg.component("tape", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC.cast());
+    public static final Reg.Entry<DataComponentType<UUID>> TAPE_ID = Reg.component("tape", UUIDUtil.CODEC, GameCodecs.UUID_STREAM.cast());
     public static final Reg.Entry<Item> TAPE = Reg.item("backup_tape", p -> new Item(p.stacksTo(1)));
 
     public static final Reg.Entry<RecipeType<RecoveryRecipe>> RECOVERY = Reg.add(Registries.RECIPE_TYPE, "recovery", () -> new RecipeType<RecoveryRecipe>() {

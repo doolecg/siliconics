@@ -103,7 +103,7 @@ class NetGraphTest {
         graph.addRun(new Run(2, new PortRef(1, 0), new PortRef(2, 0), CableType.CAT6A, 1, List.of()));
         var path = graph.path(1, 2).orElseThrow();
         assertEquals(11, path.gb());
-        assertEquals(List.of(1, 2), path.hops().getFirst().runs());
+        assertEquals(List.of(1, 2), path.hops().get(0).runs());
         var meter = new LinkMeter();
         meter.use(path, 88, 0);
         assertEquals(0.5, meter.load(1, 0));

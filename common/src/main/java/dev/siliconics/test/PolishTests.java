@@ -5,24 +5,33 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
+import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
 import dev.siliconics.Updates;
+import dev.siliconics.automation.PlateMenu;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.ComputerMenu;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
+import dev.siliconics.gear.Switch;
+import dev.siliconics.gear.SwitchMenu;
 import dev.siliconics.making.LithographyRecipe;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.menu.Fits;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.nas.RecoveryRecipe;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.overlay.Overlays;
+import dev.siliconics.quantum.Cryostat;
+import dev.siliconics.quantum.QuantumMenu;
 import dev.siliconics.security.AccessMenu;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
@@ -49,6 +58,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -58,17 +68,16 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -97,6 +106,7 @@ public final class PolishTests {
         NOT_DROPPED.put("world_edge", "Nobody can break it, and it has no item.");
         NOT_DROPPED.put("cable", "Has no item. It gives back the cables and parts that are in it.");
         for (String ruin : FOUND_IN_RUINS) NOT_DROPPED.put(ruin, "Breaks into scrap. Silk touch lifts it whole.");
+        for (String part : List.of("stocking_bus", "stocking_hatch")) NOT_DROPPED.put(part, "Comes off with GregTech's tools, like the other parts of its machines. Its own test looks at that.");
     }
 
     private static final BlockPos A = new BlockPos(5, 1, 10), B = new BlockPos(5, 1, 17), C = new BlockPos(14, 1, 10), D = new BlockPos(22, 1, 10);
@@ -108,6 +118,7 @@ public final class PolishTests {
         SharedGameTests.add("everyItemObtainable", 40, PolishTests::everyItemObtainable);
         SharedGameTests.add("noMissingTexturesOrNames", 40, PolishTests::noMissingTexturesOrNames);
         SharedGameTests.add("everyBlockDropsItself", 40, PolishTests::everyBlockDropsItself);
+        SharedGameTests.add("emptySlotsShowWhatFits", 20, PolishTests::emptySlotsShowWhatFits);
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
@@ -116,6 +127,39 @@ public final class PolishTests {
         SharedGameTests.add("updatesAreReadFromCurseForge", 20, PolishTests::updatesAreReadFromCurseForge);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
+    }
+
+    // ------------------------------------------------------------------ empty slots
+    /** The windows are made as a player's own game makes them, with no machine behind the slots. */
+    private static void emptySlotsShowWhatFits(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Inventory inventory = b.player.getInventory();
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ComputerMenu pc = new ComputerMenu(0, inventory, (RegistryFriendlyByteBuf) null);
+        fits(b, pc, Computer.BOARD, "motherboard motherboard_workstation motherboard_server", "cpu_dual");
+        pc.getSlot(Computer.BOARD).set(Bench.stack("motherboard", 1));
+        fits(b, pc, Computer.CPU, "cpu_dual", "cpu_octo cpu_server cooler qpu");
+        fits(b, pc, Computer.SATA, "hdd", "nvme quantum_drive");
+        pc.getSlot(Computer.BOARD).set(Bench.stack("motherboard_server", 1));
+        fits(b, pc, Computer.CPU, "cpu_dual cpu_octo cpu_server", "cooler");
+        fits(b, pc, Computer.PCIE, "gpu nic", "ram_4");
+
+        fits(b, new PlateMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> { buf.writeByte(0); buf.writeBoolean(false); }))), 0,
+                "item_card fluid_card power_card redstone_card machine_card world_card", "blank_card speed_module");
+
+        QuantumMenu quantum = new QuantumMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> buf.writeBlockPos(BlockPos.ZERO))));
+        fits(b, quantum, Cryostat.QPU, "qpu", "quantum_drive world_disk");
+        fits(b, quantum, Cryostat.DRIVES, "quantum_drive", "hdd qpu");
+        fits(b, quantum, Cryostat.WORLDS, "world_disk", "quantum_drive");
+
+        SwitchMenu router = new SwitchMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> buf.writeEnum(Switch.Model.ROUTER))));
+        fits(b, router, Switch.Model.ROUTER.fibre, "firewall_module", "sfp_transceiver");
+        h.succeed();
+    }
+    private static void fits(Bench b, SyncedMenu menu, int slot, String in, String out) {
+        List<ItemStack> shown = Fits.of(menu.getSlot(slot), Fits.candidates(b.player.level().registryAccess())).items();
+        for (String item : in.split(" ")) b.check(shown.stream().filter(s -> s.is(Bench.stack(item, 1).getItem())).count() == 1, item + " is not shown once for slot " + slot + ": " + shown);
+        for (String item : out.split(" ")) b.check(shown.stream().noneMatch(s -> s.is(Bench.stack(item, 1).getItem())), item + " is shown for slot " + slot);
     }
 
     // ------------------------------------------------------------------ words
@@ -148,9 +192,9 @@ public final class PolishTests {
         have.add(dev.siliconics.quantum.Quantum.PELLET.get());
         var server = h.getLevel().getServer();
         Map<ResourceLocation, List<Item>> tables = new LinkedHashMap<>();
-        server.getResourceManager().listResources("loot_table", id -> id.getNamespace().equals(Siliconics.ID)).forEach((id, resource) -> {
-            boolean found = id.getPath().startsWith("loot_table/chests/")
-                    || FOUND_IN_RUINS.stream().anyMatch(ruin -> id.getPath().equals("loot_table/blocks/" + ruin + ".json"));
+        server.getResourceManager().listResources("loot_tables", id -> id.getNamespace().equals(Siliconics.ID)).forEach((id, resource) -> {
+            boolean found = id.getPath().startsWith("loot_tables/chests/")
+                    || FOUND_IN_RUINS.stream().anyMatch(ruin -> id.getPath().equals("loot_tables/blocks/" + ruin + ".json"));
             if (!found) return;
             try (Reader in = resource.openAsReader()) {
                 List<Item> items = new ArrayList<>();
@@ -164,8 +208,7 @@ public final class PolishTests {
 
         for (boolean grew = true; grew; ) {
             grew = false;
-            for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
-                Recipe<?> recipe = holder.value();
+            for (Recipe<?> recipe : server.getRecipeManager().getRecipes()) {
                 List<Ingredient> needs = new ArrayList<>();
                 List<Item> gives = new ArrayList<>();
                 if (recipe instanceof LithographyRecipe l) {
@@ -202,7 +245,7 @@ public final class PolishTests {
         if (!json.isJsonObject()) return;
         JsonObject o = json.getAsJsonObject();
         if (o.has("type") && o.get("type").getAsString().equals("minecraft:item") && o.has("name"))
-            out.add(BuiltInRegistries.ITEM.get(ResourceLocation.parse(o.get("name").getAsString())));
+            out.add(BuiltInRegistries.ITEM.get(new ResourceLocation(o.get("name").getAsString())));
         o.entrySet().forEach(e -> lootItems(e.getValue(), out));
     }
 
@@ -269,7 +312,7 @@ public final class PolishTests {
     private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) { return property.getName(state.getValue(property)); }
 
     private static void checkModel(String name, Set<String> wrong) {
-        ResourceLocation id = ResourceLocation.parse(name);
+        ResourceLocation id = new ResourceLocation(name);
         if (!id.getNamespace().equals(Siliconics.ID)) return;
         String path = "models/" + id.getPath() + ".json";
         if (!hasAsset(path)) {
@@ -282,7 +325,7 @@ public final class PolishTests {
         model.getAsJsonObject("textures").entrySet().forEach(e -> {
             JsonElement value = e.getValue().isJsonObject() ? e.getValue().getAsJsonObject().get("sprite") : e.getValue();
             if (value == null || value.getAsString().startsWith("#")) return;
-            ResourceLocation texture = ResourceLocation.parse(value.getAsString());
+            ResourceLocation texture = new ResourceLocation(value.getAsString());
             if (texture.getNamespace().equals(Siliconics.ID) && !hasAsset("textures/" + texture.getPath() + ".png"))
                 wrong.add("no texture " + texture.getPath() + " for " + name);
         });
@@ -307,7 +350,7 @@ public final class PolishTests {
         while (root != null && !Files.isDirectory(root.resolve("common/src/main/java"))) root = root.getParent();
         if (root == null) throw new IllegalStateException("the sources are not above the run directory");
         StringBuilder out = new StringBuilder();
-        for (String source : List.of("common/src/main/java", "neoforge/src/main/java")) {
+        for (String source : List.of("common/src/main/java", "forge/src/main/java")) {
             try (Stream<Path> files = Files.walk(root.resolve(source))) {
                 for (Path file : files.filter(f -> f.toString().endsWith(".java") && !f.getFileName().toString().endsWith("Tests.java")).toList())
                     out.append(Files.readString(file)).append('\n');
@@ -333,7 +376,7 @@ public final class PolishTests {
             if (!sound.has("subtitle") || !words.containsKey(sound.get("subtitle").getAsString())) wrong.add("no subtitle words for " + e.getKey());
             for (JsonElement variant : sound.getAsJsonArray("sounds")) {
                 String name = variant.isJsonObject() ? variant.getAsJsonObject().get("name").getAsString() : variant.getAsString();
-                ResourceLocation id = ResourceLocation.parse(name);
+                ResourceLocation id = new ResourceLocation(name);
                 if (id.getNamespace().equals(Siliconics.ID) && !hasAsset("sounds/" + id.getPath() + ".ogg")) wrong.add("no recording " + name);
             }
             // The cue's own declaration is one mention; a second one is a place that plays it.
@@ -344,8 +387,8 @@ public final class PolishTests {
 
     private static void tags(GameTestHelper h, Set<String> wrong) {
         var resources = h.getLevel().getServer().getResourceManager();
-        for (String folder : List.of("tags/block", "tags/item")) {
-            var registry = folder.endsWith("block") ? BuiltInRegistries.BLOCK : BuiltInRegistries.ITEM;
+        for (String folder : List.of("tags/blocks", "tags/items")) {
+            var registry = folder.endsWith("blocks") ? BuiltInRegistries.BLOCK : BuiltInRegistries.ITEM;
             var files = resources.listResourceStacks(folder, id -> true);
             files.forEach((file, stack) -> {
                 for (var resource : stack) {
@@ -356,7 +399,7 @@ public final class PolishTests {
                             if (value.startsWith("#siliconics:")) {
                                 ResourceLocation tag = Siliconics.id(folder + "/" + value.substring("#siliconics:".length()) + ".json");
                                 if (!files.containsKey(tag)) wrong.add(file + " names the tag " + value);
-                            } else if (value.startsWith("siliconics:") && !registry.containsKey(ResourceLocation.parse(value))) {
+                            } else if (value.startsWith("siliconics:") && !registry.containsKey(new ResourceLocation(value))) {
                                 wrong.add(file + " names " + value);
                             }
                         }
@@ -522,13 +565,13 @@ public final class PolishTests {
         h.runAfterDelay(60, () -> {
             b.check(heardAt(h, heard, Sounds.DRIVE_SEEK, A), "the hard drive did not tick when written");
             b.check(!heardAt(h, heard, Sounds.DRIVE_SEEK, C), "an SSD ticked");
-            spinning.bay().drives().getFirst().fail();
+            spinning.bay().drives().get(0).fail();
         });
         h.runAfterDelay(100, () -> {
             b.check(heardAt(h, heard, Sounds.DRIVE_FAIL, A), "no sound when the drive failed");
             b.check(heardAt(h, heard, Sounds.ALERT, A), "no alarm when the drive failed");
             CableEntity cable = b.bundle(A.south());
-            dev.siliconics.cable.CableBlock.breakPiece(h.getLevel(), cable, new CableEntity.Target(cable.strands().getFirst(), null, 0, cable.shape()), b.player, false);
+            dev.siliconics.cable.CableBlock.breakPiece(h.getLevel(), cable, new CableEntity.Target(cable.strands().get(0), null, 0, cable.shape()), b.player, false);
             b.check(heardAt(h, heard, Sounds.UNPLUG, A.south()), "no sound when the cable was pulled out");
             Sounds.HEARD.remove(ear);
             b.check(!Bench.hums(atLoad(h, C, 1)).contains(Sounds.COMPUTE_LOOP), "a computer at a quarter load is heard to calculate");
@@ -568,7 +611,7 @@ public final class PolishTests {
             be.setBlockState(block.defaultBlockState().setValue(MachineBlock.LIT, true));
             List<Sounds.Cue> hums = Bench.hums((Audible) be);
             b.check(!hums.isEmpty(), name + " is silent at work");
-            String other = heard.put(hums.getFirst(), name);
+            String other = heard.put(hums.get(0), name);
             b.check(other == null, name + " sounds like " + other);
         }
         h.succeed();
@@ -591,9 +634,9 @@ public final class PolishTests {
         b.check(!heardAt(h, heard, Sounds.PLUG, A) && heardAt(h, heard, Sounds.PLUG, C), "heard " + heard);
         Sounds.tell(b.player, Sounds.BOOP);
         b.check(heard.stream().noneMatch(p -> p.cue() == Sounds.BOOP), "the window of a silenced block answers aloud");
-        b.check(one.getUpdateTag(h.getLevel().registryAccess()).getBoolean("muted"), "clients are not told");
-        CompoundTag saved = one.saveCustomOnly(h.getLevel().registryAccess());
-        two.loadCustomOnly(saved, h.getLevel().registryAccess());
+        b.check(one.getUpdateTag().getBoolean("muted"), "clients are not told");
+        CompoundTag saved = one.saveWithoutMetadata();
+        two.load(saved);
         b.check(two.muted(), "it is forgotten when the world is saved");
         Bench.press(b.player, -3, buf -> {});
         b.check(!one.muted(), "a second click does not bring the sound back");
@@ -628,10 +671,9 @@ public final class PolishTests {
     /** The computer as a client has it that was told this load step. */
     private static TowerCase atLoad(GameTestHelper h, BlockPos pos, int step) {
         TowerCase tower = (TowerCase) h.getBlockEntity(pos);
-        var registries = h.getLevel().registryAccess();
-        CompoundTag tag = tower.saveCustomOnly(registries);
+        CompoundTag tag = tower.saveWithoutMetadata();
         tag.putInt("hum", step);
-        tower.loadCustomOnly(tag, registries);
+        tower.load(tag);
         return tower;
     }
 
@@ -734,7 +776,7 @@ public final class PolishTests {
         CableEntity cable = h.getLevel().getBlockEntity(at) instanceof CableEntity c ? c : null;
         Vec3 spot = Vec3.atCenterOf(at);
         if (cable != null && !cable.strands().isEmpty()) {
-            var box = cable.strands().getFirst().boxes().getFirst().bounds();
+            var box = cable.strands().get(0).boxes().get(0).bounds();
             spot = new Vec3(at.getX() + (box.x0() + box.x1()) / 32, at.getY() + box.y1() / 16, at.getZ() + (box.z0() + box.z1()) / 32);
         }
         return spot;
@@ -760,12 +802,12 @@ public final class PolishTests {
     /** A player with a name of their own who takes the mod's messages. */
     private static ServerPlayer join(GameTestHelper h, GameType mode) {
         var server = h.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "p" + UUID.randomUUID().toString().substring(0, 8)), false);
-        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        GameProfile cookie = new GameProfile(UUID.randomUUID(), "p" + UUID.randomUUID().toString().substring(0, 8));
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(mode);
         player.setPos(Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
         return player;

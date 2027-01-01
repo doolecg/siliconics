@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pnp",
+    "ese",
+    "ixi"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "e": {
+      "item": "siliconics:chip_elite"
+    },
+    "s": {
+      "item": "siliconics:switch_8"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "x": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "siliconics:switch_24"
+  }
+}

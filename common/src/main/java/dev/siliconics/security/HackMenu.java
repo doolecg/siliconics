@@ -1,5 +1,6 @@
 package dev.siliconics.security;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
@@ -9,9 +10,8 @@ import dev.siliconics.platform.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -66,11 +66,11 @@ public final class HackMenu extends SyncedMenu {
         buf.writeVarInt(page);
         buf.writeVarInt(count);
         List<Map.Entry<ResKey, Long>> shown = stored.subList(Math.min(stored.size(), page * PAGE_SIZE), Math.min(stored.size(), (page + 1) * PAGE_SIZE));
-        Keys keys = Keys.in(p.registryAccess());
+        Keys keys = Keys.in(p.level().registryAccess());
         buf.writeVarInt(shown.size());
         for (var e : shown) {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.stack(e.getKey(), 1));
-            ComponentSerialization.STREAM_CODEC.encode(buf, keys.name(e.getKey()));
+            GameCodecs.STACK_STREAM.encode(buf, keys.shown(e.getKey()));
+            GameCodecs.TEXT_STREAM.encode(buf, keys.name(e.getKey()));
             buf.writeVarLong(e.getValue());
             buf.writeInt(e.getKey().hashCode());
         }
@@ -87,7 +87,7 @@ public final class HackMenu extends SyncedMenu {
         page = buf.readVarInt();
         pages = buf.readVarInt();
         List<Entry> in = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Entry(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readInt()));
+        for (int i = buf.readVarInt(); i > 0; i--) in.add(new Entry(GameCodecs.STACK_STREAM.decode(buf), GameCodecs.TEXT_STREAM.decode(buf), buf.readVarLong(), buf.readInt()));
         entries = in;
     }
 

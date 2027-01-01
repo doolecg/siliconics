@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "siliconics:block/machine/stocking_bus",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "siliconics:block/machine/stocking_bus",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "siliconics:block/machine/stocking_bus"
+    },
+    "facing=south": {
+      "model": "siliconics:block/machine/stocking_bus",
+      "y": 180
+    },
+    "facing=up": {
+      "model": "siliconics:block/machine/stocking_bus",
+      "gtceu:z": 180,
+      "x": 270
+    },
+    "facing=west": {
+      "model": "siliconics:block/machine/stocking_bus",
+      "y": 270
+    }
+  }
+}

@@ -17,6 +17,7 @@ import java.util.Locale;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.MapColor;
 
@@ -33,6 +34,8 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
     private boolean world() { return menu.disk().is(Pockets.DISK.get()); }
     private boolean fills() { return !menu.disk().isEmpty() && !world(); }
     private Pocket held() { return menu.lost ? null : menu.disk().get(Pockets.WORLD.get()); }
+
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index == 0 ? List.of(Text.of("fits.disk")) : List.of(); }
 
     @Override protected void build() {
         light(Text.of("light.power"), () -> menu.stored <= 0 ? Theme.Level.OFF : fine() ? Theme.Level.QUANTUM : Theme.Level.WARN, () -> List.of(energy()));
@@ -86,7 +89,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
         if (!fills()) Theme.text(g, font, Text.of("loader.height", p == null ? menu.height : p.height()), TEXT_X, HEIGHT_Y + 2, Theme.TEXT);
         if (menu.cost > 0 && world()) Theme.text(g, font, Theme.fit(font, Text.of("loader.cost", Text.brief(menu.cost)), WIDE - 1), LEFT + 1, ABOVE, menu.stored >= menu.cost ? Theme.DIM : Theme.WARN);
         if (menu.disk().isEmpty() && menu.computer) Theme.text(g, font, Theme.fit(font, Text.of("loader.fetch"), WIDE - 1), LEFT + 1, ABOVE, Theme.DIM);
-        if (Disks.set(menu.disk()) instanceof Component set) {
+        if ((Object) Disks.set(menu.disk()) instanceof Component set) {
             Theme.text(g, font, Theme.fit(font, set, wide), TEXT_X, HEIGHT_Y + 1, Theme.QUANTUM);
             Theme.text(g, font, Text.of("loader.qubits", Text.count(Disks.qubits(menu.disk()))), LEFT + 1, QUBITS_Y + 2, Theme.TEXT);
             Theme.text(g, font, Theme.fit(font, brings(), WIDE - 1), LEFT + 1, ABOVE, Theme.DIM);
@@ -101,7 +104,7 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
         int qubits = Disks.qubits(disk);
         if (disk.is(Pockets.GROWTH_DISK.get())) return Text.of("loader.growth", Text.number(PadGrowth.times(qubits, menu.upgrades().speed())));
         if (disk.is(Pockets.MOB_DISK.get())) return Text.of("loader.mobs", Text.count(qubits / Pockets.PAD_QUBITS_PER_MOB.get()), Text.number(menu.upgrades().ticks(Pockets.PAD_SECONDS.get() * 20) / 20.0));
-        if (disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return Component.literal(to.pos().toShortString());
+        if ((Object) disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) return Component.literal(to.pos().toShortString());
         double percent = menu.share * 100;
         return Text.of("loader.share", percent < 10 ? Text.number(percent) : Math.round(percent));
     }

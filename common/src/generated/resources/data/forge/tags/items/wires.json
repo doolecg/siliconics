@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "#forge:wires/copper",
+      "required": false
+    }
+  ]
+}

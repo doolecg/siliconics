@@ -1,5 +1,7 @@
 package dev.siliconics.client.automation;
 
+import dev.siliconics.core.Maths;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.UnknownItem;
@@ -56,13 +58,13 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         name.setValue(typed);
         name.setResponder(text -> {
             unknown = false;
-            suggest = Suggest.filter(text.strip().toLowerCase(Locale.ROOT), this::add, font, name.getX(), name.getY() - 1, name.getBottom() + 1, width - 2, height - 2);
+            suggest = Suggest.filter(text.strip().toLowerCase(Locale.ROOT), this::add, font, name.getX(), name.getY() - 1, name.getY() + name.getHeight() + 1, width - 2, height - 2);
         });
         button(FIELD_X + FIELD_W + Layout.SPLIT, FIELD_Y, ADD, Layout.BUTTON, Text.of("filter.add"), this::add).usable(() -> !name.getValue().isBlank() && menu.filter.lines().size() < Filter.LINES);
         for (int i = 0; i < FilterMenu.ROWS; i++) {
             int row = i, y = INNER_Y + i * FilterMenu.ROW + 1;
             button(RULE_X, y, RULE, Layout.BUTTON, Component.empty(), () -> menu.send(FilterMenu.NOT, buf -> buf.writeVarInt(row + scroll)))
-                    .label(() -> line(row) == null ? Component.empty() : line(row).not() ? Text.of("filter.not").copy().withColor(Theme.WARN) : Text.of("filter.allow").copy().withColor(Theme.OK))
+                    .label(() -> line(row) == null ? Component.empty() : line(row).not() ? Text.of("filter.not").copy().withStyle(s -> s.withColor(Theme.WARN)) : Text.of("filter.allow").copy().withStyle(s -> s.withColor(Theme.OK)))
                     .tip(() -> List.of(Text.of(line(row) != null && line(row).not() ? "filter.not.tip" : "filter.allow.tip"))).shown(() -> line(row) != null);
             button(CROSS_X, y, Layout.BUTTON, Layout.BUTTON, Component.literal("x"), () -> menu.send(FilterMenu.REMOVE, buf -> buf.writeVarInt(row + scroll))).danger()
                     .tip(() -> List.of(Text.of("filter.remove"))).shown(() -> line(row) != null);
@@ -87,8 +89,8 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
     private void add(String word) {
         ItemStack example = menu.example();
         // The example may have data of its own, such as an enchantment, which its id does not tell.
-        boolean itself = name.getValue().isBlank() && !example.isEmpty() && FilterMenu.read(word) instanceof Filter.Line line && !line.keys().isEmpty()
-                && line.keys().getFirst().equals(ResKey.item(BuiltInRegistries.ITEM.getKey(example.getItem()).toString()));
+        boolean itself = name.getValue().isBlank() && !example.isEmpty() && (Object) FilterMenu.read(word) instanceof Filter.Line line && !line.keys().isEmpty()
+                && line.keys().get(0).equals(ResKey.item(BuiltInRegistries.ITEM.getKey(example.getItem()).toString()));
         if (itself) menu.send(FilterMenu.ADD_EXAMPLE);
         else menu.send(FilterMenu.ADD, buf -> buf.writeUtf(word, Filter.LONGEST));
         name.setValue("");
@@ -98,17 +100,18 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
 
     @Override protected void containerTick() {
         super.containerTick();
-        scroll = Math.clamp(scroll, 0, Math.max(0, menu.filter.lines().size() - FilterMenu.ROWS));
+        scroll = Maths.clamp(scroll, 0, Math.max(0, menu.filter.lines().size() - FilterMenu.ROWS));
         ItemStack now = menu.example();
-        if (ItemStack.isSameItemSameComponents(now, offered)) return;
+        if (ItemStack.isSameItemSameTags(now, offered)) return;
         offered = now.copy();
         suggest = null;
         name.setValue("");
         if (!now.isEmpty()) offer();
     }
     private void offer() {
-        ResKey holds = Platform.GET.fluidIn(minecraft.player.registryAccess(), offered);
-        suggest = Suggest.example(offered, holds, this::add, font, name.getX(), name.getY() - 1, name.getBottom() + 1, width - 2, height - 2);
+        ResKey holds = Keys.marked(offered);
+        if (holds == null) holds = Platform.GET.fluidIn(minecraft.player.level().registryAccess(), offered);
+        suggest = Suggest.example(offered, holds, this::add, font, name.getX(), name.getY() - 1, name.getY() + name.getHeight() + 1, width - 2, height - 2);
     }
 
     @Override public List<Drop> drops() { return FilterScreens.drops(menu, window()); }
@@ -135,27 +138,28 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         if (menu.getCarried().isEmpty() && !offered.isEmpty() && event.isLeftMouse() && over(LEFT, FilterMenu.ADD_Y, Layout.SLOT, Layout.SLOT)) { offer(); return true; }
         return super.mouseClicked(event.x(), event.y(), event.button());
     }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         if (suggest != null && suggest.over(x, y)) { suggest.scroll(scrollY); return true; }
         if (over(LEFT, FilterMenu.LINES_Y, WIDE, FilterMenu.LINES_H)) {
-            scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.filter.lines().size() - FilterMenu.ROWS));
+            scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, menu.filter.lines().size() - FilterMenu.ROWS));
             return true;
         }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
+        return super.mouseScrolled(x, y, scrollY);
     }
 
     // ------------------------------------------------------------------ drawing
     private Look look(Filter.Line line) {
         return looks.computeIfAbsent(line, l -> {
-            Keys keys = Keys.in(minecraft.player.registryAccess());
+            Keys keys = Keys.in(minecraft.player.level().registryAccess());
             Component name = FilterItem.name(keys, l);
-            if (!l.keys().isEmpty()) return new Look(keys.shown(l.keys().getFirst()), name, Text.of(switch (l.keys().getFirst().kind()) { case ITEM -> "filter.item"; case FLUID -> "filter.fluid"; case GAS -> "filter.chemical"; }), Component.empty());
-            return new Look(first(l), name, Text.of(l.mod() ? "filter.mod" : "filter.tag"), Suggest.count(l.text()));
+            if (!l.keys().isEmpty()) return new Look(keys.shown(l.keys().get(0)), name, Text.of(switch (l.keys().get(0).kind()) { case ITEM -> "filter.item"; case FLUID -> "filter.fluid"; case GAS -> "filter.chemical"; }), Component.empty());
+            return new Look(first(keys, l), name, Text.of(l.mod() ? "filter.mod" : "filter.tag"), Suggest.count(l.text()));
         });
     }
     /** How wide a name may be before the word for its kind. */
     private int room(Look look) { return RULE_X - 2 * Layout.GAP - font.width(look.kind) - NAME_X; }
-    private static ItemStack first(Filter.Line line) {
+    private static ItemStack first(Keys keys, Filter.Line line) {
         if (line.mod()) {
             String mod = line.text().substring(1);
             return BuiltInRegistries.ITEM.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(mod) && !(i instanceof UnknownItem)).map(ItemStack::new).filter(s -> !s.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
@@ -164,7 +168,7 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         if (id == null) return ItemStack.EMPTY;
         var items = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, id));
         if (items.isPresent() && items.get().size() > 0) return new ItemStack(items.get().get(0).value());
-        return BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).flatMap(t -> t.stream().map(f -> new ItemStack(f.value().getBucket())).filter(s -> !s.isEmpty()).findFirst()).orElse(ItemStack.EMPTY);
+        return BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, id)).flatMap(t -> t.stream().findFirst()).map(f -> keys.shown(ResKey.fluid(BuiltInRegistries.FLUID.getKey(f.value()).toString()))).orElse(ItemStack.EMPTY);
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -177,7 +181,7 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
             int y = INNER_Y + i * FilterMenu.ROW;
             Look look = look(line);
             if (over(INNER_X, y, INNER_W, FilterMenu.ROW)) g.fill(INNER_X, y, INNER_X + INNER_W, y + FilterMenu.ROW, Theme.PLATE);
-            if (!look.icon.isEmpty()) g.fakeItem(look.icon, INNER_X + 2, y);
+            if (!look.icon.isEmpty() && !FluidPicture.marked(g, look.icon, INNER_X + 2, y)) g.fakeItem(look.icon, INNER_X + 2, y);
             Theme.textRight(g, font, look.kind, RULE_X - Layout.GAP, y + 4, Theme.MUTED);
             Theme.text(g, font, Theme.fit(font, look.name, room(look)), NAME_X, y + 4, Theme.TEXT);
         }

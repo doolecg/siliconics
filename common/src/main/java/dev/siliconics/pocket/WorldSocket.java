@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.Config;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
@@ -110,7 +111,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         @Override public boolean canWait() { return true; }
         @Override public double wants() {
             if (card().isEmpty() || energy.stored() >= 10 * CardItem.fePerTick(card())) return 0;
-            return block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to && to.insert(1, false) > 0 ? CardItem.fePerTick(card()) * PowerGrid.WATTS_PER_FE.get() : 0;
+            return (Object) block() instanceof Platform.Neighbour at && (Object) at.energy() instanceof EnergyPort to && to.insert(1, false) > 0 ? CardItem.fePerTick(card()) * PowerGrid.WATTS_PER_FE.get() : 0;
         }
         @Override public void powered(double watts) {
             long whole = wholeFe(watts);
@@ -155,7 +156,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         @Override public int priority(Recipe recipe) { return WorldSocket.this.priority(); }
         @Override public boolean send(Network network, Recipe recipe) {
             if (recipes().stream().noneMatch(r -> r.id().equals(recipe.id()) && r.maker().equalsIgnoreCase(recipe.maker()))) return false;
-            List<ResAmount> in = recipe.inputs().stream().map(i -> new ResAmount(i.options().getFirst(), i.count())).toList();
+            List<ResAmount> in = recipe.inputs().stream().map(i -> new ResAmount(i.options().get(0), i.count())).toList();
             // Two sets of several things could leave a machine with all of one and none of the other.
             if (in.size() > 1 && in.stream().anyMatch(a -> tray.count(a.key()) > 0) || !tray.addAll(in)) return false;
             wake(1);
@@ -233,7 +234,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
     /** Gives the block what has come in. */
     private void feed() {
-        if (energy.stored() > 0 && !card().isEmpty() && block() instanceof Platform.Neighbour at && at.energy() instanceof EnergyPort to) EnergyPort.move(energy, to, CardItem.fePerTick(card()));
+        if (energy.stored() > 0 && !card().isEmpty() && (Object) block() instanceof Platform.Neighbour at && (Object) at.energy() instanceof EnergyPort to) EnergyPort.move(energy, to, CardItem.fePerTick(card()));
     }
 
     // ------------------------------------------------------------------ moving
@@ -403,7 +404,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         if (cable.getLevel() == null) return out;
         if (!card().isEmpty()) out.add(card().copy());
         Keys keys = Keys.in(cable.getLevel().registryAccess());
-        ItemStack socket = super.drops(careful).getFirst();
+        ItemStack socket = super.drops(careful).get(0);
         TrayDrops.add(keys, tray.held(), socket, out);
         if (dropSocket || socket.has(Automation.TRAY_CONTENTS.get())) out.add(socket);
         return out;
@@ -449,7 +450,7 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
         beside = null;
         samples = in.read("samples", GraphCodecs.KEY.listOf()).orElse(List.of());
         tray.set(in.read("tray", Tray.CODEC).orElse(Map.of()));
-        card.getItems().set(0, in.read("card", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        SlotList.items(card).set(0, in.read("card", ItemStack.CODEC).orElse(ItemStack.EMPTY));
         energy.load(in);
     }
 

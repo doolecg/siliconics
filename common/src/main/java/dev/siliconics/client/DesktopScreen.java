@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.TextField;
 import dev.siliconics.client.ui.Theme;
@@ -50,8 +51,8 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         this.wide = wide;
         this.high = high;
     }
-    private static int wide(int width) { return Math.max(Layout.share(width) - SIDES, Math.clamp(width - SIDES - 2 * CASE, NARROWEST, WIDTH)); }
-    private static int high(int height) { return Math.max(Layout.share(height) - ENDS, Math.clamp(height - ENDS - 4, LOWEST, HEIGHT)); }
+    private static int wide(int width) { return Math.max(Layout.share(width) - SIDES, Maths.clamp(width - SIDES - 2 * CASE, NARROWEST, WIDTH)); }
+    private static int high(int height) { return Math.max(Layout.share(height) - ENDS, Maths.clamp(height - ENDS - 4, LOWEST, HEIGHT)); }
 
     // ------------------------------------------------------------------ for the programs
     UiButton put(int x, int y, int w, int h, Component label, Runnable press) { return button(x, y, w, h, label, press); }
@@ -159,7 +160,8 @@ final class DesktopScreen extends PcScreen<DesktopMenu> {
         if (app != null) app.released();
         return super.mouseReleased(event.x(), event.y(), event.button());
     }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) { return active() && app.scrolled(x, y, scrollX, scrollY) || super.mouseScrolled(x, y, scrollX, scrollY); }
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0; return active() && app.scrolled(x, y, scrollX, scrollY) || super.mouseScrolled(x, y, scrollY); }
 
     // ------------------------------------------------------------------ drawing
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {

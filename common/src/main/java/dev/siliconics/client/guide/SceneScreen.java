@@ -1,5 +1,6 @@
 package dev.siliconics.client.guide;
 
+import dev.siliconics.core.Maths;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.client.ui.UiButton;
@@ -34,7 +35,7 @@ final class SceneScreen extends Screen {
 
     /** @param item what was pointed at, or empty when the scene was opened from its page */
     SceneScreen(GuideIndex book, List<String> scenes, ItemStack item, @Nullable Screen parent) {
-        super(Component.translatable(book.scenes().get(scenes.getFirst()).title()));
+        super(Component.translatable(book.scenes().get(scenes.get(0)).title()));
         this.book = book;
         this.scenes = scenes;
         this.item = item;
@@ -70,10 +71,16 @@ final class SceneScreen extends Screen {
     @Override public void onClose() { minecraft.setScreen(parent); }
 
     // ------------------------------------------------------------------ drawing
-    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(gui, mouseX, mouseY, partialTick);
+    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        background(gui, mouseX, mouseY, partialTick);
+        super.render(gui, mouseX, mouseY, partialTick);
+    }
+
+    /** On this version a screen draws its own background, before its widgets. */
+    private void background(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        renderBackground(gui);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
-        partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        partial = minecraft.getFrameTime();
         g.fill(0, 0, width, height, SHADE);
         double[] mark = player.view(g, font, 0, HEAD, width, height - HEAD - FOOT, partial);
         g.nextStratum();
@@ -102,8 +109,8 @@ final class SceneScreen extends Screen {
         if (mark != null) {
             // On the side with more room, and above the block, so that it covers as little of the scene as it can.
             boolean right = mark[0] < width / 2.0 + 1;
-            x = (int) Math.clamp(right ? mark[0] + width / 8.0 : mark[0] - width / 8.0 - w, MARGIN, width - MARGIN - w);
-            y = (int) Math.clamp(mark[1] - height / 5.0 - h, HEAD + 4, height - FOOT - h - 4);
+            x = (int) Maths.clamp(right ? mark[0] + width / 8.0 : mark[0] - width / 8.0 - w, MARGIN, width - MARGIN - w);
+            y = (int) Maths.clamp(mark[1] - height / 5.0 - h, HEAD + 4, height - FOOT - h - 4);
             ScenePlayer.pointer(g, mark, right ? x : x + w, y + h - 1);
         }
         g.fill(x, y, x + w, y + h, BOX);
@@ -147,7 +154,8 @@ final class SceneScreen extends Screen {
         return true;
     }
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) { MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button); turning = false; return super.mouseReleased(event.x(), event.y(), event.button()); }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) { player.zoom(scrollY); return true; }
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0; player.zoom(scrollY); return true; }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);

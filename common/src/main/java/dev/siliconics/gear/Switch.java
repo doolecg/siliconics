@@ -129,7 +129,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         Map<String, String> named = new HashMap<>();
         labels.forEach((port, text) -> named.put(Integer.toString(port), text));
         out.store("labels", LABELS, named);
@@ -137,7 +137,7 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     @Override public void load(ValueInput in) {
         super.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         labels.clear();
         in.read("labels", LABELS).ifPresent(m -> m.forEach((port, text) -> labels.put(Integer.parseInt(port), text)));
     }

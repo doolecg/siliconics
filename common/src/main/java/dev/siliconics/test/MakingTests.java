@@ -27,12 +27,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import dev.siliconics.mc.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import dev.siliconics.mc.SingleRecipeInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -84,10 +83,10 @@ final class MakingTests {
         h.assertTrue(count == 0 ? s.isEmpty() : s.is(Bench.stack(item, 1).getItem()) && s.getCount() == count, what + ": slot " + slot + " holds " + s);
     }
 
-    private static <I extends RecipeInput, T extends Recipe<I>> ItemStack made(GameTestHelper h, RecipeType<T> type, I input) {
+    private static <I extends net.minecraft.world.Container, T extends Recipe<I>> ItemStack made(GameTestHelper h, RecipeType<T> type, I input) {
         var found = h.getLevel().getRecipeManager().getRecipeFor(type, input, h.getLevel());
         h.assertTrue(found.isPresent(), "no recipe takes " + input.getItem(0));
-        return found.get().value().assemble(input, h.getLevel().registryAccess());
+        return found.get().assemble(input, h.getLevel().registryAccess());
     }
 
     private static void chainMakesChip(GameTestHelper h) {
@@ -293,12 +292,12 @@ final class MakingTests {
         b.energy(A, 10_000);
         h.runAfterDelay(100, () -> {
             var registries = h.getLevel().registryAccess();
-            var copy = (Lithography) BlockEntity.loadStatic(m.getBlockPos(), m.getBlockState(), m.saveWithFullMetadata(registries), registries);
+            var copy = (Lithography) BlockEntity.loadStatic(m.getBlockPos(), m.getBlockState(), m.saveWithFullMetadata());
             holds(h, copy, Lithography.WAFER, "wafer", 2, "the wafers");
             holds(h, copy, Lithography.MASK, "mask_basic", 1, "the mask");
             b.same(stored(copy), stored(m), "energy");
             h.assertTrue(copy.progress() > 0.3 && copy.progress() == m.progress(), "work done: " + copy.progress() + " of " + m.progress());
-            var burning = (Generator) BlockEntity.loadStatic(g.getBlockPos(), g.getBlockState(), g.saveWithFullMetadata(registries), registries);
+            var burning = (Generator) BlockEntity.loadStatic(g.getBlockPos(), g.getBlockState(), g.saveWithFullMetadata());
             holds(h, burning, Generator.FUEL, "minecraft:coal", 2, "the fuel");
             h.assertTrue(burning.flame() > 0 && burning.flame() == g.flame(), "the burning coal: " + burning.flame() + " of " + g.flame());
             h.succeed();
@@ -434,7 +433,7 @@ final class MakingTests {
         var recipe = h.getLevel().getRecipeManager().byKey(id);
         if (recipe.isEmpty()) return 0;
         int sum = 0;
-        for (Ingredient i : recipe.get().value().getIngredients()) if (!i.isEmpty()) sum += diamonds(h, i.getItems()[0].getItem());
+        for (Ingredient i : recipe.get().getIngredients()) if (!i.isEmpty()) sum += diamonds(h, i.getItems()[0].getItem());
         return sum;
     }
 
@@ -445,7 +444,7 @@ final class MakingTests {
         h.succeed();
     }
 
-    private static void press(Bench b, Lithography machine, int action, java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> more) {
+    private static void press(Bench b, Lithography machine, int action, java.util.function.Consumer<dev.siliconics.mc.RegistryFriendlyByteBuf> more) {
         b.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(machine.getBlockPos()));
         b.player.containerMenu = machine.createMenu(1, b.player.getInventory(), b.player);
         dev.siliconics.Packets.receive(new dev.siliconics.Packets.ToServer("menu", dev.siliconics.Packets.pack(b.h.getLevel().registryAccess(), buf -> {

@@ -26,8 +26,11 @@ A recipe file teaches your network how to make something, so that you can order 
 
 Switch to Processing and type the machine group of its [machine card](page:machine_card).
 
-- Right-click a slot with a full bucket for its fluid.
+- Click a slot with a full bucket for its fluid. Right-click for the bucket itself.
+- Scroll over a slot to change its amount. Middle-click it to type a number. That key can be changed in Controls.
 - Sneak and right-click an input that comes back, such as a mould. It gets a gold frame, and a job needs only one.
+- There is room for 81 inputs and 27 outputs. Use the bar under the clear button to see them all.
+- Press Scale to make the whole recipe larger or smaller. Inputs with a gold frame stay the same.
 - Leave out results that only come now and then. They are stored anyway.
 
 ## Change one

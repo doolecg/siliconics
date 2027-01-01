@@ -86,7 +86,7 @@ public final class Occupancy {
         List<Aabb> components = parts.get(new End(cell, side));
         if (components == null) return 0;
         // The mounting plate sets the plug depth. Details such as lights are only obstacles.
-        Aabb mountingPlate = components.getFirst();
+        Aabb mountingPlate = components.get(0);
         return switch (side) {
             case WEST -> mountingPlate.x1();
             case EAST -> 16 - mountingPlate.x0();

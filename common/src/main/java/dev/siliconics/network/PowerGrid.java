@@ -1,5 +1,6 @@
 package dev.siliconics.network;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Config;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
@@ -69,7 +70,7 @@ public final class PowerGrid {
                 }
             }
             double have = taken + g.carry, first = g.first / WATTS_PER_FE.get(), later = fe - first;
-            double share = first <= 0 ? 1 : Math.min(1, have / first), rest = later <= 0 ? 0 : Math.clamp((have - first) / later, 0, 1);
+            double share = first <= 0 ? 1 : Math.min(1, have / first), rest = later <= 0 ? 0 : Maths.clamp((have - first) / later, 0, 1);
             g.carry = Math.max(0, have - fe);
             for (var draw : g.draws.entrySet()) draw.getKey().got += draw.getValue() * (draw.getKey().canWait() ? rest : share);
             if (g.filling > 0) fill(g);

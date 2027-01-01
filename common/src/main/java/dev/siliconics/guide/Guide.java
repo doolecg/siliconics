@@ -1,5 +1,6 @@
 package dev.siliconics.guide;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Packets;
@@ -39,11 +40,11 @@ public final class Guide {
         Packets.onServer(RECIPES, (player, buf) -> {
             if (!mayAsk(player)) return;
             boolean byId = buf.readBoolean();
-            ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
+            ResourceLocation id = GameCodecs.ID_STREAM.decode(buf);
             var cards = GuideRecipes.cards(player.level().getServer(), byId, id);
             Packets.send(player, RECIPES, out -> {
                 out.writeBoolean(byId);
-                ResourceLocation.STREAM_CODEC.encode(out, id);
+                GameCodecs.ID_STREAM.encode(out, id);
                 GuideRecipes.write(out, cards);
             });
         });

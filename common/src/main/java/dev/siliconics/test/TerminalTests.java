@@ -1,7 +1,10 @@
 package dev.siliconics.test;
 
+import net.minecraft.resources.RegistryOps;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Keys;
 import dev.siliconics.Packets;
+import dev.siliconics.Shortcut;
 import dev.siliconics.UnknownItem;
 import dev.siliconics.automation.RecipeStick;
 import dev.siliconics.cable.CableEntity;
@@ -18,6 +21,8 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.core.terminal.Mirror;
 import dev.siliconics.network.CraftRunner;
 import dev.siliconics.network.NetDevice;
+import dev.siliconics.terminal.Draft;
+import dev.siliconics.terminal.Ghost;
 import dev.siliconics.terminal.TerminalAccess;
 import dev.siliconics.terminal.TerminalDevice;
 import dev.siliconics.terminal.TerminalMenu;
@@ -25,28 +30,59 @@ import dev.siliconics.terminal.TerminalWire;
 import dev.siliconics.terminal.Terminals;
 import dev.siliconics.terminal.ViewFilterCard;
 import dev.siliconics.terminal.WarningMonitorBlock.Alarm;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 final class TerminalTests {
     private TerminalTests() {}
 
+    /** The keys themselves live on the client, so what is checked is the table they are made from and the words for them. */
+    private static void everyKeyHasItsNameAndButton(GameTestHelper h) {
+        Set<String> ids = new HashSet<>();
+        List<String> bad = new ArrayList<>();
+        for (Shortcut s : Shortcut.values()) if (!ids.add(s.id)) bad.add("two keys are called " + s.id);
+        for (Shortcut s : Shortcut.values()) {
+            boolean middle = s == Shortcut.CRAFT || s == Shortcut.AMOUNT;
+            int code = middle ? InputConstants.MOUSE_BUTTON_MIDDLE : s == Shortcut.GUIDE_ITEM ? InputConstants.KEY_G : s == Shortcut.PRACTICE ? InputConstants.KEY_H : 0;
+            if (s.mouse != middle || s.code != code) bad.add(s.id + " starts as something else");
+        }
+        for (String language : List.of("en_gb", "en_us")) {
+            String words;
+            try (InputStream in = TerminalTests.class.getResourceAsStream("/assets/siliconics/lang/" + language + ".json")) {
+                words = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            for (Shortcut s : Shortcut.values()) if (!words.contains("\"" + s.key() + "\"")) bad.add(language + " has no text for " + s.id);
+            // One group, and it has its name.
+            if (words.split("\"key\\.category\\.", -1).length != 2 || !words.contains("\"key.category.siliconics.main\"")) bad.add(language + " has not one group of keys");
+        }
+        h.assertTrue(bad.isEmpty(), String.join(", ", bad));
+        h.succeed();
+    }
+
     static void register() {
+        SharedGameTests.add("everyKeyHasItsNameAndButton", 20, TerminalTests::everyKeyHasItsNameAndButton);
         SharedGameTests.add("terminalListFollowsTheNetwork", 80, TerminalTests::terminalListFollowsTheNetwork);
         SharedGameTests.add("lastStackGoesToOnePlayer", 80, TerminalTests::lastStackGoesToOnePlayer);
         SharedGameTests.add("clicksTakeAndPut", 80, TerminalTests::clicksTakeAndPut);
@@ -77,6 +113,18 @@ final class TerminalTests {
         SharedGameTests.add("unpoweredTerminalGivesNothing", 100, TerminalTests::unpoweredTerminalGivesNothing);
         SharedGameTests.add("viewCardLimitsTheList", 40, TerminalTests::viewCardLimitsTheList);
         SharedGameTests.add("samplesStaySmall", 40, TerminalTests::samplesStaySmall);
+        SharedGameTests.add("sampleAmountsAreSet", 80, TerminalTests::sampleAmountsAreSet);
+        SharedGameTests.add("sampleAmountsNeedTheRightAndARecipe", 80, TerminalTests::sampleAmountsNeedTheRightAndARecipe);
+        SharedGameTests.add("everySampleTakesAnAmount", 80, TerminalTests::everySampleTakesAnAmount);
+        SharedGameTests.add("onlySamplesInViewAreActive", 40, TerminalTests::onlySamplesInViewAreActive);
+        SharedGameTests.add("oldDraftKeepsItsOutputs", 40, TerminalTests::oldDraftKeepsItsOutputs);
+        SharedGameTests.add("oldStickKeepsItsOutputs", 80, TerminalTests::oldStickKeepsItsOutputs);
+        SharedGameTests.add("recipeScales", 80, TerminalTests::recipeScales);
+        SharedGameTests.add("scalingNeedsTheRight", 80, TerminalTests::scalingNeedsTheRight);
+        SharedGameTests.add("largestRecipeFitsInAMessage", 80, TerminalTests::largestRecipeFitsInAMessage);
+        SharedGameTests.add("longRecipeIsMade", 600, TerminalTests::longRecipeIsMade);
+        SharedGameTests.add("samplesFromBeforeAmountsLoad", 20, TerminalTests::samplesFromBeforeAmountsLoad);
+        SharedGameTests.add("wheelStepsToWholeAmounts", 20, TerminalTests::wheelStepsToWholeAmounts);
         SharedGameTests.add("deadPlayerTakesNothing", 80, TerminalTests::deadPlayerTakesNothing);
         SharedGameTests.add("stickNeedsTheCraftRight", 80, TerminalTests::stickNeedsTheCraftRight);
         SharedGameTests.add("terminalContentsSurviveASave", 80, TerminalTests::terminalContentsSurviveASave);
@@ -127,7 +175,7 @@ final class TerminalTests {
             who.player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(device.pos().above()));
             menu = new TerminalMenu(containers++, who.player.getInventory(), device, (to, data) -> {
                 packets++;
-                TerminalWire.read(Packets.unpack(to.registryAccess(), data), seen);
+                TerminalWire.read(Packets.unpack(to.level().registryAccess(), data), seen);
             });
             who.player.containerMenu = menu;
         }
@@ -274,8 +322,8 @@ final class TerminalTests {
                 d.b.check(o.carried().is(UnknownItem.ITEM.get()), "took " + o.carried());
                 d.b.check(gone.equals(keys.of(o.carried())), "the item does not remember what it was");
                 d.b.same(d.count(gone), 36, "unknown items left");
-                ItemStack saved = ItemStack.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
-                        ItemStack.CODEC.encodeStart(h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), o.carried()).getOrThrow()).getOrThrow();
+                ItemStack saved = ItemStack.CODEC.parse(RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, h.getLevel().registryAccess()),
+                        ItemStack.CODEC.encodeStart(RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, h.getLevel().registryAccess()), o.carried()).getOrThrow(false, e -> {})).getOrThrow(false, e -> {});
                 d.b.check(gone.equals(keys.of(saved)), "the item does not remember what it was after saving");
                 o.click(-1, 0, false);
                 d.b.check(o.carried().isEmpty(), "the unknown items were not put back");
@@ -462,8 +510,8 @@ final class TerminalTests {
                     h.runAfterDelay(10, () -> {
                         List<dev.siliconics.terminal.Jobs.Row> rows = o.menu.jobRows();
                         d.b.same(rows.size(), 1, "jobs listed");
-                        d.b.check(rows.getFirst().reason() == Job.Reason.WAITING_FOR_MACHINE, "state is " + rows.getFirst().reason());
-                        int id = rows.getFirst().id();
+                        d.b.check(rows.get(0).reason() == Job.Reason.WAITING_FOR_MACHINE, "state is " + rows.get(0).reason());
+                        int id = rows.get(0).id();
                         o.send(TerminalMenu.CANCEL_JOB, buf -> buf.writeVarInt(id));
                         h.runAfterDelay(5, () -> {
                             d.b.same(d.count("minecraft:oak_log"), 10, "logs after cancelling");
@@ -505,7 +553,8 @@ final class TerminalTests {
         d.ready(() -> {
             d.put("minecraft:wheat", 64 * 3);
             Open o = d.open(d.b);
-            var rows = List.of(List.of(Items.WHEAT, Items.BREAD, 1), List.of(Items.SUGAR_CANE, Items.PAPER, 3), List.of(Items.WHEAT, Items.BREAD, 1));
+            // Not sugar cane, as GregTech takes the recipe for paper away.
+            var rows = List.of(List.of(Items.WHEAT, Items.BREAD, 1), List.of(Items.SNOW_BLOCK, Items.SNOW, 6), List.of(Items.WHEAT, Items.BREAD, 1));
             for (var row : rows) {
                 for (int i = 0; i < 3; i++) o.grid(i, new ItemStack((net.minecraft.world.item.Item) row.get(0)));
                 o.result(ClickType.PICKUP);
@@ -575,8 +624,8 @@ final class TerminalTests {
             var inside = net.minecraft.core.NonNullList.withSize(4, ItemStack.EMPTY);
             inside.set(0, Bench.stack("hdd", 1));
             var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, h.getLevel().registryAccess());
-            net.minecraft.world.ContainerHelper.saveAllItems(out.tag(), inside, true, out.registries());
-            full.set(dev.siliconics.rack.Rack.UNIT.get(), net.minecraft.world.item.component.CustomData.of(out.buildResult()));
+            net.minecraft.world.ContainerHelper.saveAllItems(out.tag(), inside, true);
+            full.set(dev.siliconics.rack.Rack.UNIT.get(), dev.siliconics.mc.CustomData.of(out.buildResult()));
             String[] around = {"minecraft:netherite_scrap", "chip_elite", "minecraft:netherite_scrap", "minecraft:iron_ingot", null, "minecraft:iron_ingot", "minecraft:netherite_scrap", "network_chip", "minecraft:netherite_scrap"};
             for (int i = 0; i < around.length; i++) o.grid(i, around[i] == null ? full : Bench.stack(around[i], 1));
             o.result(ClickType.PICKUP);
@@ -607,7 +656,7 @@ final class TerminalTests {
         d.ready(() -> {
             d.b.networks().setAccess(d.terminal.id(), d.b.networks().access(d.terminal.id()).withPlayer(other.player.getUUID(), Set.of(Right.VIEW)));
             d.put("minecraft:oak_planks", 10);
-            d.put(Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, net.minecraft.core.component.DataComponentPatch.EMPTY), 2_000);
+            d.put(Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, dev.siliconics.mc.DataComponentPatch.EMPTY), 2_000);
             Open o = d.open(other);
             h.runAfterDelay(10, () -> {
                 ResKey plank = d.b.key("minecraft:oak_planks");
@@ -672,6 +721,421 @@ final class TerminalTests {
     }
     private static ItemStack written(Open o) { return o.menu.getSlot(TerminalMenu.WRITTEN).getItem(); }
 
+    private static void amount(Open o, int index, long amount) {
+        o.send(TerminalMenu.AMOUNT, buf -> { buf.writeVarInt(index); buf.writeVarLong(amount); });
+    }
+    private static ItemStack ghost(Open o, int index) { return o.menu.getSlot(TerminalMenu.GHOST_INPUT + index).getItem(); }
+    private static long amountOf(Open o, int index) { return Ghost.amount(ghost(o, index)); }
+
+    private static void sampleAmountsAreSet(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            o.menu.getSlot(TerminalMenu.STICK).set(new ItemStack(RecipeStick.ITEM.get()));
+            o.send(TerminalMenu.MODE, buf -> buf.writeBoolean(true));
+            sample(o, TerminalMenu.GHOST_INPUT, Items.COBBLESTONE, 1);
+            o.menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+            o.slot(TerminalMenu.GHOST_INPUT + 1, 0, ClickType.PICKUP);
+            o.menu.setCarried(ItemStack.EMPTY);
+            sample(o, TerminalMenu.GHOST_INPUT + 2, Items.COMPASS, 1);
+            o.slot(TerminalMenu.GHOST_INPUT + 2, 1, ClickType.QUICK_MOVE);
+            sample(o, TerminalMenu.GHOST_OUTPUT, Items.STONE, 1);
+
+            amount(o, 0, 1_000);
+            d.b.same(amountOf(o, 0), 1_000, "cobblestone");
+            d.b.check(ghost(o, 0).getCount() <= ghost(o, 0).getMaxStackSize(), "a stack of " + ghost(o, 0).getCount());
+            amount(o, 1, 250);
+            d.b.same(amountOf(o, 1), 250, "water");
+            d.b.check(Keys.marked(ghost(o, 1)) != null, "the water is no longer water");
+            amount(o, 1, 0);
+            d.b.same(amountOf(o, 1), 1, "water, at least");
+            amount(o, 1, Long.MAX_VALUE);
+            d.b.same(amountOf(o, 1), 1_000_000, "water, at most");
+            amount(o, 0, Long.MIN_VALUE);
+            d.b.same(amountOf(o, 0), 1, "cobblestone, at least");
+            amount(o, 0, 1_000);
+            amount(o, 1, 2_000);
+            amount(o, 2, 3);
+            d.b.check(Ghost.of(ghost(o, 2)).kept(), "the circuit no longer comes back");
+            amount(o, Draft.INPUTS, 5);
+            d.b.same(amountOf(o, Draft.INPUTS), 5, "stone made");
+
+            o.send(TerminalMenu.MAKER, buf -> buf.writeUtf("press"));
+            o.send(TerminalMenu.WRITE_STICK);
+            Recipe r = RecipeStick.read(written(o));
+            d.b.check(r != null, "the recipe was not written");
+            d.b.check(r.inputs().contains(new Ingredient(List.of(d.b.key("minecraft:cobblestone")), 1_000)), "inputs " + r.inputs());
+            d.b.check(r.inputs().contains(new Ingredient(List.of(ResKey.fluid("minecraft:water")), 2_000)), "inputs " + r.inputs());
+            d.b.check(r.extras().contains(new ResAmount(d.b.key("minecraft:compass"), 3)), "extras " + r.extras());
+            d.b.check(r.result().equals(new ResAmount(d.b.key("minecraft:stone"), 5)), "result " + r.result());
+
+            ItemStack stick = written(o).copy();
+            o.menu.getSlot(TerminalMenu.WRITTEN).set(ItemStack.EMPTY);
+            o.send(TerminalMenu.CLEAR_DRAFT);
+            h.runAfterDelay(2, () -> {
+                o.menu.getSlot(TerminalMenu.WRITTEN).set(stick);
+                h.runAfterDelay(2, () -> {
+                    d.b.same(amountOf(o, 0), 1_000, "cobblestone opened again");
+                    d.b.same(amountOf(o, 1), 2_000, "water opened again");
+                    // A crafting table takes one item in each cell, and of a fluid the bucket.
+                    o.send(TerminalMenu.MODE, buf -> buf.writeBoolean(false));
+                    d.b.same(amountOf(o, 0), 1, "cobblestone in a crafting grid");
+                    d.b.check(ghost(o, 1).is(Items.WATER_BUCKET) && Keys.marked(ghost(o, 1)) == null, "the grid holds " + ghost(o, 1));
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    private static void sampleAmountsNeedTheRightAndARecipe(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        Bench other = new Bench(h);
+        d.ready(() -> {
+            Open mine = d.open(d.b);
+            sample(mine, TerminalMenu.GHOST_INPUT, Items.COBBLESTONE, 1);
+            amount(mine, 0, 40);
+            d.b.same(amountOf(mine, 0), 1, "in a crafting recipe");
+            mine.send(TerminalMenu.MODE, buf -> buf.writeBoolean(true));
+            for (int wrong : new int[] {-1, 1, 12, Draft.PLACES, 1_000}) amount(mine, wrong, 40);
+            d.b.check(ghost(mine, 1).isEmpty() && amountOf(mine, 0) == 1, "an empty or missing slot took an amount");
+
+            d.b.networks().setAccess(d.terminal.id(), d.b.networks().access(d.terminal.id()).withPlayer(other.player.getUUID(), Set.of(Right.VIEW, Right.INSERT)));
+            Open theirs = d.open(other);
+            amount(theirs, 0, 40);
+            d.b.same(amountOf(mine, 0), 1, "without the right to craft");
+            amount(mine, 0, 40);
+            d.b.same(amountOf(mine, 0), 40, "with it");
+            h.succeed();
+        });
+    }
+
+    /** This many different plain items, always the same ones. */
+    private static List<net.minecraft.world.item.Item> kinds(int count) {
+        List<net.minecraft.world.item.Item> out = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("minecraft") && i != Items.AIR && new ItemStack(i).getMaxStackSize() == 64)
+                .limit(count).toList();
+        if (out.size() < count) throw new IllegalStateException("only " + out.size() + " items");
+        return out;
+    }
+    private static void scale(Open o, int by, boolean divide) {
+        o.send(TerminalMenu.SCALE, buf -> { buf.writeVarInt(by); buf.writeBoolean(divide); });
+    }
+    private static void processing(Open o) { o.send(TerminalMenu.MODE, buf -> buf.writeBoolean(true)); }
+
+    private static void everySampleTakesAnAmount(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            // A crafting recipe has nine places.
+            sample(o, TerminalMenu.GHOST_INPUT + 8, Items.STONE, 1);
+            sample(o, TerminalMenu.GHOST_INPUT + 9, Items.STONE, 1);
+            sample(o, TerminalMenu.GHOST_OUTPUT, Items.STONE, 1);
+            d.b.check(!ghost(o, 8).isEmpty() && ghost(o, 9).isEmpty() && ghost(o, Draft.INPUTS).isEmpty(), "a crafting recipe has other places than nine");
+            processing(o);
+            d.b.same(Draft.PLACES, 108, "places");
+            for (int i = 0; i < Draft.PLACES; i++) {
+                sample(o, TerminalMenu.GHOST_INPUT + i, Items.STONE, 1);
+                amount(o, i, 100 + i);
+            }
+            for (int i = 0; i < Draft.PLACES; i++) d.b.same(amountOf(o, i), 100 + i, "place " + i);
+            o.slot(TerminalMenu.GHOST_OUTPUT - 1, 1, ClickType.QUICK_MOVE);
+            o.slot(TerminalMenu.GHOST_OUTPUT, 1, ClickType.QUICK_MOVE);
+            d.b.check(Ghost.of(ghost(o, Draft.INPUTS - 1)).kept(), "the last input does not come back");
+            d.b.check(ghost(o, Draft.INPUTS).isEmpty(), "an output was marked");
+            h.succeed();
+        });
+    }
+
+    private static void onlySamplesInViewAreActive(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            TerminalMenu menu = d.open(d.b).menu;
+            d.b.check(inView(menu).equals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8)), "a crafting recipe shows " + inView(menu));
+            d.screens.get(0).send(TerminalMenu.MODE, buf -> buf.writeBoolean(true));
+            List<List<Integer>> places = new ArrayList<>();
+            for (int row : new int[] {0, 5, 24}) {
+                menu.relayout(menu.rows(), row);
+                List<Integer> wanted = new ArrayList<>();
+                for (int i = 0; i < 9; i++) wanted.add(3 * row + i);
+                for (int i = 0; i < 3; i++) wanted.add(Draft.INPUTS + row + i);
+                d.b.check(inView(menu).equals(wanted), "at row " + row + " it shows " + inView(menu));
+                List<Integer> at = new ArrayList<>();
+                for (var s : menu.slots) if (menu.isSample(s)) { at.add(s.x); at.add(s.y); }
+                places.add(at);
+                for (int i = 0; i < menu.slots.size(); i++) d.b.same(menu.slots.get(i).index, i, "slot number");
+            }
+            d.b.check(places.stream().distinct().count() == 1, "the samples do not lie in the same places: " + places);
+            menu.relayout(menu.rows(), 1_000);
+            d.b.same(menu.recipeRow(), 24, "the furthest row");
+            menu.relayout(menu.rows(), -5);
+            d.b.same(menu.recipeRow(), 0, "the first row");
+            h.succeed();
+        });
+    }
+    private static List<Integer> inView(TerminalMenu menu) { return menu.slots.stream().filter(menu::isSample).map(menu::sampleIndex).toList(); }
+
+    /** The part of a saved terminal that holds the recipe being written. */
+    private static net.minecraft.nbt.CompoundTag draftIn(net.minecraft.nbt.CompoundTag tag) {
+        if (tag.contains("inputs") && tag.contains("maker")) return tag;
+        for (String key : tag.getAllKeys()) {
+            net.minecraft.nbt.CompoundTag found = tag.get(key) instanceof net.minecraft.nbt.CompoundTag inner ? draftIn(inner) : null;
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static void oldDraftKeepsItsOutputs(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            processing(o);
+            for (int i = 0; i < 12; i++) sample(o, TerminalMenu.GHOST_INPUT + i, kinds(12).get(i), i + 1);
+            BlockEntity be = h.getBlockEntity(T);
+            var registries = h.getLevel().registryAccess();
+            net.minecraft.nbt.CompoundTag saved = be.saveWithFullMetadata();
+            Draft now = ((dev.siliconics.terminal.TerminalEntity) BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), saved)).terminal().draft();
+            for (int i = 0; i < 12; i++) d.b.check(ItemStack.matches(now.samples.getItem(i), ghost(o, i)), "a new draft holds " + now.samples.getItem(i) + " at " + i);
+
+            // Drafts of today differ from those of before only in this number.
+            draftIn(saved).remove("inputs");
+            Draft old = ((dev.siliconics.terminal.TerminalEntity) BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), saved)).terminal().draft();
+            for (int i = 0; i < 12; i++) {
+                ItemStack got = old.samples.getItem(i < 9 ? i : Draft.INPUTS + i - 9);
+                d.b.check(ItemStack.matches(got, ghost(o, i)), "an old draft holds " + got + " for its place " + i);
+            }
+            for (int i = 9; i < Draft.INPUTS; i++) d.b.check(old.samples.getItem(i).isEmpty(), "an output is among the inputs");
+            h.succeed();
+        });
+    }
+
+    private static void oldStickKeepsItsOutputs(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            List<ItemStack> twelve = new ArrayList<>();
+            for (int i = 0; i < 12; i++) twelve.add(i == 2 || i == 9 ? ItemStack.EMPTY : new ItemStack(kinds(12).get(i), i + 1));
+            ItemStack stick = RecipeStick.write(new Recipe("processing/old", new ResAmount(d.b.key(twelve.get(10).copyWithCount(1)), 11),
+                    List.of(new Ingredient(List.of(d.b.key(twelve.get(0))), 1)), List.of(), "press", false));
+            stick.set(RecipeStick.LAYOUT.get(), ItemContainerContents.fromItems(twelve));
+            o.menu.getSlot(TerminalMenu.WRITTEN).set(stick);
+            h.runAfterDelay(2, () -> {
+                for (int i = 0; i < 12; i++) {
+                    ItemStack got = ghost(o, i < 9 ? i : Draft.INPUTS + i - 9);
+                    d.b.check(ItemStack.matches(got, twelve.get(i)), "place " + i + " holds " + got);
+                }
+                for (int i = 9; i < Draft.INPUTS; i++) d.b.check(ghost(o, i).isEmpty(), "an output is among the inputs");
+                // Written again it is in the new order, also with an input where the outputs were.
+                sample(o, TerminalMenu.GHOST_INPUT + 10, Items.STICK, 3);
+                o.send(TerminalMenu.WRITE_STICK);
+                ItemStack fresh = written(o).copy();
+                d.b.check(!ItemStack.matches(fresh, stick), "it was not written again");
+                o.menu.getSlot(TerminalMenu.WRITTEN).set(ItemStack.EMPTY);
+                o.send(TerminalMenu.CLEAR_DRAFT);
+                h.runAfterDelay(2, () -> {
+                    o.menu.getSlot(TerminalMenu.WRITTEN).set(fresh);
+                    h.runAfterDelay(2, () -> {
+                        d.b.check(ghost(o, 10).is(Items.STICK) && ghost(o, 10).getCount() == 3, "the eleventh input is " + ghost(o, 10));
+                        d.b.check(ItemStack.matches(ghost(o, Draft.INPUTS + 1), twelve.get(10)), "the output is " + ghost(o, Draft.INPUTS + 1));
+                        h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static void recipeScales(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            int out = Draft.INPUTS + 26;
+            sample(o, TerminalMenu.GHOST_INPUT, Items.COBBLESTONE, 6);
+            scale(o, 2, false);
+            d.b.same(amountOf(o, 0), 1, "a crafting recipe");
+            processing(o);
+            scale(o, 2, false);
+            d.b.same(amountOf(o, 0), 2, "inputs alone");
+            amount(o, 0, 6);
+            o.menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+            o.slot(TerminalMenu.GHOST_INPUT + 40, 0, ClickType.PICKUP);
+            o.menu.setCarried(ItemStack.EMPTY);
+            sample(o, TerminalMenu.GHOST_INPUT + 80, Items.COMPASS, 1);
+            o.slot(TerminalMenu.GHOST_INPUT + 80, 1, ClickType.QUICK_MOVE);
+            sample(o, TerminalMenu.GHOST_INPUT + out, Items.STONE, 2);
+
+            scale(o, 10, false);
+            amounts(o, "times ten", 60, 10_000, 1, 20);
+            d.b.check(ghost(o, 0).getCount() <= 64 && Ghost.of(ghost(o, 80)).kept() && Keys.marked(ghost(o, 40)) != null, "the samples lost what they are");
+            scale(o, 3, true);
+            amounts(o, "20 by three", 60, 10_000, 1, 20);
+            scale(o, 5, true);
+            amounts(o, "divided by five", 12, 2_000, 1, 4);
+            for (int wrong : new int[] {0, 1, -2, 4, 100, Integer.MAX_VALUE, Integer.MIN_VALUE}) for (boolean divide : new boolean[] {true, false}) scale(o, wrong, divide);
+            amounts(o, "with forged numbers", 12, 2_000, 1, 4);
+
+            amount(o, 0, 500_000);
+            scale(o, 2, false);
+            amounts(o, "up to the most", 1_000_000, 4_000, 1, 8);
+            scale(o, 2, false);
+            amounts(o, "past the most", 1_000_000, 4_000, 1, 8);
+            amount(o, 0, 333_334);
+            scale(o, 3, false);
+            amounts(o, "just past the most", 333_334, 4_000, 1, 8);
+            h.succeed();
+        });
+    }
+    private static void amounts(Open o, String when, long stone, long water, long mould, long made) {
+        o.who.same(amountOf(o, 0), stone, "cobblestone " + when);
+        o.who.same(amountOf(o, 40), water, "water " + when);
+        o.who.same(amountOf(o, 80), mould, "the mould " + when);
+        o.who.same(amountOf(o, Draft.INPUTS + 26), made, "stone made " + when);
+    }
+
+    private static void scalingNeedsTheRight(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        Bench other = new Bench(h);
+        d.ready(() -> {
+            Open mine = d.open(d.b);
+            processing(mine);
+            sample(mine, TerminalMenu.GHOST_INPUT, Items.COBBLESTONE, 2);
+            sample(mine, TerminalMenu.GHOST_OUTPUT, Items.STONE, 2);
+            var open = d.b.networks().access(d.terminal.id());
+            d.b.networks().setAccess(d.terminal.id(), open.withPlayer(other.player.getUUID(), Set.of(Right.VIEW, Right.INSERT)));
+            Open theirs = d.open(other);
+            scale(theirs, 2, false);
+            d.b.same(amountOf(mine, 0), 2, "without the right to craft");
+            // Two players at one terminal: whoever comes second works on what the first one left.
+            d.b.networks().setAccess(d.terminal.id(), open.withPlayer(other.player.getUUID(), Set.of(Right.VIEW, Right.INSERT, Right.CRAFT)));
+            scale(theirs, 2, false);
+            amount(mine, 0, 5);
+            scale(theirs, 2, true);
+            d.b.same(amountOf(theirs, 0), 5, "five does not go by two");
+            d.b.same(amountOf(theirs, Draft.INPUTS), 4, "so the output stays too");
+            scale(mine, 3, false);
+            d.b.same(amountOf(theirs, 0), 15, "cobblestone for both");
+            d.b.same(amountOf(theirs, Draft.INPUTS), 12, "stone for both");
+            h.succeed();
+        });
+    }
+
+    private static void largestRecipeFitsInAMessage(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            var registries = h.getLevel().registryAccess();
+            var kinds = kinds(Draft.PLACES);
+            List<TerminalMenu.Sample> in = new ArrayList<>(), out = new ArrayList<>();
+            for (int i = 0; i < Draft.PLACES; i++) {
+                List<ResKey> options = new ArrayList<>(List.of(d.b.key(new ItemStack(kinds.get(i)))));
+                for (int j = 1; j < 64 && i < Draft.INPUTS; j++) options.add(ResKey.item("a_mod_with_a_long_name:a_thing_with_quite_a_long_name_too/" + i + "/" + j));
+                (i < Draft.INPUTS ? in : out).add(new TerminalMenu.Sample(options.get(0), 1_000 + i, options));
+            }
+            d.b.check(TerminalMenu.fits(registries, in, out), "it does not fit");
+            byte[] body = TerminalMenu.processing(registries, in, out);
+            RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), registries);
+            Packets.ToServer.CODEC.encode(wire, new Packets.ToServer("menu", Packets.pack(registries, buf -> {
+                buf.writeVarInt(Integer.MAX_VALUE);
+                buf.writeVarInt(TerminalMenu.FILL_PROCESSING);
+                buf.writeBytes(body);
+            })));
+            d.b.check(wire.readableBytes() <= 32_767, "the message has " + wire.readableBytes() + " bytes");
+            Packets.ToServer.CODEC.decode(wire);
+            wire.release();
+            o.send(TerminalMenu.FILL_PROCESSING, buf -> buf.writeBytes(body));
+            int others = Ghost.of(ghost(o, 0)).options().size();
+            d.b.check(others > 0, "every other choice was cut");
+            for (int i = 0; i < Draft.PLACES; i++) {
+                d.b.check(ghost(o, i).is(kinds.get(i)), "place " + i + " holds " + ghost(o, i));
+                d.b.same(amountOf(o, i), 1_000 + i, "place " + i);
+                d.b.same(Ghost.of(ghost(o, i)).options().size(), i < Draft.INPUTS ? others : 0, "choices at " + i);
+            }
+            h.succeed();
+        });
+    }
+
+    /** From the samples through a file on the drives, the plan and a machine card into a chest and back, with every item counted. */
+    private static void longRecipeIsMade(GameTestHelper h) {
+        Desk d = new Desk(h, "pattern_terminal");
+        BlockPos west = new BlockPos(10, 1, 14), east = west.east();
+        var type = net.minecraft.world.level.block.ChestBlock.TYPE;
+        var chest = Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH);
+        h.setBlock(west, chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+        h.setBlock(east, chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
+        // The terminal has the computer's own port.
+        d.computer.setItem(Computer.PCIE, Bench.stack("nic", 1));
+        d.b.fine(d.b.cable(A, Direction.EAST, west, Direction.NORTH));
+        CardsTests.fit(d.b, CardsTests.plate(d.b, west, Direction.NORTH), CardsTests.card("machine_card", CardsTests.mode(dev.siliconics.automation.Mode.IMPORT).withMaker("mixer")));
+        h.onEachTick(() -> d.b.energy(A));
+        int ins = 30, outs = 5, runs = 2;
+        var kinds = kinds(ins + outs);
+        // The machine: it turns each whole set in the chest into what the recipe makes.
+        long[] sets = {0};
+        h.onEachTick(() -> {
+            var halves = List.of(CardsTests.chest(h, west), CardsTests.chest(h, east));
+            long[] found = new long[ins];
+            for (int i = 0; i < ins; i++) for (var half : halves) found[i] += CardsTests.held(half, kinds.get(i));
+            if (found[0] == 0) {
+                for (long n : found) d.b.same(n, 0, "part of a set");
+                return;
+            }
+            for (int i = 0; i < ins; i++) d.b.same(found[i], found[0] * (i + 1), kinds.get(i) + " in the chest");
+            for (var half : halves) half.clearContent();
+            for (int i = 0; i < outs; i++) halves.get(0).setItem(i, new ItemStack(kinds.get(ins + i), (int) found[0] * (i + 1)));
+            sets[0] += found[0];
+        });
+        d.ready(() -> {
+            Open o = d.open(d.b);
+            o.send(TerminalMenu.TO, buf -> buf.writeVarInt(Draft.To.DRIVES.ordinal()));
+            o.send(TerminalMenu.MAKER, buf -> buf.writeUtf("mixer"));
+            processing(o);
+            for (int i = 0; i < ins; i++) {
+                sample(o, TerminalMenu.GHOST_INPUT + i, kinds.get(i), i + 1);
+                d.put(d.b.key(new ItemStack(kinds.get(i))), (long) runs * (i + 1) + 7);
+            }
+            for (int i = 0; i < outs; i++) sample(o, TerminalMenu.GHOST_OUTPUT + i, kinds.get(ins + i), i + 1);
+            o.send(TerminalMenu.WRITE_STICK);
+            var files = dev.siliconics.automation.RecipeFiles.of(d.b.network(d.computer));
+            d.b.same(files.size(), 1, "files");
+            d.b.same(files.get(0).recipe().inputs().size(), ins, "inputs in the file");
+            d.b.same(files.get(0).recipe().extras().size(), outs - 1, "other outputs in the file");
+        });
+        h.runAfterDelay(40, () -> CardsTests.start(d.b, d.b.network(d.computer), d.b.key(new ItemStack(kinds.get(ins))), runs));
+        h.runAfterDelay(41, () -> h.succeedWhen(() -> {
+            d.b.check(d.b.network(d.computer).jobs().jobs().isEmpty(), "the job is still running");
+            d.b.same(sets[0], runs, "sets made");
+            for (int i = 0; i < ins; i++) d.b.same(d.count(d.b.key(new ItemStack(kinds.get(i)))), 7, kinds.get(i) + " left");
+            for (int i = 0; i < outs; i++) d.b.same(d.count(d.b.key(new ItemStack(kinds.get(ins + i)))), (long) runs * (i + 1), kinds.get(ins + i) + " made");
+            for (BlockPos half : List.of(west, east)) d.b.check(CardsTests.chest(h, half).isEmpty(), "something is still in the chest");
+        }));
+    }
+
+    private static void samplesFromBeforeAmountsLoad(GameTestHelper h) {
+        Bench b = new Bench(h);
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        net.minecraft.nbt.CompoundTag fluid = new net.minecraft.nbt.CompoundTag(), kept = new net.minecraft.nbt.CompoundTag();
+        fluid.putString("fluid", "minecraft:water");
+        fluid.putLong("mb", 1_000);
+        kept.putBoolean("kept", true);
+        ItemStack water = new ItemStack(Items.WATER_BUCKET), mould = new ItemStack(Items.BRICK, 5);
+        Ghost.set(water, Ghost.CODEC.parse(ops, fluid).result().orElseThrow());
+        Ghost.set(mould, Ghost.CODEC.parse(ops, kept).result().orElseThrow());
+        b.check(Ghost.of(water).isFluid() && Ghost.amount(water) == 1_000, "the water is " + Ghost.of(water));
+        b.check(Ghost.of(mould).kept() && Ghost.amount(mould) == 5, "the mould stands for " + Ghost.amount(mould));
+        h.succeed();
+    }
+
+    private static void wheelStepsToWholeAmounts(GameTestHelper h) {
+        Bench b = new Bench(h);
+        b.same(Ghost.step(1, 1, false, false), 2, "an item up");
+        b.same(Ghost.step(1, 1, false, true), 10, "with shift");
+        b.same(Ghost.step(15, -1, false, true), 10, "down to a whole step");
+        b.same(Ghost.step(1, -1, false, false), 1, "no less than one");
+        b.same(Ghost.step(150, 1, true, false), 200, "an uneven fluid amount");
+        b.same(Ghost.step(1_000, 2, true, true), 3_000, "two notches");
+        b.same(Ghost.step(100, -1, true, false), 1, "the least of a fluid");
+        b.same(Ghost.step(Ghost.MOST, 1, true, true), Ghost.MOST, "no more than the most");
+        h.succeed();
+    }
+
     private static void deskTerminalTakesItsCableAtTheBack(GameTestHelper h) {
         Bench b = new Bench(h);
         b.computer(A, "ssd");
@@ -716,8 +1180,8 @@ final class TerminalTests {
                 h.runAfterDelay(8, () -> {
                     List<TerminalMenu.Place> at = o.menu.places(id);
                     d.b.same(at.size(), 1, "places");
-                    d.b.same(at.getFirst().count(), 10, "stone there");
-                    d.b.check(at.getFirst().name().getString().equals("Vault"), "it is in " + at.getFirst().name().getString());
+                    d.b.same(at.get(0).count(), 10, "stone there");
+                    d.b.check(at.get(0).name().getString().equals("Vault"), "it is in " + at.get(0).name().getString());
                     h.succeed();
                 });
             });
@@ -736,7 +1200,7 @@ final class TerminalTests {
             d.b.check(written(o).isEmpty(), "a stick was written too");
             h.runAfterDelay(10, () -> {
                 d.b.same(o.menu.files().size(), 1, "files listed");
-                var row = o.menu.files().getFirst();
+                var row = o.menu.files().get(0);
                 d.b.check(row.name().equals("stick.rci") && row.drives(), "listed as " + row.name());
                 d.b.check(o.seen.entries().stream().noneMatch(e -> e.count() > 0), "the file is among the items");
                 // A wrong name means the list moved on since the click, so nothing may go.
@@ -759,7 +1223,7 @@ final class TerminalTests {
         b.fine(b.cable(A, Direction.SOUTH, T, Direction.NORTH));
         h.runAfterDelay(50, () -> {
             b.check(alarm(h) == Alarm.NONE, "a healthy network shows " + alarm(h));
-            c.bay().drives().getFirst().fail();
+            c.bay().drives().get(0).fail();
         });
         h.runAfterDelay(100, () -> {
             b.check(alarm(h) == Alarm.FAULT, "a failed drive shows " + alarm(h));
@@ -786,8 +1250,8 @@ final class TerminalTests {
             d.b.check(r.fabricated() && r.maker().isEmpty(), "not a fabricator recipe");
             d.b.same(r.result().amount(), 4, "sticks made");
             d.b.same(r.inputs().stream().mapToLong(Ingredient::count).sum(), 2, "planks used");
-            d.b.check(r.inputs().getFirst().options().getFirst().equals(d.b.key("minecraft:oak_planks")), "the plank in the grid is not preferred");
-            d.b.check(r.inputs().getFirst().options().contains(d.b.key("minecraft:spruce_planks")), "other planks are not accepted");
+            d.b.check(r.inputs().get(0).options().get(0).equals(d.b.key("minecraft:oak_planks")), "the plank in the grid is not preferred");
+            d.b.check(r.inputs().get(0).options().contains(d.b.key("minecraft:spruce_planks")), "other planks are not accepted");
             d.b.same(o.menu.getSlot(TerminalMenu.STICK).getItem().getCount(), 2, "blank sticks left");
             d.b.check(written(o).getHoverName().getString().equals("stick.rci"), "the file is called " + written(o).getHoverName().getString());
 
@@ -820,7 +1284,7 @@ final class TerminalTests {
             o.menu.getSlot(TerminalMenu.WRITTEN).set(ItemStack.EMPTY);
             o.send(TerminalMenu.MODE, buf -> buf.writeBoolean(true));
             o.menu.setCarried(new ItemStack(Items.WATER_BUCKET));
-            o.slot(TerminalMenu.GHOST_INPUT, 1, ClickType.PICKUP);
+            o.slot(TerminalMenu.GHOST_INPUT, 0, ClickType.PICKUP);
             o.menu.setCarried(ItemStack.EMPTY);
             sample(o, TerminalMenu.GHOST_INPUT + 1, Items.COMPASS, 1);
             o.slot(TerminalMenu.GHOST_INPUT + 1, 1, ClickType.QUICK_MOVE);
@@ -892,13 +1356,13 @@ final class TerminalTests {
     }
 
     private static long dropped(GameTestHelper h, net.minecraft.world.item.Item item) {
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), e -> e.getItem().is(item)).stream().mapToLong(e -> e.getItem().getCount()).sum();
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, TestCalls.bounds(h).inflate(2), e -> e.getItem().is(item)).stream().mapToLong(e -> e.getItem().getCount()).sum();
     }
 
     private static void fluidFillsBucket(GameTestHelper h) {
         Desk d = new Desk(h, "terminal");
         d.ready(() -> {
-            ResKey water = Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, net.minecraft.core.component.DataComponentPatch.EMPTY);
+            ResKey water = Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, dev.siliconics.mc.DataComponentPatch.EMPTY);
             d.put(water, 1_500);
             Open o = d.open(d.b);
             h.runAfterDelay(10, () -> {
@@ -939,7 +1403,7 @@ final class TerminalTests {
         h.runAfterDelay(2, () -> {
             CableEntity cable = b.bundle(through);
             b.check(cable != null, "no cable to fasten to");
-            int run = cable.strands().getFirst().run();
+            int run = cable.strands().get(0).run();
             b.fine(Laying.place(b.player, h.absolutePos(through), Direction.UP, Terminals.WALL, new ItemStack(Terminals.WALL.item().get()), run));
             h.runAfterDelay(8, () -> {
                 var part = (dev.siliconics.terminal.TerminalPart) cable.part(Side.ALL[Direction.UP.ordinal()]);
@@ -998,7 +1462,7 @@ final class TerminalTests {
 
     private static BlockEntity reload(GameTestHelper h, BlockEntity be) {
         var registries = h.getLevel().registryAccess();
-        return BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), be.saveWithFullMetadata(registries), registries);
+        return BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), be.saveWithFullMetadata());
     }
 
     /** Two view cards filled with each other in turn would soon be too large to send or to save. */
@@ -1070,7 +1534,7 @@ final class TerminalTests {
         Bench b = new Bench(h);
         ItemStack card = new ItemStack(Terminals.VIEW_CARD.get());
         ResKey stone = b.key("minecraft:stone"), dirt = b.key("minecraft:dirt");
-        ResKey water = Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, net.minecraft.core.component.DataComponentPatch.EMPTY);
+        ResKey water = Keys.in(h.getLevel().registryAccess()).of(net.minecraft.world.level.material.Fluids.WATER, dev.siliconics.mc.DataComponentPatch.EMPTY);
         b.check(ViewFilterCard.filter(List.of(card)).test(dirt), "an empty card hides things");
         card.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.STONE), new ItemStack(Items.WATER_BUCKET))));
         var shown = ViewFilterCard.filter(List.of(ItemStack.EMPTY, card));

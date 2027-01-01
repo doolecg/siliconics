@@ -8,12 +8,11 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.NbtException;
-import net.minecraft.nbt.ReportedNbtException;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.ReportedException;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
+import dev.siliconics.mc.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Two packet types, one each way, that carry named messages. Features add a handler for each name they use. */
@@ -56,7 +55,7 @@ public final class Packets {
 
     public static RegistryFriendlyByteBuf unpack(RegistryAccess registries, byte[] data) { return new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), registries); }
 
-    public static void send(ServerPlayer to, String channel, Consumer<RegistryFriendlyByteBuf> write) { Platform.GET.toClient(to, new ToClient(channel, pack(to.registryAccess(), write))); }
+    public static void send(ServerPlayer to, String channel, Consumer<RegistryFriendlyByteBuf> write) { Platform.GET.toClient(to, new ToClient(channel, pack(to.level().registryAccess(), write))); }
     public static void sendToServer(RegistryAccess registries, String channel, Consumer<RegistryFriendlyByteBuf> write) { Platform.GET.toServer(new ToServer(channel, pack(registries, write))); }
 
     /** Runs on the client thread. */
@@ -71,8 +70,8 @@ public final class Packets {
         var handler = SERVER.get(message.channel());
         if (handler == null) return;
         try {
-            handler.accept(from, unpack(from.registryAccess(), message.data()));
-        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException | NbtException | ReportedNbtException e) {
+            handler.accept(from, unpack(from.level().registryAccess(), message.data()));
+        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException | ReportedException e) {
             Siliconics.LOG.warn("Ignored a malformed {} message from {}: {}", message.channel(), from.getScoreboardName(), e.toString());
         }
     }

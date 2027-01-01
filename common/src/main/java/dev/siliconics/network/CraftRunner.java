@@ -1,5 +1,6 @@
 package dev.siliconics.network;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.Keys;
 import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
@@ -123,10 +124,10 @@ public final class CraftRunner {
         }
         private static <K> void add(Map<K, List<Maker>> to, K key, Maker m) {
             List<Maker> there = to.computeIfAbsent(key, k -> new ArrayList<>());
-            if (there.isEmpty() || there.getLast() != m) there.add(m);
+            if (there.isEmpty() || Seq.last(there) != m) there.add(m);
         }
         /** Players type the name of a machine group, so capitals make no difference. */
-        private static String name(Recipe r) { return r.id() + "|" + r.maker().toLowerCase(Locale.ROOT); }
+        private static String name(Recipe r) { return r.id() + "|" + r.maker().toLowerCase(Locale.ROOT) + (r.setting() > 0 ? "|" + r.setting() : ""); }
 
         static Index of(Network n) {
             Index known = n.memo(Index.class, Index::new);
@@ -170,7 +171,11 @@ public final class CraftRunner {
         Map<ResKey, List<Recipe>> out = new HashMap<>();
         Set<String> seen = new LinkedHashSet<>();
         for (Maker m : makers(n)) for (Recipe r : m.recipes()) {
-            if (seen.add(Index.name(r))) out.computeIfAbsent(r.result().key(), k -> new ArrayList<>()).add(r);
+            if (!seen.add(Index.name(r))) continue;
+            List<Recipe> ways = out.computeIfAbsent(r.result().key(), k -> new ArrayList<>());
+            // One that needs nothing from storage for the machine's setting is tried before one that does.
+            if (r.setting() > 0) ways.add(0, r);
+            else ways.add(r);
         }
         return out;
     }
@@ -224,7 +229,7 @@ public final class CraftRunner {
             if (own != null) {
                 List<Recipe> ways = book.computeIfAbsent(own.result().key(), k -> new ArrayList<>());
                 ways.removeIf(r -> Index.name(r).equals(Index.name(own)));
-                ways.addFirst(own);
+                ways.add(0, own);
             }
             Map<ResKey, Long> stock = new HashMap<>();
             n.index().each(stock::put);

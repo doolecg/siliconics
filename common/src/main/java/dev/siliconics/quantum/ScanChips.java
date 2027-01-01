@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import net.minecraft.world.level.Level;
 import java.util.List;
 import dev.siliconics.Text;
 import java.util.function.Consumer;
@@ -19,7 +20,7 @@ public final class ScanChips {
     public static final class Chip extends Item {
         Chip(Properties properties) { super(properties); }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
             Consumer<Component> lines = tooltip::add;
             Item scanned = scanned(stack);
             Component line = scanned == null ? Text.of("scan_chip.blank") : Text.of("scan_chip.holds", new ItemStack(scanned).getHoverName());

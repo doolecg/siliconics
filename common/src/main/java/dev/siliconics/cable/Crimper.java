@@ -1,13 +1,12 @@
 package dev.siliconics.cable;
 
 import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.ItemInteractionResult;
+import dev.siliconics.mc.ItemInteractionResult;
 import dev.siliconics.sound.Sounds;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.network.Networks;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -45,7 +44,7 @@ public final class Crimper extends HandTool {
         if (player instanceof ServerPlayer p) {
             Networks n = Networks.of(p.level().getServer());
             var run = n.run(s.run());
-            if (run == null || !n.allows(p, run.plugs().getFirst().device(), Right.REWIRE)) return ItemInteractionResult.FAIL;
+            if (run == null || !n.allows(p, run.plugs().get(0).device(), Right.REWIRE)) return ItemInteractionResult.FAIL;
             n.recolour(s.run(), colour);
             if (!p.isCreative()) dye.shrink(1);
             p.level().playSound(null, c.getBlockPos(), SoundEvents.DYE_USE, SoundSource.BLOCKS, 1, 1);

@@ -4,7 +4,7 @@ import dev.siliconics.Reg;
 import dev.siliconics.block.MachineBlock;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;

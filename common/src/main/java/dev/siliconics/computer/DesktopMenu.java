@@ -1,5 +1,6 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Text;
 import dev.siliconics.automation.Crontab;
 import dev.siliconics.comms.Comms;
@@ -29,9 +30,8 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -122,7 +122,7 @@ public final class DesktopMenu extends PcMenu {
                 buf.writeVarInt(all.size());
                 for (Fitted f : all) {
                     buf.writeByte(f.slot);
-                    ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, f.name);
+                    GameCodecs.TEXT_STREAM.encode(buf, f.name);
                     buf.writeEnum(f.state);
                     buf.writeDouble(f.health);
                     buf.writeVarLong(f.usedKb);
@@ -132,7 +132,7 @@ public final class DesktopMenu extends PcMenu {
             }
             case SETTINGS -> {
                 buf.writeUtf(computer.customName());
-                ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, computer.getItem(Computer.OS).getHoverName());
+                GameCodecs.TEXT_STREAM.encode(buf, computer.getItem(Computer.OS).getHoverName());
                 buf.writeVarInt(disk == null ? 0 : disk.written());
                 buf.writeVarInt(disk == null ? 0 : disk.mail().mails().size());
                 Mailbox box = disk == null ? new Mailbox() : disk.mail();
@@ -214,7 +214,7 @@ public final class DesktopMenu extends PcMenu {
             buf.writeBoolean(a.mine);
         }
         writeContacts(buf);
-        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, answer);
+        GameCodecs.TEXT_STREAM.encode(buf, answer);
         buf.writeVarInt(answers);
         buf.writeBoolean(answeredWell);
     }
@@ -241,7 +241,7 @@ public final class DesktopMenu extends PcMenu {
         for (int i = buf.readVarInt(); i > 0; i--) wishes.add(new Ask(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readBoolean()));
         asks = wishes;
         readContacts(buf);
-        answer = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);
+        answer = GameCodecs.TEXT_STREAM.decode(buf);
         answers = buf.readVarInt();
         answeredWell = buf.readBoolean();
     }
@@ -260,7 +260,7 @@ public final class DesktopMenu extends PcMenu {
             buf.writeLong(e.time());
             buf.writeByte(e.job());
             buf.writeBoolean(e.bad());
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, e.text());
+            GameCodecs.TEXT_STREAM.encode(buf, e.text());
         }
         List<String> names = tasks.hosts().stream().limit(HOSTS).toList();
         buf.writeVarInt(names.size());
@@ -283,13 +283,13 @@ public final class DesktopMenu extends PcMenu {
             case STORAGE -> {
                 List<Fitted> read = new ArrayList<>();
                 for (int i = buf.readVarInt(); i > 0; i--) {
-                    read.add(new Fitted(buf.readByte(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readEnum(Drive.State.class), buf.readDouble(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean()));
+                    read.add(new Fitted(buf.readByte(), GameCodecs.TEXT_STREAM.decode(buf), buf.readEnum(Drive.State.class), buf.readDouble(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean()));
                 }
                 drives = read;
             }
             case SETTINGS -> {
                 given = buf.readUtf();
-                drive = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);
+                drive = GameCodecs.TEXT_STREAM.decode(buf);
                 written = buf.readVarInt();
                 mails = buf.readVarInt();
                 mailLevel = buf.readEnum(Level.class);
@@ -307,7 +307,7 @@ public final class DesktopMenu extends PcMenu {
         for (int i = 0; i < Crontab.JOBS; i++) read.add(new Job(buf.readUtf(Crontab.LENGTH), Crontab.State.values()[buf.readByte()], buf.readLong()));
         jobs = read;
         List<Crontab.Entry> said = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) said.add(new Crontab.Entry(buf.readLong(), buf.readByte(), buf.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+        for (int i = buf.readVarInt(); i > 0; i--) said.add(new Crontab.Entry(buf.readLong(), buf.readByte(), buf.readBoolean(), GameCodecs.TEXT_STREAM.decode(buf)));
         log = said;
         List<String> names = new ArrayList<>();
         for (int i = buf.readVarInt(); i > 0; i--) names.add(buf.readUtf());

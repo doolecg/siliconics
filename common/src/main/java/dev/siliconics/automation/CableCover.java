@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.Text;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CableWall;
@@ -35,7 +36,7 @@ public final class CableCover extends BlockItem {
     /** The block is that of the cables, which have items of their own. */
     @Override public void registerBlocks(Map<Block, Item> map, Item item) {}
 
-    /** NeoForge calls this by its name before the block is used. A frame round cables takes the block in the other hand as its look at once. */
+    /** Forge calls this by its name before the block is used. A frame round cables takes the block in the other hand as its look at once. */
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
@@ -67,7 +68,7 @@ public final class CableCover extends BlockItem {
         return true;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
     }

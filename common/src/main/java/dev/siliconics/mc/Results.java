@@ -14,7 +14,7 @@ public final class Results {
     public static InteractionResultHolder<ItemStack> held(InteractionResult result, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         return switch (result) {
-            case SUCCESS, SUCCESS_NO_ITEM_USED -> InteractionResultHolder.success(stack);
+            case SUCCESS -> InteractionResultHolder.success(stack);
             case CONSUME, CONSUME_PARTIAL -> InteractionResultHolder.consume(stack);
             case FAIL -> InteractionResultHolder.fail(stack);
             case PASS -> InteractionResultHolder.pass(stack);

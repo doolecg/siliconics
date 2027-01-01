@@ -47,6 +47,21 @@ final class ComputerScreen extends PcScreen<ComputerMenu> {
 
     ComputerScreen(ComputerMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, WINDOW, Layout.height(PLAYER_Y), false); }
 
+    @Override protected List<Component> emptySlot(Slot slot) {
+        if (slot.index >= Computer.SLOTS) return List.of();
+        return List.of(Text.of("fits." + switch (Computer.group(slot.index)) {
+            case Computer.BOARD -> "board";
+            case Computer.CPU -> "cpu";
+            case Computer.COOLER -> "cooler";
+            case Computer.PSU -> "psu";
+            case Computer.RAM -> "ram";
+            case Computer.PCIE -> "pcie";
+            case Computer.M2 -> "m2";
+            case Computer.SATA -> "sata";
+            default -> "os";
+        }));
+    }
+
     @Override protected void build() {
         super.build();
         priorities(LEFT, LEFT + WIDTH - 86, FOOT_Y + (Layout.STATUS - Layout.BUTTON) / 2, () -> menu.priority, () -> menu.take,

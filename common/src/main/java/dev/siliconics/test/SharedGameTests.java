@@ -25,7 +25,7 @@ public final class SharedGameTests {
     public static Consumer<net.minecraft.network.Connection> mockConnection = c -> {};
 
     public static void register() {
-        // By itself, so that other tests do not disturb its figures: gradlew :neoforge:runGameTestServer -Pbenchmark
+        // By itself, so that other tests do not disturb its figures: gradlew :forge:runGameTestServer -Pbenchmark
         String soak = System.getProperty("siliconicsSoakMinutes");
         if (soak != null) {
             SoakTest.register(soak);

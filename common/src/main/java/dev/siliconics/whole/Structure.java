@@ -107,7 +107,7 @@ public enum Structure {
             return other != null && !other.equals(core) && level.getBlockEntity(other) instanceof CoreEntity c && c.whole();
         }
         if (level.getBlockEntity(at) instanceof QuantumPort port) return port.computer() != null || port.whole() != null && !port.whole().getBlockPos().equals(core);
-        return state.is(Quantum.GLASS.get()) && state.getValue(ShellBlocks.PART) != 0 && Frame.near(level, at) instanceof dev.siliconics.quantum.Cryostat c && c.formed();
+        return state.is(Quantum.GLASS.get()) && state.getValue(ShellBlocks.PART) != 0 && (Object) Frame.near(level, at) instanceof dev.siliconics.quantum.Cryostat c && c.formed();
     }
 
     @Nullable QuantumPort port(ServerLevel level, BlockPos core, Direction facing) {
@@ -165,5 +165,5 @@ public enum Structure {
         return null;
     }
     /** Call when a port or a pane of glass has come or gone. */
-    public static void changed(Level level, BlockPos pos) { if (!level.isClientSide() && near(level, pos) instanceof CoreEntity c) c.look(); }
+    public static void changed(Level level, BlockPos pos) { if (!level.isClientSide() && (Object) near(level, pos) instanceof CoreEntity c) c.look(); }
 }

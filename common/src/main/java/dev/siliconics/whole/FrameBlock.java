@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import dev.siliconics.mc.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -27,7 +27,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** What a structure is mostly built of. Part 0 stands alone. In a whole structure a frame shows the piece of the model with its number. */
-public abstract class FrameBlock extends Block {
+public abstract class FrameBlock extends Block implements dev.siliconics.mc.Interactive {
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return interact(state, level, pos, player, hand, hit);
+    }
     public static final EnumProperty<Direction> FACING = MachineBlock.FACING;
 
     public final Structure structure;
@@ -78,32 +81,32 @@ public abstract class FrameBlock extends Block {
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(part(), FACING, MachineBlock.LIT, Glow.WARN); }
-    @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+    @Override public BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
+    @Override public BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
 
-    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         // Copied or pushed out of a structure. If it still belongs to one, the core gives it its number back.
         if (!old.is(this) && state.getValue(part()) != 0) level.setBlock(pos, defaultBlockState(), 2);
     }
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         super.onRemove(state, level, pos, now, moved);
-        if (!state.is(now.getBlock()) && entity(level, state, pos) instanceof CoreEntity c) c.look();
+        if (!state.is(now.getBlock()) && (Object) entity(level, state, pos) instanceof CoreEntity c) c.look();
     }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return player instanceof ServerPlayer p && entity(level, state, pos) instanceof CoreEntity c && c.take(p, stack) ? ItemInteractionResult.SUCCESS : super.useItemOn(stack, state, level, pos, player, hand, hit);
+    @Override public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return player instanceof ServerPlayer p && (Object) entity(level, state, pos) instanceof CoreEntity c && c.take(p, stack) ? ItemInteractionResult.SUCCESS : dev.siliconics.mc.Interactive.super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (state.getValue(part()) == 0) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p && entity(level, state, pos) instanceof CoreEntity c) c.use(p);
+        if (player instanceof ServerPlayer p && (Object) entity(level, state, pos) instanceof CoreEntity c) c.use(p);
         return InteractionResult.SUCCESS;
     }
 
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int part = state.getValue(part());
         return part == 0 ? Shapes.block() : shapes[part * 4 + Structure.quarters(state.getValue(FACING))];
     }
     // A piece of the model does not fill its block, so it hides no side of its neighbours and leaves no dark corners on them.
-    @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(part()) == 0 ? Shapes.block() : Shapes.empty(); }
-    @Override protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(part()) == 0 ? super.getShadeBrightness(state, level, pos) : 1; }
+    @Override public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(part()) == 0 ? Shapes.block() : Shapes.empty(); }
+    @Override public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return state.getValue(part()) == 0 ? super.getShadeBrightness(state, level, pos) : 1; }
 }

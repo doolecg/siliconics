@@ -9,7 +9,7 @@ class TurnTest {
     @Test void everyWayOnceWithoutMirrors() {
         assertEquals(24, Turn.ALL.size());
         assertEquals(24, new HashSet<>(Turn.ALL).size());
-        assertTrue(Turn.ALL.getFirst().straight());
+        assertTrue(Turn.ALL.get(0).straight());
         assertEquals(1, Turn.ALL.stream().filter(Turn::straight).count());
     }
 

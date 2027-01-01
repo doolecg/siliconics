@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /** The front of the switch: one square with a light for each port, lit by how busy it is. */
@@ -89,6 +90,8 @@ final class SwitchScreen extends SyncedScreen<SwitchMenu> {
         if (!port.linked()) return Theme.Level.OFF;
         return port.load() >= Gear.BUSY_SHARE.get() * 100 ? Theme.Level.BAD : port.load() >= 50 ? Theme.Level.WARN : Theme.Level.OK;
     }
+
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index < menu.model.slots() ? List.of(Text.of(slot.index < menu.model.fibre ? "fits.fibre" : "fits.firewall")) : List.of(); }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int w = SwitchMenu.portWidth(menu.model), h = SwitchMenu.portHeight(menu.model), hovered = menu.model.managed() ? portAt(mouseX, mouseY) : -1;

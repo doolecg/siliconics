@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.core.quantum.Qpu;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
@@ -11,9 +12,8 @@ import dev.siliconics.pocket.WorldBay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -70,9 +70,8 @@ public final class QuantumMenu extends SyncedMenu {
     }
 
     private final class Held extends Slot {
-        private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (computer == null || from.canPlaceItem(getContainerSlot(), stack)); }
+        Held(Container from, int index, int x, int y) { super(from, index, x, y); }
+        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && Cryostat.fits(player.level().registryAccess(), getContainerSlot(), stack); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }
         @Override public int getMaxStackSize(ItemStack stack) { return 1; }
@@ -110,7 +109,7 @@ public final class QuantumMenu extends SyncedMenu {
         int listed = Math.min(loans.size(), MOST_LOANS);
         buf.writeVarInt(listed);
         for (var loan : loans.subList(0, listed)) {
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, loan.use());
+            GameCodecs.TEXT_STREAM.encode(buf, loan.use());
             buf.writeVarInt(loan.qubits());
         }
         for (int i = 0; i < WORLDS; i++) {
@@ -122,7 +121,7 @@ public final class QuantumMenu extends SyncedMenu {
             List<Component> named = p == null ? List.of() : Pockets.ports(p);
             int shown = Math.min(named.size(), MOST_PORTS);
             buf.writeVarInt(shown);
-            for (int n = 0; n < shown; n++) ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, named.get(n));
+            for (int n = 0; n < shown; n++) GameCodecs.TEXT_STREAM.encode(buf, named.get(n));
         }
     }
     @Override public void read(RegistryFriendlyByteBuf buf) {
@@ -143,7 +142,7 @@ public final class QuantumMenu extends SyncedMenu {
         remote = buf.readBoolean();
         worldQubits = buf.readVarInt();
         List<Use> held = new ArrayList<>();
-        for (int n = buf.readVarInt(); n > 0; n--) held.add(new Use(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readVarInt()));
+        for (int n = buf.readVarInt(); n > 0; n--) held.add(new Use(GameCodecs.TEXT_STREAM.decode(buf), buf.readVarInt()));
         uses = held;
         for (int i = 0; i < WORLDS; i++) {
             status[i] = buf.readEnum(WorldBay.Status.class);
@@ -151,7 +150,7 @@ public final class QuantumMenu extends SyncedMenu {
             inside[i] = buf.readVarInt();
             priority[i] = buf.readInt();
             List<Component> named = new ArrayList<>();
-            for (int n = buf.readVarInt(); n > 0; n--) named.add(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf));
+            for (int n = buf.readVarInt(); n > 0; n--) named.add(GameCodecs.TEXT_STREAM.decode(buf));
             ports.set(i, named);
         }
     }

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,6 +96,8 @@ public final class DisplayPart extends CablePart {
     public ItemStack item() { return item; }
     /** The fluid shown, or null. */
     public @Nullable Fluid fluid() { return fluid; }
+    /** What that fluid carries, which may tint it. */
+    public DataComponentPatch patch() { return patch; }
     /** The number on the screen: items, or thousandths of a bucket. */
     public long count() { return count; }
     /** Whether the screen has power. */
@@ -135,7 +137,7 @@ public final class DisplayPart extends CablePart {
             useFluid(player, network, key, held);
         } else {
             long now = player.level().getGameTime();
-            boolean same = !held.isEmpty() && key.equals(Keys.in(player.registryAccess()).of(held));
+            boolean same = !held.isEmpty() && key.equals(Keys.in(player.level().registryAccess()).of(held));
             // The first of the two clicks has often emptied the hand. Anything else in it is not a second click.
             boolean twice = (held.isEmpty() || same) && player.getUUID().equals(insertedBy) && now - insertedAt <= DOUBLE_CLICK;
             if (twice) insertAll(player, network, key);
@@ -155,7 +157,7 @@ public final class DisplayPart extends CablePart {
     private void set(ServerPlayer player, Network network, ItemStack held) {
         if (!permits(player, Right.REWIRE)) return;
         var liquid = Platform.GET.drain(held.copyWithCount(1));
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         ResKey key = liquid != null ? keys.of(liquid.fluid(), liquid.patch()) : keys.of(held);
         // Data that cannot be written cannot be counted either.
         if (key == null) return;
@@ -185,7 +187,7 @@ public final class DisplayPart extends CablePart {
     private void insertAll(ServerPlayer player, Network network, ResKey key) {
         insertedBy = null;
         if (!permits(player, Right.INSERT)) return;
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
@@ -202,7 +204,7 @@ public final class DisplayPart extends CablePart {
         ItemStack one = held.copyWithCount(1);
         var inside = Platform.GET.drain(one);
         if (inside != null) {
-            if (!key.equals(Keys.in(player.registryAccess()).of(inside.fluid(), inside.patch()))) set(player, network, held);
+            if (!key.equals(Keys.in(player.level().registryAccess()).of(inside.fluid(), inside.patch()))) set(player, network, held);
             // Only all of what one container holds is taken, so none of it is lost.
             else if (permits(player, Right.INSERT) && network.insertWhole(key, inside.amount())) swap(player, held, inside.left());
             return;

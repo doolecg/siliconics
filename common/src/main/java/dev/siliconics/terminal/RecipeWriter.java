@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -75,31 +74,27 @@ final class RecipeWriter {
             Ghost ghost = Ghost.of(stack);
             LinkedHashSet<ResKey> options = new LinkedHashSet<>(List.of(key));
             for (String other : ghost.options()) options.add(ResKey.item(other));
-            inputs.merge(List.copyOf(options), amount(stack), Long::sum);
+            inputs.merge(List.copyOf(options), Ghost.amount(stack), Long::sum);
             // Given back after each run, so the planner needs only one, however often the recipe runs.
-            if (ghost.kept()) kept.merge(key, amount(stack), Long::sum);
+            if (ghost.kept()) kept.merge(key, Ghost.amount(stack), Long::sum);
         }
         Map<ResKey, Long> outputs = new LinkedHashMap<>();
         for (ItemStack stack : out) {
             ResKey key = key(keys, stack);
-            if (key != null) outputs.merge(key, amount(stack), Long::sum);
+            if (key != null) outputs.merge(key, Ghost.amount(stack), Long::sum);
         }
         if (maker.isBlank() || inputs.isEmpty() || outputs.isEmpty()) return null;
         List<ResAmount> made = amounts(outputs);
         List<ResAmount> extras = new ArrayList<>(made.subList(1, made.size()));
         extras.addAll(amounts(kept));
         String id = "processing/" + Integer.toHexString(31 * (31 * inputs.hashCode() + outputs.hashCode()) + kept.hashCode());
-        return new Recipe(id, made.getFirst(), ingredients(inputs), extras, maker.strip(), false);
+        return new Recipe(id, made.get(0), ingredients(inputs), extras, maker.strip(), false);
     }
 
     /** The item of a sample, or the fluid or chemical it stands for. */
     static @Nullable ResKey key(Keys keys, ItemStack stack) {
         Ghost ghost = Ghost.of(stack);
         return ghost.isFluid() ? ghost.chemical() ? ResKey.gas(ghost.fluid()) : ResKey.fluid(ghost.fluid()) : keys.of(withoutMark(stack));
-    }
-    private static long amount(ItemStack stack) {
-        Ghost ghost = Ghost.of(stack);
-        return ghost.isFluid() ? ghost.mb() : stack.getCount();
     }
     /** The mark says how to read a sample and is no part of the item. */
     private static ItemStack withoutMark(ItemStack stack) {

@@ -34,7 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -131,7 +131,7 @@ final class CommsTests {
         return out;
     }
     private static RegistryFriendlyByteBuf copy(Bench who, dev.siliconics.menu.SyncedMenu from) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), who.player.registryAccess());
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), who.player.level().registryAccess());
         try {
             // Only the menu itself sends its view, to a player who has a game.
             var write = dev.siliconics.menu.SyncedMenu.class.getDeclaredMethod("write", RegistryFriendlyByteBuf.class);
@@ -159,7 +159,7 @@ final class CommsTests {
             List<Comms.Near> near = Comms.near(a.computer, b.player.getUUID());
             b.check(near.equals(List.of(new Comms.Near("Iron Farm", c.computer.address(), true))), "the list is " + near);
             sent(b, Comms.mail(a.computer, b.player, c.computer.address(), "hello"));
-            Mail m = mails(c.computer).getFirst();
+            Mail m = mails(c.computer).get(0);
             b.check(m.text().equals("hello") && m.job() == 0 && m.owner().equals(b.player.getUUID()) && m.address().equals(a.computer.address()), "the mail is " + m);
             refused(b, Comms.mail(a.computer, b.player, "10.255.255.255", "hello"), Refusal.NO_COMPUTER);
             refused(b, Comms.mail(a.computer, b.player, "somewhere", "hello"), Refusal.NO_CONTACT);
@@ -313,7 +313,7 @@ final class CommsTests {
         c[0].tasks().write(0, "every day do\nmail ironfarm Out of coal\nsend ironfarm restock\nsend ironfarm nothing\nif failed then\necho nobody listens\nend\nmail elsewhere hello\nend");
         h.runAfterDelay(25, () -> c[0].tasks().run(0));
         h.runAfterDelay(60, () -> {
-            Mail m = mails(c[1]).getFirst();
+            Mail m = mails(c[1]).get(0);
             b.check(m.text().equals("Out of coal") && m.job() == 1 && m.computer().equals("Main base") && m.player().equals("bench"), "the mail is " + m);
             b.check(c[1].tasks().state(0) == Crontab.State.DONE && c[1].tasks().state(3) == Crontab.State.DONE, "not every job that listens ran");
             b.same(said(c[0], "nobody listens"), 1, "times the failure was seen");
@@ -444,8 +444,8 @@ final class CommsTests {
         h.runAfterDelay(25, () -> {
             sent(b, Comms.mail(one, 1, two.address(), "from one"));
             sent(b, Comms.mail(two, 2, one.address(), "from two"));
-            b.check(mails(two).getFirst().owner().equals(b.player.getUUID()), "the first computer sends for somebody else");
-            b.check(mails(one).getFirst().owner().equals(other.player.getUUID()), "the second computer sends for whoever owns the network");
+            b.check(mails(two).get(0).owner().equals(b.player.getUUID()), "the first computer sends for somebody else");
+            b.check(mails(one).get(0).owner().equals(other.player.getUUID()), "the second computer sends for whoever owns the network");
             h.succeed();
         });
     }
@@ -478,12 +478,12 @@ final class CommsTests {
             }
             b.same(MessageLinks.open(theirs.computer).size(), 1, "requests at the other base");
             b.check(MessageLinks.open(mine.computer).isEmpty(), "the one who asks sees a request");
-            b.check(MessageLinks.answer(b.player, theirs.computer, MessageLinks.open(theirs.computer).getFirst().id(), true) != null, "the one who asks agreed");
+            b.check(MessageLinks.answer(b.player, theirs.computer, MessageLinks.open(theirs.computer).get(0).id(), true) != null, "the one who asks agreed");
             h.succeed();
         });
     }
     private static DishMenu dishScreen(Bench who, Dish dish) {
-        DishMenu out = new DishMenu(1, who.player.getInventory(), new RegistryFriendlyByteBuf(Unpooled.buffer().writeLong(0), who.player.registryAccess()));
+        DishMenu out = new DishMenu(1, who.player.getInventory(), new RegistryFriendlyByteBuf(Unpooled.buffer().writeLong(0), who.player.level().registryAccess()));
         out.read(copy(who, (dev.siliconics.menu.SyncedMenu) ((DishEntity) dish.host).createMenu(1, who.player.getInventory(), who.player)));
         return out;
     }
@@ -496,7 +496,7 @@ final class CommsTests {
         h.runAfterDelay(25, () -> {
             b.network(mine.computer).insert(null, 0, stone, 50, true);
             b.fine(MessageLinks.ask(b.player, mine.dish, Router.address(theirs.dish.id())));
-            b.fine(MessageLinks.answer(other.player, theirs.computer, MessageLinks.open(theirs.computer).getFirst().id(), true));
+            b.fine(MessageLinks.answer(other.player, theirs.computer, MessageLinks.open(theirs.computer).get(0).id(), true));
         });
         h.runAfterDelay(70, () -> {
             sent(b, Comms.mail(mine.computer, b.player, theirs.computer.address(), "hello"));
@@ -529,7 +529,7 @@ final class CommsTests {
             String said = Links.bind(b.player, near, Links.targetOf(h.getLevel(), h.absolutePos(B.south(4))));
             b.check("siliconics.comms.ask.sent".equals(said), "the tool says " + said);
             b.check(Links.bound(server(b), near.at()) == null, "bound without asking");
-            b.fine(MessageLinks.answer(other.player, theirs, MessageLinks.open(theirs).getFirst().id(), true));
+            b.fine(MessageLinks.answer(other.player, theirs, MessageLinks.open(theirs).get(0).id(), true));
             refused(b, Comms.mail(mine, b.player, theirs.address(), "hello"), Refusal.NO_ROUTE);
             qpu[0] = qubits(b, mine);
         });
@@ -583,12 +583,12 @@ final class CommsTests {
             press(b, mine, DesktopMenu.CONTACT, buf -> { buf.writeUtf("10.0.0.1"); buf.writeUtf(theirs.address()); });
             b.same(mine.os().mail().contacts().size(), 1, "contacts after one that looks like an address");
             press(b, mine, DesktopMenu.MAIL, buf -> { buf.writeUtf("iron-farm"); buf.writeUtf("hello there"); });
-            b.check(mails(theirs).getFirst().text().equals("hello there"), "the mail did not arrive");
+            b.check(mails(theirs).get(0).text().equals("hello there"), "the mail did not arrive");
             b.check(seen(b, menu).answeredWell, "the screen says " + seen(b, menu).answer.getString());
             sent(b, Comms.mail(theirs, other.player, mine.address(), "spam"));
             DesktopMenu view = seen(b, menu);
-            b.check(view.unread == 1 && view.letters.size() == 1 && view.letters.getFirst().from().equals("bench") && view.reading == null, "the inbox shows " + view.letters);
-            long id = view.letters.getFirst().id();
+            b.check(view.unread == 1 && view.letters.size() == 1 && view.letters.get(0).from().equals("bench") && view.reading == null, "the inbox shows " + view.letters);
+            long id = view.letters.get(0).id();
             press(b, mine, DesktopMenu.READ, buf -> buf.writeVarLong(id));
             view = seen(b, menu);
             b.check(view.unread == 0 && view.reading.mail().text().equals("spam") && !view.reading.own(), "the open mail is " + view.reading);
@@ -604,7 +604,7 @@ final class CommsTests {
             // Somebody who may only look changes nothing, not even whether a mail was read.
             b.networks().setAccess(mine.id(), b.networks().access(mine.id()).withPlayer(other.player.getUUID(), java.util.Set.of(dev.siliconics.core.security.Right.VIEW)));
             sent(b, Comms.mail(theirs, other.player, mine.address(), "again"));
-            long next = mails(mine).getFirst().id();
+            long next = mails(mine).get(0).id();
             DesktopMenu guest = open(b, other, mine, DesktopMenu.App.COMMS);
             press(other, mine, DesktopMenu.READ, buf -> buf.writeVarLong(next));
             press(other, mine, DesktopMenu.DELETE, buf -> buf.writeVarLong(next));
@@ -638,7 +638,7 @@ final class CommsTests {
         h.runAfterDelay(25, () -> {
             run.accept("announce Restart at noon");
             DesktopMenu menu = open(b, b, c[1], DesktopMenu.App.COMMS);
-            DesktopMenu.Letter first = seen(b, menu).letters.getFirst();
+            DesktopMenu.Letter first = seen(b, menu).letters.get(0);
             b.check(first.id() < 0 && !first.read(), "the announcement is " + first);
             press(b, c[1], DesktopMenu.READ, buf -> buf.writeVarLong(first.id()));
             b.check(seen(b, menu).reading.mail().text().equals("Restart at noon") && seen(b, menu).unread == 0, "it cannot be read");
@@ -700,7 +700,7 @@ final class CommsTests {
         Base a = base(b, A), c = base(other, B);
         h.runAfterDelay(25, () -> {
             b.fine(MessageLinks.ask(b.player, a.dish, Router.address(c.dish.id())));
-            b.fine(MessageLinks.answer(other.player, c.computer, MessageLinks.open(c.computer).getFirst().id(), true));
+            b.fine(MessageLinks.answer(other.player, c.computer, MessageLinks.open(c.computer).get(0).id(), true));
         });
         h.runAfterDelay(50, () -> {
             var box = c.computer.os().mail();
@@ -711,14 +711,14 @@ final class CommsTests {
             c.computer.tasks().write(2, LISTEN);
             box.signal(2, "restock", b.player.getUUID());
             box.heard().add(4L);
-            var saved = OsDrives.CODEC.encodeStart(NbtOps.INSTANCE, OsDrives.of(server(b))).getOrThrow();
-            var back = OsDrives.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().disks().at(c.computer.id()).mail();
+            var saved = OsDrives.CODEC.encodeStart(NbtOps.INSTANCE, OsDrives.of(server(b))).getOrThrow(false, e -> {});
+            var back = OsDrives.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow(false, e -> {}).disks().at(c.computer.id()).mail();
             b.check(back.mails().equals(box.mails()) && back.contacts().equals(box.contacts()) && back.blocked().equals(box.blocked()) && back.waiting().equals(box.waiting())
                     && back.signalLevel() == Level.USERS && back.mailLevel() == Level.EVERYONE && back.heard().equals(box.heard()), "the drive came back changed");
             var overworld = server(b).overworld();
             overworld.getDataStorage().save();
             dev.siliconics.platform.Platform.GET.waitForSaves();
-            var files = new net.minecraft.world.level.storage.DimensionDataStorage(dev.siliconics.Saves.folder(server(b)).toFile(), server(b).getFixerUpper(), h.getLevel().registryAccess());
+            var files = new net.minecraft.world.level.storage.DimensionDataStorage(dev.siliconics.Saves.folder(server(b)).toFile(), server(b).getFixerUpper());
             CommsData read = CommsData.of(files), now = CommsData.of(server(b));
             b.check(read.link(a.dish.id()) != null && read.link(a.dish.id()).equals(now.link(a.dish.id())), "the link was not saved");
             b.check(read.served(c.dish.id()) != null && read.served(c.dish.id()).equals(now.served(c.dish.id())), "the radio card was not saved");
@@ -729,7 +729,7 @@ final class CommsTests {
     private static void messagesAreLoggedWhenAsked(GameTestHelper h) {
         Bench b = new Bench(h);
         Computer[] c = pair(b);
-        Path file = server(b).getServerDirectory().resolve("logs").resolve("siliconics-comms.log");
+        Path file = server(b).getServerDirectory().toPath().resolve("logs").resolve("siliconics-comms.log");
         h.runAfterDelay(25, () -> {
             String unseen = "unseen " + UUID.randomUUID(), seen = "seen " + UUID.randomUUID();
             sent(b, Comms.mail(c[0], b.player, c[1].address(), unseen));

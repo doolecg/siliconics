@@ -124,7 +124,7 @@ public final class Sides {
             }
             for (ResAmount offer : offered) {
                 ItemStack one = keys.stack(offer.key(), 1);
-                if (one.isEmpty() || !has.isEmpty() && !ItemStack.isSameItemSameComponents(has, one) || !box.canPlaceItemThroughFace(slot, one, side)) continue;
+                if (one.isEmpty() || !has.isEmpty() && !ItemStack.isSameItemSameTags(has, one) || !box.canPlaceItemThroughFace(slot, one, side)) continue;
                 int room = Math.min(one.getMaxStackSize(), box.getMaxStackSize()) - has.getCount();
                 long got = from.extract(offer.key(), Math.min(room, offer.amount()), true);
                 if (got <= 0) continue;

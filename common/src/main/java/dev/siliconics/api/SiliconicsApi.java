@@ -93,7 +93,7 @@ public final class SiliconicsApi {
             for (Strand s : cable.strands()) {
                 if (dataOnly && !s.type().carriesData()) continue;
                 RunInfo run = networks.run(s.run());
-                if (run != null && !run.plugs().isEmpty()) return run.plugs().getFirst().device();
+                if (run != null && !run.plugs().isEmpty()) return run.plugs().get(0).device();
             }
         }
         return 0;

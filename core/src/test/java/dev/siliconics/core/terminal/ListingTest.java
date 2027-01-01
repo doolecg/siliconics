@@ -36,23 +36,23 @@ class ListingTest {
         listing.count(DIRT, 7);
         List<Listing.Line> next = listing.take(10_000);
         assertEquals(1, next.size());
-        assertNull(next.getFirst().key(), "the key was sent before");
-        assertEquals(id(first, DIRT), next.getFirst().id());
-        assertEquals(7, next.getFirst().count());
+        assertNull(next.get(0).key(), "the key was sent before");
+        assertEquals(id(first, DIRT), next.get(0).id());
+        assertEquals(7, next.get(0).count());
     }
 
     @Test
     void goneEntryIsSentOnceAndComesBackUnderANewNumber() {
         Listing listing = new Listing();
         listing.count(STONE, 3);
-        int old = listing.take(10_000).getFirst().id();
+        int old = listing.take(10_000).get(0).id();
         listing.count(STONE, 0);
         List<Listing.Line> gone = listing.take(10_000);
-        assertEquals(0, gone.getFirst().count());
-        assertFalse(gone.getFirst().craftable());
+        assertEquals(0, gone.get(0).count());
+        assertFalse(gone.get(0).craftable());
         assertNull(listing.key(old));
         listing.count(STONE, 2);
-        Listing.Line back = listing.take(10_000).getFirst();
+        Listing.Line back = listing.take(10_000).get(0);
         assertNotNull(back.key());
         assertNotEquals(old, back.id());
         assertEquals(STONE, listing.key(back.id()));
@@ -62,13 +62,13 @@ class ListingTest {
     void craftableEntriesAreListedWithoutStock() {
         Listing listing = new Listing();
         listing.craftable(Set.of(STONE));
-        Listing.Line line = listing.take(10_000).getFirst();
+        Listing.Line line = listing.take(10_000).get(0);
         assertEquals(0, line.count());
         assertTrue(line.craftable());
         listing.craftable(Set.of(STONE));
         assertFalse(listing.pending());
         listing.craftable(Set.of());
-        assertFalse(listing.take(10_000).getFirst().craftable());
+        assertFalse(listing.take(10_000).get(0).craftable());
     }
 
     @Test
@@ -116,7 +116,7 @@ class ListingTest {
         first.count(stone, 1);
         Listing second = new Listing(first.next());
         second.count(dirt, 1);
-        int old = first.take(1_000).getFirst().id(), now = second.take(1_000).getFirst().id();
+        int old = first.take(1_000).get(0).id(), now = second.take(1_000).get(0).id();
         assertNotEquals(old, now);
         assertNull(second.key(old));
     }

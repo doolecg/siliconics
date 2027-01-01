@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import net.minecraft.world.phys.Vec3;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.core.CableType;
 import dev.siliconics.core.ResKey;
@@ -14,9 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -119,7 +120,7 @@ public final class PlateMenu extends SyncedMenu {
         }
         for (int i = 0; i < CardItem.MODULES; i++) {
             addSlot(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
-                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()); }
+                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()) && (!stack.is(Automation.CIRCUIT_MODULE.get()) || machine()); }
                 @Override public boolean mayPickup(Player who) {
                     // Sticks on the last page would have nowhere to go.
                     if (machine() && getItem().is(Automation.EXTRA_FILTER_MODULE.get()))
@@ -202,7 +203,7 @@ public final class PlateMenu extends SyncedMenu {
         if (holder && index < HOLDER_AT + CardHolder.SLOTS && slot.hasItem()) {
             ItemStack stack = slot.getItem(), before = stack.copy();
             if (index < HOLDER_AT ? moveItemStackTo(stack, HOLDER_AT, HOLDER_AT + CardHolder.SLOTS, false) : moveItemStackTo(stack, 0, HOLDER_AT, false)) {
-                if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY, before);
+                if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
                 else slot.setChanged();
                 slot.onTake(who, stack);
                 return before;
@@ -225,7 +226,7 @@ public final class PlateMenu extends SyncedMenu {
     @Override public boolean stillValid(Player player) {
         if (hand != null) return player.getItemInHand(hand) == held && !held.isEmpty();
         return plate == null || !plate.cable.isRemoved() && allows(Right.VIEW) && plate.cable.part(plate.side) == plate
-                && player.canInteractWithBlock(plate.cable.getBlockPos(), 4);
+                && player.distanceToSqr(Vec3.atCenterOf(plate.cable.getBlockPos())) <= 64;
     }
 
     @Override public void removed(Player player) {
@@ -259,14 +260,14 @@ public final class PlateMenu extends SyncedMenu {
         buf.writeUtf(plate == null ? "" : plate.device().customName());
         buf.writeByte((plate == null ? PortPlate.Light.OK : plate.light()).ordinal());
         buf.writeByte((plate == null ? Why.WORKED : plate.why(tab * PortPlate.CARDS + selected)).ordinal());
-        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, plate == null ? card.getHoverName() : plate.targetName());
+        GameCodecs.TEXT_STREAM.encode(buf, plate == null ? card.getHoverName() : plate.targetName());
         List<Tab> now = plate == null ? List.of() : cables();
         buf.writeVarInt(now.size());
         for (Tab t : now) {
             buf.writeByte(t.group());
             buf.writeByte(t.type() == null ? -1 : t.type().ordinal());
             buf.writeByte(t.colour());
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, t.to());
+            GameCodecs.TEXT_STREAM.encode(buf, t.to());
         }
         boolean has = card.getItem() instanceof CardItem;
         buf.writeBoolean(has);
@@ -291,9 +292,9 @@ public final class PlateMenu extends SyncedMenu {
         buf.writeByte(m.blocking().ordinal());
         for (Direction d : Direction.values()) buf.writeByte(m.use(d, s.side()).ordinal());
         buf.writeVarInt(CardItem.samples(card));
-        Keys keys = Keys.in(player.registryAccess());
+        Keys keys = Keys.in(player.level().registryAccess());
         buf.writeVarInt(s.filter().size());
-        for (ResKey key : s.filter()) ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(key));
+        for (ResKey key : s.filter()) GameCodecs.STACK_STREAM.encode(buf, keys.shown(key));
     }
 
     @Override public void read(RegistryFriendlyByteBuf buf) {
@@ -303,11 +304,11 @@ public final class PlateMenu extends SyncedMenu {
         name = buf.readUtf();
         light = PortPlate.Light.values()[buf.readByte()];
         why = Why.values()[buf.readByte()];
-        target = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf);
+        target = GameCodecs.TEXT_STREAM.decode(buf);
         List<Tab> cables = new ArrayList<>();
         for (int i = buf.readVarInt(); i > 0; i--) {
             int group = buf.readByte(), type = buf.readByte(), colour = buf.readByte();
-            cables.add(new Tab(group, type < 0 ? null : CableType.values()[type], colour, ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+            cables.add(new Tab(group, type < 0 ? null : CableType.values()[type], colour, GameCodecs.TEXT_STREAM.decode(buf)));
         }
         tabs = cables;
         if (!buf.readBoolean()) {
@@ -334,7 +335,7 @@ public final class PlateMenu extends SyncedMenu {
                 side < 0 ? Optional.empty() : Optional.of(Direction.values()[side]), CardSettings.Redstone.values()[redstone], vlan, maker, new MachineSetup(uses, push, pull, blocking), CardSettings.Order.values()[order], take);
         capacity = buf.readVarInt();
         List<ItemStack> shown = new ArrayList<>();
-        for (int i = buf.readVarInt(); i > 0; i--) shown.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+        for (int i = buf.readVarInt(); i > 0; i--) shown.add(GameCodecs.STACK_STREAM.decode(buf));
         filter = shown;
     }
 
@@ -389,7 +390,7 @@ public final class PlateMenu extends SyncedMenu {
             case FILTER -> filtered(card, item.kind, s, buf.readVarInt(), getCarried());
             case SAMPLE -> {
                 int index = buf.readVarInt();
-                ItemStack sent = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+                ItemStack sent = GameCodecs.STACK_STREAM.decode(buf);
                 // Something dragged onto a slot never takes a sample out.
                 yield sent.isEmpty() ? s : filtered(card, item.kind, s, index, sent);
             }
@@ -437,11 +438,12 @@ public final class PlateMenu extends SyncedMenu {
         if (given.isEmpty()) {
             if (index < samples.size()) samples.remove(index);
         } else {
-            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), given);
+            // A marked stack is the fluid itself, which no filter of items can name.
+            ResKey marked = Keys.marked(given), key = kind == CardKind.ITEM ? null : marked != null ? marked : Platform.GET.fluidIn(player.level().registryAccess(), given);
             if (kind == CardKind.WORLD && key != null && key.kind() == ResKey.Kind.GAS) key = null;
             // For a world card a bucket stands for what is in it, unless it clicks with it.
-            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
-            if (key == null || samples.contains(key) || !Keys.in(player.registryAccess()).fitsSample(given)) return s;
+            if (marked == null && (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE))) key = Keys.in(player.level().registryAccess()).of(given);
+            if (key == null || samples.contains(key) || !Keys.in(player.level().registryAccess()).fitsSample(given)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);
         }

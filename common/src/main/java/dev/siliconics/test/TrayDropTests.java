@@ -58,7 +58,7 @@ final class TrayDropTests {
         b.same(carriers.size(), 1, "parts dropped");
         b.same(drops.stream().map(ItemEntity::getItem).filter(s -> s.is(Items.STONE)).mapToInt(ItemStack::getCount).sum(), 3, "ordinary items dropped");
         var item = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
-        item.store("item", ItemStack.CODEC, carriers.getFirst());
+        item.store("item", ItemStack.CODEC, carriers.get(0));
         ItemStack reloaded = TagValueInput.create(ProblemReporter.DISCARDING, registries, item.buildResult()).read("item", ItemStack.CODEC).orElseThrow();
         drops.forEach(ItemEntity::discard);
         b.h.setBlock(pos.relative(side), Blocks.STONE);
@@ -70,6 +70,6 @@ final class TrayDropTests {
         var restored = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         b.bundle(pos).part(side).save(restored);
         var held = TagValueInput.create(ProblemReporter.DISCARDING, registries, restored.buildResult()).read("tray", GraphCodecs.AMOUNTS).orElseThrow();
-        b.h.assertValueEqual(held, expected, "raw item IDs, data and counts");
+        TestCalls.assertValueEqual(b.h, held, expected, "raw item IDs, data and counts");
     }
 }

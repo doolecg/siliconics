@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /** Watches over the structure round it, turns that into one model while every block is in its place, and then does its work. */
@@ -49,6 +50,9 @@ public abstract class CoreEntity extends MachineEntity implements Overlay, MenuP
     private int age;
 
     CoreEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    /** Forge calls this by its name, to leave out what is out of sight. The model reaches far past the core. */
+    public AABB getRenderBoundingBox() { return new AABB(getBlockPos()).inflate(5.5); }
 
     /** What the structure has on the network. Its cables plug into the port, which is joined to this. */
     protected abstract class Core extends NetDevice {
@@ -99,7 +103,7 @@ public abstract class CoreEntity extends MachineEntity implements Overlay, MenuP
         List<Structure.Fault> wrong = structure().faults(level, getBlockPos(), facing, 1);
         // Until all of it is loaded nothing is known about it, so everything stays as it is.
         if (wrong == null || device().id() == 0) { look |= wrong != null; return; }
-        fault = wrong.isEmpty() ? null : wrong.getFirst();
+        fault = wrong.isEmpty() ? null : wrong.get(0);
         Direction next = wrong.isEmpty() ? facing : null;
         if (!known || next != shown) {
             // The world may have been saved while it was whole, so the first look clears up as well.
@@ -148,7 +152,7 @@ public abstract class CoreEntity extends MachineEntity implements Overlay, MenuP
         ServerLevel level = player.serverLevel();
         List<Structure.Fault> wrong = structure().faults(level, getBlockPos(), getBlockState().getValue(MachineBlock.FACING), Integer.MAX_VALUE);
         if (wrong == null) return;
-        player.displayClientMessage(wrong.isEmpty() ? Text.of("whole." + structure().name().toLowerCase(Locale.ROOT)) : wrong.getFirst().text(), true);
+        player.displayClientMessage(wrong.isEmpty() ? Text.of("whole." + structure().name().toLowerCase(Locale.ROOT)) : wrong.get(0).text(), true);
         for (Structure.Fault f : wrong) {
             Block mark = f.why().equals("missing") ? f.wanted() : Blocks.BARRIER;
             level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, mark.defaultBlockState()), true,

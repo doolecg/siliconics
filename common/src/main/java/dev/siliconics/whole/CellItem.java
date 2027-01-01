@@ -1,5 +1,8 @@
 package dev.siliconics.whole;
 
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -22,10 +25,10 @@ public final class CellItem extends Item {
     static double share(ItemStack cell) { return (double) left(cell) / Wholes.CELL_FE.get(); }
 
     @Override public boolean isBarVisible(ItemStack stack) { return stack.has(Wholes.CELL_USED.get()); }
-    @Override public int getBarWidth(ItemStack stack) { return (int) Math.clamp(Math.round(BAR * share(stack)), 1, BAR); }
+    @Override public int getBarWidth(ItemStack stack) { return (int) Maths.clamp(Math.round(BAR * share(stack)), 1, BAR); }
     @Override public int getBarColor(ItemStack stack) { return share(stack) <= LOW ? AMBER : BLUE; }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Text.of("reactor.cell_left", Text.percent(share(stack)), Text.brief(left(stack))).copy().withStyle(ChatFormatting.GRAY));
     }

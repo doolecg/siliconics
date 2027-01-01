@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bdb",
+    "www"
+  ],
+  "key": {
+    "b": {
+      "item": "siliconics:chip_basic"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "w": {
+      "tag": "forge:wires/copper"
+    }
+  },
+  "result": {
+    "item": "siliconics:ram_4"
+  }
+}

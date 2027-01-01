@@ -74,7 +74,7 @@ final class PracticeTests {
             List<Integer> all = new ArrayList<>(Course.ORDER);
             all.add(Course.STREET);
             all.sort(null);
-            h.assertValueEqual(all, java.util.stream.IntStream.range(0, Course.CHAPTERS.size()).boxed().toList(), "chapters in the list");
+            TestCalls.assertValueEqual(h, all, java.util.stream.IntStream.range(0, Course.CHAPTERS.size()).boxed().toList(), "chapters in the list");
             h.succeed();
         });
     }
@@ -87,7 +87,7 @@ final class PracticeTests {
                 if (!Language.getInstance().has("siliconics.practice." + c.id() + "." + s.id())) bad.add(c.id() + "." + s.id());
                 for (String item : s.items()) {
                     String name = item.split(" ")[0];
-                    if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(name.contains(":") ? name : "siliconics:" + name))) bad.add("no item " + name);
+                    if (!BuiltInRegistries.ITEM.containsKey(new ResourceLocation(name.contains(":") ? name : "siliconics:" + name))) bad.add("no item " + name);
                 }
             }
         }
@@ -100,7 +100,7 @@ final class PracticeTests {
         Course.Chapter chapter = Course.CHAPTERS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
         Play play = new Play(h);
         actions.accept(play);
-        h.assertValueEqual(List.copyOf(play.actions.keySet()), chapter.steps().stream().map(Course.Step::id).toList(), "steps");
+        TestCalls.assertValueEqual(h, List.copyOf(play.actions.keySet()), chapter.steps().stream().map(Course.Step::id).toList(), "steps");
         play.room.clear();
         play.b.player.setPos(Vec3.atBottomCenterOf(play.at(10, 5)));
         chapter.build().accept(play.room);
@@ -242,7 +242,7 @@ final class PracticeTests {
                 .step("scan", () -> p.b.check(((QuantumSensor) p.h.getLevel().getBlockEntity(sensor)).scan(), "it did not start to scan"))
                 .step("dig", () -> {
                     BlockPos ore = p.room.spot(15, -2, 12);
-                    p.b.check(((QuantumSensor) p.h.getLevel().getBlockEntity(sensor)).survey().kinds().contains("c:ores/diamond"), "the map shows no diamond");
+                    p.b.check(((QuantumSensor) p.h.getLevel().getBlockEntity(sensor)).survey().kinds().contains("forge:ores/diamond"), "the map shows no diamond");
                     p.b.check(p.h.getLevel().getBlockState(ore).is(net.minecraft.world.level.block.Blocks.DEEPSLATE_DIAMOND_ORE), "the ore is not where it was put");
                     p.b.player.getInventory().add(Builder.stack("minecraft:diamond", 1));
                 })

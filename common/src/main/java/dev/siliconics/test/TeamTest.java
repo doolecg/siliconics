@@ -23,10 +23,9 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -106,7 +105,7 @@ final class TeamTest {
         void open(int x, boolean read) {
             Mirror fresh = seen = new Mirror();
             b.player.openMenu(new SimpleMenuProvider((id, inventory, p) -> menu = new TerminalMenu(id, inventory, terminal(x),
-                    (to, data) -> { if (read) TerminalWire.read(Packets.unpack(to.registryAccess(), data), fresh); }), Component.empty()));
+                    (to, data) -> { if (read) TerminalWire.read(Packets.unpack(to.level().registryAccess(), data), fresh); }), Component.empty()));
             check(open(), "player " + id + " could not open the terminal");
         }
         void click(int slot, int button, ClickType how) { if (menu.stillValid(b.player)) menu.clicked(slot, button, how, b.player); }
@@ -188,7 +187,7 @@ final class TeamTest {
         /** The connection breaks with the screen open, and the player comes back with what they had. */
         void leave() {
             var gone = b.player;
-            gone.connection.onDisconnect(new DisconnectionDetails(Component.literal("test")));
+            gone.connection.onDisconnect(Component.literal("test"));
             check(gone.isRemoved(), "player " + id + " is still in the world");
             b = new Bench(h);
             b.player.setGameMode(GameType.SURVIVAL);
@@ -307,7 +306,7 @@ final class TeamTest {
 
     /** One player crafts 64 breads with one click in every tick, from what the network holds. */
     private void baking(Runnable next) {
-        Member m = team.getFirst();
+        Member m = team.get(0);
         store(owner.key("minecraft:wheat"), 3 * 64 * (BAKING + 2));
         m.open(SCREEN);
         after(20, () -> {
@@ -364,7 +363,7 @@ final class TeamTest {
 
     private void tick() {
         time();
-        if (bakes) bake(team.getFirst());
+        if (bakes) bake(team.get(0));
         if (opens) team.get((int) (h.getTick() % team.size())).open(SCREEN, false);
         if (pace > 0) for (Member m : List.copyOf(team)) if (random.nextInt(pace) == 0) m.act();
     }
@@ -375,7 +374,7 @@ final class TeamTest {
         if (!timing) return;
         var server = level.getServer();
         // The tick that is running has no time yet.
-        double last = server.getTickTimesNanos()[(server.getTickCount() + 99) % 100] / 1e6;
+        double last = server.tickTimes[(server.getTickCount() + 99) % 100] / 1e6;
         total += last;
         most = Math.max(most, last);
         networks += owner.networks().cost() / 1e6;

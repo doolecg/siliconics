@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pwp"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:rj45_plug"
+    },
+    "w": {
+      "item": "siliconics:cat6a_cable"
+    }
+  },
+  "result": {
+    "item": "siliconics:rack_lead",
+    "count": 4
+  }
+}

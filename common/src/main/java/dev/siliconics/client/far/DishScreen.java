@@ -123,12 +123,13 @@ public final class DishScreen extends SyncedScreen<DishMenu> {
         if (menu.limited) words(g, Layout.WORDS, LIST_Y + (ROWS - 2) * ROW + Layout.SPLIT, WIDE - 2, 2, Text.of("dish.limit", menu.relays), Theme.WARN);
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+    @Override public boolean mouseScrolled(double x, double y, double vertical) {
+        double horizontal = 0;
         if (vertical != 0 && menu.partner == null) {
             top -= (int) Math.signum(vertical);
             return true;
         }
-        return super.mouseScrolled(x, y, horizontal, vertical);
+        return super.mouseScrolled(x, y, vertical);
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {

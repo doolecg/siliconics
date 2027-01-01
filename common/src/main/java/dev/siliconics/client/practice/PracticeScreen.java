@@ -26,10 +26,10 @@ final class PracticeScreen extends Screen {
 
     PracticeScreen() { super(PracticeClient.text("guide")); }
 
-    private static boolean street() { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == Course.STREET; }
+    private static boolean street() { return (Object) PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == Course.STREET; }
     /** Whether the examples are being built, and nothing else can be chosen. */
     private static boolean busy() { return street() && PracticeClient.state().phase() == Practice.Phase.BUILDING; }
-    private static boolean current(int chapter) { return PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
+    private static boolean current(int chapter) { return (Object) PracticeClient.state() instanceof PracticeClient.State s && s.chapter() == chapter; }
 
     private int column(int i) { return left + Layout.MARGIN + Layout.PAD + AT[i]; }
     private int row(int i) { return top + Layout.TOP + Layout.PAD + Layout.LINE + i * ROW; }
@@ -70,15 +70,21 @@ final class PracticeScreen extends Screen {
         onClose();
     }
 
-    @Override public void renderBackground(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(gui, mouseX, mouseY, partialTick);
+    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        background(gui, mouseX, mouseY, partialTick);
+        super.render(gui, mouseX, mouseY, partialTick);
+    }
+
+    /** On this version a screen draws its own background, before its widgets. */
+    private void background(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        renderBackground(gui);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, mouseX, mouseY);
         Theme.window(g, left, top, WIDTH, TALL, false);
         Theme.title(g, font, title, left, top, WIDTH - 2 * Layout.WORDS - ITEMS - Layout.GAP - SKIP);
         Theme.draw(g, "inset", left + Layout.MARGIN, top + Layout.TOP, WIDE, BOX);
         Component[] heads = {PracticeClient.text("learn"), Component.translatable("siliconics.tour.gate.left"), Component.translatable("siliconics.tour.gate.right")};
         for (int i = 0; i < heads.length; i++) Theme.text(g, font, heads[i], column(i), top + Layout.TOP + Layout.PAD, Theme.DIM);
-        if (!(PracticeClient.state() instanceof PracticeClient.State s)) return;
+        if (!((Object) PracticeClient.state() instanceof PracticeClient.State s)) return;
         for (int i = 0; i < Course.ORDER.size(); i++) {
             int which = Course.ORDER.get(i);
             Theme.led(g, s.finished(which) ? Theme.Level.OK : current(which) ? Theme.Level.WARN : Theme.Level.OFF, column(0), row(i) + (Layout.BUTTON - 6) / 2);

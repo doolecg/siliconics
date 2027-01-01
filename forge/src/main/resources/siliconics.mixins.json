@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "dev.siliconics.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "siliconics.refmap.json",
+  "mixins": ["ItemStackMixin", "MaxStackMixin", "PipeConnectorMixin"],
+  "client": ["EmiKeysMixin", "SlotDrawMixin"],
+  "injectors": {"defaultRequire": 1}
+}

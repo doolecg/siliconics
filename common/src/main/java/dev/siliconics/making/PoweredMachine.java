@@ -42,12 +42,12 @@ abstract class PoweredMachine extends MachineEntity implements WorldlyContainer,
 
     @Override protected void save(ValueOutput out) {
         energy.save(out);
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
     }
     @Override protected void load(ValueInput in) {
         energy.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
     }
 
     @Override public void setItem(int slot, ItemStack stack) {

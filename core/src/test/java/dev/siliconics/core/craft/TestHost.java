@@ -65,7 +65,7 @@ class TestHost implements Job.Host {
             Recipe r = step.recipe();
             total.merge(r.result().key(), r.result().amount() * step.times(), Long::sum);
             for (ResAmount extra : r.extras()) total.merge(extra.key(), extra.amount() * step.times(), Long::sum);
-            for (Ingredient in : r.inputs()) total.merge(in.options().getFirst(), -in.count() * step.times(), Long::sum);
+            for (Ingredient in : r.inputs()) total.merge(in.options().get(0), -in.count() * step.times(), Long::sum);
         }
         return clean(total);
     }

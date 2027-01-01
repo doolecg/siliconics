@@ -84,7 +84,7 @@ final class FarTests {
     private static void dishTakesWiresInItsCabinet(GameTestHelper h) {
         Bench b = new Bench(h);
         Base base = base(b, new BlockPos(8, 1, 4), "radio_card_advanced");
-        var plug = b.bundle(base.mast().north()).strands().getFirst().ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
+        var plug = b.bundle(base.mast().north()).strands().get(0).ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
         b.check(Math.abs(plug.stop() + 3.5) < .001, "the plug ends " + -plug.stop() + " sixteenths into the block of the dish, not at its cabinet");
         // What reaches out of the block of the cable still shows its own texture, and not the one stored beside it.
         var out = b.bundle(base.mast().north()).boxes().stream().filter(x -> x.z1() > 16).toList();
@@ -372,7 +372,7 @@ final class FarTests {
             overworld.getDataStorage().save();
             dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var saved = FarData.of(new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess()));
+            var saved = FarData.of(new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper()));
             b.same(saved.partner(a.dish.id()), c.dish.id(), "partner after a restart");
             var bound = saved.bound(link.at());
             b.check(bound != null && bound.pos().pos().equals(h.absolutePos(chest)), "the link forgot its target");

@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import net.minecraft.world.phys.Vec3;
+import dev.siliconics.core.Maths;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.craft.Ingredient;
@@ -16,7 +18,7 @@ import dev.siliconics.terminal.Terminals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -73,7 +75,7 @@ public final class FabricatorMenu extends SyncedMenu {
     private @Nullable Network network() { return fabricator.device().network(); }
 
     @Override public boolean stillValid(Player player) {
-        return fabricator == null || !fabricator.isRemoved() && may(Right.VIEW) && player.canInteractWithBlock(fabricator.getBlockPos(), 4);
+        return fabricator == null || !fabricator.isRemoved() && may(Right.VIEW) && player.distanceToSqr(Vec3.atCenterOf(fabricator.getBlockPos())) <= 64;
     }
 
     // ------------------------------------------------------------------ the order from its own stick
@@ -142,12 +144,12 @@ public final class FabricatorMenu extends SyncedMenu {
         }
         switch (action) {
             case AMOUNT -> {
-                long to = Math.clamp(buf.readVarLong(), 1, Terminals.MAX_CRAFT.get());
+                long to = Maths.clamp(buf.readVarLong(), 1, Terminals.MAX_CRAFT.get());
                 if (to != fabricator.amount()) forget();
                 fabricator.amount(to);
             }
             case START -> start();
-            case STOP -> { if (running() instanceof Job j) network().networks.craft().cancel(network(), j); }
+            case STOP -> { if ((Object) running() instanceof Job j) network().networks.craft().cancel(network(), j); }
             default -> {}
         }
         syncSoon();
@@ -164,7 +166,7 @@ public final class FabricatorMenu extends SyncedMenu {
         Job.Batch b = fabricator.batch();
         if (job == null || b == null) return null;
         List<ResAmount> takes = new ArrayList<>();
-        for (Ingredient in : b.recipe().inputs()) if (takes.size() < 9) takes.add(new ResAmount(in.options().getFirst(), in.count()));
+        for (Ingredient in : b.recipe().inputs()) if (takes.size() < 9) takes.add(new ResAmount(in.options().get(0), in.count()));
         long total = job.totalRuns();
         return new Current(takes, b.recipe().result(), b.runs(), (float) b.progress(), fabricator.ticks(), job.want(), Math.min(total, (long) Math.floor(job.progress() * total + 1e-6)), total);
     }

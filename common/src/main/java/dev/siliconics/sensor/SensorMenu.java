@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -100,7 +100,7 @@ public final class SensorMenu extends SyncedMenu {
         if (wait > 0) wait--;
         if (sensor == null || sensor.survey() == null || !(player instanceof ServerPlayer to)) return;
         // Until the player chooses, the first thing found is on the map.
-        if (shown.isEmpty() && !sensor.survey().kinds().isEmpty()) shown = sensor.survey().kinds().getFirst();
+        if (shown.isEmpty() && !sensor.survey().kinds().isEmpty()) shown = sensor.survey().kinds().get(0);
         if (shown.equals(sentKind) && (sentRevision == sensor.revision() || wait > 0)) return;
         sentKind = shown;
         sentRevision = sensor.revision();

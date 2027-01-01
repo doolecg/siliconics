@@ -30,7 +30,7 @@ class ReliefTest {
     @Test void aLampIsAPieceOfItsOwn() {
         List<Relief.Piece> lamp = Relief.cut(0, 0, 16, 16, (u, v) -> 0, (u, v) -> u >= 7 && u < 9 && v >= 7 && v < 9).stream().filter(Relief.Piece::lit).toList();
         assertEquals(1, lamp.size());
-        assertArrayEquals(new double[] {7, 7, 9, 9}, lamp.getFirst().picture());
+        assertArrayEquals(new double[] {7, 7, 9, 9}, lamp.get(0).picture());
     }
 
     @Test void aLitEdgeLightsItsWall() {

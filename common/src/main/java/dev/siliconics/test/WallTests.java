@@ -43,10 +43,10 @@ final class WallTests {
         SharedGameTests.add("wallFrameKeepsLightOut", 40, WallTests::wallFrameKeepsLightOut);
         if (Platform.GET.modLoaded("copycats")) SharedGameTests.add("wallKeepsCopycatMaterial", 40, WallTests::copycatCover);
         if (Platform.GET.modLoaded("framedblocks")) SharedGameTests.add("wallKeepsFramedCamo", 40, h -> dataCover(h,
-                "{id:'framedblocks:framed_cube',count:1,components:{'framedblocks:camo_list':[{type:'framedblocks:block',state:{Name:'minecraft:oak_leaves'}}]}}",
+                "{id:'framedblocks:framed_cube',Count:1b,tag:{BlockEntityTag:{camo:{type:'framedblocks:block',state:{Name:'minecraft:oak_leaves'}}}}}",
                 "minecraft:oak_leaves"));
         if (Platform.GET.modLoaded("enderio")) SharedGameTests.add("wallKeepsEnderIOPaint", 40, h -> dataCover(h,
-                "{id:'enderio:painted_glowstone',count:1,components:{'enderio:block_paint':{paint:'minecraft:bricks'}}}",
+                "{id:'enderio:painted_glowstone',Count:1b,tag:{BlockEntityTag:{Paint:'minecraft:bricks'}}}",
                 "minecraft:bricks"));
     }
 
@@ -121,7 +121,7 @@ final class WallTests {
         Computer one = b.computer(A), two = b.computer(B);
         b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
         b.same(c.strands().size(), 1, "cables in the frame");
-        b.check(b.networks().graph().run(c.strands().getFirst().run()) != null, "the cable is not in the network");
+        b.check(b.networks().graph().run(c.strands().get(0).run()) != null, "the cable is not in the network");
         // Four pieces of rim and a dark inside for each of the two sides it comes out of. The stone hides the rest.
         b.same(c.boxes().size(), 10, "boxes of the two rims");
         h.runAfterDelay(5, () -> {
@@ -211,8 +211,8 @@ final class WallTests {
         var registries = h.getLevel().registryAccess();
         for (boolean covered : new boolean[] {false, true}) {
             if (covered) c.cover(Blocks.OAK_LOG.defaultBlockState());
-            var saved = c.saveWithFullMetadata(registries);
-            c.loadWithComponents(saved, registries);
+            var saved = c.saveWithFullMetadata();
+            c.load(saved);
             b.check(c.framed() && (c.cover() != null) == covered, "after loading it is " + c.framed() + " " + c.cover());
         }
         h.succeed();
@@ -222,7 +222,7 @@ final class WallTests {
         Bench b = new Bench(h);
         CableEntity c = frame(b, WALL);
         var registries = h.getLevel().registryAccess();
-        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("copycats:copycat_block"));
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation("copycats:copycat_block"));
         hold(b, new ItemStack(item));
         use(b, WALL, Direction.SOUTH);
         b.check(b.player.getMainHandItem().isEmpty() && c.coverStack().is(item), "the wall did not take the empty copycat");
@@ -230,12 +230,12 @@ final class WallTests {
         use(b, WALL, Direction.SOUTH);
         b.same(b.player.getMainHandItem().getCount(), 1, "blocks used for the material");
         b.check(c.coverStack().is(item), "the material replaced the copycat");
-        var saved = c.saveWithFullMetadata(registries);
+        var saved = c.saveWithFullMetadata();
         var data = saved.getCompound("cover_data");
         b.check(data.getCompound("entity").getCompound("Material").getString("Name").equals("minecraft:gold_block"), "the copycat lost its material");
         var packet = (net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket) c.getUpdatePacket();
         b.check(packet.getTag().getCompound("cover_data").equals(data), "the update lost the copycat data");
-        c.loadWithComponents(saved, registries);
+        c.load(saved);
         c.uncover(true, true);
         b.same(dropped(b, WALL, s -> s.is(item)), 1, "empty copycats dropped");
         b.same(dropped(b, WALL, s -> s.is(Items.GOLD_BLOCK)), 1, "material blocks dropped");
@@ -253,29 +253,29 @@ final class WallTests {
             hold(b, expected.copy());
             use(b, WALL, Direction.SOUTH);
             b.check(b.player.getMainHandItem().isEmpty(), "the cover item was not used");
-            b.check(ItemStack.isSameItemSameComponents(expected, c.coverStack()), "the cover lost its item components");
-            var saved = c.saveWithFullMetadata(registries);
+            b.check(ItemStack.isSameItemSameTags(expected, c.coverStack()), "the cover lost its item components");
+            var saved = c.saveWithFullMetadata();
             var data = saved.getCompound("cover_data");
             b.check(data.getCompound("entity").toString().contains(material), "the block entity lost its look");
             var packet = (net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket) c.getUpdatePacket();
             b.check(packet.getTag().getCompound("cover_data").equals(data), "the update lost the cover data");
-            c.loadWithComponents(saved, registries);
-            b.check(ItemStack.isSameItemSameComponents(expected, c.coverStack()), "loading lost the look");
+            c.load(saved);
+            b.check(ItemStack.isSameItemSameTags(expected, c.coverStack()), "loading lost the look");
             var missing = saved.copy();
             missing.getCompound("cover").putString("Name", "removedmod:block");
-            c.loadWithComponents(missing, registries);
+            c.load(missing);
             b.check(c.cover() == null && c.framed(), "a missing cover left no frame");
-            var again = c.saveWithFullMetadata(registries);
+            var again = c.saveWithFullMetadata();
             b.check(again.getCompound("cover_data").equals(data), "saving without the mod lost the cover data");
             again.put("cover", saved.getCompound("cover"));
-            c.loadWithComponents(again, registries);
+            c.load(again);
             hold(b, new ItemStack(Items.STONE));
             use(b, WALL, Direction.SOUTH);
             b.check(b.player.getInventory().contains(expected), "changing the cover did not return its look");
             hold(b, expected.copy());
             use(b, WALL, Direction.SOUTH);
             c.uncover(true, true);
-            b.same(dropped(b, WALL, s -> ItemStack.isSameItemSameComponents(expected, s)), 1, "covers dropped with their look");
+            b.same(dropped(b, WALL, s -> ItemStack.isSameItemSameTags(expected, s)), 1, "covers dropped with their look");
             b.same(dropped(b, WALL, WallTests::isFrame), 1, "frames dropped");
             h.succeed();
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(e); }
@@ -288,15 +288,15 @@ final class WallTests {
         c.cover(Blocks.STONE.defaultBlockState());
         net.minecraft.nbt.CompoundTag lost;
         try {
-            lost = net.minecraft.nbt.TagParser.parseTag(c.saveWithFullMetadata(registries).toString().replace("minecraft:stone", "removedmod:stone"));
+            lost = net.minecraft.nbt.TagParser.parseTag(c.saveWithFullMetadata().toString().replace("minecraft:stone", "removedmod:stone"));
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { throw new IllegalStateException(e); }
-        Runnable load = () -> c.loadWithComponents(lost, registries);
+        Runnable load = () -> c.load(lost);
         load.run();
         b.check(c.cover() == null && c.framed(), "a look that does not exist, or no frame");
-        b.check(c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "saving forgot the look");
-        b.check(!c.getUpdateTag(registries).toString().contains("removedmod:stone"), "players are sent a block they cannot read");
+        b.check(c.saveWithFullMetadata().toString().contains("removedmod:stone"), "saving forgot the look");
+        b.check(!c.getUpdateTag().toString().contains("removedmod:stone"), "players are sent a block they cannot read");
         c.cover(Blocks.DIRT.defaultBlockState());
-        b.check(!c.saveWithFullMetadata(registries).toString().contains("removedmod:stone"), "the old look is still saved");
+        b.check(!c.saveWithFullMetadata().toString().contains("removedmod:stone"), "the old look is still saved");
         load.run();
         h.getLevel().removeBlock(c.getBlockPos(), false);
         b.same(dropped(b, WALL, WallTests::isFrame), 1, "frames back after breaking the cable");

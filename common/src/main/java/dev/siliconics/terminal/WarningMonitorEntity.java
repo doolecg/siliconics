@@ -53,7 +53,7 @@ public final class WarningMonitorEntity extends DeskEntity implements MenuProvid
 
     private void show(boolean on) {
         if (level == null) return;
-        Alarm alarm = !on || rows.isEmpty() ? Alarm.NONE : rows.getFirst().bad() ? Alarm.FAULT : Alarm.WARNING;
+        Alarm alarm = !on || rows.isEmpty() ? Alarm.NONE : rows.get(0).bad() ? Alarm.FAULT : Alarm.WARNING;
         BlockState now = getBlockState(), next = now.setValue(MachineBlock.LIT, on).setValue(WarningMonitorBlock.ALARM, alarm);
         if (next != now) level.setBlock(getBlockPos(), next, 3);
     }

@@ -40,8 +40,9 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,7 +57,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import dev.siliconics.mc.ValueInput;
@@ -207,7 +207,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         return true;
     }
     @Nullable Buffer capacitor() { return frame == null ? null : frame.capacitor().energy(); }
-    @Override public @Nullable NetDevice hub() { return frame == null ? null : frame.ports().getFirst().device(); }
+    @Override public @Nullable NetDevice hub() { return frame == null ? null : frame.ports().get(0).device(); }
 
     private void inspect(ServerLevel level) {
         if (link.id() == 0) return;
@@ -241,7 +241,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
             if (built && age > GRACE) Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
         }
         // The first port stands for all of them, and everything else is joined to it.
-        NetDevice hub = whole.ports().getFirst().device();
+        NetDevice hub = whole.ports().get(0).device();
         if (bridge == 0) { bridge = n.newRunId(); setChanged(); }
         Bridges.join(n, bridge, link, hub, JOIN_GB);
         List<Integer> connected = new ArrayList<>();
@@ -497,7 +497,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         energy.save(out);
         out.putDouble("temperature", temperature);
         out.putBoolean("started", started);
@@ -510,7 +510,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         energy.load(in);
         temperature = in.getDoubleOr("temperature", WARM);
         started = in.getBooleanOr("started", false);
@@ -540,10 +540,12 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public int getMaxStackSize() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return level != null && fits(level.registryAccess(), slot, stack); }
+    /** What each slot takes, also for the client, which has no container behind its slots. */
+    static boolean fits(HolderLookup.Provider registries, int slot, ItemStack stack) {
         if (slot == QPU) return stack.is(Quantum.QPU.get());
         if (slot >= WORLDS) return stack.is(Pockets.DISK.get());
-        PartSpec part = level == null ? null : Part.of(level.registryAccess(), stack);
+        PartSpec part = Part.of(registries, stack);
         return part != null && part.type() == PartType.DRIVE && part.stat("cold") > 0;
     }
     @Override public void clearContent() { items.clear(); changedContents(); }

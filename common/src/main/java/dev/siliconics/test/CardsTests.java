@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -202,7 +202,7 @@ final class CardsTests {
         b.same(plates.size(), 1, "plate items dropped");
         b.check(dropped.stream().noneMatch(s -> s.getItem() instanceof CardItem), "a card fell out: " + dropped);
         BlockPos free = new BlockPos(20, 1, 10);
-        b.fine(Laying.place(b.player, h.absolutePos(free), Direction.DOWN, PartKind.byId("port_plate"), plates.getFirst(), 0));
+        b.fine(Laying.place(b.player, h.absolutePos(free), Direction.DOWN, PartKind.byId("port_plate"), plates.get(0), 0));
         PortPlate again = (PortPlate) b.bundle(free).part(Direction.DOWN);
         ItemStack card = again.card(0);
         b.check(card.is(Bench.stack("item_card", 1).getItem()), "the card is gone");
@@ -585,7 +585,7 @@ final class CardsTests {
     }
 
     /** What a client sends to the screen of a card. */
-    private static void act(Bench b, int action, java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extra) {
+    private static void act(Bench b, int action, java.util.function.Consumer<dev.siliconics.mc.RegistryFriendlyByteBuf> extra) {
         Packets.receive(new Packets.ToServer("menu", Packets.pack(b.h.getLevel().registryAccess(), buf -> {
             buf.writeVarInt(b.player.containerMenu.containerId);
             buf.writeVarInt(action);
@@ -666,7 +666,7 @@ final class CardsTests {
             b.check(RecipeFiles.save(n, registries, stick(b, "minecraft:stick", 1, true, "", List.of(), "minecraft:oak_planks", 2)), "the file was not saved");
             b.check(RecipeFiles.save(n, registries, stick(b, "minecraft:stick", 4, true, "", List.of(), "minecraft:oak_planks", 2)), "the second file was not saved");
             b.same(RecipeFiles.of(n).size(), 1, "files after saving the same name twice");
-            b.same(RecipeFiles.of(n).getFirst().recipe().result().amount(), 4, "sticks made by the file that is left");
+            b.same(RecipeFiles.of(n).get(0).recipe().result().amount(), 4, "sticks made by the file that is left");
         });
         h.runAfterDelay(60, () -> {
             Network n = b.network(l.computer);
@@ -898,10 +898,10 @@ final class CardsTests {
         var old = new net.minecraft.nbt.CompoundTag();
         old.putString("mode", "IMPORT");
         old.putBoolean("blocking", true);
-        CardSettings read = CardSettings.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow();
+        CardSettings read = CardSettings.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow(false, e -> {});
         b.check(read.machine().blocking() == MachineSetup.Blocking.INGREDIENTS, "an old card reads as " + read);
-        var saved = CardSettings.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, read).getOrThrow();
-        b.check(CardSettings.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(read), "it changes when saved: " + saved);
+        var saved = CardSettings.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, read).getOrThrow(false, e -> {});
+        b.check(CardSettings.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow(false, e -> {}).equals(read), "it changes when saved: " + saved);
         h.succeed();
     }
 
@@ -915,7 +915,7 @@ final class CardsTests {
             start(b, n, b.key("minecraft:iron_ingot"), 2);
         });
         h.runAfterDelay(60, () -> {
-            Job job = b.network(l.computer).jobs().jobs().getFirst();
+            Job job = b.network(l.computer).jobs().jobs().get(0);
             b.check(job.status(Job.Shortage.NONE).reason() == Job.Reason.WAITING_FOR_MACHINE, "status " + job.status(Job.Shortage.NONE));
             b.same(job.held().get(b.key("minecraft:raw_iron")), 2, "iron kept by the job");
             b.same(held(l.chest, Items.RAW_IRON), 0, "iron in the furnace");
@@ -939,14 +939,14 @@ final class CardsTests {
         h.runAfterDelay(20, () -> {
             var server = h.getLevel().getServer();
             var overworld = server.overworld();
-            Job.Saved before = b.network(l.computer).jobs().jobs().getFirst().save();
+            Job.Saved before = b.network(l.computer).jobs().jobs().get(0).save();
             overworld.getDataStorage().save();
             dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+            var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper());
             var jobs = Networks.saved(files).jobs(l.computer.id()).jobs();
             b.same(jobs.size(), 1, "jobs after a restart");
-            b.check(jobs.getFirst().save().equals(before), "the job changed: " + jobs.getFirst().save());
+            b.check(jobs.get(0).save().equals(before), "the job changed: " + jobs.get(0).save());
             h.succeed();
         });
     }

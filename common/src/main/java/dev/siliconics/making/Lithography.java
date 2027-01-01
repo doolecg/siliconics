@@ -113,15 +113,14 @@ public final class Lithography extends PoweredMachine implements Audible {
             if (work != null) return work;
         }
         var input = new LithographyRecipe.Input(wafer, extra, mask);
-        return recipes.getRecipeFor(input, level).map(holder -> {
-            LithographyRecipe r = holder.value();
+        return recipes.getRecipeFor(input, level).map(r -> {
             return new Work(r.input().count(), r.second().map(LithographyRecipe.Portion::count).orElse(0), r.assemble(input, level.registryAccess()), r.energy(), r.ticks(), r.clean());
         }).orElse(null);
     }
 
     private boolean fits(ItemStack result) {
         ItemStack there = getItem(OUTPUT);
-        return there.isEmpty() || ItemStack.isSameItemSameComponents(there, result) && there.getCount() + result.getCount() <= there.getMaxStackSize();
+        return there.isEmpty() || ItemStack.isSameItemSameTags(there, result) && there.getCount() + result.getCount() <= there.getMaxStackSize();
     }
 
     @Override public void serverTick(ServerLevel level) {

@@ -131,13 +131,13 @@ public final class PortableTerminalItem extends HandTool {
     }
 
     // ------------------------------------------------------------------ looks
-    /** NeoForge asks this by name. A charge that rises or falls in the hand must not swing the terminal down and up again. */
+    /** Forge asks this by name. A charge that rises or falls in the hand must not swing the terminal down and up again. */
     public boolean shouldCauseReequipAnimation(ItemStack from, ItemStack to, boolean slotChanged) {
         if (slotChanged || !from.is(to.getItem())) return true;
         ItemStack a = from.copy(), b = to.copy();
         a.remove(Wifi.ENERGY.get());
         b.remove(Wifi.ENERGY.get());
-        return !ItemStack.isSameItemSameComponents(a, b);
+        return !ItemStack.isSameItemSameTags(a, b);
     }
     @Override public boolean isBarVisible(ItemStack stack) { return true; }
     @Override public int getBarWidth(ItemStack stack) { return Math.round(BAR * (float) energy(stack) / Wifi.capacity()); }
@@ -146,7 +146,7 @@ public final class PortableTerminalItem extends HandTool {
         return 0xFF000000 | (share > 0.5f ? 0x57C25C : share > 0.2f ? 0xE0A63A : 0xD9534F);
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
         lines.accept(Text.of("portable.charge", Text.percent((double) energy(stack) / Wifi.capacity())).copy().withStyle(ChatFormatting.GRAY));

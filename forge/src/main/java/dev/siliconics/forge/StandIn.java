@@ -1,0 +1,96 @@
+package dev.siliconics.forge;
+
+import dev.siliconics.platform.Faces;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The handlers a {@link Faces.Proxy} offers. A pipe may keep one for as long as it likes, so each call asks again where the far
+ * block is. While that is not loaded or no longer there, the handler holds nothing and takes nothing.
+ */
+final class StandIn {
+    private StandIn() {}
+
+    static @Nullable IItemHandler items(Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IItemHandler> far = new Far<>(ForgeCapabilities.ITEM_HANDLER, proxy, side);
+        if (far.get() == null) return null;
+        return new IItemHandler() {
+            private <R> R slot(int index, Function<IItemHandler, R> ask, R otherwise) {
+                return far.ask(h -> index >= 0 && index < h.getSlots() ? ask.apply(h) : otherwise, () -> otherwise);
+            }
+            @Override public int getSlots() { return far.ask(IItemHandler::getSlots, () -> 0); }
+            @Override public ItemStack getStackInSlot(int index) { return slot(index, h -> h.getStackInSlot(index), ItemStack.EMPTY); }
+            @Override public ItemStack insertItem(int index, ItemStack stack, boolean simulate) { return slot(index, h -> h.insertItem(index, stack, simulate), stack); }
+            @Override public ItemStack extractItem(int index, int amount, boolean simulate) { return slot(index, h -> h.extractItem(index, amount, simulate), ItemStack.EMPTY); }
+            @Override public int getSlotLimit(int index) { return slot(index, h -> h.getSlotLimit(index), 0); }
+            @Override public boolean isItemValid(int index, ItemStack stack) { return slot(index, h -> h.isItemValid(index, stack), false); }
+        };
+    }
+
+    static @Nullable IFluidHandler fluids(Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IFluidHandler> far = new Far<>(ForgeCapabilities.FLUID_HANDLER, proxy, side);
+        if (far.get() == null) return null;
+        return new IFluidHandler() {
+            private <R> R tank(int index, Function<IFluidHandler, R> ask, R otherwise) {
+                return far.ask(h -> index >= 0 && index < h.getTanks() ? ask.apply(h) : otherwise, () -> otherwise);
+            }
+            @Override public int getTanks() { return far.ask(IFluidHandler::getTanks, () -> 0); }
+            @Override public FluidStack getFluidInTank(int index) { return tank(index, h -> h.getFluidInTank(index), FluidStack.EMPTY); }
+            @Override public int getTankCapacity(int index) { return tank(index, h -> h.getTankCapacity(index), 0); }
+            @Override public boolean isFluidValid(int index, FluidStack stack) { return tank(index, h -> h.isFluidValid(index, stack), false); }
+            @Override public int fill(FluidStack resource, FluidAction action) { return far.ask(h -> h.fill(resource, action), () -> 0); }
+            @Override public FluidStack drain(FluidStack resource, FluidAction action) { return far.ask(h -> h.drain(resource, action), () -> FluidStack.EMPTY); }
+            @Override public FluidStack drain(int maxDrain, FluidAction action) { return far.ask(h -> h.drain(maxDrain, action), () -> FluidStack.EMPTY); }
+        };
+    }
+
+    static @Nullable IEnergyStorage energy(Faces.Proxy proxy, @Nullable Direction side) {
+        Far<IEnergyStorage> far = new Far<>(ForgeCapabilities.ENERGY, proxy, side);
+        if (far.get() == null) return null;
+        return new IEnergyStorage() {
+            @Override public int receiveEnergy(int amount, boolean simulate) { return far.ask(h -> h.receiveEnergy(amount, simulate), () -> 0); }
+            @Override public int extractEnergy(int amount, boolean simulate) { return far.ask(h -> h.extractEnergy(amount, simulate), () -> 0); }
+            @Override public int getEnergyStored() { return far.ask(IEnergyStorage::getEnergyStored, () -> 0); }
+            @Override public int getMaxEnergyStored() { return far.ask(IEnergyStorage::getMaxEnergyStored, () -> 0); }
+            @Override public boolean canExtract() { return far.ask(IEnergyStorage::canExtract, () -> false); }
+            @Override public boolean canReceive() { return far.ask(IEnergyStorage::canReceive, () -> false); }
+        };
+    }
+
+    /** The far handler, looked up at each call. */
+    private static final class Far<H> {
+        private final Capability<H> what;
+        private final Faces.Proxy proxy;
+        private final @Nullable Direction side;
+        private boolean busy;
+
+        Far(Capability<H> what, Faces.Proxy proxy, @Nullable Direction side) { this.what = what; this.proxy = proxy; this.side = side; }
+
+        @Nullable H get() {
+            Faces.Target t = proxy.proxyAt(side);
+            if (t == null) return null;
+            return Caps.find(t.level(), t.pos(), what, t.side());
+        }
+
+        <R> R ask(Function<H, R> question, Supplier<R> otherwise) {
+            // The far block may itself read what stands next to it, which could be this link.
+            if (busy) return otherwise.get();
+            busy = true;
+            try {
+                H h = get();
+                return h == null ? otherwise.get() : question.apply(h);
+            } finally {
+                busy = false;
+            }
+        }
+    }
+}

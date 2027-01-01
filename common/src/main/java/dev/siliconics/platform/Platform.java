@@ -1,5 +1,7 @@
 package dev.siliconics.platform;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
 import dev.siliconics.core.ResKey;
 import java.util.ServiceLoader;
 import java.util.List;
@@ -8,12 +10,12 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.siliconics.mc.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +65,15 @@ public interface Platform {
     /** Keeps a chunk loaded and ticking on behalf of the block at {@code owner}, or stops doing so. */
     boolean loadChunk(ServerLevel level, BlockPos owner, ChunkPos chunk, boolean on);
 
+    /** The item that shows a chemical, which a loader may have to tell how it is drawn as it is made. */
+    default dev.siliconics.ChemicalItem chemicalItem(net.minecraft.world.item.Item.Properties properties) { return new dev.siliconics.ChemicalItem(properties); }
+
+    /**
+     * Moves an entity, to another dimension if need be. Returns it as it is there, which is a new object for anything but a
+      * player, or null if another mod refused. What rides on it goes along.
+     */
+    @Nullable Entity travel(Entity entity, ServerLevel to, Vec3 pos, Vec3 motion, float yRot, float xRot);
+
     boolean modLoaded(String id);
     /** The version of a loaded mod, or of the game itself as {@code minecraft}. */
     String version(String id);
@@ -102,6 +113,8 @@ public interface Platform {
     List<ItemStack> catching(Runnable what);
     /** The chemicals of another mod, or {@link Chemicals#NONE}. */
     Chemicals chemicals();
+    /** The machine settings of another mod, or {@link MachineSettings#NONE}. */
+    MachineSettings settings();
     /** The fluid or chemical a bucket or tank item holds, or null. */
     @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack);
 

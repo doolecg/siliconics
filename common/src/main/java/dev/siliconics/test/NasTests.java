@@ -26,13 +26,12 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
+import dev.siliconics.mc.DataComponentPatch;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -102,7 +101,7 @@ final class NasTests {
         Drive drive(Nas nas, int bay) { return vault().drive(DriveItem.id(nas.getItem(bay))); }
         RaidArray array(Nas nas) {
             b.same(nas.arrays().size(), 1, "arrays in this NAS");
-            return nas.arrays().getFirst();
+            return nas.arrays().get(0);
         }
         /** As a player moves it: out of one bay first, then into the other. */
         void move(Nas from, int bay, Nas to, int into) {
@@ -184,7 +183,7 @@ final class NasTests {
                     r.b.check(label.array().equals("raid1"), "the drive says it is in " + label.array());
                     r.b.same(label.types(), 1, "types on the label");
                     r.b.check(label.usedKb() > 0, "the label says it is empty");
-                    r.b.same(label.most().getFirst().count(), 100, "cobblestone on the label");
+                    r.b.same(label.most().get(0).count(), 100, "cobblestone on the label");
                     h.succeed();
                 });
             });
@@ -375,7 +374,7 @@ final class NasTests {
                 r.after(3, () -> {
                     source.target(target.id());
                     r.b.fine(source.snapshot());
-                    UUID backup = source.backups().getFirst().id();
+                    UUID backup = source.backups().get(0).id();
                     r.b.same(r.count(source, r.stone()), 100, "a snapshot changed the stored items");
                     r.b.same(source.restore(backup), 0, "items restored when nothing is lost");
                     r.b.same(r.b.network(source).extract(null, 0, r.stone(), 30, true), 30, "items taken out");
@@ -450,7 +449,7 @@ final class NasTests {
                         r.b.same(source.backups().size(), 0, "backups without the tape");
                         library.setItem(3, tape);
                         r.b.same(source.backups().size(), 1, "backups with the tape back");
-                        UUID backup = source.backups().getFirst().id();
+                        UUID backup = source.backups().get(0).id();
                         r.drive(source, 0).fail();
                         vaultDestroy(r, source);
                         source.setItem(0, Bench.stack("hdd", 1));
@@ -483,7 +482,7 @@ final class NasTests {
             r.after(3, () -> {
                 source.target(target.id());
                 r.b.fine(source.snapshot());
-                UUID backup = source.backups().getFirst().id();
+                UUID backup = source.backups().get(0).id();
                 ItemStack drive = source.removeItem(0, 1);
                 var at = net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(20, 2, 10)));
                 ItemEntity dropped = new ItemEntity(h.getLevel(), at.x, at.y, at.z, drive);
@@ -529,7 +528,7 @@ final class NasTests {
             r.after(3, () -> {
                 source.target(target.id());
                 r.b.fine(source.snapshot());
-                UUID backup = source.backups().getFirst().id();
+                UUID backup = source.backups().get(0).id();
                 into.drop(source.removeItem(0, 1));
                 source.setItem(0, Bench.stack("hdd", 1));
                 r.after(20, () -> {
@@ -581,7 +580,7 @@ final class NasTests {
                 r.after(3, () -> {
                     source.target(target.id());
                     r.b.fine(source.snapshot());
-                    UUID backup = source.backups().getFirst().id();
+                    UUID backup = source.backups().get(0).id();
                     for (int i = 0; i < 3; i++) dropped(h, h.absolutePos(A).getY() + 1, source.removeItem(i, 1)).hurt(h.getLevel().damageSources().lava(), 1_000);
                     source.setItem(0, Bench.stack("hdd", 1));
                     r.after(5, () -> {
@@ -652,7 +651,7 @@ final class NasTests {
             NasMenu theirs = new NasMenu(1, stranger.getInventory(), nas);
             act(theirs, stranger, NasMenu.MAKE, buf -> { buf.writeVarInt(RaidLevel.RAID1.ordinal()); buf.writeVarInt(0b11); });
             r.b.same(nas.arrays().size(), 0, "arrays made by a stranger");
-            r.b.check(!theirs.slots.getFirst().mayPickup(stranger), "a stranger can eject a drive");
+            r.b.check(!theirs.slots.get(0).mayPickup(stranger), "a stranger can eject a drive");
             stranger.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(A)));
             r.b.check(!theirs.stillValid(stranger), "the screen stays open without the right to look");
             act(theirs, stranger, NasMenu.SPARE, buf -> buf.writeVarInt(0));
@@ -670,7 +669,7 @@ final class NasTests {
             r.b.same(nas.target(), 0, "a forged target");
             act(mine, r.b.player, NasMenu.MAKE, buf -> { buf.writeVarInt(RaidLevel.RAID1.ordinal()); buf.writeVarInt(0b11); });
             r.b.same(nas.arrays().size(), 1, "arrays made by the owner");
-            UUID array = nas.arrays().getFirst().id();
+            UUID array = nas.arrays().get(0).id();
             act(theirs, stranger, NasMenu.REMOVE, buf -> { buf.writeLong(array.getMostSignificantBits()); buf.writeLong(array.getLeastSignificantBits()); buf.writeBoolean(true); });
             r.b.same(nas.arrays().size(), 1, "arrays left after a stranger tried to remove one");
             h.succeed();
@@ -678,7 +677,7 @@ final class NasTests {
     }
 
     private static void act(NasMenu menu, ServerPlayer player, int action, Consumer<RegistryFriendlyByteBuf> extra) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess());
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.level().registryAccess());
         extra.accept(buf);
         menu.action(player, action, buf);
     }
@@ -687,7 +686,7 @@ final class NasTests {
     private static final class Listener extends ServerPlayer {
         final List<String> heard = new ArrayList<>();
 
-        Listener(GameTestHelper h, CommonListenerCookie cookie) { super(h.getLevel().getServer(), h.getLevel(), cookie.gameProfile(), cookie.clientInformation()); }
+        Listener(GameTestHelper h, GameProfile cookie) { super(h.getLevel().getServer(), h.getLevel(), cookie); }
 
         @Override public void sendSystemMessage(Component message) {
             // The game test server also tells every player how the other tests went.
@@ -697,12 +696,12 @@ final class NasTests {
         static Listener join(GameTestHelper h) { return join(h, UUID.randomUUID()); }
 
         static Listener join(GameTestHelper h, UUID id) {
-            var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "listener"), false);
+            var cookie = new GameProfile(id, "listener");
             Listener p = new Listener(h, cookie);
             net.minecraft.network.Connection connection = new net.minecraft.network.Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
             SharedGameTests.mockConnection.accept(connection);
-            h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
+            h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, p);
             return p;
         }
     }

@@ -165,7 +165,7 @@ final class TasksTests {
         h.runAfterDelay(60, () -> {
             b.same(chest(h, B).countItem(Items.IRON_INGOT), 8, "iron in the chest");
             b.same(c.tasks().warnings().size(), 1, "warnings");
-            b.check(c.tasks().warnings().getFirst().getString().equals("Out of iron"), "wrong warning");
+            b.check(c.tasks().warnings().get(0).getString().equals("Out of iron"), "wrong warning");
             b.check(c.warnings().stream().anyMatch(w -> w.text().getString().equals("Out of iron")), "the warning monitor does not hear of it");
             b.check(c.tasks().log().stream().anyMatch(e -> e.job() == 4 && e.text().getString().equals("still here")), "a job must go on after a failure");
             state(b, c, 1, Crontab.State.FAILED);

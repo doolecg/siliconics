@@ -1,5 +1,6 @@
 package dev.siliconics.client.whole;
 
+import dev.siliconics.mc.Verts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -31,7 +32,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -203,7 +203,7 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
         pose.popPose();
     }
     /** Where up is, as the light sees it. In a picture that is not where it is in the world. */
-    private static Vector3f up(PoseStack pose) { return pose.last().transformNormal(0, 1, 0, new Vector3f()); }
+    private static Vector3f up(PoseStack pose) { return pose.last().normal().transform(new Vector3f(0, 1, 0)); }
     private static void glow(PoseStack pose, MultiBufferSource out, Vector3f up, ClientReg.Loose glow, float bright) {
         VertexConsumer buf = out.getBuffer(Sheets.cutoutBlockSheet());
         PoseStack.Pose at = pose.last();
@@ -212,7 +212,7 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
             int step = v.length / 4;
             for (int i = 0; i < v.length; i += step) {
                 // Seen as a face that looks up, it keeps its full colour however the part is turned.
-                buf.addVertex(at, Float.intBitsToFloat(v[i]), Float.intBitsToFloat(v[i + 1]), Float.intBitsToFloat(v[i + 2])).setColor(bright, bright, bright, 1).setUv(Float.intBitsToFloat(v[i + 4]), Float.intBitsToFloat(v[i + 5]))
+                Verts.on(buf).addVertex(at, Float.intBitsToFloat(v[i]), Float.intBitsToFloat(v[i + 1]), Float.intBitsToFloat(v[i + 2])).setColor(bright, bright, bright, 1).setUv(Float.intBitsToFloat(v[i + 4]), Float.intBitsToFloat(v[i + 5]))
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(Lights.FULL_BRIGHT).setNormal(up.x, up.y, up.z);
             }
         }
@@ -221,6 +221,4 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
     // The core can be out of sight while the ring round it is not.
     @Override public boolean shouldRenderOffScreen(E entity) { return true; }
     @Override public int getViewDistance() { return 256; }
-    /** NeoForge calls this by its name, to leave out what is out of sight. */
-    public AABB getRenderBoundingBox(E entity) { return new AABB(entity.getBlockPos()).inflate(5.5); }
 }

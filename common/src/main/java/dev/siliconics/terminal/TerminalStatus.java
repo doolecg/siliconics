@@ -8,7 +8,7 @@ import dev.siliconics.network.Network;
 import dev.siliconics.network.Storage;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import org.jspecify.annotations.Nullable;
 
 /** The figures behind the four lights of the title bar. */

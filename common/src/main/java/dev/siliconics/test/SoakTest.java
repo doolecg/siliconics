@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Keys;
 import dev.siliconics.Saves;
 import dev.siliconics.automation.MemoryReader;
@@ -33,7 +34,7 @@ final class SoakTest {
         int ticks = Math.multiplyExact(Integer.parseInt(minutes), MINUTE);
         if (ticks <= 0) throw new IllegalArgumentException("soak must be a positive number of game minutes");
         int stretch = Math.min(5 * MINUTE, ticks / 2);
-        int cycles = Math.ceilDiv(ticks, stretch);
+        int cycles = Maths.ceilDiv(ticks, stretch);
         int timeout = Math.addExact(ticks, Math.multiplyExact(cycles + 1, WARM_UP + SAMPLE + UNLOAD_LIMIT));
         SharedGameTests.alone("soak", timeout, h -> new SoakTest(h, ticks, stretch).start());
     }
@@ -60,7 +61,6 @@ final class SoakTest {
         // Bench moves its player with setPos, which leaves the chunk tickets at the login position.
         level.getChunkSource().move(b.player);
         // This version of the game keeps the chunks round the spawn loaded, and the example base stands there.
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, level.getServer());
         var stations = new Stations(b.player);
         force(true);
         stations.run("fill -17 -60 -4 21 -52 8 air");
@@ -180,7 +180,7 @@ final class SoakTest {
         h.startSequence().thenIdle(1).thenExecuteFor(SAMPLE, () -> elapsed[0] += b.networks().cost()).thenExecute(() -> {
             var seen = new Snapshot(totals(), retained(), elapsed[0] / SAMPLE / 1e6);
             System.out.printf(Locale.UK, "SOAK %s: %s, retained %s, %.4f ms/tick%n", phase, seen.totals, seen.retained, seen.ms);
-            h.assertValueEqual(seen.totals, expected, "item totals " + phase);
+            TestCalls.assertValueEqual(h, seen.totals, expected, "item totals " + phase);
             if (baseline == null) baseline = seen;
             else {
                 seen.retained.forEach((name, size) -> {

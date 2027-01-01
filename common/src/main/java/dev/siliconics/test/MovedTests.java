@@ -56,7 +56,7 @@ final class MovedTests {
 
     private static void sableTakesDataFirst(GameTestHelper h) {
         Bench b = new Bench(h);
-        TagKey<Block> tag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("sable", "silent_assembly_removal"));
+        TagKey<Block> tag = TagKey.create(Registries.BLOCK, new ResourceLocation("sable", "silent_assembly_removal"));
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Siliconics.ID) || !(block instanceof EntityBlock)) continue;
             b.check(block.defaultBlockState().is(tag), block + " is not in the tag for Sable");
@@ -71,7 +71,7 @@ final class MovedTests {
         List<Piece> out = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(b.h.absolutePos(from), b.h.absolutePos(to))) {
             BlockEntity be = level.getBlockEntity(p);
-            if (be != null) out.add(new Piece(p.immutable(), level.getBlockState(p), be.saveWithFullMetadata(level.registryAccess())));
+            if (be != null) out.add(new Piece(p.immutable(), level.getBlockState(p), be.saveWithFullMetadata()));
         }
         return out;
     }
@@ -87,7 +87,7 @@ final class MovedTests {
         for (Piece p : all) {
             BlockPos to = p.at.offset(BY);
             level.setBlock(to, p.state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            BlockEntity be = BlockEntity.loadStatic(to, p.state, p.data, level.registryAccess());
+            BlockEntity be = BlockEntity.loadStatic(to, p.state, p.data);
             level.setBlockEntity(be);
         }
     }
@@ -103,7 +103,7 @@ final class MovedTests {
             BlockPos to = turned(p.at.subtract(zero), by).offset(zero);
             BlockState state = p.state.rotate(Rotation.CLOCKWISE_90);
             level.setBlock(to, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            level.setBlockEntity(BlockEntity.loadStatic(to, state, p.data, level.registryAccess()));
+            level.setBlockEntity(BlockEntity.loadStatic(to, state, p.data));
         }
     }
 
@@ -207,7 +207,7 @@ final class MovedTests {
 
     private static Computer computer(Bench b, BlockPos at) { return b.entity(at, TowerCase.class).computer(); }
     private static int dropped(Bench b) {
-        return b.h.getLevel().getEntitiesOfClass(ItemEntity.class, b.h.getBounds().inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        return b.h.getLevel().getEntitiesOfClass(ItemEntity.class, TestCalls.bounds(b.h).inflate(2), e -> e.getItem().is(Cables.item(CableType.CAT5E))).stream().mapToInt(e -> e.getItem().getCount()).sum();
     }
 
     private static void movedNetworkStaysJoined(GameTestHelper h) {

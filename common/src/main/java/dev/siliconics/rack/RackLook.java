@@ -1,5 +1,6 @@
 package dev.siliconics.rack;
 
+import dev.siliconics.core.Seq;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.block.ModelBox;
@@ -116,7 +117,7 @@ public record RackLook(UnitType type, int at, int light, int bars, int ports, Li
     private static double socket(int column) { return FIRST + column * NEXT; }
 
     private static void sockets(List<ModelBox> out, double floor, List<Integer> columns, double y) {
-        box(out, floor, socket(columns.getFirst()) - 0.6, y - 0.6, BACK - 0.1, socket(columns.getLast()) + 0.6, y + 0.6, BACK + PROUD, all(StrandLook.RIM_TEXTURE));
+        box(out, floor, socket(columns.get(0)) - 0.6, y - 0.6, BACK - 0.1, socket(Seq.last(columns)) + 0.6, y + 0.6, BACK + PROUD, all(StrandLook.RIM_TEXTURE));
         for (int i : columns) {
             box(out, floor, socket(i) - 0.36, y - 0.4, BACK, socket(i) + 0.36, y + 0.4, BACK + PROUD + 0.03, all("block/part/dark"));
             box(out, floor, socket(i) - 0.24, y - 0.35, BACK + 0.02, socket(i) + 0.24, y - 0.2, BACK + PROUD + 0.06, all("block/part/gold"));

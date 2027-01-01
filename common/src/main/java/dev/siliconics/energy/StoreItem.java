@@ -1,5 +1,8 @@
 package dev.siliconics.energy;
 
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import dev.siliconics.core.Maths;
 import dev.siliconics.Config;
 import dev.siliconics.Text;
 import java.util.List;
@@ -22,10 +25,10 @@ final class StoreItem extends BlockItem {
     private long capacity() { return holds.get(); }
 
     @Override public boolean isBarVisible(ItemStack stack) { return charge(stack) > 0; }
-    @Override public int getBarWidth(ItemStack stack) { return (int) Math.clamp(Math.round((double) BAR * charge(stack) / capacity()), 1, BAR); }
+    @Override public int getBarWidth(ItemStack stack) { return (int) Maths.clamp(Math.round((double) BAR * charge(stack) / capacity()), 1, BAR); }
     @Override public int getBarColor(ItemStack stack) { return COLOUR; }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
         lines.accept(Text.of("machine.energy", Text.count(charge(stack)), Text.count(capacity())).copy().withStyle(ChatFormatting.GRAY));

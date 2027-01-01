@@ -1,5 +1,7 @@
 package dev.siliconics.core.cron;
 
+import dev.siliconics.core.Maths;
+
 /** The clock of a world, in ticks. A day begins at midnight, and tick 0 is six in the morning of the first day. */
 public final class Clock {
     public static final int HOUR = 1_000, DAY = 24 * HOUR, WEEK_DAYS = 7;
@@ -20,7 +22,7 @@ public final class Clock {
     }
 
     /** The first tick of a time on the first day. A minute is a little under 17 ticks. */
-    public static long tick(int hour, int minute) { return hour * HOUR + Math.ceilDiv(minute * HOUR, 60) - DAWN; }
+    public static long tick(int hour, int minute) { return hour * HOUR + Maths.ceilDiv(minute * HOUR, 60) - DAWN; }
 
     /** The first tick after this one that lies a whole number of periods from {@code first}. */
     public static long next(long after, long first, long period) { return first + (Math.floorDiv(after - first, period) + 1) * period; }

@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.whole.Plan;
 import dev.siliconics.quantum.Quantum;
@@ -167,7 +168,7 @@ final class WholeTests {
         CoreEntity c = build(b, Structure.REACTOR, "reactor_core", at, Direction.NORTH);
         java.util.List<BlockPos> spots = Structure.REACTOR.plan.places().stream().filter(p -> p.kind() == Plan.Kind.SOCKET).map(p -> Structure.at(at, Direction.NORTH, p.at())).toList();
         b.same(spots.size(), 8, "housings");
-        BlockPos first = spots.getFirst(), last = spots.getLast();
+        BlockPos first = spots.get(0), last = Seq.last(spots);
         h.runAfterDelay(LOOK, () -> {
             b.check(c.whole(), "it did not form");
             b.machine("quantum_port", last, Direction.NORTH);

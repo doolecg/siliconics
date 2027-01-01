@@ -629,7 +629,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         out.putInt("spares", spares);
         out.putInt("priority", priority);
         out.putInt("take", take);
@@ -652,7 +652,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         super.load(in);
         packedBackups = in.read("packed_backups", UUIDUtil.CODEC).orElse(null);
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         spares = in.getIntOr("spares", 0);
         priority = in.getIntOr("priority", 0);
         take = in.getIntOr("take", 0);

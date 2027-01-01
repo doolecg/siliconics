@@ -30,13 +30,13 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
+import dev.siliconics.mc.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -56,7 +56,6 @@ final class RackTests {
         SharedGameTests.add("rackShowsChargeOfBattery", 40, RackTests::rackShowsChargeOfBattery);
         SharedGameTests.add("batteryCoversPowerCut", 200, RackTests::batteryCoversPowerCut);
         SharedGameTests.add("emptyUnitKeepsSettings", 60, RackTests::emptyUnitKeepsSettings);
-        SharedGameTests.add("crafterGivesBackContents", 100, RackTests::crafterGivesBackContents);
         SharedGameTests.add("unitKeepsDrivesWhenMoved", 80, RackTests::unitKeepsDrivesWhenMoved);
         SharedGameTests.add("orderWaitsForUnitTakenOut", 400, RackTests::orderWaitsForUnitTakenOut);
         SharedGameTests.add("rackKeepsCablesApart", 60, RackTests::rackKeepsCablesApart);
@@ -333,28 +332,6 @@ final class RackTests {
         });
     }
 
-    private static void crafterGivesBackContents(GameTestHelper h) {
-        Bench b = bench(h);
-        RackEntity rack = rack(b, RACK);
-        Nas nas = (Nas) fit(b, rack, "nas_4", 0);
-        nas.setItem(0, Bench.stack("hdd", 1));
-        nas.setItem(1, Bench.stack("hdd", 1));
-        h.setBlock(PC, Blocks.CRAFTER);
-        h.runAfterDelay(3, () -> {
-            b.fine(rack.take(b.player, 0));
-            var crafter = b.entity(PC, net.minecraft.world.level.block.entity.CrafterBlockEntity.class);
-            String[] grid = {"minecraft:netherite_scrap", "chip_elite", "minecraft:netherite_scrap", "minecraft:iron_ingot", null, "minecraft:iron_ingot",
-                    "minecraft:netherite_scrap", "network_chip", "minecraft:netherite_scrap"};
-            for (int i = 0; i < 9; i++) crafter.setItem(i, grid[i] == null ? carried(b, "nas_4").copy() : Bench.stack(grid[i], 1));
-            h.setBlock(PC.above(), Blocks.REDSTONE_BLOCK);
-        });
-        h.runAfterDelay(30, () -> {
-            h.assertItemEntityCountIs(Bench.stack("nas_8", 1).getItem(), PC, 6, 1);
-            h.assertItemEntityCountIs(Bench.stack("hdd", 1).getItem(), PC, 6, 2);
-            h.succeed();
-        });
-    }
-
     private static void unitKeepsDrivesWhenMoved(GameTestHelper h) {
         Bench b = bench(h);
         RackEntity from = rack(b, RACK), to = rack(b, RACK2);
@@ -513,7 +490,7 @@ final class RackTests {
         click(b, cable, PC, Direction.NORTH, 0.5);
         // The lower half of the side is for power, so the cable goes to the entry above it.
         click(b, cable, RACK, Direction.EAST, 0.5);
-        b.check(plugged(b, rack.deviceAt(Direction.SOUTH, 0.15)) instanceof RunInfo run && run.plugs().stream().anyMatch(p -> p.cell().equals(RunInfo.cell(h.absolutePos(RACK.above().east())))),
+        b.check((Object) plugged(b, rack.deviceAt(Direction.SOUTH, 0.15)) instanceof RunInfo run && run.plugs().stream().anyMatch(p -> p.cell().equals(RunInfo.cell(h.absolutePos(RACK.above().east())))),
                 "the cable is not in the upper entry");
         b.check(rack.portName(Direction.SOUTH, 14.75 / 16) != null, "a place has no name");
         b.check(rack.portName(Direction.EAST, 14.75 / 16) == null, "the side names a unit");
@@ -556,7 +533,7 @@ final class RackTests {
         var stone = b.key("minecraft:cobblestone");
         h.runAfterDelay(40, () -> {
             b.fine(nas.makeArray(RaidLevel.RAID5, 0, 1, 2));
-            var id = nas.arrays().getFirst().id();
+            var id = nas.arrays().get(0).id();
             h.runAfterDelay(5, () -> {
                 b.same(b.network(nas).insert(null, 0, stone, 100, true), 100, "items stored");
                 b.fine(rack.take(b.player, 0));
@@ -564,7 +541,7 @@ final class RackTests {
                 b.player.getInventory().clearContent();
                 h.runAfterDelay(30, () -> {
                     b.same(moved.arrays().size(), 1, "arrays after moving the unit");
-                    b.check(moved.arrays().getFirst().id().equals(id) && moved.arrays().getFirst().state() == RaidArray.State.HEALTHY, "the array did not survive");
+                    b.check(moved.arrays().get(0).id().equals(id) && moved.arrays().get(0).state() == RaidArray.State.HEALTHY, "the array did not survive");
                     b.same(b.network(moved).count(stone), 100, "items after moving the unit");
                     b.fine(rack.take(b.player, 5));
                     // The same item stands on its own as a NAS block.
@@ -595,14 +572,14 @@ final class RackTests {
             b.same(source.drive(0).insert(stone, 100, true), 100, "items stored on the source drive");
             source.target(target.id());
             b.fine(source.snapshot());
-            var id = source.backups().getFirst().id();
+            var id = source.backups().get(0).id();
             b.fine(rack.take(b.player, 4));
             Nas moved = (Nas) fit(b, rack, carried(b, "nas_4").copy(), 6);
             b.fine(rack.lead(b.player, 0, 6, CableType.CAT6A));
             h.runAfterDelay(30, () -> {
                 source.target(moved.id());
                 b.same(source.backups().size(), 1, "backups after moving the holder");
-                b.check(source.backups().getFirst().id().equals(id), "the original backup is gone");
+                b.check(source.backups().get(0).id().equals(id), "the original backup is gone");
                 h.succeed();
             });
         });
@@ -613,7 +590,7 @@ final class RackTests {
         Computer c = b.computer(PC, "hdd");
         h.runAfterDelay(10, () -> {
             var storage = b.networks().storage();
-            var drive = c.bay().drives().getFirst();
+            var drive = c.bay().drives().get(0);
             double before = drive.health();
             boolean wasDirty = storage.isDirty();
             storage.setDirty(false);
@@ -778,9 +755,9 @@ final class RackTests {
         BlockPos pos = h.absolutePos(at);
         var level = h.getLevel();
         BlockEntity old = level.getBlockEntity(pos);
-        var saved = old.saveWithFullMetadata(level.registryAccess());
+        var saved = old.saveWithFullMetadata();
         level.removeBlockEntity(pos);
-        BlockEntity loaded = BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess());
+        BlockEntity loaded = BlockEntity.loadStatic(pos, level.getBlockState(pos), saved);
         level.setBlockEntity(loaded);
         return loaded;
     }

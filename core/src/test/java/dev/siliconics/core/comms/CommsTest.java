@@ -1,5 +1,6 @@
 package dev.siliconics.core.comms;
 
+import dev.siliconics.core.Seq;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -58,7 +59,7 @@ class CommsTest {
         assertTrue(box.add(from(ALEX, "a1"), HOST, 8) && box.add(from(ALEX, "a2"), HOST, 8));
         assertFalse(box.add(from(ALEX, "a3"), HOST, 8));
         assertTrue(box.add(from(SAM, "s1"), HOST, 8), "another sender still gets through");
-        box.read(box.mails().getFirst().id());
+        box.read(box.mails().get(0).id());
         assertTrue(box.add(from(ALEX, "a3"), HOST, 8));
         assertEquals(List.of("a2", "s1", "a3"), texts(box));
         for (int i = 0; i < 5; i++) assertTrue(box.add(from(HOST, "h" + i), HOST, 8), "the owner has no share");
@@ -76,7 +77,7 @@ class CommsTest {
         Mailbox box = new Mailbox();
         box.put(new Mail(9, HOST, "", "", "", 0, 0, "old", true));
         box.add(from(HOST, "new"), HOST, 8);
-        assertEquals(10, box.mails().getLast().id());
+        assertEquals(10, Seq.last(box.mails()).id());
         assertTrue(box.delete(9) && !box.delete(9));
         assertNull(box.mail(9));
     }

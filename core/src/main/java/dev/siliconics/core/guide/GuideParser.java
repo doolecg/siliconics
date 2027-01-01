@@ -38,7 +38,7 @@ public final class GuideParser {
     private GuideSyntaxException fail(int line, String problem) { return new GuideSyntaxException(file, line + 1, problem); }
 
     private GuidePage page() {
-        if (lines.isEmpty() || !lines.getFirst().equals("---")) throw fail(0, "a page starts with front matter between two --- lines");
+        if (lines.isEmpty() || !lines.get(0).equals("---")) throw fail(0, "a page starts with front matter between two --- lines");
         Map<String, String> head = new HashMap<>();
         Map<String, Integer> where = new HashMap<>();
         for (at = 1; at < lines.size() && !lines.get(at).equals("---"); at++) {
@@ -136,7 +136,7 @@ public final class GuideParser {
                 for (String c : cells) row.add(new Inline(c.trim(), at).spans());
                 rows.add(List.copyOf(row));
             }
-            if (!rows.isEmpty() && cells.length != rows.getFirst().size()) throw fail(at, "the row has " + cells.length + " columns, not " + rows.getFirst().size());
+            if (!rows.isEmpty() && cells.length != rows.get(0).size()) throw fail(at, "the row has " + cells.length + " columns, not " + rows.get(0).size());
         }
         if (at < start + 2) throw fail(start, "a table needs a heading row and a |---| row");
         out.add(new GuideBlock.Table(List.copyOf(rows)));

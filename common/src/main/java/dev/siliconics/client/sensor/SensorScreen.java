@@ -1,6 +1,6 @@
 package dev.siliconics.client.sensor;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.core.Maths;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -57,11 +57,11 @@ final class SensorScreen extends SyncedScreen<SensorMenu> {
     }
     private static Component name(String kind) {
         if (kind.equals(Survey.OPEN)) return Text.of("sensor.open");
-        if (block(kind) instanceof Block b) return b.getName();
-        ResourceLocation id = ResourceLocation.parse(kind);
+        if ((Object) block(kind) instanceof Block b) return b.getName();
+        ResourceLocation id = new ResourceLocation(kind);
         return Component.translatableWithFallback("structure." + id.getNamespace() + "." + id.getPath(), id.getPath().replace('_', ' '));
     }
-    private static ItemStack icon(String kind) { return new ItemStack(kind.equals(Survey.OPEN) ? Items.TORCH : block(kind) instanceof Block b ? b.asItem() : Items.MAP); }
+    private static ItemStack icon(String kind) { return new ItemStack(kind.equals(Survey.OPEN) ? Items.TORCH : (Object) block(kind) instanceof Block b ? b.asItem() : Items.MAP); }
     private static boolean structure(String kind) { return !kind.equals(Survey.OPEN) && block(kind) == null; }
 
     private Theme.Level level() {
@@ -138,9 +138,9 @@ final class SensorScreen extends SyncedScreen<SensorMenu> {
     private int tone(int square, int highest) { return menu.squares[square] == null ? -1 : Math.min(3, (menu.squares[square].count() * 4 - 1) / highest); }
 
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        if (under() instanceof SensorMenu.Find f) tip(g, List.of(name(f.kind()), Text.of(structure(f.kind()) ? "sensor.places" : "sensor.blocks", Text.count(f.total()))));
+        if ((Object) under() instanceof SensorMenu.Find f) tip(g, List.of(name(f.kind()), Text.of(structure(f.kind()) ? "sensor.places" : "sensor.blocks", Text.count(f.total()))));
         if (menu.side == 0 || !over(mapX(), mapY(), menu.side * cell(), menu.side * cell())) return;
-        int column = Math.clamp((mouseX - mapX()) / cell(), 0, menu.side - 1), row = Math.clamp((mouseY - mapY()) / cell(), 0, menu.side - 1), perChunk = 16 / Survey.CELL;
+        int column = Maths.clamp((mouseX - mapX()) / cell(), 0, menu.side - 1), row = Maths.clamp((mouseY - mapY()) / cell(), 0, menu.side - 1), perChunk = 16 / Survey.CELL;
         if (menu.gaps.get(row / perChunk * (menu.side / perChunk) + column / perChunk)) { tip(g, List.of(Text.of("sensor.gap"))); return; }
         Survey.Spot s = menu.squares[row * menu.side + column];
         if (s == null) return;
@@ -151,14 +151,15 @@ final class SensorScreen extends SyncedScreen<SensorMenu> {
     // ------------------------------------------------------------------ the pointer
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        if (event.isLeftMouse() && under() instanceof SensorMenu.Find f) {
+        if (event.isLeftMouse() && (Object) under() instanceof SensorMenu.Find f) {
             menu.send(SensorMenu.SHOW, buf -> buf.writeUtf(f.kind()));
             return true;
         }
         return super.mouseClicked(event.x(), event.y(), event.button());
     }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, most());
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
+        scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, most());
         return true;
     }
 }

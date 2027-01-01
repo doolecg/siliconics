@@ -1,5 +1,7 @@
 package dev.siliconics.mc;
 
+import net.minecraft.resources.RegistryOps;
+import dev.siliconics.core.Seq;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
@@ -21,7 +23,7 @@ public class ValueOutput {
     ValueOutput(CompoundTag tag, HolderLookup.Provider registries) {
         this.tag = tag;
         this.registries = registries;
-        this.ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        this.ops = RegistryOps.create(NbtOps.INSTANCE, registries);
     }
 
     /** Writes into {@code tag} itself. */
@@ -84,7 +86,7 @@ public class ValueOutput {
             list.add(child);
             return new ValueOutput(child, registries);
         }
-        public void discardLast() { list.removeLast(); }
+        public void discardLast() { Seq.removeLast(list); }
         public boolean isEmpty() { return list.isEmpty(); }
     }
 }

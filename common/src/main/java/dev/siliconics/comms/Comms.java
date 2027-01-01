@@ -1,5 +1,6 @@
 package dev.siliconics.comms;
 
+import net.minecraft.SharedConstants;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
@@ -35,7 +36,6 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.StringUtil;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -164,7 +164,7 @@ public final class Comms {
 
     /** Formatting codes are taken out, because they would work wherever the text is shown. */
     static String clean(String text, int most) {
-        String out = StringUtil.filterText(text, true).strip();
+        String out = SharedConstants.filterText(text, true).strip();
         if (out.length() <= most) return out;
         // Not between the two halves of one character.
         return out.substring(0, Character.isHighSurrogate(out.charAt(most - 1)) ? most - 1 : most);
@@ -279,7 +279,7 @@ public final class Comms {
         String line = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS) + " " + (sender.isEmpty() ? "nobody" : sender) + " at " + from.address() + " to "
                 + OsDisks.address(to.number()) + ": " + text.replace('\n', ' ') + "\n";
         try {
-            Path file = server.getServerDirectory().resolve("logs").resolve("siliconics-comms.log");
+            Path file = server.getServerDirectory().toPath().resolve("logs").resolve("siliconics-comms.log");
             Files.createDirectories(file.getParent());
             Files.writeString(file, line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             logFailed = false;

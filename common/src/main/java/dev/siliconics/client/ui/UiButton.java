@@ -21,7 +21,7 @@ public final class UiButton extends AbstractWidget {
     private final Runnable press;
     private Supplier<Component> label;
     private @Nullable Supplier<String> icon;
-    private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true;
+    private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true, covered = () -> false;
     private Supplier<List<Component>> tip = List::of;
     private enum Shape { PLAIN, TAB, KEY, START, PROGRAM, FLAT }
     private Shape shape = Shape.PLAIN;
@@ -42,6 +42,9 @@ public final class UiButton extends AbstractWidget {
     public UiButton on(BooleanSupplier on) { this.on = on; return this; }
     public UiButton usable(BooleanSupplier usable) { this.usable = usable; return this; }
     public UiButton shown(BooleanSupplier shown) { this.shown = shown; return this; }
+    /** While this is true something lies over the button, and the pointer does not reach it. */
+    UiButton covered(BooleanSupplier covered) { this.covered = covered; return this; }
+    @Override public boolean isHovered() { return super.isHovered() && !covered.getAsBoolean(); }
     public UiButton tip(Supplier<List<Component>> tip) { this.tip = tip; return this; }
     /** Draws it as a tab on the left edge of a window. */
     public UiButton tab() { shape = Shape.TAB; return this; }
@@ -76,11 +79,11 @@ public final class UiButton extends AbstractWidget {
         }
         if (shape == Shape.PROGRAM) {
             if (isHoveredOrFocused()) {
-                g.fill(getX(), getY(), getRight(), getBottom(), 0x28A9B1B9);
+                g.fill(getX(), getY(), (getX() + getWidth()), (getY() + getHeight()), 0x28A9B1B9);
                 g.outline(getX(), getY(), getWidth(), getHeight(), 0x50A9B1B9);
             }
             Theme.draw(g, icon.get(), getX() + (getWidth() - 24) / 2, getY() + 4);
-            Theme.text(g, font, getMessage(), getX() + (getWidth() - font.width(getMessage())) / 2, getBottom() - 12, isHoveredOrFocused() ? 0xFFFFFFFF : Theme.TEXT);
+            Theme.text(g, font, getMessage(), getX() + (getWidth() - font.width(getMessage())) / 2, (getY() + getHeight()) - 12, isHoveredOrFocused() ? 0xFFFFFFFF : Theme.TEXT);
             finish(g);
             return;
         }
@@ -107,7 +110,7 @@ public final class UiButton extends AbstractWidget {
             Component text = Theme.fit(font, getMessage(), getWidth() - (small ? 2 : 4));
             Theme.text(g, font, text, getX() + (getWidth() - font.width(text)) / 2 + (start ? 1 : 0), getY() + (getHeight() - 8) / 2, colour);
         }
-        if (start) g.fill(getX() + 2, getY() + 2, getX() + 4, getBottom() - 3, Theme.WARN);
+        if (start) g.fill(getX() + 2, getY() + 2, getX() + 4, (getY() + getHeight()) - 3, Theme.WARN);
         finish(g);
     }
 
@@ -117,7 +120,7 @@ public final class UiButton extends AbstractWidget {
     }
 
     private void swatch(GuiGraphicsExtractor g, int colour) {
-        int x = getX(), y = getY(), right = getRight(), bottom = getBottom();
+        int x = getX(), y = getY(), right = (getX() + getWidth()), bottom = (getY() + getHeight());
         g.fill(x, y, right, bottom, on.getAsBoolean() ? Theme.GOLD : isHoveredOrFocused() ? 0xFFFFFFFF : Theme.SLOT);
         g.fill(x + 1, y + 1, right - 1, bottom - 1, colour == 0 ? Theme.SLOT : colour);
         // None is an empty patch with a stroke through it.

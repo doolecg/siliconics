@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Lookups;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import java.util.List;
@@ -13,16 +14,16 @@ import dev.siliconics.network.CraftCodecs;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -32,9 +33,12 @@ public final class RecipeStick extends Item {
     public static final String ENDING = ".rci";
     /** Letters in a file name without its ending. */
     static final int LONGEST = 32;
+    /** Ingredients that the tooltip names. More would not fit on a small screen. */
+    private static final int LISTED = 12;
     public static final Reg.Entry<DataComponentType<Recipe>> RECIPE = Reg.component("recipe", CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC));
     /** The name of the file without its ending, or absent for one named after what it makes. */
-    public static final Reg.Entry<DataComponentType<String>> FILE = Reg.component("recipe_file", Codec.string(0, LONGEST), ByteBufCodecs.stringUtf8(LONGEST));
+    public static final Reg.Entry<DataComponentType<String>> FILE = Reg.component("recipe_file", net.minecraft.util.ExtraCodecs.validate(Codec.STRING, s -> s.length() <= LONGEST ? com.mojang.serialization.DataResult.success(s)
+            : com.mojang.serialization.DataResult.error(() -> "A file name of " + s.length() + " letters")), ByteBufCodecs.stringUtf8(LONGEST));
     /** The samples as they lay in the pattern terminal, so that it can open the file again. */
     public static final Reg.Entry<DataComponentType<ItemContainerContents>> LAYOUT = Reg.component("recipe_layout", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
     public static final Reg.Entry<RecipeStick> ITEM = Reg.item("recipe_stick", RecipeStick::new);
@@ -63,7 +67,7 @@ public final class RecipeStick extends Item {
     public static ItemStack write(Recipe recipe) {
         ItemStack out = new ItemStack(ITEM.get());
         out.set(RECIPE.get(), recipe);
-        out.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+        out.set(dev.siliconics.mc.DataComponents.MAX_STACK_SIZE, 1);
         return out;
     }
 
@@ -81,14 +85,15 @@ public final class RecipeStick extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         Recipe r = read(stack);
         if (r == null) { lines.accept(Text.of("recipe_stick.blank").copy().withStyle(ChatFormatting.GRAY)); return; }
-        if (!(context.registries() instanceof net.minecraft.core.RegistryAccess registries)) return;
+        if (!((Object) Lookups.of(context) instanceof net.minecraft.core.RegistryAccess registries)) return;
         lines.accept((r.fabricated() ? Text.of("recipe_stick.crafting") : Text.of("recipe_stick.processing", r.maker())).copy().withStyle(ChatFormatting.AQUA));
         lines.accept(Text.of("recipe_stick.makes", Text.count(r.result().amount()), Keys.in(registries).name(r.result().key())).copy().withStyle(ChatFormatting.GRAY));
-        r.inputs().forEach(i -> lines.accept(Text.of("recipe_stick.takes", Text.count(i.count()), Keys.in(registries).name(i.options().getFirst())).copy().withStyle(ChatFormatting.DARK_GRAY)));
+        r.inputs().stream().limit(LISTED).forEach(i -> lines.accept(Text.of("recipe_stick.takes", Text.count(i.count()), Keys.in(registries).name(i.options().get(0))).copy().withStyle(ChatFormatting.DARK_GRAY)));
+        if (r.inputs().size() > LISTED) lines.accept(Text.of("recipe_stick.more", r.inputs().size() - LISTED).copy().withStyle(ChatFormatting.DARK_GRAY));
         lines.accept(Text.of("recipe_stick.wipe").copy().withStyle(ChatFormatting.GRAY));
     }
 }

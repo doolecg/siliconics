@@ -11,7 +11,7 @@ final class Draw {
 
     /** The stack of an item id, empty for an id the game does not have. */
     static ItemStack stack(String item) {
-        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(item)).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return BuiltInRegistries.ITEM.getOptional(new ResourceLocation(item)).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     /** An item's picture, or a marked box for one that is not there. */

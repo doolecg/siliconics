@@ -33,7 +33,7 @@ final class AccessKey extends HandTool {
             if (device == null) {
                 List<NetDevice> all = new ArrayList<>();
                 host.devices(all::add);
-                if (!all.isEmpty()) device = all.getFirst();
+                if (!all.isEmpty()) device = all.get(0);
             }
         }
         if (device == null || device.id() == 0) player.displayClientMessage(Component.translatable("siliconics.access.nothing"), true);
@@ -46,7 +46,7 @@ final class AccessKey extends HandTool {
         CableEntity.Target t = cable.target(player);
         if (t != null && t.part() != null && !(t.part() instanceof IntrusionKit)) return t.part().device();
         List<Strand> strands = new ArrayList<>(cable.strands());
-        if (t != null && t.strand() != null) strands.addFirst(t.strand());
+        if (t != null && t.strand() != null) strands.add(0, t.strand());
         Networks n = Networks.of(player.level().getServer());
         for (Strand s : strands) {
             RunInfo run = n.run(s.run());

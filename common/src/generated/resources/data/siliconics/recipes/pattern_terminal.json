@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "grg",
+    "ata",
+    "gwg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "r": {
+      "item": "siliconics:recipe_stick"
+    },
+    "a": {
+      "item": "siliconics:chip_advanced"
+    },
+    "t": {
+      "item": "siliconics:terminal"
+    },
+    "w": {
+      "tag": "forge:wires/copper"
+    }
+  },
+  "result": {
+    "item": "siliconics:pattern_terminal"
+  }
+}

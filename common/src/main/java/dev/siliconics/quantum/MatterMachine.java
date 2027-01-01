@@ -92,7 +92,7 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
 
     protected boolean fits(ItemStack item) {
         ItemStack there = items.get(outputSlot());
-        return there.isEmpty() || ItemStack.isSameItemSameComponents(there, item) && there.getCount() + item.getCount() <= there.getMaxStackSize();
+        return there.isEmpty() || ItemStack.isSameItemSameTags(there, item) && there.getCount() + item.getCount() <= there.getMaxStackSize();
     }
 
     /** Gives a player what the machine has taken into itself. */
@@ -141,12 +141,12 @@ public abstract class MatterMachine extends MachineEntity implements MenuProvide
     }
 
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         energy.save(out);
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         energy.load(in);
     }
 

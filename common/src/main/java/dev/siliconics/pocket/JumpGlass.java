@@ -4,14 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.AbstractGlassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /** The glass round a jump pad. It lights up piece by piece just before somebody jumps. */
-final class JumpGlass extends TransparentBlock {
+final class JumpGlass extends AbstractGlassBlock {
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** Ticks a piece stays lit. It goes out by itself, so a ring never stays lit when its loader is broken or unloaded. */
     static final int GLOWS = 20;
@@ -29,7 +29,7 @@ final class JumpGlass extends TransparentBlock {
         set(level, at, true);
         level.scheduleTick(at, Pockets.JUMP_GLASS.get(), GLOWS);
     }
-    @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (state.getValue(LIT)) set(level, pos, false); }
+    @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) { if (state.getValue(LIT)) set(level, pos, false); }
     /** Only its look changes, so the blocks beside it are not told. */
     private static void set(ServerLevel level, BlockPos at, boolean lit) { level.setBlock(at, level.getBlockState(at).setValue(LIT, lit), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE); }
 }

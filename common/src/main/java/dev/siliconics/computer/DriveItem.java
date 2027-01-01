@@ -1,5 +1,9 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.Lookups;
+import net.minecraft.world.level.Level;
+import dev.siliconics.core.Seq;
+import dev.siliconics.mc.GameCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Keys;
@@ -11,7 +15,6 @@ import dev.siliconics.core.storage.Drive;
 import dev.siliconics.core.storage.RaidArray;
 import dev.siliconics.core.storage.Store;
 import dev.siliconics.core.storage.Vault;
-import dev.siliconics.mc.StreamCodecs;
 import dev.siliconics.nas.Nas;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.Storage;
@@ -24,11 +27,10 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -40,9 +42,9 @@ import org.jspecify.annotations.Nullable;
 public final class DriveItem extends HardwareItem {
     /** One of the things a drive holds most of. */
     public record Held(Component name, long count, boolean fluid) {
-        static final Codec<Held> CODEC = RecordCodecBuilder.create(i -> i.group(ComponentSerialization.CODEC.fieldOf("name").forGetter(Held::name),
+        static final Codec<Held> CODEC = RecordCodecBuilder.create(i -> i.group(net.minecraft.util.ExtraCodecs.COMPONENT.fieldOf("name").forGetter(Held::name),
                 Codec.LONG.fieldOf("count").forGetter(Held::count), Codec.BOOL.optionalFieldOf("fluid", false).forGetter(Held::fluid)).apply(i, Held::new));
-        static final StreamCodec<RegistryFriendlyByteBuf, Held> STREAM = StreamCodec.composite(ComponentSerialization.TRUSTED_STREAM_CODEC, Held::name,
+        static final StreamCodec<RegistryFriendlyByteBuf, Held> STREAM = StreamCodec.composite(GameCodecs.TEXT_STREAM, Held::name,
                 ByteBufCodecs.VAR_LONG, Held::count, ByteBufCodecs.BOOL, Held::fluid, Held::new);
     }
 
@@ -59,7 +61,7 @@ public final class DriveItem extends HardwareItem {
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Label::id), Codec.LONG.optionalFieldOf("used", 0L).forGetter(Label::usedKb), Codec.LONG.optionalFieldOf("types", 0L).forGetter(Label::types),
                 Codec.DOUBLE.optionalFieldOf("health", 1.0).forGetter(Label::health), Codec.BOOL.optionalFieldOf("failed", false).forGetter(Label::failed),
                 Codec.STRING.optionalFieldOf("array", "").forGetter(Label::array), Held.CODEC.listOf().optionalFieldOf("most", List.of()).forGetter(Label::most)).apply(i, Label::new));
-        static final StreamCodec<RegistryFriendlyByteBuf, Label> STREAM = StreamCodecs.composite(UUIDUtil.STREAM_CODEC, Label::id, ByteBufCodecs.VAR_LONG, Label::usedKb,
+        static final StreamCodec<RegistryFriendlyByteBuf, Label> STREAM = StreamCodec.composite(GameCodecs.UUID_STREAM, Label::id, ByteBufCodecs.VAR_LONG, Label::usedKb,
                 ByteBufCodecs.VAR_LONG, Label::types, ByteBufCodecs.DOUBLE, Label::health, ByteBufCodecs.BOOL, Label::failed,
                 ByteBufCodecs.STRING_UTF8, Label::array, Held.STREAM.apply(ByteBufCodecs.list()), Label::most, Label::new);
 
@@ -70,8 +72,8 @@ public final class DriveItem extends HardwareItem {
             long[] types = {0};
             of.each((key, count) -> {
                 types[0]++;
-                if (most.size() == LISTED && most.getLast().getValue() >= count) return;
-                if (most.size() == LISTED) most.removeLast();
+                if (most.size() == LISTED && Seq.last(most).getValue() >= count) return;
+                if (most.size() == LISTED) Seq.removeLast(most);
                 most.add(Map.entry(key, count));
                 most.sort(Map.Entry.<ResKey, Long>comparingByValue().reversed());
             });
@@ -120,9 +122,9 @@ public final class DriveItem extends HardwareItem {
         }
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
-        PartSpec p = Part.of(context.registries(), stack);
+        PartSpec p = Part.of(Lookups.of(context), stack);
         // An endless drive has nothing to say about what is on it.
         Label l = p != null && p.source() != null ? null : stack.get(Hardware.DRIVE_LABEL.get());
         OsLabel os = stack.get(Hardware.OS_LABEL.get());

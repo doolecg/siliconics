@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.core.Maths;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.cron.Typing;
@@ -101,8 +102,8 @@ final class ScriptBox extends AbstractWidget {
     private void follow() {
         touched = Util.getMillis();
         int x = font.width(text().substring(lineStart(), cursor())), y = row() * LINE, wide = getWidth() - GUTTER - 2 * PAD - 4, tall = getHeight() - 2 * PAD;
-        panX = Math.clamp(panX, Math.max(0, x - wide), x);
-        panY = Math.clamp(panY, Math.max(0, y + LINE - tall), y);
+        panX = Maths.clamp(panX, Math.max(0, x - wide), x);
+        panY = Maths.clamp(panY, Math.max(0, y + LINE - tall), y);
     }
     private void align() {
         Typing.Edited to = Typing.align(text(), cursor());
@@ -150,8 +151,9 @@ final class ScriptBox extends AbstractWidget {
         field.setSelecting(event.hasShiftDown());
     }
     private void seek(MouseButtonEvent event) { field.seekCursorToPoint(event.x() - left(), event.y() - top()); }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        panY = Math.clamp(panY - (int) (scrollY * 2 * LINE), 0, Math.max(0, field.getLineCount() * LINE - getHeight() + 2 * PAD));
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
+        panY = Maths.clamp(panY - (int) (scrollY * 2 * LINE), 0, Math.max(0, field.getLineCount() * LINE - getHeight() + 2 * PAD));
         return true;
     }
     @Override public void playDownSound(SoundManager sounds) {}
@@ -162,17 +164,17 @@ final class ScriptBox extends AbstractWidget {
         boolean empty = text().isEmpty() && !isFocused();
         String[] lines = (empty ? hint.getString() : text()).split("\n", -1);
         int from = field.from(), to = field.to(), start = 0;
-        g.enableScissor(getX(), getY(), getRight(), getBottom());
+        g.enableScissor(getX(), getY(), (getX() + getWidth()), (getY() + getHeight()));
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             int y = top() + i * LINE;
-            if (y > getY() - LINE && y < getBottom()) {
+            if (y > getY() - LINE && y < (getY() + getHeight())) {
                 boolean bad = !empty && i + 1 == wrong;
-                if (bad) g.fill(getX(), y - 1, getRight(), y + LINE - 1, WRONG);
-                g.enableScissor(getX() + GUTTER, getY(), getRight(), getBottom());
+                if (bad) g.fill(getX(), y - 1, (getX() + getWidth()), y + LINE - 1, WRONG);
+                g.enableScissor(getX() + GUTTER, getY(), (getX() + getWidth()), (getY() + getHeight()));
                 if (empty) g.text(font, line, left(), y, Theme.DIM, false);
                 else words(g, line, y);
-                int a = Math.clamp(from - start, 0, line.length()), b = Math.clamp(to - start, 0, line.length());
+                int a = Maths.clamp(from - start, 0, line.length()), b = Maths.clamp(to - start, 0, line.length());
                 if (a < b) g.textHighlight(left() + font.width(line.substring(0, a)), y - 1, left() + font.width(line.substring(0, b)), y + LINE - 1, true);
                 g.disableScissor();
                 String number = Integer.toString(i + 1);

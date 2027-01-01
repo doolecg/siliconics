@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
@@ -18,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
 /** A case for cards, modules and recipe sticks. While it is carried, its contents show beside the screen of every plate and card. */
@@ -72,7 +73,7 @@ public final class CardHolder extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
         List<ItemStack> in = stack.getOrDefault(Automation.HELD.get(), ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).toList();

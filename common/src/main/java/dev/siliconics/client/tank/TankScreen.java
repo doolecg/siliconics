@@ -26,7 +26,7 @@ final class TankScreen extends SyncedScreen<TankMenu> {
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Diagram.fluid(g, TANK_X, TOP, share(), menu.fluid);
-        line(g, menu.fluid == null ? Text.of("tank.empty") : Keys.in(menu.player.registryAccess()).name(menu.fluid), 0, menu.fluid == null ? Theme.DIM : Theme.LINK);
+        line(g, menu.fluid == null ? Text.of("tank.empty") : Keys.in(menu.player.level().registryAccess()).name(menu.fluid), 0, menu.fluid == null ? Theme.DIM : Theme.LINK);
         line(g, Text.of("tank.stored", buckets(menu.stored)), 1, menu.stored > 0 ? Theme.TEXT : Theme.DIM);
         line(g, Text.of("tank.holds", buckets(menu.capacity)), 2, Theme.DIM);
         line(g, menu.joined > 1 ? Text.of("tank.joined", Text.count(menu.joined)) : Text.of("tank.alone"), 3, Theme.DIM);

@@ -112,7 +112,7 @@ final class EnergyTests {
         EnergyStore bank = store(b, "battery_bank", A);
         bank.energy().insert(Energy.BANK_FE.get() / 2, true);
         BlockPos at = h.absolutePos(A);
-        ItemStack drop = Block.getDrops(h.getBlockState(A), h.getLevel(), at, bank, b.player, ItemStack.EMPTY).getFirst();
+        ItemStack drop = Block.getDrops(h.getBlockState(A), h.getLevel(), at, bank, b.player, ItemStack.EMPTY).get(0);
         b.same(drop.getOrDefault(Energy.CHARGE.get(), 0L), Energy.BANK_FE.get() / 2, "charge in the item");
         EnergyStore next = store(b, "battery_bank", B);
         next.applyComponentsFromItemStack(drop);

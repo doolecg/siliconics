@@ -1,5 +1,7 @@
 package dev.siliconics.guide;
 
+import net.minecraft.core.RegistryAccess;
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Text;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,11 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import dev.siliconics.mc.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import org.jspecify.annotations.Nullable;
@@ -63,10 +63,10 @@ public final class GuideRecipes {
 
     /** The cards of one recipe, or of every recipe that makes an item. */
     public static List<Card> cards(MinecraftServer server, boolean byId, ResourceLocation id) {
-        HolderLookup.Provider context = server.registryAccess();
+        RegistryAccess context = server.registryAccess();
         List<RecipeHolder<?>> found = new ArrayList<>();
         if (byId) {
-            server.getRecipeManager().byKey(id).ifPresent(found::add);
+            server.getRecipeManager().byKey(id).ifPresent(r -> found.add(RecipeHolder.of((Recipe<?>) r)));
         } else {
             index(server, context);
             BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> found.addAll(BY_RESULT.getOrDefault(item, List.of())));
@@ -80,12 +80,13 @@ public final class GuideRecipes {
     }
 
     /** Which recipes make which item. Built once for each set of recipes, so that asking costs next to nothing. */
-    private static void index(MinecraftServer server, HolderLookup.Provider context) {
+    private static void index(MinecraftServer server, RegistryAccess context) {
         // A reload of data packs makes a new manager.
         RecipeManager now = server.getRecipeManager();
         if (now == indexed) return;
         BY_RESULT.clear();
-        for (RecipeHolder<?> holder : now.getRecipes()) {
+        for (Recipe<?> recipe : now.getRecipes()) {
+            RecipeHolder<?> holder = RecipeHolder.of(recipe);
             ItemStack made = result(holder.value(), context);
             if (!made.isEmpty()) BY_RESULT.computeIfAbsent(made.getItem(), i -> new ArrayList<>()).add(holder);
         }
@@ -98,7 +99,7 @@ public final class GuideRecipes {
         return type == null ? null : OWN.get(type);
     }
 
-    private static ItemStack result(Recipe<?> recipe, HolderLookup.Provider context) {
+    private static ItemStack result(Recipe<?> recipe, RegistryAccess context) {
         var drawer = own(recipe);
         if (drawer != null) {
             Card card = drawer.apply(recipe);
@@ -107,7 +108,7 @@ public final class GuideRecipes {
         return recipe.getResultItem(context);
     }
 
-    private static @Nullable Card card(Recipe<?> recipe, HolderLookup.Provider context) {
+    private static @Nullable Card card(Recipe<?> recipe, RegistryAccess context) {
         var drawer = own(recipe);
         if (drawer != null) return drawer.apply(recipe);
         ResourceLocation type = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
@@ -125,28 +126,28 @@ public final class GuideRecipes {
     public static void write(RegistryFriendlyByteBuf buf, List<Card> cards) {
         buf.writeVarInt(cards.size());
         for (Card c : cards) {
-            ResourceLocation.STREAM_CODEC.encode(buf, c.type());
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, c.station());
+            GameCodecs.ID_STREAM.encode(buf, c.type());
+            GameCodecs.STACK_STREAM.encode(buf, c.station());
             buf.writeVarInt(c.width());
             buf.writeVarInt(c.inputs().size());
-            for (List<ItemStack> slot : c.inputs()) ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(buf, slot);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, c.output());
+            for (List<ItemStack> slot : c.inputs()) GameCodecs.STACK_LIST_STREAM.encode(buf, slot);
+            GameCodecs.STACK_STREAM.encode(buf, c.output());
             buf.writeVarInt(c.notes().size());
-            for (Component note : c.notes()) ComponentSerialization.STREAM_CODEC.encode(buf, note);
+            for (Component note : c.notes()) GameCodecs.TEXT_STREAM.encode(buf, note);
         }
     }
 
     public static List<Card> read(RegistryFriendlyByteBuf buf) {
         List<Card> out = new ArrayList<>();
         for (int n = buf.readVarInt(); n > 0; n--) {
-            ResourceLocation type = ResourceLocation.STREAM_CODEC.decode(buf);
-            ItemStack station = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+            ResourceLocation type = GameCodecs.ID_STREAM.decode(buf);
+            ItemStack station = GameCodecs.STACK_STREAM.decode(buf);
             int width = buf.readVarInt();
             List<List<ItemStack>> inputs = new ArrayList<>();
-            for (int i = buf.readVarInt(); i > 0; i--) inputs.add(ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(buf));
-            ItemStack output = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+            for (int i = buf.readVarInt(); i > 0; i--) inputs.add(GameCodecs.STACK_LIST_STREAM.decode(buf));
+            ItemStack output = GameCodecs.STACK_STREAM.decode(buf);
             List<Component> notes = new ArrayList<>();
-            for (int i = buf.readVarInt(); i > 0; i--) notes.add(ComponentSerialization.STREAM_CODEC.decode(buf));
+            for (int i = buf.readVarInt(); i > 0; i--) notes.add(GameCodecs.TEXT_STREAM.decode(buf));
             out.add(new Card(type, station, width, inputs, output, notes));
         }
         return out;

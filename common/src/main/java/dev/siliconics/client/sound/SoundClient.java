@@ -1,10 +1,10 @@
 package dev.siliconics.client.sound;
 
 import dev.siliconics.Packets;
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.Shortcut;
 import dev.siliconics.Text;
 import dev.siliconics.client.ClientReg;
-import dev.siliconics.client.guide.GuideClient;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.core.sound.Hums;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.sound.Sounds;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The client side of {@link Sounds}: plays what the server starts, the loops and the clicks of our screens. */
 public final class SoundClient {
-    private static final KeyMapping SILENCE = new KeyMapping("key.siliconics.silence", InputConstants.UNKNOWN.getValue(), GuideClient.CATEGORY);
+    private static final KeyMapping SILENCE = KeyBinds.of(Shortcut.SILENCE);
 
     /** A one-shot sound at a block: one that plays, or one that is asked for and has no {@code sound} yet. */
     private record Shot(Sounds.Cue cue, BlockPos pos, float pitch, int due, SoundInstance sound) {}
@@ -30,7 +30,6 @@ public final class SoundClient {
     private SoundClient() {}
 
     public static void init() {
-        ClientReg.KEYS.add(SILENCE);
         ClientReg.TICK.add(SoundClient::tick);
         ClientReg.TICK.add(HumManager::tick);
         Packets.onClient("sound", buf -> {

@@ -80,7 +80,7 @@ public record Task(When when, List<Step> steps) {
             String id = switch (match) {
                 case ANY -> "*";
                 case MOD -> name + ":*";
-                case TAG -> "#" + (name.startsWith("c:") ? name.substring(2) : name);
+                case TAG -> "#" + (name.startsWith("forge:") ? name.substring(6) : name);
                 case ID -> name.startsWith("minecraft:") ? name.substring(10) : name;
             };
             return fluid ? "fluid " + id : id;
@@ -130,33 +130,33 @@ public record Task(When when, List<Step> steps) {
     }
 
     public static String line(When when) {
-        return switch (when) {
-            case Boot b -> "when computer starts do";
-            case Lit l -> "when signal " + l.host + " do";
-            case Heard h -> "when message " + h.word + " do";
-            case Every e -> "every " + (e.count == 1 ? e.unit.word() : e.count + " " + e.unit.word() + "s") + (e.unit == Unit.WEEK ? " on day " + e.day : "")
-                    + (e.unit.timed() ? String.format(Locale.ROOT, " at %d:%02d", e.hour, e.minute) : "") + " do";
-        };
+        if (when instanceof Boot) return "when computer starts do";
+        if (when instanceof Lit l) return "when signal " + l.host + " do";
+        if (when instanceof Heard h) return "when message " + h.word + " do";
+        Every e = (Every) when;
+        return "every " + (e.count == 1 ? e.unit.word() : e.count + " " + e.unit.word() + "s") + (e.unit == Unit.WEEK ? " on day " + e.day : "")
+                + (e.unit.timed() ? String.format(Locale.ROOT, " at %d:%02d", e.hour, e.minute) : "") + " do";
     }
     /** The line a step starts with. */
     public static String line(Step step) {
-        return switch (step) {
-            case Note n -> "# " + n.text;
-            case Branch b -> "if " + switch (b.test) {
-                case Count c -> c.what.word() + " in " + c.in.word() + " " + c.compare.sign + " " + c.amount;
-                case HasSignal s -> "signal " + s.host + (s.on ? " on" : " off");
-                case Went w -> w.well ? "worked" : "failed";
-            } + " then";
-            case Do d -> switch (d.command) {
-                case Move m -> "move " + amount(m.amount) + " " + m.what.word() + " from " + m.from.word() + " to " + m.to.word();
-                case Craft c -> "craft " + c.amount + " " + c.what.word();
-                case Keep k -> "keep " + k.amount + " " + k.what.word() + " in " + k.in.word();
-                case Signal s -> "signal " + s.host + (s.on ? " on" : " off");
-                case Say s -> (s.warning ? "warn " : "echo ") + s.text;
-                case Mail m -> "mail " + m.to + " " + m.text;
-                case Send s -> "send " + s.to + " " + s.word;
-            };
-        };
+        if (step instanceof Note n) return "# " + n.text;
+        if (step instanceof Branch b) return "if " + line(b.test) + " then";
+        return line(((Do) step).command);
+    }
+    private static String line(Test test) {
+        if (test instanceof Count c) return c.what.word() + " in " + c.in.word() + " " + c.compare.sign + " " + c.amount;
+        if (test instanceof HasSignal s) return "signal " + s.host + (s.on ? " on" : " off");
+        return ((Went) test).well ? "worked" : "failed";
+    }
+    private static String line(Command command) {
+        if (command instanceof Move m) return "move " + amount(m.amount) + " " + m.what.word() + " from " + m.from.word() + " to " + m.to.word();
+        if (command instanceof Craft c) return "craft " + c.amount + " " + c.what.word();
+        if (command instanceof Keep k) return "keep " + k.amount + " " + k.what.word() + " in " + k.in.word();
+        if (command instanceof Signal s) return "signal " + s.host + (s.on ? " on" : " off");
+        if (command instanceof Say s) return (s.warning ? "warn " : "echo ") + s.text;
+        if (command instanceof Mail m) return "mail " + m.to + " " + m.text;
+        Send s = (Send) command;
+        return "send " + s.to + " " + s.word;
     }
     private static String amount(long n) { return n == MOST ? "all" : Long.toString(n); }
 
@@ -359,7 +359,7 @@ public record Task(When when, List<Step> steps) {
         boolean tag = word.startsWith("#");
         String id = tag ? word.substring(1) : word;
         if (!id.matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+")) throw new Problem("thing", word);
-        return new What(fluid, tag ? Match.TAG : Match.ID, id.contains(":") ? id : (tag ? "c:" : "minecraft:") + id);
+        return new What(fluid, tag ? Match.TAG : Match.ID, id.contains(":") ? id : (tag ? "forge:" : "minecraft:") + id);
     }
     private static void exact(Reader r, What what) throws Problem {
         if (what.match != Match.ID) throw new Problem("exact", r.last());

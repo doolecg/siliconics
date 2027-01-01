@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "siliconics:terminal"
+    }
+  ],
+  "result": {
+    "item": "siliconics:wall_terminal"
+  }
+}

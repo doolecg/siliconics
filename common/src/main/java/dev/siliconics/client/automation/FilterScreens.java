@@ -1,5 +1,6 @@
 package dev.siliconics.client.automation;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.automation.Filter;
 import dev.siliconics.automation.FilterMenu;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 /** The two windows of filters, which share a menu. */
 public final class FilterScreens {
@@ -34,7 +34,7 @@ public final class FilterScreens {
             int at = i;
             out.add(new SyncedScreen.Drop(new Rect2i(window.getX() + slot.x, window.getY() + slot.y, 16, 16), stack -> menu.send(FilterMenu.SAMPLE, buf -> {
                 buf.writeVarInt(at);
-                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack.copyWithCount(1));
+                GameCodecs.STACK_STREAM.encode(buf, stack.copyWithCount(1));
             })));
         }
         return out;

@@ -26,7 +26,7 @@ public final class RackClient {
             var player = Minecraft.getInstance().player;
             if (player != null && player.containerMenu instanceof SyncedMenu menu && menu.containerId == id) menu.back = true;
         });
-        SyncedScreen.back = menu -> Packets.sendToServer(menu.player.registryAccess(), "back", buf -> buf.writeVarInt(menu.containerId));
+        SyncedScreen.back = menu -> Packets.sendToServer(menu.player.level().registryAccess(), "back", buf -> buf.writeVarInt(menu.containerId));
         ClientReg.TICK.add(RackClient::tick);
     }
 

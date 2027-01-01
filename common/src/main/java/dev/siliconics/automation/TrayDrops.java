@@ -5,7 +5,7 @@ import dev.siliconics.core.ResKey;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** Keeps fluids, and item keys that cannot be turned into stacks, on the part that held them. */
@@ -37,6 +37,6 @@ public final class TrayDrops {
     public static void clear(ItemStack part) {
         if (!part.has(Automation.TRAY_CONTENTS.get())) return;
         part.remove(Automation.TRAY_CONTENTS.get());
-        part.set(DataComponents.MAX_STACK_SIZE, part.getItem().getDefaultInstance().getMaxStackSize());
+        part.remove(DataComponents.MAX_STACK_SIZE);
     }
 }

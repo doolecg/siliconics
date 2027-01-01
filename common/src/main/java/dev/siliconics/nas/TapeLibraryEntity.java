@@ -52,8 +52,8 @@ public final class TapeLibraryEntity extends MachineEntity implements Slots, Men
     public TapeLibrary library() { return library; }
     @Override public @Nullable EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
 
-    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true, out.registries()); energy.save(out); }
-    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items, in.registries()); energy.load(in); }
+    @Override protected void save(ValueOutput out) { ContainerHelper.saveAllItems(out.tag(), items, true); energy.save(out); }
+    @Override protected void load(ValueInput in) { items.clear(); ContainerHelper.loadAllItems(in.tag(), items); energy.load(in); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, (Container) this); }
 
     @Override public void setItem(int slot, ItemStack stack) {

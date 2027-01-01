@@ -47,7 +47,7 @@ public final class Protection {
         Networks n = Networks.of(player.level().getServer());
         for (Strand s : cable.strands()) {
             RunInfo run = n.run(s.run());
-            if (run != null && !n.allows(player, run.plugs().getFirst().device(), Right.REWIRE)) return false;
+            if (run != null && !n.allows(player, run.plugs().get(0).device(), Right.REWIRE)) return false;
         }
         return true;
     }

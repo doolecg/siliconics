@@ -8,7 +8,7 @@ import dev.siliconics.core.quantum.Matter;
 import dev.siliconics.core.quantum.Rarity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -16,8 +16,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ChargedProjectiles;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record MatterCost(String item, long pellets, long fe) {
     public static final ResourceKey<Registry<MatterCost>> REGISTRY = ResourceKey.createRegistryKey(Siliconics.id("matter_cost"));
-    private static final TagKey<Item> STORAGE_BLOCKS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "storage_blocks"));
+    private static final TagKey<Item> STORAGE_BLOCKS = TagKey.create(Registries.ITEM, new ResourceLocation("forge", "storage_blocks"));
     public static final Codec<MatterCost> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("item").forGetter(MatterCost::item), Codec.LONG.fieldOf("pellets").forGetter(MatterCost::pellets),
             Codec.LONG.fieldOf("fe").forGetter(MatterCost::fe)).apply(i, MatterCost::new));
@@ -34,9 +33,9 @@ public record MatterCost(String item, long pellets, long fe) {
     /** Whether the condenser, scanner and replicator accept this stack at all. */
     public static boolean makeable(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        boolean holdsItems = !stack.getItem().canFitInsideContainerItems() || stack.has(DataComponents.BUNDLE_CONTENTS) || stack.has(DataComponents.CONTAINER_LOOT)
+        boolean holdsItems = !stack.getItem().canFitInsideContainerItems() || stack.getItem() instanceof net.minecraft.world.item.BundleItem || stack.has(DataComponents.BUNDLE_CONTENTS) || stack.has(DataComponents.CONTAINER_LOOT)
                 || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
-                || !stack.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).isEmpty();
+                || stack.has(DataComponents.CHARGED_PROJECTILES);
         return Matter.makeable(stack.is(Quantum.NOT_MAKEABLE), holdsItems, !stack.getComponentsPatch().isEmpty());
     }
 
@@ -47,7 +46,7 @@ public record MatterCost(String item, long pellets, long fe) {
         for (MatterCost entry : registries.registryOrThrow(REGISTRY)) {
             Cost cost = new Cost(entry.pellets, entry.fe);
             if (entry.item.equals(id.toString())) byItem = cost;
-            else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(entry.item.substring(1))))
+            else if (entry.item.startsWith("#") && stack.is(TagKey.create(Registries.ITEM, new ResourceLocation(entry.item.substring(1))))
                     && (byTag == null || cost.fe() > byTag.fe())) byTag = cost;
         }
         return Matter.cost(Rarity.values()[Math.min(stack.getRarity().ordinal(), Rarity.values().length - 1)], byItem != null ? byItem : byTag, stack.is(STORAGE_BLOCKS), Quantum.matterSettings());

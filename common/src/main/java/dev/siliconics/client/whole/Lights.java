@@ -1,5 +1,7 @@
 package dev.siliconics.client.whole;
 
+import dev.siliconics.mc.Verts;
+import dev.siliconics.core.Maths;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Random;
@@ -18,7 +20,7 @@ import org.joml.Vector3f;
  * from the time alone, so nothing is kept and nothing has to be ticked. Every length is in blocks.
  */
 final class Lights {
-    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(dev.siliconics.Siliconics.ID, "textures/block/hollow_white.png");
+    private static final ResourceLocation WHITE = new ResourceLocation(dev.siliconics.Siliconics.ID, "textures/block/hollow_white.png");
     static final int FULL_BRIGHT = 0xF000F0;
     private static final float TURN = (float) (2 * Math.PI);
 
@@ -51,7 +53,7 @@ final class Lights {
 
     private void corner(float x, float y, float z, int colour, float u, float v) {
         // Light from above falls on a face that looks up, so the colour stays as it is.
-        buf.addVertex(at, x, y, z).setColor(colour).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(at, 0, 1, 0);
+        Verts.on(buf).addVertex(at, x, y, z).setColor(colour).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(at, 0, 1, 0);
     }
     private void square(double x, double y, double z, double half, int colour) {
         if (half <= 0) return;
@@ -104,7 +106,7 @@ final class Lights {
                 double z = 1.48 * (1 - t) * (1 - t) - 1.24 * t * (1 - t) + 0.16 * t * t + s[2] * (0.24 * (1 - t) + 0.08), y = 3.5 + r * Math.sin(angle);
                 if (y < 0.14) continue;
                 int colour = t > 0.74 ? c[i % 3 != 2 ? 3 : 2] : t > 0.36 ? c[i % 4 == 0 ? 2 : i % 7 == 0 ? 4 : 1] : c[i % 4 == 0 ? 4 : 0];
-                l.square(3.5 + r * Math.cos(angle), y, z - 0.35, Math.clamp(s[4] * (0.8 + 0.2 * t), 0.45, 1.1) * grown(u) / 64, colour);
+                l.square(3.5 + r * Math.cos(angle), y, z - 0.35, Maths.clamp(s[4] * (0.8 + 0.2 * t), 0.45, 1.1) * grown(u) / 64, colour);
             }
             // A few sparks round the muzzle.
             for (int i = 0; i < amount; i++) {

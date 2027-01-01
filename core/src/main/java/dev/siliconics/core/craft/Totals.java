@@ -1,5 +1,6 @@
 package dev.siliconics.core.craft;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import java.util.ArrayDeque;
@@ -45,7 +46,7 @@ final class Totals {
     /** True where every run gives back at least all it takes of this ingredient, counting each place it is named. */
     static boolean isTool(Recipe r, Ingredient in) {
         if (in.options().size() != 1) return false;
-        ResKey key = in.options().getFirst();
+        ResKey key = in.options().get(0);
         long back = r.result().key().equals(key) ? r.result().amount() : 0;
         for (ResAmount extra : r.extras()) if (extra.key().equals(key)) back += extra.amount();
         return back >= held(r, key);
@@ -103,7 +104,7 @@ final class Totals {
             if (times == null) continue;
             Recipe r = chosen.get(key);
             List<Ingredient> inputs = r.inputs().stream().map(in -> new Ingredient(List.of(pick(in)), in.count())).toList();
-            steps.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated()), times));
+            steps.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated(), r.setting()), times));
             crafted.merge(key, Math.multiplyExact(times, r.result().amount()), Long::sum);
             total = Math.addExact(total, times);
         }
@@ -145,7 +146,7 @@ final class Totals {
                 return null;
             }
         }
-        return post.reversed();
+        return Seq.reversed(post);
     }
 
     private Recipe choose(ResKey key) {
@@ -160,7 +161,7 @@ final class Totals {
             }
         }
         // With nothing that can run, the first one at least says what to get.
-        if (pick == null && !options.isEmpty()) pick = options.getFirst();
+        if (pick == null && !options.isEmpty()) pick = options.get(0);
         chosen.put(key, pick);
         return pick;
     }
@@ -169,7 +170,7 @@ final class Totals {
     private ResKey pick(Ingredient in) {
         for (ResKey option : in.options()) if (stored(option) > 0) return option;
         for (ResKey option : in.options()) if (obtainable.contains(option)) return option;
-        return in.options().getFirst();
+        return in.options().get(0);
     }
 
     /** Everything that is in store or can be made from what is, starting from the wanted item and working down. */

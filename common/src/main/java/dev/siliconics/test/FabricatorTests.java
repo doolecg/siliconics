@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -158,7 +158,7 @@ final class FabricatorTests {
             menu.broadcastChanges();
             b.check(menu.order == FabricatorMenu.Order.MISSING, "an order without enough planks is " + menu.order);
             b.same(menu.missing.size(), 1, "kinds missing");
-            b.check(menu.missing.getFirst().key().equals(b.key(PLANKS)) && menu.missing.getFirst().amount() == 1, "missing " + menu.missing);
+            b.check(menu.missing.get(0).key().equals(b.key(PLANKS)) && menu.missing.get(0).amount() == 1, "missing " + menu.missing);
             b.check(b.network(c).jobs().jobs().isEmpty(), "it began an order it cannot finish");
             b.check(orders.get(Sounds.BOOP).size() == 1 && orders.get(Sounds.BEEP).isEmpty(), "a refused order did not boop");
             press(b, FabricatorMenu.AMOUNT, buf -> buf.writeVarLong(4));
@@ -408,7 +408,7 @@ final class FabricatorTests {
             b.check(names(b, c).equals(List.of("oak_slab.rci", "stick.rci")), "files " + names(b, c));
             b.same(n.count(b.key(sticks(b))) + n.count(b.key(slabs)), 2, "sticks in storage");
             h.destroyBlock(B);
-            h.assertItemEntityNotPresent(sticks(b).getItem());
+            TestCalls.assertItemEntityNotPresent(h, sticks(b).getItem());
             h.succeed();
         });
     }
@@ -439,8 +439,8 @@ final class FabricatorTests {
         b.check(!m.upgrades().canPlaceItem(0, new ItemStack(Items.DIRT)), "a module slot takes dirt");
         h.destroyBlock(A);
         h.runAfterDelay(5, () -> {
-            h.assertItemEntityPresent(Bench.stack("speed_module", 1).getItem());
-            h.assertItemEntityPresent(Bench.stack("efficiency_module", 1).getItem());
+            TestCalls.assertItemEntityPresent(h, Bench.stack("speed_module", 1).getItem());
+            TestCalls.assertItemEntityPresent(h, Bench.stack("efficiency_module", 1).getItem());
             h.succeed();
         });
     }

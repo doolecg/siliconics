@@ -12,13 +12,13 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class BankBlock extends MachineBlock {
     BankBlock(Properties properties, Supplier<? extends BlockEntityType<?>> type) { super(properties, type, true, null); }
 
-    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
+    @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         super.neighborChanged(state, level, pos, block, from, moved);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BankEntity bank) bank.neighbourChanged();
     }
 
-    @Override protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
-    @Override protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    @Override public boolean hasAnalogOutputSignal(BlockState state) { return true; }
+    @Override public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof BankEntity bank ? bank.pool().signal() : 0;
     }
 }

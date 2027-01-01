@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "IHI",
+    "INI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "siliconics:chip_advanced"
+    },
+    "H": {
+      "item": "minecraft:chest"
+    },
+    "N": {
+      "item": "siliconics:network_chip"
+    }
+  },
+  "result": {
+    "item": "siliconics:nas_4"
+  }
+}

@@ -103,7 +103,7 @@ final class SceneWorld implements BlockAndTintGetter {
     }
 
     private static void load(BlockEntity entity, CompoundTag tag, HolderLookup.Provider registries) {
-        entity.loadWithComponents(tag, registries);
+        entity.load(tag);
     }
 
     private CableEntity cable(BlockPos at) {

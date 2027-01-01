@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sss"
+  ],
+  "key": {
+    "s": {
+      "tag": "forge:silicon"
+    }
+  },
+  "result": {
+    "item": "siliconics:wafer",
+    "count": 2
+  }
+}

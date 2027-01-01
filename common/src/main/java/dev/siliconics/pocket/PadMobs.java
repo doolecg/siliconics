@@ -37,7 +37,7 @@ final class PadMobs {
         if (count(qubits) == 0 || !loader.borrow(qubits)) return WorldLoader.Status.NO_QUBITS;
         long now = level.getGameTime();
         if (settled < 0) settled = now + GRACE;
-        if (now >= settled) made.removeIf(id -> !(level.getEntity(id) instanceof Entity e) || !e.isAlive());
+        if (now >= settled) made.removeIf(id -> !((Object) level.getEntity(id) instanceof Entity e) || !e.isAlive());
         int room = Pockets.MOST_MOBS.get() - made.size();
         if (room <= 0) return WorldLoader.Status.CROWDED;
         if (now - last < loader.upgrades().ticks(Pockets.PAD_SECONDS.get() * 20)) return WorldLoader.Status.COOLING;
@@ -79,7 +79,7 @@ final class PadMobs {
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos at : Mover.box(pad.low(), pad.space(1))) {
             if (swims && !level.getFluidState(at).is(FluidTags.WATER)) continue;
-            if (level.noCollision(kind.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) out.add(at.immutable());
+            if (level.noCollision(kind.getAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5))) out.add(at.immutable());
         }
         return out;
     }

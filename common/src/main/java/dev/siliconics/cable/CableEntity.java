@@ -1,5 +1,7 @@
 package dev.siliconics.cable;
 
+import dev.siliconics.mc.Lookups;
+import dev.siliconics.core.Maths;
 import net.minecraft.core.HolderLookup;
 import dev.siliconics.Saves;
 import dev.siliconics.block.BoxCache;
@@ -40,7 +42,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ExtraCodecs;
 import dev.siliconics.mc.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +63,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Up to nine strands and one part on each side. It stores what it shows and does no work of its own. */
 public final class CableEntity extends BlockEntity implements DeviceHost, BoxSource, Owned, Faces.Energy, Faces.Intakes, Faces.Accesses {
+    /** Whatever was saved, kept as it is. */
+    private static final com.mojang.serialization.Codec<net.minecraft.nbt.Tag> ANY_TAG = com.mojang.serialization.Codec.PASSTHROUGH.xmap(
+            d -> d.convert(NbtOps.INSTANCE).getValue(), t -> new com.mojang.serialization.Dynamic<>(NbtOps.INSTANCE, t));
     /** What a player points at inside the block: one strand, one part, or the cover. */
     public record Target(@Nullable Strand strand, @Nullable CablePart part, double distance, VoxelShape shape) {}
 
@@ -163,7 +167,7 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
 
     ItemStack coverMaterialStack() {
-        return coverData == null || level == null ? ItemStack.EMPTY : ItemStack.parseOptional(level.registryAccess(), coverData.getCompound("material"));
+        return coverData == null || level == null ? ItemStack.EMPTY : ItemStack.of(coverData.getCompound("material"));
     }
 
     private void rebuildCoverModel() {
@@ -292,12 +296,12 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         // A plug that would pass over or beside the body goes as deep as the body's nearest side.
         double deep = hit != null ? Math.abs(hit.getLocation().get(out.getAxis()) - from.get(out.getAxis()))
                 : side.sign() > 0 ? body.min(out.getAxis()) : 1 - body.max(out.getAxis());
-        return Math.clamp(deep * 16, 0, 12);
+        return Maths.clamp(deep * 16, 0, 12);
     }
     /** How far a place lies from the middle of the block towards a side, in blocks. */
     private static double offset(double[] point, Side side) { return (point[side.axis()] / 16 - 0.5) * side.sign(); }
 
-    public static double depth(CablePart p) { return p.room().getFirst().z1(); }
+    public static double depth(CablePart p) { return p.room().get(0).z1(); }
 
     /** Fastens a part to its side, which must be free. The caller attaches its device and calls {@link #lookChanged}. */
     public void put(CablePart part) { parts.put(part.side, part); }
@@ -490,9 +494,11 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override protected void saveAdditional(CompoundTag tag) {
+
+        HolderLookup.Provider registries = Lookups.of(level);
         ValueOutput out = ValueOutput.of(tag, registries);
-        super.saveAdditional(tag, registries);
+        super.saveAdditional(tag);
         Saves.write(out);
         saveLook(out);
         if (lostCover != null) {
@@ -515,9 +521,11 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         }
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    @Override public void load(CompoundTag tag) {
+
+        HolderLookup.Provider registries = Lookups.of(level);
         ValueInput in = ValueInput.of(tag, registries);
-        super.loadAdditional(tag, registries);
+        super.load(tag);
         Saves.read(in, this, () -> read(in));
     }
 
@@ -525,10 +533,11 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         boolean client = level != null && level.isClientSide();
         strands = new ArrayList<>(in.read("strands", Saves.list(Strand.CODEC)).orElse(List.of()));
         seats = in.getIntOr("seats", 0);
-        cover = in.read("cover", BlockState.CODEC).orElse(null);
+        // The game reads a block it does not have as air.
+        cover = in.read("cover", BlockState.CODEC).filter(state -> !state.isAir()).orElse(null);
         coverData = in.read("cover_data", CompoundTag.CODEC).orElse(null);
         rebuildCoverModel();
-        lostCover = cover == null ? in.read("cover", ExtraCodecs.converter(NbtOps.INSTANCE)).orElse(null) : null;
+        lostCover = cover == null ? in.read("cover", ANY_TAG).orElse(null) : null;
         frame = cover != null || lostCover != null || in.getBooleanOr("frame", false);
         conduit = in.getBooleanOr("conduit", false);
         Map<Side, CablePart> old = parts, loaded = new EnumMap<>(Side.class);
@@ -565,7 +574,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     }
 
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public CompoundTag getUpdateTag() {
+        HolderLookup.Provider registries = Lookups.of(level);
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         saveLook(out);
         return out.buildResult();

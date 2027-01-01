@@ -2,11 +2,11 @@ package dev.siliconics.automation;
 
 import java.util.function.Supplier;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import org.jspecify.annotations.Nullable;
 
 /** Things kept on another item, such as the modules of a card, as slots. Reads the item again whenever it changed under it. */

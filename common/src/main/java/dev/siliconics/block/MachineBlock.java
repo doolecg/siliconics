@@ -1,5 +1,9 @@
 package dev.siliconics.block;
 
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.LootParams;
+import java.util.List;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.BlockGetter;
@@ -38,7 +42,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** A block with a front, an on state and a {@link MachineEntity}. */
-public class MachineBlock extends Block implements EntityBlock, LiquidBlockContainer {
+public class MachineBlock extends Block implements dev.siliconics.mc.Interactive, EntityBlock, LiquidBlockContainer {
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return interact(state, level, pos, player, hand, hit);
+    }
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
@@ -85,9 +92,9 @@ public class MachineBlock extends Block implements EntityBlock, LiquidBlockConta
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
-    @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
-    @Override protected VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
+    @Override public BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+    @Override public VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape own = shapes[s.getValue(FACING).get2DDataValue()];
         return own == null ? super.getShape(s, level, pos, context) : own;
     }
@@ -98,23 +105,33 @@ public class MachineBlock extends Block implements EntityBlock, LiquidBlockConta
     }
 
     /** The block entity's own removal: runs when this block is replaced by another, while the block entity is still there. */
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!moved && !state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof MachineEntity m) m.preRemoveSideEffects(pos, state);
         super.onRemove(state, level, pos, now, moved);
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
         super.setPlacedBy(level, pos, state, by, stack);
+        if (level.getBlockEntity(pos) instanceof MachineEntity m) m.applyComponentsFromItemStack(stack);
         if (by instanceof Player p && level.getBlockEntity(pos) instanceof MachineEntity m) m.owner(p.getUUID());
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    @Override public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof MachineEntity m) || !(m instanceof net.minecraft.world.MenuProvider)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) m.open(p);
         return InteractionResult.SUCCESS;
     }
 
-    /** NeoForge calls this by its name in place of removing the block. Returns true if the block is gone. */
+    /** The dropped item of this block takes what its block entity has for it, such as a charge. */
+    @Override public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = super.getDrops(state, params);
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MachineEntity m) {
+            for (ItemStack drop : drops) if (drop.getItem() == asItem()) m.collectInto(drop);
+        }
+        return drops;
+    }
+
+    /** Forge calls this by its name in place of removing the block. Returns true if the block is gone. */
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (level.isClientSide()) return level.setBlock(pos, fluid.createLegacyBlock(), 11);
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof MachineEntity m && !Protection.mayBreak(p, m)) {
@@ -134,6 +151,6 @@ public class MachineBlock extends Block implements EntityBlock, LiquidBlockConta
     }
 
     /** On this line water and lava wash away any block that is not solid, so they are kept out of it instead. */
-    @Override public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
+    @Override public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) { return false; }
     @Override public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) { return false; }
 }

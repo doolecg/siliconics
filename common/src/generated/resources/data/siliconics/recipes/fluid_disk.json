@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bwb"
+  ],
+  "key": {
+    "b": {
+      "item": "minecraft:bucket"
+    },
+    "w": {
+      "item": "siliconics:world_disk"
+    }
+  },
+  "result": {
+    "item": "siliconics:fluid_disk"
+  }
+}

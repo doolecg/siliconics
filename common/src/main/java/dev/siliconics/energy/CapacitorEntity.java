@@ -1,5 +1,6 @@
 package dev.siliconics.energy;
 
+import dev.siliconics.mc.DataComponentInput;
 import dev.siliconics.core.sound.Hums;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
@@ -15,12 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
+import dev.siliconics.mc.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -109,7 +109,7 @@ public final class CapacitorEntity extends EnergyStore implements Audible {
     @Override protected void save(ValueOutput out) { energy.save(out); }
     @Override protected void load(ValueInput in) { energy.load(in); }
 
-    @Override protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
+    @Override protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
         long charge = components.getOrDefault(Energy.CHARGE.get(), 0L);
         if (charge > energy.stored()) energy.insert(charge - energy.stored(), true);

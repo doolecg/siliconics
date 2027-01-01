@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "#forge:circuits/advanced",
+      "required": false
+    },
+    {
+      "id": "#forge:circuits/basic",
+      "required": false
+    },
+    {
+      "id": "#forge:circuits/elite",
+      "required": false
+    }
+  ]
+}

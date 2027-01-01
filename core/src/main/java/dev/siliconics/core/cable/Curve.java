@@ -61,7 +61,7 @@ public final class Curve {
             }
         }
 
-        Side first = ways.getFirst().side();
+        Side first = ways.get(0).side();
         boolean branches = ways.size() > 2;
         double firstTrim = ways.size() == 1 ? 0 : Double.POSITIVE_INFINITY;
         Side firstBend = null;

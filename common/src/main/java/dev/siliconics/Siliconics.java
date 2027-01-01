@@ -10,7 +10,7 @@ public final class Siliconics {
 
     private Siliconics() {}
 
-    public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
+    public static ResourceLocation id(String path) { return new ResourceLocation(ID, path); }
 
     /** Called once by the loader before any registry opens. */
     public static void init() {

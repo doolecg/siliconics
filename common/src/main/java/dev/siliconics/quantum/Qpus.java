@@ -7,8 +7,8 @@ import dev.siliconics.core.quantum.Qpu;
 import dev.siliconics.core.sim.PartSpec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 

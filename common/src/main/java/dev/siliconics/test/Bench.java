@@ -25,12 +25,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -72,14 +71,14 @@ final class Bench {
         this.h = h;
         // The mock player of the game is always in creative mode, and some tests need survival.
         var server = h.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "bench"), false);
-        player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+        GameProfile cookie = new GameProfile(UUID.randomUUID(), "bench");
+        player = new ServerPlayer(server, h.getLevel(), cookie) {
             @Override public void displayClientMessage(Component message, boolean overlay) { if (overlay) told = message; super.displayClientMessage(message, overlay); }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.CREATIVE);
         player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
         // The bases stand at the middle of the world, where the game lets the player in and would keep the chunks loaded for them.
@@ -104,12 +103,12 @@ final class Bench {
     void told(String key) { h.assertTrue(told.getContents() instanceof TranslatableContents c && c.getKey().equals("siliconics." + key), "the player was told " + told.getString() + " and not " + key); }
     /** Presses a button of the open screen of a player, as their game would. */
     static void press(ServerPlayer who, int action, Consumer<RegistryFriendlyByteBuf> extra) {
-        Packets.receive(new Packets.ToServer("menu", Packets.pack(who.registryAccess(), buf -> { buf.writeVarInt(who.containerMenu.containerId); buf.writeVarInt(action); extra.accept(buf); })), who);
+        Packets.receive(new Packets.ToServer("menu", Packets.pack(who.level().registryAccess(), buf -> { buf.writeVarInt(who.containerMenu.containerId); buf.writeVarInt(action); extra.accept(buf); })), who);
     }
 
     /** A stack by item name, such as {@code siliconics:ssd} or plain {@code ssd}. */
     static ItemStack stack(String item, int count) {
-        var id = net.minecraft.resources.ResourceLocation.parse(item.contains(":") ? item : "siliconics:" + item);
+        var id = new net.minecraft.resources.ResourceLocation(item.contains(":") ? item : "siliconics:" + item);
         return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElseThrow(), count);
     }
     ResKey key(ItemStack stack) { return Keys.in(h.getLevel().registryAccess()).of(stack); }
@@ -167,7 +166,7 @@ final class Bench {
         h.assertTrue(n != null, "the device is not in a network");
         return n;
     }
-    void same(long actual, long wanted, String what) { h.assertValueEqual(actual, wanted, what); }
+    void same(long actual, long wanted, String what) { TestCalls.assertValueEqual(h, actual, wanted, what); }
     void check(boolean ok, String otherwise) { h.assertTrue(ok, otherwise); }
     void fine(@Nullable String problem) { h.assertTrue(problem == null, "refused: " + problem); }
 }

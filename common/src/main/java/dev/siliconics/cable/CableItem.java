@@ -1,5 +1,6 @@
 package dev.siliconics.cable;
 
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.block.HandTool;
@@ -51,7 +52,7 @@ public final class CableItem extends HandTool {
         if (level.getBlockEntity(pos) instanceof DeviceHost h && h.port() != null) { face = h.port(); y = 0.5; }
         if (held.getItem() instanceof CableItem i && level.getBlockEntity(pos) instanceof DeviceHost h) {
             if (h.refuses(face, y, i.type) != null) return null;
-            if (h.portBlock(face, i.type) instanceof BlockPos other) pos = other;
+            if ((Object) h.portBlock(face, i.type) instanceof BlockPos other) pos = other;
         }
         BlockPos cell = pos.relative(face);
         if (!CableBlock.canPass(level, cell)) return null;
@@ -69,7 +70,7 @@ public final class CableItem extends HandTool {
         Level level = context.getLevel();
         if (player == null) return InteractionResult.PASS;
         double y = context.getClickLocation().y - context.getClickedPos().getY();
-        if (refused(level, context.getClickedPos(), context.getClickedFace(), y, stack) instanceof String why) {
+        if ((Object) refused(level, context.getClickedPos(), context.getClickedFace(), y, stack) instanceof String why) {
             if (player instanceof ServerPlayer server) Laying.warn(server, why);
             return InteractionResult.SUCCESS;
         }
@@ -115,7 +116,7 @@ public final class CableItem extends HandTool {
         return c == null ? super.getName(stack) : Component.translatable("item.siliconics.dyed_cable", Component.translatable("color.minecraft." + c.getName()), super.getName(stack));
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
         if (type.carriesData()) lines.accept(Component.translatable("item.siliconics.cable.speed", (int) type.gb, type.maxLength).withStyle(ChatFormatting.GRAY));

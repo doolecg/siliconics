@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.core.Seq;
 import com.mojang.serialization.JsonOps;
 import dev.siliconics.Siliconics;
 import dev.siliconics.automation.Mode;
@@ -25,9 +26,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
+import dev.siliconics.mc.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -81,13 +82,13 @@ final class BankTests {
     private static long take(BankEntity bank, Direction side, long fe) { return bank.energyAt(side).extract(fe, true); }
     private static long give(BankEntity bank, Direction side, long fe) { return bank.energyAt(side).insert(fe, true); }
     private static ItemStack drop(Bench b, BlockState state, BankEntity bank) {
-        return Block.getDrops(state, b.h.getLevel(), bank.getBlockPos(), bank, b.player, ItemStack.EMPTY).getFirst();
+        return Block.getDrops(state, b.h.getLevel(), bank.getBlockPos(), bank, b.player, ItemStack.EMPTY).get(0);
     }
     private static long charge(ItemStack stack) { return stack.getOrDefault(Energy.CHARGE.get(), 0L); }
     private static BlockEntityData load(Bench b, CompoundTag tag) { return new BlockEntityData(b, tag); }
     /** Saved data on its way into a block. */
     private record BlockEntityData(Bench b, CompoundTag tag) {
-        void into(BankEntity bank) { bank.loadWithComponents(tag, b.h.getLevel().registryAccess()); }
+        void into(BankEntity bank) { bank.load(tag); }
     }
 
     // ------------------------------------------------------------------ joining and what it holds
@@ -124,7 +125,7 @@ final class BankTests {
     private static void bankOldBlockStateLoads(GameTestHelper h) {
         Bench b = new Bench(h);
         var saved = com.google.gson.JsonParser.parseString("{\"Name\":\"siliconics:battery_bank\",\"Properties\":{\"charge\":\"3\",\"facing\":\"east\",\"lit\":\"false\"}}");
-        BlockState state = BlockState.CODEC.parse(JsonOps.INSTANCE, saved).resultOrPartial().orElse(Blocks.AIR.defaultBlockState());
+        BlockState state = BlockState.CODEC.parse(JsonOps.INSTANCE, saved).resultOrPartial(e -> {}).orElse(Blocks.AIR.defaultBlockState());
         b.check(state.is(Energy.BANK.get()), "a bank with lit bars loads as " + state);
         h.succeed();
     }
@@ -133,7 +134,7 @@ final class BankTests {
         Bench b = new Bench(h);
         List<BankEntity> row = box(b, A, 5, 1, 1);
         long all = 33_333_337;
-        row.getFirst().energy().insert(all, true);
+        row.get(0).energy().insert(all, true);
         BankEntity middle = row.get(2);
         BlockState state = middle.getBlockState();
         h.getLevel().removeBlock(middle.getBlockPos(), false);
@@ -146,9 +147,9 @@ final class BankTests {
         BankEntity gone = row.get(1);
         BlockPos at = gone.getBlockPos();
         BlockState there = gone.getBlockState();
-        CompoundTag saved = gone.saveWithFullMetadata(h.getLevel().registryAccess());
+        CompoundTag saved = gone.saveWithFullMetadata();
         h.getLevel().removeBlockEntity(at);
-        BankEntity back = (BankEntity) BlockEntity.loadStatic(at, there, saved, h.getLevel().registryAccess());
+        BankEntity back = (BankEntity) BlockEntity.loadStatic(at, there, saved);
         h.getLevel().setBlockEntity(back);
         b.networks().attach(back);
         b.same(row.get(0).joined(), 2, "blocks once it was loaded");
@@ -159,14 +160,14 @@ final class BankTests {
     private static void bankMovedByAnotherModKeepsCharge(GameTestHelper h) {
         Bench b = new Bench(h);
         List<BankEntity> row = box(b, A, 3, 1, 1);
-        row.getFirst().energy().insert(10_000_001, true);
+        row.get(0).energy().insert(10_000_001, true);
         BankEntity end = row.get(2);
-        CompoundTag data = end.saveWithFullMetadata(h.getLevel().registryAccess());
+        CompoundTag data = end.saveWithFullMetadata();
         h.getLevel().removeBlockEntity(end.getBlockPos());
         h.setBlock(A.east(2), Blocks.AIR);
         BankEntity there = bank(b, A.offset(0, 0, 6));
         load(b, data).into(there);
-        b.same(row.getFirst().energy().stored() + there.energy().stored(), 10_000_001, "energy here and there");
+        b.same(row.get(0).energy().stored() + there.energy().stored(), 10_000_001, "energy here and there");
         b.check(there.energy().stored() > 3_000_000, "the moved block took " + there.energy().stored());
         h.succeed();
     }
@@ -190,15 +191,15 @@ final class BankTests {
     private static void bankSavedInUseKeepsAll(GameTestHelper h) {
         Bench b = new Bench(h);
         List<BankEntity> cube = box(b, A, 2, 2, 2);
-        cube.getFirst().energy().insert(100_000_003, true);
+        cube.get(0).energy().insert(100_000_003, true);
         take(cube.get(3), Direction.UP, 12_345);
         long sum = 0;
-        for (BankEntity e : cube) sum += e.saveWithoutMetadata(h.getLevel().registryAccess()).getLong("energy");
+        for (BankEntity e : cube) sum += e.saveWithoutMetadata().getLong("energy");
         b.same(sum, 100_000_003 - 12_345, "energy in what was saved");
         // Moving on after one block was saved must not change what the rest adds up to.
         give(cube.get(5), Direction.UP, 777);
         sum = 0;
-        for (BankEntity e : cube) sum += e.saveWithoutMetadata(h.getLevel().registryAccess()).getLong("energy");
+        for (BankEntity e : cube) sum += e.saveWithoutMetadata().getLong("energy");
         b.same(sum, 100_000_003 - 12_345 + 777, "energy in what was saved next");
         h.succeed();
     }
@@ -265,7 +266,7 @@ final class BankTests {
         // It only takes fuel, so its charge comes the way it does from a saved world.
         CompoundTag charged = new CompoundTag();
         charged.putLong("energy", 10_000);
-        source.loadWithComponents(charged, h.getLevel().registryAccess());
+        source.load(charged);
         long[] held = {-1};
         h.onEachTick(() -> {
             long now = bank.energy().stored() + source.energyAt(null).stored();
@@ -334,9 +335,9 @@ final class BankTests {
     private static void bankOfMostBlocks(GameTestHelper h) {
         Bench b = new Bench(h);
         List<BankEntity> cube = box(b, new BlockPos(4, 2, 4), 8, 8, 8);
-        b.same(cube.getFirst().joined(), 512, "blocks in the largest bank");
-        b.same(cube.getLast().energyAt(null).capacity(), 512 * ONE, "FE it holds");
-        cube.getFirst().energy().insert(1_000_000_000, true);
+        b.same(cube.get(0).joined(), 512, "blocks in the largest bank");
+        b.same(Seq.last(cube).energyAt(null).capacity(), 512 * ONE, "FE it holds");
+        cube.get(0).energy().insert(1_000_000_000, true);
         BankEntity more = bank(b, new BlockPos(12, 2, 4));
         long rest = cube.stream().filter(e -> e.joined() == 512).findFirst().orElseThrow().energy().stored();
         BankEntity apart = more.joined() == 1 ? more : cube.stream().filter(e -> e.joined() == 1).findFirst().orElseThrow();
@@ -395,7 +396,7 @@ final class BankTests {
 
     private static void bankKeepsLimitsOfLarger(GameTestHelper h) {
         Bench b = new Bench(h);
-        BankEntity small = bank(b, A), large = box(b, A.east(2), 3, 1, 1).getFirst();
+        BankEntity small = bank(b, A), large = box(b, A.east(2), 3, 1, 1).get(0);
         small.energy().insert(ONE, true);
         large.energy().insert(ONE, true);
         press(b, small, BankMenu.LIMIT_OUT, buf -> buf.writeVarLong(11));
@@ -422,7 +423,7 @@ final class BankTests {
         press(b, one, BankMenu.LIMIT_OUT, buf -> buf.writeVarLong(rate()));
         BankEntity two = bank(b, A.east());
         b.same(take(two, Direction.UP, 1_000_000), 2 * rate(), "FE out after the bank grew");
-        CompoundTag saved = one.saveWithoutMetadata(h.getLevel().registryAccess());
+        CompoundTag saved = one.saveWithoutMetadata();
         BankEntity copy = bank(b, A.offset(0, 0, 5));
         load(b, saved).into(copy);
         b.same(give(copy, Direction.UP, 1_000), 300, "FE in after loading");
@@ -437,12 +438,12 @@ final class BankTests {
         CraftingInput grid = CraftingInput.of(3, 3, List.of(chip, ItemStack.EMPTY, chip, ItemStack.EMPTY, old, ItemStack.EMPTY, chip, ItemStack.EMPTY, chip));
         var recipe = h.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel());
         b.check(recipe.isPresent(), "nothing is made of a bank and four elite chips");
-        ItemStack made = recipe.get().value().assemble(grid, h.getLevel().registryAccess());
+        ItemStack made = recipe.get().assemble(grid, h.getLevel().registryAccess());
         b.check(made.is(Energy.ADVANCED_BANK.get().asItem()), "it made " + made);
         b.same(charge(made), 7_654_321, "charge handed on");
         var cards = GuideRecipes.cards(h.getLevel().getServer(), false, Siliconics.id("advanced_battery_bank"));
         b.same(cards.size(), 1, "recipes in the guide");
-        b.same(cards.getFirst().inputs().size(), 5, "things that the guide shows for it");
+        b.same(cards.get(0).inputs().size(), 5, "things that the guide shows for it");
         h.succeed();
     }
 

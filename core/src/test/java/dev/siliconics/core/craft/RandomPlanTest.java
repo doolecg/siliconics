@@ -65,7 +65,7 @@ class RandomPlanTest {
             Recipe r = step.recipe();
             for (long run = 0; run < step.times(); run++) {
                 for (Ingredient in : r.inputs()) {
-                    long left = held.merge(in.options().getFirst(), -in.count(), Long::sum);
+                    long left = held.merge(in.options().get(0), -in.count(), Long::sum);
                     assertTrue(left >= 0, about + " runs " + r.id() + " too early");
                 }
                 held.merge(r.result().key(), r.result().amount(), Long::sum);

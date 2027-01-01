@@ -8,12 +8,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 /** Everything the mod registers. Features add entries here and the loader registers them when each registry opens. */
 public final class Reg {
     public static final class Entry<T> implements Supplier<T> {
+        /** Null for what this version has no registry for. */
         public final ResourceKey<? extends Registry<?>> registry;
         public final ResourceLocation id;
         private final Supplier<? extends T> make;
@@ -110,8 +110,14 @@ public final class Reg {
         return add(Registries.MENU, name, () -> Platform.GET.menuType(make));
     }
 
+    /**
+     * One kind of data on a stack. This version has no registry for them and sends the whole tag of a stack, so the entry is ready
+     * at once and needs no codec for packets. The parameter stays so that the callers read as on the other versions.
+     */
     public static <T> Entry<DataComponentType<T>> component(String name, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> stream) {
-        return add(Registries.DATA_COMPONENT_TYPE, name, () -> DataComponentType.<T>builder().persistent(codec).networkSynchronized(stream).build());
+        Entry<DataComponentType<T>> e = new Entry<>(null, name, () -> DataComponentType.of(Siliconics.id(name), codec));
+        e.create();
+        return e;
     }
 
     /**

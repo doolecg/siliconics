@@ -6,7 +6,6 @@ import dev.siliconics.block.ModelBox.Face;
 import dev.siliconics.core.Side;
 import dev.siliconics.core.cable.Places;
 import dev.siliconics.mc.ProblemReporter;
-import dev.siliconics.mc.TagValueInput;
 import dev.siliconics.mc.TagValueOutput;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.platform.Platform;
@@ -14,7 +13,7 @@ import dev.siliconics.security.Protection;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,14 +62,15 @@ public final class CableWall {
         Level level = player.level();
         CompoundTag data = null;
         if (look.hasBlockEntity()) {
-            if (!look.is(WITH_DATA) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.CONTAINER)
+            // The paint or the dress of a block lies in the same tag as what a block holds, so that tag alone is no reason to refuse.
+            if (!look.is(WITH_DATA) || stack.has(DataComponents.CONTAINER)
                     || stack.has(DataComponents.CONTAINER_LOOT)) return false;
             BlockEntity entity = ((EntityBlock) look.getBlock()).newBlockEntity(cable.getBlockPos(), look);
             if (entity == null || entity instanceof Container || entity instanceof DeviceHost || Platform.GET.holdsResources(level, entity)) return false;
             look = Platform.GET.applyCoverItem(level, entity, stack);
             var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
             out.store("item", ItemStack.CODEC, stack.copyWithCount(1));
-            out.store("entity", CompoundTag.CODEC, entity.saveWithoutMetadata(level.registryAccess()));
+            out.store("entity", CompoundTag.CODEC, entity.saveWithoutMetadata());
             data = out.buildResult();
         }
         ItemStack old = cable.coverStack(), material = cable.coverMaterialStack();
@@ -95,7 +95,7 @@ public final class CableWall {
         updated.put("entity", entity);
         updated.putBoolean("has_material", true);
         if (!player.isCreative()) {
-            updated.put("material", stack.copyWithCount(1).save(player.registryAccess()));
+            updated.put("material", stack.copyWithCount(1).save(new CompoundTag()));
             stack.shrink(1);
         }
         cable.cover(cover, updated);
@@ -107,7 +107,7 @@ public final class CableWall {
         if (!data.contains("entity", net.minecraft.nbt.Tag.TAG_COMPOUND)) return null;
         BlockEntity entity = block.newBlockEntity(pos, look);
         if (entity != null) {
-            entity.loadWithComponents(data.getCompound("entity"), level.registryAccess());
+            entity.load(data.getCompound("entity"));
             entity.setLevel(level);
         }
         return entity;

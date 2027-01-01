@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import net.minecraft.world.phys.Vec3;
 import dev.siliconics.Packets;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.Layout;
@@ -8,7 +9,7 @@ import dev.siliconics.network.Network;
 import dev.siliconics.terminal.FileRow;
 import dev.siliconics.terminal.TerminalStatus;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -60,7 +61,7 @@ public final class MemoryReaderMenu extends SyncedMenu {
     private boolean may(Right right) { return reader == null || player instanceof ServerPlayer p && reader.allows(p, right); }
 
     @Override public boolean stillValid(Player player) {
-        return reader == null || !reader.isRemoved() && may(Right.VIEW) && player.canInteractWithBlock(reader.getBlockPos(), 4);
+        return reader == null || !reader.isRemoved() && may(Right.VIEW) && player.distanceToSqr(Vec3.atCenterOf(reader.getBlockPos())) <= 64;
     }
 
     @Override protected void write(RegistryFriendlyByteBuf buf) {
@@ -76,7 +77,7 @@ public final class MemoryReaderMenu extends SyncedMenu {
         List<RecipeFiles.File> now = n == null ? List.of() : RecipeFiles.of(n);
         // The list of files stays the same object until one of them changes.
         if (now != packedFrom) {
-            packed = Packets.pack(player.registryAccess(), b -> FileRow.write(b, n == null ? List.of() : FileRow.onDrives(n)));
+            packed = Packets.pack(player.level().registryAccess(), b -> FileRow.write(b, n == null ? List.of() : FileRow.onDrives(n)));
             packedFrom = now;
         }
         buf.writeBytes(packed);

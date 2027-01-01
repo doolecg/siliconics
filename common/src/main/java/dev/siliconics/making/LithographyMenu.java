@@ -1,11 +1,10 @@
 package dev.siliconics.making;
 
 import dev.siliconics.menu.Layout;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 public final class LithographyMenu extends MachineMenu {

@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** The right side of the street: eleven things to use the mod for. Every bay has a small network of its own, and counts its places from its left end. */
+/** The right side of the street: twelve things to use the mod for. Every bay has a small network of its own, and counts its places from its left end. */
 final class Uses {
     private final Stations s;
 
@@ -154,7 +154,7 @@ final class Uses {
             if (i < 2) join(barrel, 10); else joinFar(barrel, 10);
             // Ahead of the drive in the computer, which gets what no barrel wants.
             CardSettings store = mode(Mode.STORE, SORTS[i]).withPriority(10);
-            s.plate(barrel).fit(i == WOOD ? filtered(store, "#minecraft:logs", "#minecraft:planks", "#c:rods/wooden") : card("item_card", store));
+            s.plate(barrel).fit(i == WOOD ? filtered(store, "#minecraft:logs", "#minecraft:planks", "#forge:rods/wooden") : card("item_card", store));
             s.sign(8 + 2 * i, "sort_" + (i + 1), 2);
         }
         s.sign(6, "sorting_chest", 4);
@@ -178,7 +178,34 @@ final class Uses {
         s.book(12, "farm_book", 2);
     }
 
-    // ------------------------------------------------------------------ water without end
+    // ------------------------------------------------------------------ drives that never run out
+    void endless() {
+        network("ssd");
+        BlockPos nas = at(5), more = at(6), chest = at(8), furnace = at(10);
+        s.machine("nas_4", nas);
+        String[] drives = {"water_drive", "lava_drive", "cobblestone_drive"};
+        for (int i = 0; i < drives.length; i++) s.put(nas, i, drives[i], 1);
+        // The lava and the cobblestone drive draw 200 W each.
+        s.fuel(more);
+        s.power(side(SWITCH, Direction.NORTH), side(nas, Direction.NORTH), side(more, Direction.NORTH));
+        s.data(CableType.CAT6A, 5, side(nas, Direction.NORTH), side(SWITCH, Direction.NORTH));
+        s.chest(chest);
+        s.stand(Blocks.FURNACE, furnace);
+        join(chest, 7);
+        join(furnace, 14);
+        s.plate(chest).fit(card("item_card", mode(Mode.STOCK, "cobblestone").withAmount(27 * 64), "stack_module"));
+        s.plate(furnace).fit(card("item_card", mode(Mode.STOCK, "cobblestone").withAmount(16).withSide(Optional.of(Direction.UP))));
+        s.plate(furnace).fit(card("item_card", mode(Mode.STOCK, "coal").withAmount(8).withSide(Optional.of(s.on(Direction.EAST)))));
+        s.plate(furnace).fit(card("item_card", mode(Mode.IMPORT).withSide(Optional.of(Direction.DOWN))));
+        s.chest(at(12), "bucket", 16);
+        s.sign(5, "endless_drives", 4);
+        s.sign(8, "endless_chest", 4);
+        s.sign(10, "endless_furnace", 4);
+        s.sign(12, "endless_buckets", 4);
+        s.book(13, "endless_book", 3);
+    }
+
+    // ------------------------------------------------------------------ water from a spring
     void water() {
         // Without a drive for it, all the water has to go into the tanks.
         network();
@@ -367,6 +394,7 @@ final class Uses {
     void stock() {
         into("jobs", "bread", 130, "raw_iron", 500, "coal", 300, "torch", 200);
         into("ore", "coal", 600);
+        into("endless", "coal", 2_000);
         into("matter", "cobblestone", 900);
         into("storage", "iron_ingot", 12_000, "gold_ingot", 3_400, "diamond", 640, "redstone", 25_000, "emerald", 180, "cobblestone", 90_000, "oak_log", 5_000, "coal", 8_000);
         into("repair", "iron_ingot", 2_000, "gold_ingot", 500, "diamond", 64);
@@ -388,7 +416,7 @@ final class Uses {
         for (int i = 0; i < SHOWN.length; i++) {
             BlockPos at = new BlockPos(SHOW_FROM + i, SHOW_Y, -1), on = s.on(at);
             Direction front = s.on(Direction.SOUTH);
-            if (!(s.entity(at) instanceof CableEntity c) || !(c.part(front) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
+            if (!(s.entity(at) instanceof CableEntity c) || !((Object) c.part(front) instanceof CablePart part)) throw new IllegalStateException("no part at " + at);
             part.use(s.p, stack("minecraft:" + SHOWN[i], 1), new BlockHitResult(Vec3.atCenterOf(on), front, on, false));
         }
     }

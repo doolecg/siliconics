@@ -29,8 +29,8 @@ public record PadOre(String block, int weight) {
         OreMix<Block> all = new OreMix<>();
         for (PadOre entry : registries.registryOrThrow(REGISTRY)) {
             List<Block> blocks = new ArrayList<>();
-            if (entry.block.startsWith("#")) BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, ResourceLocation.parse(entry.block.substring(1)))).forEach(h -> blocks.add(h.value()));
-            else BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(entry.block)).ifPresent(blocks::add);
+            if (entry.block.startsWith("#")) BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, new ResourceLocation(entry.block.substring(1)))).forEach(h -> blocks.add(h.value()));
+            else BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(entry.block)).ifPresent(blocks::add);
             all.add(blocks, entry.weight);
         }
         return all;

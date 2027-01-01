@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " n ",
+    "iri"
+  ],
+  "key": {
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "r": {
+      "item": "siliconics:rj45_plug"
+    },
+    "i": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "item": "siliconics:blank_card",
+    "count": 2
+  }
+}

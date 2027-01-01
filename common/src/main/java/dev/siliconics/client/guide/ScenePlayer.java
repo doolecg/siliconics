@@ -1,6 +1,7 @@
 package dev.siliconics.client.guide;
 
-import dev.siliconics.client.ClientReg;
+import dev.siliconics.core.Seq;
+import dev.siliconics.core.Maths;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.guide.Playback;
 import dev.siliconics.core.guide.Projection;
@@ -34,7 +35,7 @@ final class ScenePlayer {
     GuideScene scene() { return scene; }
     Playback play() { return play; }
     void tick() { play.tick(); }
-    void zoom(double steps) { zoom = (float) Math.clamp(zoom * Math.pow(1.1, steps), 0.5, 3); }
+    void zoom(double steps) { zoom = (float) Maths.clamp(zoom * Math.pow(1.1, steps), 0.5, 3); }
 
     boolean overView(double x, double y) { return x >= viewLeft && x < viewRight && y >= viewTop && y < viewBottom; }
 
@@ -103,7 +104,7 @@ final class ScenePlayer {
         GuideScene.View from = play.step() == 0 ? scene.camera() : scene.steps().get(play.step() - 1).camera(), to = step.camera();
         float time = play.playing() ? play.time() + partial : play.time(), turn = Math.min(1, time / TURN_TICKS);
         float nowYaw = from.yaw() + (to.yaw() - from.yaw()) * turn + yaw;
-        float nowPitch = Math.clamp(from.pitch() + (to.pitch() - from.pitch()) * turn + pitch, 0, 85);
+        float nowPitch = Maths.clamp(from.pitch() + (to.pitch() - from.pitch()) * turn + pitch, 0, 85);
         BlockPos size = scene.size();
         float cx = size.getX() / 2f, cy = size.getY() / 2f, cz = size.getZ() / 2f;
         double scale = Projection.fit(zoom * (from.zoom() + (to.zoom() - from.zoom()) * turn), width, height, size.getX(), size.getY(), size.getZ());
@@ -166,7 +167,7 @@ final class ScenePlayer {
             }
             left -= length;
         }
-        return path.getLast();
+        return Seq.last(path);
     }
 
     private static double distance(double[] a, double[] b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }

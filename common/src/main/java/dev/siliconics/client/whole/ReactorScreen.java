@@ -5,7 +5,6 @@ import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.menu.Layout;
-import dev.siliconics.whole.ReactorEntity.Status;
 import dev.siliconics.whole.ReactorMenu;
 import java.util.List;
 import dev.siliconics.mc.GuiGraphicsExtractor;

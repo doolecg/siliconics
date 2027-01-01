@@ -1,5 +1,6 @@
 package dev.siliconics.network;
 
+import dev.siliconics.core.Seq;
 import dev.siliconics.Siliconics;
 import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.ResKey;
@@ -123,7 +124,7 @@ public final class Network {
             }
         }
         mounts.sort(Comparator.comparingInt(Mount::priority).reversed());
-        emptied.addAll(mounts.reversed());
+        emptied.addAll(Seq.reversed(mounts));
         emptied.sort(Comparator.comparingInt(Mount::take).reversed());
         for (Mount m : mounts) {
             if (!m.self()) m.store().each(index::apply);
@@ -172,7 +173,7 @@ public final class Network {
     private long limit(@Nullable NetDevice from, int port, Mount m, int vlan, long want) {
         if (want <= 0 || from == null || from == m.device()) return Math.max(0, want);
         Optional<Path> path = networks.graph().path(from.id, port, m.device().id, m.port(), vlan);
-        return path.isEmpty() ? 0 : held(networks.meter().allow(path.get(), want, now()), want);
+        return path.isEmpty() ? 0 : whole ? want : held(networks.meter().allow(path.get(), want, now()), want);
     }
 
     private long heldAt = -1;
@@ -188,7 +189,7 @@ public final class Network {
 
     private void charge(@Nullable NetDevice from, int port, Mount m, int vlan, long moved) {
         if (from == null || from == m.device()) return;
-        networks.graph().path(from.id, port, m.device().id, m.port(), vlan).ifPresent(p -> networks.meter().use(p, moved, now()));
+        networks.graph().path(from.id, port, m.device().id, m.port(), vlan).ifPresent(p -> networks.meter().use(p, whole ? networks.meter().allow(p, moved, now()) : moved, now()));
     }
 
     /**
@@ -264,7 +265,7 @@ public final class Network {
         long can = in ? m.store().insert(key, amount, false) : m.store().extract(key, amount, false);
         if (can <= 0) return 0;
         long items = limit(from, port, m, vlan, (can + unit - 1) / unit);
-        if (from != null && operationsLeft(m) < items) {
+        if (from != null && operationsLeft(m) < items && !whole) {
             items = operationsLeft(m);
             holds++;
         }
@@ -283,6 +284,55 @@ public final class Network {
             this.used.get(m)[1] += used;
         }
         return done;
+    }
+
+    // ------------------------------------------------------------------ all at once
+    private boolean whole;
+    /**
+     * Runs {@link #insert} or {@link #extract} for a block that does not ask again for what it did not get. The ways through the
+     * cables count as ever, but their speed and that of the drives do not: they carry what they can, and the rest goes along.
+     */
+    public long atOnce(LongSupplier move) {
+        boolean was = whole;
+        whole = true;
+        try { return move.getAsLong(); } finally { whole = was; }
+    }
+    /** The stores a device can get at by its cables, in the order they are emptied. Good for as long as this network lasts. */
+    public List<Mount> within(NetDevice from) {
+        return emptied.stream().filter(m -> reaches(from, NetGraph.ANY, m.device(), m.port(), 0)).toList();
+    }
+    /** How much of a thing some of the stores hold. */
+    public long count(List<Mount> stores, ResKey key) {
+        if (stores.size() == mounts.size()) return count(key);
+        long n = 0;
+        for (Mount m : stores) n += m.store().count(key);
+        return n;
+    }
+    /**
+     * Takes things for a machine that starts on all of its inputs in the same tick and cannot wait for a part of them. The links
+     * carry what they can of it, and the rest goes along all the same.
+     *
+     * @param stores from {@link #within}
+     */
+    public long takeAtOnce(NetDevice from, List<Mount> stores, ResKey key, long amount, boolean commit) {
+        long left = amount, unit = key.kind() == ResKey.Kind.ITEM ? 1 : 1_000;
+        NetDevice before = networks.storage().working();
+        if (commit) networks.storage().working(from);
+        try {
+            for (Mount m : stores) {
+                if (left <= 0) break;
+                if (m.store().count(key) <= 0) continue;
+                long done = m.store().extract(key, left, commit);
+                if (done <= 0) continue;
+                left -= done;
+                if (!commit) continue;
+                if (!m.self()) index.apply(key, -done);
+                charge(from, NetGraph.ANY, m, 0, limit(from, NetGraph.ANY, m, 0, (done + unit - 1) / unit));
+            }
+        } finally {
+            if (commit) networks.storage().working(before);
+        }
+        return amount - left;
     }
 
     // ------------------------------------------------------------------ direct moves

@@ -8,11 +8,11 @@ import dev.siliconics.network.Network;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 
 final class NetworkTests {
     private NetworkTests() {}
@@ -64,7 +64,7 @@ final class NetworkTests {
                 overworld.getDataStorage().save();
                 dev.siliconics.platform.Platform.GET.waitForSaves();
                 var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(overworld.dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-                var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+                var files = new net.minecraft.world.level.storage.DimensionDataStorage(folder.toFile(), server.getFixerUpper());
                 java.util.UUID id = DriveItem.id(c.getItem(Computer.SATA));
                 var drive = dev.siliconics.network.Storage.of(files).vault().drive(id);
                 b.check(drive != null, "the drive was not saved");
@@ -180,7 +180,7 @@ final class NetworkTests {
                 h.runAfterDelay(3, () -> {
                     b.check(!c.on(), "it runs on although RAM was pulled out");
                     b.check(c.pulled().equals("ram"), "it says the part pulled was " + c.pulled());
-                    b.check(c.warnings().getFirst().bad(), "it does not report a fault");
+                    b.check(c.warnings().get(0).bad(), "it does not report a fault");
                     h.succeed();
                 });
             });

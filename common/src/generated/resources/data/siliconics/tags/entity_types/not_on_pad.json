@@ -1,0 +1,15 @@
+{
+  "values": [
+    {
+      "id": "#forge:bosses",
+      "required": false
+    },
+    {
+      "id": "#forge:capturing_not_supported",
+      "required": false
+    },
+    "minecraft:villager",
+    "minecraft:wandering_trader",
+    "minecraft:warden"
+  ]
+}

@@ -1,5 +1,7 @@
 package dev.siliconics.core.quantum;
 
+import dev.siliconics.core.Maths;
+
 /**
  * A QPU's condition, saved as plain data. {@code faulted} remembers that the last step already had a fault,
  * so that one fault costs qubits once however long it lasts.
@@ -16,7 +18,7 @@ public record Qpu(int rated, int qubits, boolean faulted) {
     public Qpu step(boolean working, boolean held) {
         if (held) return faulted ? new Qpu(rated, qubits, false) : this;
         if (faulted) return this;
-        int lost = working ? Math.ceilDiv(qubits, 10) : 0;
+        int lost = working ? Maths.ceilDiv(qubits, 10) : 0;
         return new Qpu(rated, qubits - lost, true);
     }
 

@@ -39,7 +39,7 @@ public final class Hooks {
     public interface EntityUse { InteractionResult use(Player player, Entity entity, InteractionHand hand); }
     public static final List<EntityUse> ENTITY_USED = new ArrayList<>();
     public static InteractionResult entityUsed(Player player, Entity entity, InteractionHand hand) {
-        for (EntityUse h : ENTITY_USED) if (h.use(player, entity, hand) instanceof InteractionResult r && r != InteractionResult.PASS) return r;
+        for (EntityUse h : ENTITY_USED) if ((Object) h.use(player, entity, hand) instanceof InteractionResult r && r != InteractionResult.PASS) return r;
         return InteractionResult.PASS;
     }
 

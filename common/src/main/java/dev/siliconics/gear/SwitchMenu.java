@@ -13,7 +13,7 @@ import dev.siliconics.network.Remote;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -166,7 +166,7 @@ public final class SwitchMenu extends SyncedMenu {
 
     /** Server side: does what a screen asked. Returns false if it was refused. */
     public boolean perform(ServerPlayer from, int action, Consumer<RegistryFriendlyByteBuf> arguments) {
-        return handle(from, action, Packets.unpack(from.registryAccess(), Packets.pack(from.registryAccess(), arguments)));
+        return handle(from, action, Packets.unpack(from.level().registryAccess(), Packets.pack(from.level().registryAccess(), arguments)));
     }
 
     private boolean handle(ServerPlayer from, int action, RegistryFriendlyByteBuf buf) {

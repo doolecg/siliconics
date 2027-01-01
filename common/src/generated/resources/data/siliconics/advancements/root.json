@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "item": "siliconics:chip_basic"
+    },
+    "title": {
+      "translate": "advancements.siliconics.root.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.root.description"
+    },
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

@@ -26,6 +26,7 @@ public final class SiliconicsClient {
     public static void init() {
         ClientReg.screen(Hardware.COMPUTER_MENU, ComputerScreen::new);
         ClientReg.screen(Hardware.DESKTOP_MENU, DesktopScreen::new);
+        KeyBinds.init();
         ClientReg.TICK.add(CableOverlay::tick);
         // The stick lights its screen once there is a recipe on it.
         ClientReg.MARKS.add(dev.siliconics.automation.RecipeStick.RECIPE);

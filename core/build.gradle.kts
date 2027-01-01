@@ -2,7 +2,7 @@ plugins {
     `java-library`
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories { mavenCentral() }
 
@@ -12,8 +12,8 @@ dependencies {
     testRuntimeOnly(libs.junit.launcher)
 }
 
-// Minecraft 1.21.1 runs on Java 21, and core is shared with it.
-tasks.withType<JavaCompile>().configureEach { options.release = 21 }
+// Minecraft 1.20.1 runs on Java 17, and core is shared with it.
+tasks.withType<JavaCompile>().configureEach { options.release = 17 }
 
 tasks.test {
     useJUnitPlatform()

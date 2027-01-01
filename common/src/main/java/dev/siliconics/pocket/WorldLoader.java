@@ -103,7 +103,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     /** What happened last, for the log. */
     public String said() { return note == null ? "" : note.key(); }
     Pad.Found pad() { return pad; }
-    ItemStack disk() { return items.getFirst(); }
+    ItemStack disk() { return items.get(0); }
     boolean lost() { return disk().has(Pockets.WORLD.get()) && world() == null; }
     private @Nullable Pocket world() { return level instanceof ServerLevel s ? Pockets.on(s.getServer(), disk()) : null; }
 
@@ -137,7 +137,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         for (Pockets.Seat seat : Lending.seats(n)) if (out == null || !out.started() && seat.keeper().started()) out = seat.keeper();
         return out;
     }
-    private boolean served() { return computer() instanceof Pockets.Keeper k && k.started(); }
+    private boolean served() { return (Object) computer() instanceof Pockets.Keeper k && k.started(); }
     private Note unserved() { return refuse(computer() == null ? "no_computer" : "computer_off", null); }
     void look(ServerLevel level) { pad = Pad.find(level, getBlockPos()); }
 
@@ -150,7 +150,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
             waiting = null;
             if (world != null) load(level, by);
         }
-        if (status == Status.READY && on && pad.pad() != null && level.getGameTime() % PadJump.EVERY == 0 && disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
+        if (status == Status.READY && on && pad.pad() != null && level.getGameTime() % PadJump.EVERY == 0 && (Object) disk.get(Pockets.JUMP.get()) instanceof GlobalPos to) jump.tick(this, level, pad.pad(), to);
         if (pad.pad() != null) jump.glow(level, pad.pad());
         if (!Disks.works(disk)) { status = Status.IDLE; MachineBlock.lit(this, world != null); return; }
         if ((level.getGameTime() + getBlockPos().asLong()) % LOOK_EVERY != 0) return;
@@ -178,7 +178,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     private Status fill(ServerLevel level, Pad p, @Nullable Fluid fluid, boolean wet) {
         OreMix<Block> ores = wet ? null : ores(level);
         // An ore that is gone leaves a plain disk, which needs no qubits.
-        if (!wet && Disks.qubits(disk()) > 0 && Disks.ore(disk()) instanceof Block chosen && ores.has(chosen) && !borrow(Disks.qubits(disk()))) return Status.NO_QUBITS;
+        if (!wet && Disks.qubits(disk()) > 0 && (Object) Disks.ore(disk()) instanceof Block chosen && ores.has(chosen) && !borrow(Disks.qubits(disk()))) return Status.NO_QUBITS;
         List<BlockPos> empty = new ArrayList<>();
         for (BlockPos at : Mover.box(p.low(), p.space(1))) {
             BlockState s = level.getBlockState(at);
@@ -236,7 +236,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else if (p.low().getY() + height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
         else if (Mover.count(level, p.low(), size) == 0) refuse("nothing", null);
         else if (!ported(level, p, size)) refuse("no_port", null);
-        else if (Mover.problem(level, p.low(), size, ownerOr(by)) instanceof Mover.Problem problem) refuse(problem.why(), problem.at());
+        else if ((Object) Mover.problem(level, p.low(), size, ownerOr(by)) instanceof Mover.Problem problem) refuse(problem.why(), problem.at());
         else {
             long fe = cost(level);
             if (energy.stored() < fe) { refuse("no_energy", null); return false; }
@@ -262,7 +262,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
         else if (p.width() < w.width() || p.depth() < w.depth()) refuse("pad_small", null);
         else if (p.low().getY() + w.height() > (level.getMaxBuildHeight() - 1)) refuse("too_high", null);
         else if (!p.mayBuild(level, ownerOr(by))) refuse("protected", p.low());
-        else if (inTheWay(level, p, w) instanceof BlockPos at) refuse("in_the_way", at);
+        else if ((Object) inTheWay(level, p, w) instanceof BlockPos at) refuse("in_the_way", at);
         else {
             long fe = cost(level);
             if (energy.stored() < fe) { refuse("no_energy", null); return false; }
@@ -328,7 +328,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     @Override public EnergyPort energyAt(@Nullable Direction side) { return energy.intake(); }
     @Override protected void broken(ServerLevel level, BlockPos pos) { Containers.dropContents(level, pos, this); }
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         energy.save(out);
         out.putInt("height", height);
         out.putBoolean("on", on);
@@ -337,7 +337,7 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     }
     @Override protected void load(ValueInput in) {
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         energy.load(in);
         height = Math.max(1, in.getIntOr("height", 4));
         on = in.getBooleanOr("on", true);
@@ -352,7 +352,8 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     @Override public int getMaxStackSize() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return fits(stack); }
+    static boolean fits(ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
     // Disks go in and out by hand only, so that a hopper cannot take a world past the rights of its owner.
     @Override public int[] getSlotsForFace(Direction side) { return new int[0]; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }

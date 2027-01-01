@@ -1,5 +1,7 @@
 package dev.siliconics.test;
 
+import net.minecraft.resources.RegistryOps;
+import dev.siliconics.core.Seq;
 import dev.siliconics.Config;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.automation.CardItem;
@@ -39,12 +41,10 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -65,8 +65,8 @@ final class HardeningTests {
         SharedGameTests.add("killedServerKeepsTotals", 600, HardeningTests::killedServerKeepsTotals);
         // This version of the game saves a chunk again only after ten real seconds, which are far more ticks than usual on a test server.
         SharedGameTests.add("killedAtAnyTickKeepsTotals", 12_000, HardeningTests::killedAtAnyTickKeepsTotals);
-        // It has the writer of the game to itself, and waits for the same ten seconds with a server that has little else to do.
-        SharedGameTests.alone("slowDiskKeepsTotals", 100_000, HardeningTests::slowDiskKeepsTotals);
+        // No slowDiskKeepsTotals, which later versions have: it holds up the game's background writer, and on 1.20.1 there is
+        // none. Saved data is written on the server thread, so the disk can never be behind.
         SharedGameTests.add("throwingDeviceIsFaultedNotFatal", 130, HardeningTests::throwingDeviceIsFaultedNotFatal);
         SharedGameTests.add("chestOnItsWayOutIsLeftAlone", 600, HardeningTests::chestOnItsWayOutIsLeftAlone);
         SharedGameTests.add("baseWithNobodyNearLetsGo", 900, HardeningTests::baseWithNobodyNearLetsGo);
@@ -236,7 +236,7 @@ final class HardeningTests {
             // The files are written on another thread, which has those of all other tests to write too.
             dev.siliconics.platform.Platform.GET.waitForSaves();
             var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(server.overworld().dimension(), server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data");
-            var drive = Storage.of(new DimensionDataStorage(folder.toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id);
+            var drive = Storage.of(new DimensionDataStorage(folder.toFile(), server.getFixerUpper())).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key), 300, "items in the files");
         }));
@@ -254,9 +254,9 @@ final class HardeningTests {
             var block = (net.minecraft.nbt.CompoundTag) entry;
             if (block.getInt("x") != at.getX() || block.getInt("y") != at.getY() || block.getInt("z") != at.getZ()) continue;
             long n = 0;
-            var ops = h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            var ops = RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, h.getLevel().registryAccess());
             for (var item : block.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                ItemStack stack = ItemStack.CODEC.parse(ops, item).getOrThrow();
+                ItemStack stack = ItemStack.CODEC.parse(ops, item).getOrThrow(false, e -> {});
                 if (b.key(stack).equals(key)) n += stack.getCount();
             }
             return n;
@@ -268,47 +268,6 @@ final class HardeningTests {
         long n = 0;
         for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty() && b.key(c.getItem(i)).equals(key)) n += c.getItem(i).getCount();
         return n;
-    }
-
-    /**
-     * A barrel empties into a drive and its chunk is saved, while the disk is minutes behind with the files of the drives.
-     * Until those are written only the journal knows where the items went, so it must not be cleared.
-     */
-    private static void slowDiskKeepsTotals(GameTestHelper h) {
-        Bench b = new Bench(h);
-        ResKey key = b.key(named(Items.COBBLESTONE, "slow disk", 1));
-        Arm from = Arm.of(Direction.EAST);
-        Computer c = b.computer(HUB, "ssd");
-        h.setBlock(from.at, Blocks.BARREL.defaultBlockState());
-        from.lay(b);
-        barrel(h, from.at).setItem(0, named(Items.COBBLESTONE, "slow disk", 64));
-        UUID id = DriveItem.id(c.getItem(Computer.SATA));
-        var server = h.getLevel().getServer();
-        CountDownLatch slow = new CountDownLatch(1);
-        long[] began = {0}, emptied = {0};
-        h.onEachTick(() -> {
-            b.energy(HUB);
-            if (h.getTick() % 20 != 0) return;
-            long inBarrel = onDisk(h, b, from.at, key);
-            if (began[0] == 0) {
-                if (inBarrel != 64) return;
-                if (Storage.of(new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
-                dev.siliconics.platform.Platform.GET.afterSaves(() -> {
-                    try { slow.await(5, TimeUnit.MINUTES); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-                });
-                plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
-                began[0] = h.getTick();
-                return;
-            }
-            if (emptied[0] == 0 && inBarrel == 0) emptied[0] = h.getTick();
-            if (emptied[0] == 0 || slow.getCount() == 0) return;
-            var files = new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
-            long inDrive = Storage.of(files, dataFolder(h), Storage.savedAt(server)).vault().drive(id).count(key);
-            // The journal is looked through every 600 ticks, and clears what was written before the look before. Moves of other tests can hold it up for a few looks.
-            if (inDrive != 64 || h.getTick() > emptied[0] + 4_000) slow.countDown();
-            b.same(inDrive, 64, "items in the drive after a kill " + (h.getTick() - emptied[0]) + " ticks after the chunk was saved");
-        });
-        h.succeedWhen(() -> b.check(emptied[0] > 0 && slow.getCount() == 0, "still running"));
     }
 
     /**
@@ -341,8 +300,10 @@ final class HardeningTests {
             b.energy(tower.at);
             b.energy(HUB.offset(5, 0, 5));
             if (began[0] == 0) {
+                // A new drive is only written once something changes on a drive. In the whole suite another test sees to that.
+                if (h.getTick() % 50 == 20) b.network(c).insert(null, 0, b.key(new ItemStack(Items.DIRT)), 1, true);
                 if (onDisk(h, b, from.at, key) != total || onDisk(h, b, to.at, key) != 0) return;
-                if (Storage.of(new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
+                if (Storage.of(new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper())).vault().drive(id) == null) return;
                 plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
                 plate(b, to).fit(card(only(Mode.STOCK, key).withAmount(400), 0));
                 began[0] = h.getTick();
@@ -352,12 +313,13 @@ final class HardeningTests {
             long inDrive = b.networks().storage().vault().drive(id).count(key), inBarrels = held(left, b, key) + held(right, b, key);
             b.same(inDrive + inBarrels, total, "items in the running world at tick " + h.getTick());
             long barrels = onDisk(h, b, from.at, key) + onDisk(h, b, to.at, key);
-            var files = new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper(), h.getLevel().registryAccess());
+            var files = new DimensionDataStorage(dataFolder(h).toFile(), server.getFixerUpper());
             var drive = Storage.of(files, dataFolder(h), Storage.savedAt(server)).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key) + barrels, total, "items after a kill at tick " + h.getTick() + ", " + barrels + " of them in the barrels");
             checks[0]++;
-            if (barrels != inBarrels) behind[0]++;
+            // Each barrel by itself, because the two together hold as much on disk as in the world while as much goes in as out.
+            if (onDisk(h, b, from.at, key) != held(left, b, key) || onDisk(h, b, to.at, key) != held(right, b, key)) behind[0]++;
         });
         h.runAfterDelay(20, () -> h.succeedWhen(() -> {
             b.check(began[0] > 0 && h.getTick() > began[0] + 600, "still running");
@@ -537,7 +499,7 @@ final class HardeningTests {
             if (t < WARM_UP || t >= WARM_UP + MEASURED) return;
             sum[0] += networks.cost();
             ticks[0]++;
-            Network n = switches.getFirst().network();
+            Network n = switches.get(0).network();
             if (n != null && n != last[0]) {
                 rebuilt[0]++;
                 last[0] = n;
@@ -564,9 +526,9 @@ final class HardeningTests {
             Switch s = ((SwitchEntity) b.machine("switch_24", at, Direction.NORTH)).unit();
             (i < 2 ? cores : leaves).add(s);
             powered.add(at.south(2));
-            supply(b, powered.getLast(), s);
+            supply(b, Seq.last(powered), s);
         }
-        Switch core = cores.getFirst();
+        Switch core = cores.get(0);
         List<Computer> computers = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             BlockPos at = new BlockPos(i * 2, 10, 5);
@@ -627,13 +589,13 @@ final class HardeningTests {
         h.runAfterDelay(2 * WARM_UP + MEASURED, () -> from[1] = b.network(core).runs());
         h.runAfterDelay(2 * (WARM_UP + MEASURED), () -> {
             report(b, core, "at work", from[1]);
-            machines(b, core, computers.getFirst(), plates);
+            machines(b, core, computers.get(0), plates);
         });
         h.runAfterDelay(3 * WARM_UP + 2 * MEASURED, () -> from[2] = b.network(core).runs());
         h.runAfterDelay(3 * (WARM_UP + MEASURED), () -> {
             report(b, core, "with machines, jobs, full chests and tasks", from[2]);
             b.same(b.network(core).jobs().jobs().size(), JOBS, "jobs that wait");
-            Crontab tasks = computers.getFirst().tasks();
+            Crontab tasks = computers.get(0).tasks();
             b.check(tasks.log().stream().anyMatch(e -> !e.bad()), "no script moved anything, log " + tasks.log());
             for (int i = 0; i < Crontab.JOBS; i++) {
                 Crontab.State state = tasks.state(i);

@@ -1,5 +1,6 @@
 package dev.siliconics.core.storage;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.core.ResKey;
 import java.util.List;
 import java.util.UUID;
@@ -98,7 +99,7 @@ public final class Drive extends Volume {
 
     @Override public long extract(ResKey k, long n, boolean commit) {
         if (!endless()) return super.extract(k, n, commit);
-        return Math.clamp(n, 0, count(k));
+        return Maths.clamp(n, 0, count(k));
     }
 
     @Override public long count(ResKey k) {

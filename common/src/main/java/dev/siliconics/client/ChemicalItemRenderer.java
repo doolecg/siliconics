@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.mc.Verts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.siliconics.ChemicalItem;
@@ -26,7 +27,7 @@ public final class ChemicalItemRenderer extends BlockEntityWithoutLevelRenderer 
         float[] corners = {0, 1, 0, 0, 1, 0, 1, 1};
         for (int i = 0; i < 8; i += 2) {
             float x = corners[i], y = corners[i + 1];
-            buffer.addVertex(pose.last(), x, y, 0.5f).setColor(colour).setUv(sprite.getU(x), sprite.getV(1 - y)).setOverlay(overlay).setLight(light).setNormal(pose.last(), 0, 0, 1);
+            Verts.on(buffer).addVertex(pose.last(), x, y, 0.5f).setColor(colour).setUv(sprite.getU(x), sprite.getV(1 - y)).setOverlay(overlay).setLight(light).setNormal(pose.last(), 0, 0, 1);
         }
     }
 }

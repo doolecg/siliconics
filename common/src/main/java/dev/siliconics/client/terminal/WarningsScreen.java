@@ -47,7 +47,8 @@ final class WarningsScreen extends SyncedScreen<WarningsMenu> {
         }
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         scroll = Math.max(0, scroll - (int) Math.signum(scrollY));
         return true;
     }

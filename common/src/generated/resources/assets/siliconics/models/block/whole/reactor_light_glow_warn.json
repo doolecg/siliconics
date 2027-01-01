@@ -1,5 +1,5 @@
 {
-  "loader": "neoforge:obj",
+  "loader": "forge:obj",
   "model": "siliconics:models/block/whole/reactor_light_glow.obj",
   "flip_v": true,
   "automatic_culling": false,

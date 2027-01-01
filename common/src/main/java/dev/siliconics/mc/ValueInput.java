@@ -1,5 +1,6 @@
 package dev.siliconics.mc;
 
+import net.minecraft.resources.RegistryOps;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
@@ -26,7 +27,7 @@ public final class ValueInput {
     ValueInput(CompoundTag tag, HolderLookup.Provider registries) {
         this.tag = tag;
         this.registries = registries;
-        this.ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        this.ops = RegistryOps.create(NbtOps.INSTANCE, registries);
     }
 
     public static ValueInput of(CompoundTag tag, HolderLookup.Provider registries) { return new ValueInput(tag, registries); }

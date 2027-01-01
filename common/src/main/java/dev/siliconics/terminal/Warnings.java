@@ -1,5 +1,6 @@
 package dev.siliconics.terminal;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.PortPlate;
@@ -13,9 +14,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import org.jspecify.annotations.Nullable;
 
 /** Everything wrong on a network: what its devices report, and what only shows in the network as a whole. */
@@ -85,8 +85,8 @@ public final class Warnings {
         buf.writeVarInt(rows.size());
         for (Row r : rows) {
             buf.writeBoolean(r.bad());
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, r.text());
-            ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, r.where());
+            GameCodecs.TEXT_STREAM.encode(buf, r.text());
+            GameCodecs.TEXT_STREAM.encode(buf, r.where());
             buf.writeBoolean(r.at() != null);
             if (r.at() != null) buf.writeBlockPos(r.at());
         }
@@ -94,7 +94,7 @@ public final class Warnings {
     static List<Row> read(RegistryFriendlyByteBuf buf) {
         List<Row> out = new ArrayList<>();
         for (int i = buf.readVarInt(); i > 0; i--) {
-            out.add(new Row(buf.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
+            out.add(new Row(buf.readBoolean(), GameCodecs.TEXT_STREAM.decode(buf), GameCodecs.TEXT_STREAM.decode(buf),
                     buf.readBoolean() ? buf.readBlockPos() : null));
         }
         return out;

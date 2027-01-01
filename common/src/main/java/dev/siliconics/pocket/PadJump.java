@@ -1,5 +1,6 @@
 package dev.siliconics.pocket;
 
+import dev.siliconics.platform.Platform;
 import dev.siliconics.Text;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.far.Links;
@@ -23,7 +24,6 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -132,12 +132,13 @@ public final class PadJump {
         if (problem != null) { refuse(loader, who, problem); return; }
         for (ServerPlayer p : who) far.jump.arrived(p.getUUID());
         Vec3 left = root.position();
-        Entity moved = root.changeDimension(new DimensionTransition(there, at, Vec3.ZERO, root.getYRot(), root.getXRot(), Entity::resetFallDistance));
+        Entity moved = Platform.GET.travel(root, there, at, Vec3.ZERO, root.getYRot(), root.getXRot());
         if (moved == null) {
             // Another mod said no.
             for (ServerPlayer p : who) far.jump.since.remove(p.getUUID());
             return;
         }
+        moved.resetFallDistance();
         loader.energy().extract(fe(loader), true);
         why = null;
         sparks(level, left);

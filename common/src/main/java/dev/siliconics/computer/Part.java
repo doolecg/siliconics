@@ -33,8 +33,8 @@ public record Part(PartType type, int tier, Map<String, Double> stats, Optional<
         for (PartType t : PartType.values()) if (t.name().toLowerCase(Locale.ROOT).equals(name)) return DataResult.success(t);
         return DataResult.error(() -> "Unknown kind of computer part: " + name);
     }, t -> t.name().toLowerCase(Locale.ROOT));
-    private static final Codec<ResKey> SOURCE = Codec.xor(ResourceLocation.CODEC.fieldOf("item").codec(), ResourceLocation.CODEC.fieldOf("fluid").codec())
-            .xmap(e -> e.map(id -> ResKey.item(id.toString()), id -> ResKey.fluid(id.toString())), k -> k.kind() == ResKey.Kind.ITEM ? Either.left(ResourceLocation.parse(k.id())) : Either.right(ResourceLocation.parse(k.id())));
+    private static final Codec<ResKey> SOURCE = net.minecraft.util.ExtraCodecs.xor(ResourceLocation.CODEC.fieldOf("item").codec(), ResourceLocation.CODEC.fieldOf("fluid").codec())
+            .xmap(e -> e.map(id -> ResKey.item(id.toString()), id -> ResKey.fluid(id.toString())), k -> k.kind() == ResKey.Kind.ITEM ? Either.left(new ResourceLocation(k.id())) : Either.right(new ResourceLocation(k.id())));
     public static final Codec<Part> CODEC = RecordCodecBuilder.create(i -> i.group(
             TYPE.fieldOf("type").forGetter(Part::type), Codec.intRange(0, 100).optionalFieldOf("tier", 1).forGetter(Part::tier),
             Codec.unboundedMap(Codec.STRING, Codec.doubleRange(0, 1e15)).fieldOf("stats").forGetter(Part::stats), SOURCE.optionalFieldOf("source").forGetter(Part::source)).apply(i, Part::new));

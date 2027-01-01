@@ -1,5 +1,6 @@
 package dev.siliconics.client.nas;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.UUID;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
@@ -115,23 +115,21 @@ final class NasScreen extends SyncedScreen<NasMenu> {
             int row = i;
             button(LEFT + INNER - RESTORE, LIST_TOP + i * LIST_STEP, RESTORE, Layout.BUTTON, Text.of("nas.backup.restore"), () -> {
                 NasMenu.BackupView b = listed(row);
-                if (b != null) menu.send(NasMenu.RESTORE, out -> UUIDUtil.STREAM_CODEC.encode(out, b.id()));
+                if (b != null) menu.send(NasMenu.RESTORE, out -> GameCodecs.UUID_STREAM.encode(out, b.id()));
             }).shown(() -> menu.tab == SNAPS && listed(row) != null).usable(() -> menu.running).tip(() -> List.of(Text.of("nas.backup.restore.tip")));
         }
     }
 
-    /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index < menu.bays ? List.of(Text.of("nas.empty_bay")) : List.of(); }
+
+    /** Puts "Click to eject" on the drives in the bays. */
     @Override protected void renderTooltip(GuiGraphics gui, int x, int y) {
         Slot slot = hoveredSlot;
-        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays) {
+        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays || !slot.hasItem()) {
             super.renderTooltip(gui, x, y);
             return;
         }
         ItemStack contents = slot.getItem();
-        if (contents.isEmpty()) {
-            gui.renderTooltip(font, Text.of("nas.empty_bay"), x, y);
-            return;
-        }
         List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(contents));
         lines.add(Text.of("nas.eject"));
         gui.renderTooltip(font, lines, contents.getTooltipImage(), x, y);
@@ -154,7 +152,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
     private NasMenu.@Nullable ArrayView shown() {
         if (chosen != 0 || menu.arrayViews.isEmpty()) return null;
         for (NasMenu.ArrayView a : menu.arrayViews) if (a.id().equals(picked)) return a;
-        return menu.arrayViews.getFirst();
+        return menu.arrayViews.get(0);
     }
 
     private void tick(int bay) {
@@ -172,7 +170,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         NasMenu.ArrayView a = shown();
         if (a == null) return;
         boolean sure = confirming();
-        menu.send(NasMenu.REMOVE, b -> { UUIDUtil.STREAM_CODEC.encode(b, a.id()); b.writeBoolean(sure); });
+        menu.send(NasMenu.REMOVE, b -> { GameCodecs.UUID_STREAM.encode(b, a.id()); b.writeBoolean(sure); });
         // Only an array that cannot be read can be removed with things on it, and that takes a second press.
         armed = !sure && a.state() == RaidArray.State.OFFLINE ? a.id() : null;
     }
@@ -254,7 +252,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
     }
     private List<Component> backupFigures() {
         List<Component> out = new ArrayList<>();
-        if (!menu.backups.isEmpty()) out.add(Text.of("nas.backup.row", menu.backups.getFirst().source(), menu.backups.getFirst().minutes()));
+        if (!menu.backups.isEmpty()) out.add(Text.of("nas.backup.row", menu.backups.get(0).source(), menu.backups.get(0).minutes()));
         if (menu.held > 0) out.add(held());
         return out.isEmpty() ? List.of(Text.of("nas.backup.none")) : out;
     }
@@ -283,7 +281,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         Theme.meter(g, menu.capacityKb <= 0 ? 0 : menu.usedKb / menu.capacityKb, menu.usedKb >= menu.capacityKb ? Theme.Level.WARN : Theme.Level.OK, LEFT, NasMenu.METER_Y, INNER);
         List<Component> attention = attention();
         if (attention.isEmpty()) status(g, LEFT, NasMenu.STATUS_Y, INNER, Theme.Level.OK, used(menu.usedKb, menu.capacityKb), Theme.TEXT, null);
-        else status(g, LEFT, NasMenu.STATUS_Y, INNER, menu.running ? Theme.Level.WARN : Theme.Level.OFF, attention.getFirst(), Theme.WARN,
+        else status(g, LEFT, NasMenu.STATUS_Y, INNER, menu.running ? Theme.Level.WARN : Theme.Level.OFF, attention.get(0), Theme.WARN,
                 attention.size() > 1 ? Component.literal("+" + (attention.size() - 1)) : null);
     }
 
@@ -385,7 +383,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
         if (!menu.note.isEmpty()) status(g, LEFT, WORK_Y, INNER, Theme.Level.WARN, Text.of("nas." + menu.note), Theme.WARN, null);
         else if (menu.progress > 0) status(g, LEFT, WORK_Y, INNER, Theme.Level.LINK, Text.of("nas.backup.working", Text.percent(menu.progress)), Theme.LINK, null);
-        else status(g, LEFT, WORK_Y, INNER, backupLevel(), backupFigures().getFirst(), menu.backups.isEmpty() && menu.held == 0 ? Theme.DIM : Theme.TEXT, null);
+        else status(g, LEFT, WORK_Y, INNER, backupLevel(), backupFigures().get(0), menu.backups.isEmpty() && menu.held == 0 ? Theme.DIM : Theme.TEXT, null);
         Theme.meter(g, menu.progress, Theme.Level.LINK, LEFT, FOOT_Y + Layout.BUTTON - 8, INNER);
     }
 
@@ -409,11 +407,12 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
         if (menu.tab == SNAPS && menu.backups.size() > LISTED) {
             scroll = Math.max(0, Math.min(menu.backups.size() - LISTED, scroll - (int) Math.signum(scrollY)));
             return true;
         }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
+        return super.mouseScrolled(x, y, scrollY);
     }
 }

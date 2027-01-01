@@ -1,5 +1,6 @@
 package dev.siliconics.practice;
 
+import dev.siliconics.mc.SlotList;
 import dev.siliconics.automation.Automation;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.Mode;
@@ -123,11 +124,11 @@ public final class Course {
             r.chest(chestAt(r));
         }, r -> r.stock("torch", 128, "bread", 32), List.of(
                 step("plate", "cat5e_cable 32", r -> plate(r) != null, Course::switchAndChest),
-                step("fit", "item_card 1", r -> plate(r) instanceof PortPlate p && !p.cards().isEmpty(), Course::plateSpot),
+                step("fit", "item_card 1", r -> (Object) plate(r) instanceof PortPlate p && !p.cards().isEmpty(), Course::plateSpot),
                 step("import", "minecraft:cobblestone 64", r -> r.stored("cobblestone") > 0, r -> List.of(chestAt(r))),
                 step("stock", "minecraft:torch 1", r -> has(r, Mode.STOCK) && r.container(chestAt(r)).countItem(Items.TORCH) >= 16, Course::plateSpot),
-                step("second", "cat5e_cable 32", r -> plate(r) instanceof PortPlate p && r.cables(p.device(), r.host("switch_8").orElseThrow()) >= 2, Course::switchAndChest),
-                step("tab", "item_card 1", r -> plate(r) instanceof PortPlate p && onTab(p), Course::plateSpot),
+                step("second", "cat5e_cable 32", r -> (Object) plate(r) instanceof PortPlate p && r.cables(p.device(), r.host("switch_8").orElseThrow()) >= 2, Course::switchAndChest),
+                step("tab", "item_card 1", r -> (Object) plate(r) instanceof PortPlate p && onTab(p), Course::plateSpot),
                 step("store", "", r -> has(r, Mode.STORE), Course::plateSpot)));
     }
 
@@ -142,12 +143,12 @@ public final class Course {
                 step("order", "", r -> r.stored("stick") > 0, at("crafting_terminal")),
                 step("chain", "minecraft:oak_log 1", r -> knows(r, "oak_planks"), at("pattern_terminal")),
                 step("many", "", r -> r.stored("stick") >= 64, at("crafting_terminal")),
-                step("stick", "recipe_stick 1, minecraft:oak_planks 1", r -> r.p.getInventory().contains(s -> makesChest(r, s)), at("pattern_terminal")),
+                step("stick", "recipe_stick 1, minecraft:oak_planks 1", r -> dev.siliconics.mc.Stacks.any(r.p.getInventory(), s -> makesChest(r, s)), at("pattern_terminal")),
                 step("quick", "", r -> r.stored("chest") > 0, at("fabricator")),
                 step("reader", "memory_reader 1, cat5e_cable 16", r -> r.joined("memory_reader", "switch_8"), r -> r.host("memory_reader").isPresent() ? r.places("memory_reader", "switch_8") : List.of(r.spot(10, 6))),
                 step("install", "", r -> knows(r, "chest"), at("memory_reader"))));
     }
-    private static boolean makesChest(Room r, ItemStack stack) { return RecipeStick.read(stack) instanceof Recipe made && made.result().key().equals(r.key("chest")); }
+    private static boolean makesChest(Room r, ItemStack stack) { return (Object) RecipeStick.read(stack) instanceof Recipe made && made.result().key().equals(r.key("chest")); }
 
     private static Chapter machines() {
         return new Chapter("machines", r -> {
@@ -162,7 +163,7 @@ public final class Course {
     }
     private static final Function<Room, BlockPos> PRINTER = r -> r.spot(8, 4);
     private static Lithography printer(Room r) { return (Lithography) r.level.getBlockEntity(PRINTER.apply(r)); }
-    private static boolean holds(Lithography machine, Item module) { return machine.upgrades().getItems().stream().anyMatch(s -> s.is(module)); }
+    private static boolean holds(Lithography machine, Item module) { return SlotList.items(machine.upgrades()).stream().anyMatch(s -> s.is(module)); }
 
     private static Chapter storage() {
         return new Chapter("storage", r -> {
@@ -206,8 +207,8 @@ public final class Course {
                 step("power", "power_cable 32", r -> r.computer(Computer::on), r -> rackAnd(r, r.spot(2, 4), r.spot(3, 4), r.spot(4, 4))),
                 step("join_server", "rack_lead 4", r -> onSwitch(r, Computer.class), r -> rackAnd(r)),
                 step("join_nas", "", r -> onSwitch(r, Nas.class), r -> rackAnd(r)),
-                step("join_socket", "", r -> rackIn(r) instanceof RackEntity rack && rack.uplinked(), r -> rackAnd(r)),
-                step("join", "cat6a_cable 32", r -> r.network("crafting_terminal") instanceof Network n && r.device(Nas.class).filter(nas -> nas.network() == n).isPresent(), r -> rackAnd(r, r.spot(12, 4)))));
+                step("join_socket", "", r -> (Object) rackIn(r) instanceof RackEntity rack && rack.uplinked(), r -> rackAnd(r)),
+                step("join", "cat6a_cable 32", r -> (Object) r.network("crafting_terminal") instanceof Network n && r.device(Nas.class).filter(nas -> nas.network() == n).isPresent(), r -> rackAnd(r, r.spot(12, 4)))));
     }
 
     private static Chapter clean() {
@@ -229,13 +230,13 @@ public final class Course {
             r.machine("quantum_port", r.spot(9, 0, 4));
         }, r -> true, List.of(
                 step("controller", "clean_controller 1", r -> controller(r) != null, spot(8, 5, 5)),
-                step("power", "power_cable 16", r -> controller(r) instanceof CleanController c && c.powered(), r -> List.of(r.spot(12, 5, 10), r.spot(6, 6, 5), r.spot(8, 5, 5))),
-                step("door", "clean_door 1", r -> controller(r) instanceof CleanController c && c.check() instanceof RoomCheck.Formed, spot(8, 0, 9)),
+                step("power", "power_cable 16", r -> (Object) controller(r) instanceof CleanController c && c.powered(), r -> List.of(r.spot(12, 5, 10), r.spot(6, 6, 5), r.spot(8, 5, 5))),
+                step("door", "clean_door 1", r -> (Object) controller(r) instanceof CleanController c && c.check() instanceof RoomCheck.Formed, spot(8, 0, 9)),
                 step("suit", SUIT, Course::suited, r -> List.of()),
-                step("wait", "", r -> controller(r) instanceof CleanController c && c.cleanliness() >= 90, spot(8, 5, 5)),
+                step("wait", "", r -> (Object) controller(r) instanceof CleanController c && c.cleanliness() >= 90, spot(8, 5, 5)),
                 step("cryostat", "cryostat 1", r -> cryostat(r) != null, spot(10, 1, 3)),
-                step("shell", "capacitor 1, quantum_casing 3", r -> cryostat(r) instanceof Cryostat c && c.formed(), r -> List.of(r.spot(10, 3, 3), r.spot(10, 1, 4), r.spot(10, 2, 4), r.spot(10, 3, 4))),
-                step("qpu", "qpu 1", r -> cryostat(r) instanceof Cryostat c && !c.getItem(Cryostat.QPU).isEmpty(), spot(9, 0, 4))));
+                step("shell", "capacitor 1, quantum_casing 3", r -> (Object) cryostat(r) instanceof Cryostat c && c.formed(), r -> List.of(r.spot(10, 3, 3), r.spot(10, 1, 4), r.spot(10, 2, 4), r.spot(10, 3, 4))),
+                step("qpu", "qpu 1", r -> (Object) cryostat(r) instanceof Cryostat c && !c.getItem(Cryostat.QPU).isEmpty(), spot(9, 0, 4))));
     }
 
     private static Chapter tasks() {
@@ -246,7 +247,7 @@ public final class Course {
             r.wire(4, Builder.side(r.spot(7, 3), Direction.NORTH), Builder.side(chestAt(r), Direction.NORTH));
         }, r -> r.stock("cobblestone", 256, "bread", 64, "torch", 64, "iron_ingot", 16), List.of(
                 step("os", "hdd 1", r -> r.computer(c -> c.os() != null), at("tower_case")),
-                step("name", "", r -> plate(r) instanceof PortPlate p && Task.host(p.device().customName()).equals("chest1"), Course::plateSpot),
+                step("name", "", r -> (Object) plate(r) instanceof PortPlate p && Task.host(p.device().customName()).equals("chest1"), Course::plateSpot),
                 step("every", "", r -> r.container(chestAt(r)).countItem(Items.COBBLESTONE) > 0, at("tower_case")),
                 step("cron", "", r -> r.container(chestAt(r)).countItem(Items.BREAD) > 0, at("tower_case")),
                 step("keep", "", r -> r.container(chestAt(r)).countItem(Items.TORCH) >= 32, at("tower_case")),
@@ -282,18 +283,18 @@ public final class Course {
             return true;
         }, List.of(
                 step("suit", SUIT, Course::suited, r -> List.of()),
-                step("shell", "capacitor 1, quantum_casing 1", r -> quantumCore(r) instanceof Cryostat c && c.formed(), r -> List.of(r.spot(12, 3, 7), r.spot(12, 3, 8))),
+                step("shell", "capacitor 1, quantum_casing 1", r -> (Object) quantumCore(r) instanceof Cryostat c && c.formed(), r -> List.of(r.spot(12, 3, 7), r.spot(12, 3, 8))),
                 // Cooling starts with the first bucket, so the tank never holds quite all three.
-                step("coolant", "minecraft:water_bucket 1, minecraft:water_bucket 1, minecraft:water_bucket 1", r -> quantumCore(r) instanceof Cryostat c && (c.coolant() >= 2_500 || c.cold()), r -> List.of(PORT.apply(r))),
-                step("power", "heavy_cable 16", r -> quantumCore(r) instanceof Cryostat c && c.powered(), r -> List.of(r.spot(7, 6), r.spot(9, 6), PORT.apply(r))),
-                step("start", "", r -> quantumCore(r) instanceof Cryostat c && c.started(), r -> List.of(PORT.apply(r))),
-                step("wire", "cat5e_cable 32", r -> loader(r) instanceof WorldLoader l && l.computer() != null, r -> List.of(r.spot(7, 3), LOADER.apply(r))),
-                step("input", "minecraft:raw_iron 1", r -> port(r, ABOVE) instanceof WorldSocket s && s.mode() == PortMode.INPUT && !s.device().customName().isEmpty() && s.samples().contains(r.key("raw_iron")), r -> List.of(ABOVE.apply(r))),
-                step("output", "", r -> port(r, BESIDE) instanceof WorldSocket s && s.mode() == PortMode.OUTPUT && s.face() == Direction.DOWN, r -> List.of(BESIDE.apply(r))),
-                step("store", "world_disk 1", r -> loader(r) instanceof WorldLoader l && l.getItem(0).has(Pockets.WORLD.get()), r -> List.of(LOADER.apply(r))),
-                step("run", "", r -> quantumCore(r) instanceof Cryostat c && c.worlds().busy(), r -> List.of(LOADER.apply(r))),
+                step("coolant", "minecraft:water_bucket 1, minecraft:water_bucket 1, minecraft:water_bucket 1", r -> (Object) quantumCore(r) instanceof Cryostat c && (c.coolant() >= 2_500 || c.cold()), r -> List.of(PORT.apply(r))),
+                step("power", "heavy_cable 16", r -> (Object) quantumCore(r) instanceof Cryostat c && c.powered(), r -> List.of(r.spot(7, 6), r.spot(9, 6), PORT.apply(r))),
+                step("start", "", r -> (Object) quantumCore(r) instanceof Cryostat c && c.started(), r -> List.of(PORT.apply(r))),
+                step("wire", "cat5e_cable 32", r -> (Object) loader(r) instanceof WorldLoader l && l.computer() != null, r -> List.of(r.spot(7, 3), LOADER.apply(r))),
+                step("input", "minecraft:raw_iron 1", r -> (Object) port(r, ABOVE) instanceof WorldSocket s && s.mode() == PortMode.INPUT && !s.device().customName().isEmpty() && s.samples().contains(r.key("raw_iron")), r -> List.of(ABOVE.apply(r))),
+                step("output", "", r -> (Object) port(r, BESIDE) instanceof WorldSocket s && s.mode() == PortMode.OUTPUT && s.face() == Direction.DOWN, r -> List.of(BESIDE.apply(r))),
+                step("store", "world_disk 1", r -> (Object) loader(r) instanceof WorldLoader l && l.getItem(0).has(Pockets.WORLD.get()), r -> List.of(LOADER.apply(r))),
+                step("run", "", r -> (Object) quantumCore(r) instanceof Cryostat c && c.worlds().busy(), r -> List.of(LOADER.apply(r))),
                 step("work", "minecraft:raw_iron 16", r -> r.stored("iron_ingot") > 0, at("terminal")),
-                step("priority", "", r -> quantumCore(r) instanceof Cryostat c && c.worlds().priority(0) != 0, r -> List.of(PORT.apply(r))),
+                step("priority", "", r -> (Object) quantumCore(r) instanceof Cryostat c && c.worlds().priority(0) != 0, r -> List.of(PORT.apply(r))),
                 step("load", "", r -> !r.level.isEmptyBlock(FURNACE.apply(r)), r -> List.of(LOADER.apply(r)))));
     }
 
@@ -336,18 +337,18 @@ public final class Course {
             r.fill(Blocks.DIRT.defaultBlockState(), 0, -2, 0, Room.WIDE - 1, -2, Room.DEEP - 1);
             r.fill(Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState(), 15, -2, 12, 15, -2, 12);
         }, r -> {
-            if (!(r.level.getBlockEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed) || !(quantumCore(r) instanceof Cryostat core)) return false;
+            if (!(r.level.getBlockEntity(r.spot(12, 5, 7)) instanceof CleanController c) || !(c.check() instanceof RoomCheck.Formed) || !((Object) quantumCore(r) instanceof Cryostat core)) return false;
             c.cleanliness(100);
             core.temperature(0.1);
             return core.started();
         }, List.of(
                 step("grow", "growth_disk 1", r -> pad(r, FIELD).status() == WorldLoader.Status.GROWING || pad(r, FIELD).status() == WorldLoader.Status.RIPE, r -> List.of(FIELD.apply(r))),
                 step("tune", "", r -> Disks.qubits(pad(r, FIELD).getItem(0)) >= 64, r -> List.of(FIELD.apply(r))),
-                step("lead", "jump_disk 1", r -> r.p.getInventory().contains(s -> s.has(Pockets.JUMP.get())), r -> List.of(FAR.apply(r))),
+                step("lead", "jump_disk 1", r -> dev.siliconics.mc.Stacks.any(r.p.getInventory(), s -> s.has(Pockets.JUMP.get())), r -> List.of(FAR.apply(r))),
                 step("jump", "", Course::jumped, r -> List.of(NEAR.apply(r))),
                 step("scan", "", r -> r.level.getBlockEntity(SENSOR.apply(r)) instanceof QuantumSensor s && s.status() == QuantumSensor.Status.DONE, r -> List.of(SENSOR.apply(r))),
-                step("dig", "", r -> r.p.getInventory().contains(s -> s.is(Items.DIAMOND) || s.is(Items.DEEPSLATE_DIAMOND_ORE)), r -> List.of(SENSOR.apply(r))),
-                step("remote", SUIT, r -> quantumCore(r) instanceof Cryostat c && c.remote(), r -> List.of(PORT.apply(r)))));
+                step("dig", "", r -> dev.siliconics.mc.Stacks.any(r.p.getInventory(), s -> s.is(Items.DIAMOND) || s.is(Items.DEEPSLATE_DIAMOND_ORE)), r -> List.of(SENSOR.apply(r))),
+                step("remote", SUIT, r -> (Object) quantumCore(r) instanceof Cryostat c && c.remote(), r -> List.of(PORT.apply(r)))));
     }
     private static final Function<Room, BlockPos> FIELD = r -> r.spot(4, 6), NEAR = r -> r.spot(4, 10), FAR = r -> r.spot(5, 10), SENSOR = r -> r.spot(5, 8);
     private static WorldLoader pad(Room r, Function<Room, BlockPos> at) { return (WorldLoader) r.level.getBlockEntity(at.apply(r)); }
@@ -380,10 +381,10 @@ public final class Course {
 
     private static BlockPos chestAt(Room r) { return r.spot(CHEST_X, CHEST_Z); }
     private static @Nullable PortPlate plate(Room r) { return r.plateAt(chestAt(r)); }
-    private static List<BlockPos> plateSpot(Room r) { return List.of(plate(r) instanceof PortPlate p ? p.device().pos() : chestAt(r)); }
+    private static List<BlockPos> plateSpot(Room r) { return List.of((Object) plate(r) instanceof PortPlate p ? p.device().pos() : chestAt(r)); }
     private static List<BlockPos> switchAndChest(Room r) { return List.of(r.spot(7, 3), chestAt(r)); }
     private static boolean has(Room r, Mode mode) {
-        return plate(r) instanceof PortPlate p && p.cards().getItems().stream().anyMatch(s -> s.getItem() instanceof CardItem && CardItem.settings(s).mode() == mode);
+        return (Object) plate(r) instanceof PortPlate p && SlotList.items(p.cards()).stream().anyMatch(s -> s.getItem() instanceof CardItem && CardItem.settings(s).mode() == mode);
     }
     private static boolean onTab(PortPlate p) {
         for (int i = PortPlate.CARDS; i < PortPlate.SLOTS; i++) if (!p.card(i).isEmpty()) return true;
@@ -402,7 +403,7 @@ public final class Course {
     }
     private static List<BlockPos> rackAnd(Room r, BlockPos... more) {
         List<BlockPos> out = new ArrayList<>(List.of(more));
-        if (rackIn(r) instanceof RackEntity rack) {
+        if ((Object) rackIn(r) instanceof RackEntity rack) {
             out.add(rack.getBlockPos());
             out.add(rack.getBlockPos().above());
         }
@@ -413,7 +414,7 @@ public final class Course {
         Network n = r.device(Switch.class).map(NetDevice::network).orElse(null);
         return n != null && r.device(type).filter(d -> d.network() == n).isPresent();
     }
-    private static boolean fitted(Room r, UnitType type) { return rackIn(r) instanceof RackEntity rack && rack.fitted().stream().anyMatch(f -> f.type() == type); }
+    private static boolean fitted(Room r, UnitType type) { return (Object) rackIn(r) instanceof RackEntity rack && rack.fitted().stream().anyMatch(f -> f.type() == type); }
 
     private static @Nullable CleanController controller(Room r) { return r.level.getBlockEntity(r.spot(8, 5, 5)) instanceof CleanController c ? c : null; }
     private static @Nullable Cryostat cryostat(Room r) { return r.level.getBlockEntity(r.spot(10, 1, 3)) instanceof Cryostat c ? c : null; }

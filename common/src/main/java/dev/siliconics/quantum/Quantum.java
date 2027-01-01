@@ -1,5 +1,6 @@
 package dev.siliconics.quantum;
 
+import dev.siliconics.mc.GameCodecs;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.Config;
 import dev.siliconics.Hooks;
@@ -10,13 +11,9 @@ import dev.siliconics.core.clean.CleanSettings;
 import dev.siliconics.core.quantum.Cost;
 import dev.siliconics.core.quantum.QuantumSettings;
 import dev.siliconics.making.Lithography;
-import java.util.Map;
-import java.util.List;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
@@ -113,26 +110,35 @@ public final class Quantum {
     public static final Reg.Entry<RoomBlocks.Wall> CLEAN_FILTER = Reg.block("clean_filter", RoomBlocks.Wall::new, Quantum::panel);
     /** A door set that makes no sound of its own when it opens or closes, because the clean door has one. */
     private static BlockSetType silent(BlockSetType of) {
-        SoundEvent none = SoundEvent.createVariableRangeEvent(ResourceLocation.withDefaultNamespace("intentionally_empty"));
-        return new BlockSetType("siliconics_silent_" + of.name(), of.canOpenByHand(), of.canOpenByWindCharge(), of.canButtonBeActivatedByArrows(), of.pressurePlateSensitivity(), of.soundType(),
-                none, none, of.trapdoorClose(), of.trapdoorOpen(), of.pressurePlateClickOff(), of.pressurePlateClickOn(), of.buttonClickOff(), of.buttonClickOn());
+        SoundEvent none = SoundEvent.createVariableRangeEvent(new ResourceLocation("intentionally_empty"));
+        // This version has no copper set, so it takes the iron one, lets it be opened by hand and gives it the sound of copper.
+        return new BlockSetType("siliconics_silent_copper", true, SoundType.COPPER, none, none, of.trapdoorClose(), of.trapdoorOpen(),
+                of.pressurePlateClickOff(), of.pressurePlateClickOn(), of.buttonClickOff(), of.buttonClickOn());
     }
 
-    public static final Reg.Entry<RoomBlocks.Door> CLEAN_DOOR = Reg.bareBlock("clean_door", p -> new RoomBlocks.Door(silent(BlockSetType.COPPER), p), () -> panel().noOcclusion());
+    public static final Reg.Entry<RoomBlocks.Door> CLEAN_DOOR = Reg.bareBlock("clean_door", p -> new RoomBlocks.Door(silent(BlockSetType.IRON), p), () -> panel().noOcclusion());
     static { Reg.item("clean_door", p -> new DoubleHighBlockItem(CLEAN_DOOR.get(), p)); }
 
     public static final MachineBlock.Machine<CleanController> CONTROLLER = MachineBlock.machine("clean_controller", CleanController::new, true, null);
     public static final Reg.Entry<MenuType<ControllerMenu>> CONTROLLER_MENU = Reg.menu("clean_controller", ControllerMenu::new);
 
     // ------------------------------------------------------------------ the clean suit
-    /** Not registered: nothing on 1.21.1 looks the material up by name, and the items hold it directly. Its layers are under textures/models/armor. */
-    private static final Holder<ArmorMaterial> SUIT = Holder.direct(new ArmorMaterial(
-            Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 2, ArmorItem.Type.LEGGINGS, 1, ArmorItem.Type.BOOTS, 1),
-            8, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(TagKey.create(Registries.ITEM, Siliconics.id("repairs_clean_suit"))),
-            List.of(new ArmorMaterial.Layer(Siliconics.id("clean_suit"))), 0, 0));
+    /** The name finds the layers under textures/models/armor. */
+    private static final ArmorMaterial SUIT = new ArmorMaterial() {
+        @Override public int getDurabilityForType(ArmorItem.Type type) {
+            return 8 * switch (type) { case HELMET -> 11; case CHESTPLATE -> 16; case LEGGINGS -> 15; case BOOTS -> 13; };
+        }
+        @Override public int getDefenseForType(ArmorItem.Type type) { return type == ArmorItem.Type.CHESTPLATE ? 2 : 1; }
+        @Override public int getEnchantmentValue() { return 8; }
+        @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
+        @Override public Ingredient getRepairIngredient() { return Ingredient.of(TagKey.create(Registries.ITEM, Siliconics.id("repairs_clean_suit"))); }
+        @Override public String getName() { return Siliconics.ID + ":clean_suit"; }
+        @Override public float getToughness() { return 0; }
+        @Override public float getKnockbackResistance() { return 0; }
+    };
 
     private static Reg.Entry<Item> suit(String piece, ArmorItem.Type type) {
-        return Reg.item("clean_suit_" + piece, p -> new ArmorItem(SUIT, type, p.durability(type.getDurability(8))));
+        return Reg.item("clean_suit_" + piece, p -> new ArmorItem(SUIT, type, p));
     }
 
     public static final Reg.Entry<Item> SUIT_HELMET = suit("helmet", ArmorItem.Type.HELMET), SUIT_CHESTPLATE = suit("chestplate", ArmorItem.Type.CHESTPLATE),
@@ -161,7 +167,7 @@ public final class Quantum {
     // ------------------------------------------------------------------ matter
     public static final Reg.Entry<Item> PELLET = Reg.item("matter_pellet");
     /** The item a written scan chip holds. */
-    public static final Reg.Entry<DataComponentType<ResourceLocation>> SCAN = Reg.component("scan", ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+    public static final Reg.Entry<DataComponentType<ResourceLocation>> SCAN = Reg.component("scan", ResourceLocation.CODEC, GameCodecs.ID_STREAM);
     public static final Reg.Entry<ScanChips.Chip> SCAN_CHIP = Reg.item("scan_chip", ScanChips.Chip::new);
 
     public static final MachineBlock.Machine<Condenser> CONDENSER = MachineBlock.machine("matter_condenser", Condenser::new, true, Shapes.block());

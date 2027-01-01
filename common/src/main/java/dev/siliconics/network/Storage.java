@@ -1,5 +1,6 @@
 package dev.siliconics.network;
 
+import net.minecraft.resources.RegistryOps;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
@@ -148,7 +149,7 @@ public final class Storage extends Saves.Data {
             s.files = files;
             s.folder = folder;
             s.server = server;
-            s.open(savedAt(server), server.registryAccess().createSerializationContext(NbtOps.INSTANCE), true);
+            s.open(savedAt(server), RegistryOps.create(NbtOps.INSTANCE, server.registryAccess()), true);
             release();
             live = s;
         }
@@ -324,6 +325,7 @@ public final class Storage extends Saves.Data {
     }
 
     /** Says which device is at work, so that what it moves is written down with the chunk it moves to or from. Null when it is done. */
+    @Nullable NetDevice working() { return working; }
     void working(@Nullable NetDevice device) {
         working = device;
         if (journal != null) journal.at(device == null || !JOURNAL.get() ? null : where);

@@ -1,0 +1,88 @@
+{
+  "parent": "siliconics:root",
+  "display": {
+    "icon": {
+      "item": "siliconics:ruined_rack"
+    },
+    "title": {
+      "translate": "advancements.siliconics.ruins_found.title"
+    },
+    "description": {
+      "translate": "advancements.siliconics.ruins_found.description"
+    }
+  },
+  "criteria": {
+    "found_office": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "siliconics:office"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "found_server_room": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "siliconics:server_room"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "found_radio_hut": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "siliconics:radio_hut"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "found_buried_data_centre": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "siliconics:buried_data_centre"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "found_office",
+      "found_server_room",
+      "found_radio_hut",
+      "found_buried_data_centre"
+    ]
+  ]
+}

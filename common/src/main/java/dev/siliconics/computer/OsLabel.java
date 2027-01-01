@@ -1,14 +1,15 @@
 package dev.siliconics.computer;
 
+import dev.siliconics.mc.GameCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.core.os.OsDisk;
 import dev.siliconics.core.os.OsDisks;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.ByteBufCodecs;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -20,7 +21,7 @@ public record OsLabel(UUID id, String address, int jobs, int mails) {
     static final Codec<OsLabel> CODEC = RecordCodecBuilder.create(i -> i.group(UUIDUtil.CODEC.fieldOf("id").forGetter(OsLabel::id),
             Codec.STRING.optionalFieldOf("address", "").forGetter(OsLabel::address), Codec.INT.optionalFieldOf("jobs", 0).forGetter(OsLabel::jobs),
             Codec.INT.optionalFieldOf("mails", 0).forGetter(OsLabel::mails)).apply(i, OsLabel::new));
-    static final StreamCodec<RegistryFriendlyByteBuf, OsLabel> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, OsLabel::id,
+    static final StreamCodec<RegistryFriendlyByteBuf, OsLabel> STREAM = StreamCodec.composite(GameCodecs.UUID_STREAM, OsLabel::id,
             ByteBufCodecs.STRING_UTF8, OsLabel::address, ByteBufCodecs.VAR_INT, OsLabel::jobs, ByteBufCodecs.VAR_INT, OsLabel::mails, OsLabel::new);
 
     public static OsLabel of(OsDisk disk) { return new OsLabel(disk.id(), OsDisks.address(disk.number()), disk.written(), disk.mail().mails().size()); }

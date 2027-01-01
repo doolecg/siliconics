@@ -201,7 +201,7 @@ class PlannerTest {
         b.craft("rod", "rod", 1, in(1, "iron"));
         Map<String, Double> cost = Map.of("dear", 50.0, "indirect", 5.0, "rod", 5.0);
         Stock stock = stock("iron", 100);
-        assertEquals("dear", Planner.plan(key("gear"), 3, stock, b.book()).steps().getFirst().recipe().id());
+        assertEquals("dear", Planner.plan(key("gear"), 3, stock, b.book()).steps().get(0).recipe().id());
         Plan plan = Planner.cheapest(key("gear"), 3, stock, b.book(), r -> cost.get(r.id()));
         assertEquals(List.of("rod", "indirect"), plan.steps().stream().map(s -> s.recipe().id()).toList());
     }
@@ -212,7 +212,7 @@ class PlannerTest {
         b.craft("one", "nail", 1, in(1, "scrap"));
         Map<String, Double> cost = Map.of("bulk", 10.0, "one", 1.0);
         Plan plan = Planner.cheapest(key("nail"), 1, stock("ingot", 5, "scrap", 5), b.book(), r -> cost.get(r.id()));
-        assertEquals("one", plan.steps().getFirst().recipe().id());
+        assertEquals("one", plan.steps().get(0).recipe().id());
     }
 
     @Test void interruptedPlanningStops() {

@@ -362,7 +362,7 @@ final class GearTests {
         b.computer(new BlockPos(10, 1, 10));
         join(b, CableType.CAT5E, new BlockPos(10, 1, 10), Direction.SOUTH, wall, Direction.NORTH);
         CableEntity last = b.bundle(wall.north());
-        var plug = last.strands().getFirst().ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
+        var plug = last.strands().get(0).ways().stream().filter(dev.siliconics.core.cable.Way::plug).findFirst().orElseThrow();
         b.check(Math.abs(plug.stop() + 2.1) < .001, "the plug ends " + -plug.stop() + " sixteenths inside the wall socket");
         b.check(last.boxes().stream().noneMatch(x -> x.faces().values().stream().anyMatch(f -> f.texture().equals("block/part/dark"))), "a socket was laid over the one of the block");
         // At the computer, which has none of its own, the plug still gets one.
@@ -474,7 +474,7 @@ final class GearTests {
             b.same(view.nodes().size(), 4, "devices on the map");
             List<MapView.Link> slow = view.links().stream().filter(MapView.Link::slow).toList();
             b.same(slow.size(), 1, "slow links");
-            MapView.Link middle = slow.getFirst();
+            MapView.Link middle = slow.get(0);
             b.check(java.util.Set.of(middle.a(), middle.b()).equals(java.util.Set.of(one.id(), two.id())), "the wrong link is marked");
             b.check(middle.gb() == 1 && middle.hint().equals("cat6a"), "the hint is " + middle.hint() + " at " + middle.gb());
             b.check(MapView.of(b.networks(), one.id()).changesFrom(view).isEmpty(), "an unchanged network sends changes");

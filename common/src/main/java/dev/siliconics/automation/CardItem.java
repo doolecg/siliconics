@@ -1,5 +1,7 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.Lookups;
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Keys;
@@ -10,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentType;
+import dev.siliconics.mc.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -21,7 +23,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
 /** A card for a port plate. Its settings, modules and recipe sticks are data on the stack. */
@@ -112,7 +114,7 @@ public final class CardItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
         if (kind == CardKind.POWER) lines.accept(Text.of("card.power", Text.count(fePerTick(stack))).copy().withStyle(ChatFormatting.GRAY));
@@ -123,7 +125,7 @@ public final class CardItem extends Item {
         if (kind == CardKind.REDSTONE) lines.accept(Text.of("card.channel", s.amount()).copy().withStyle(ChatFormatting.GRAY));
         if (s.priority() != 0) lines.accept(Text.of("plate.priority", s.priority()).copy().withStyle(ChatFormatting.GRAY));
         if (s.vlan() != 0) lines.accept(Text.of("plate.channel", channel(s.vlan())).copy().withStyle(ChatFormatting.GRAY));
-        if (kind.filtered() && context.registries() instanceof RegistryAccess registries) {
+        if (kind.filtered() && (Object) Lookups.of(context) instanceof RegistryAccess registries) {
             for (ResKey key : s.filter().stream().limit(CardSettings.SAMPLES).toList()) lines.accept(Keys.in(registries).name(key).copy().withStyle(ChatFormatting.DARK_GRAY));
         }
     }

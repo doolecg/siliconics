@@ -18,7 +18,7 @@ class NetMapTest {
         meter.use(path, 8, 0);
         var map = NetMap.capture(graph, meter, 45, 0);
         assertEquals(List.of(18L, 45L, 90L), map.devices().stream().map(point -> point.device().id()).toList());
-        assertEquals(0.5, map.links().getFirst().load());
+        assertEquals(0.5, map.links().get(0).load());
         var reading = NetMap.testCable(graph, meter, 9, path, 0).orElseThrow();
         assertEquals(10, reading.link().gb());
         assertEquals(List.of(8), reading.slowestHop().orElseThrow().runs());
@@ -59,7 +59,7 @@ class NetMapTest {
         var path = graph.path(1, 2_501);
         assertEquals(2, path.orElseThrow().gb());
         assertEquals(2_500, path.orElseThrow().hops().size());
-        assertEquals(2, path.orElseThrow().hops().getFirst().to());
+        assertEquals(2, path.orElseThrow().hops().get(0).to());
         assertSame(path, graph.path(1, 2_501));
     }
 }

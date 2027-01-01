@@ -1,5 +1,8 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.mc.SlotList;
+import dev.siliconics.core.Maths;
+import dev.siliconics.UnknownItem;
 import dev.siliconics.Keys;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.MachineBlock;
@@ -113,7 +116,7 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     public float reach(float time, boolean working) {
         float passed = time - reachedAt;
         reachedAt = time;
-        reach = Math.clamp(reach + (passed > 0 && passed < 20 ? working ? passed / 10 : -passed / 10 : working ? 1 : -1), 0, 1);
+        reach = Maths.clamp(reach + (passed > 0 && passed < 20 ? working ? passed / 10 : -passed / 10 : working ? 1 : -1), 0, 1);
         return reach;
     }
 
@@ -132,15 +135,15 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
     }
 
     @Override protected void save(ValueOutput out) {
-        ContainerHelper.saveAllItems(out.tag(), old, true, out.registries());
-        ContainerHelper.saveAllItems(out.child("stick").tag(), stick.getItems(), true, out.child("stick").registries());
+        ContainerHelper.saveAllItems(out.tag(), old, true);
+        ContainerHelper.saveAllItems(out.child("stick").tag(), SlotList.items(stick), true);
         out.putLong("amount", amount);
     }
     @Override protected void load(ValueInput in) {
         old.clear();
-        ContainerHelper.loadAllItems(in.tag(), old, in.registries());
-        stick.getItems().clear();
-        in.child("stick").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), stick.getItems(), i.registries()));
+        ContainerHelper.loadAllItems(in.tag(), old);
+        SlotList.items(stick).clear();
+        in.child("stick").ifPresent(i -> ContainerHelper.loadAllItems(i.tag(), SlotList.items(stick)));
         amount = in.getLongOr("amount", 1);
     }
     @Override protected void broken(ServerLevel level, BlockPos pos) {
@@ -175,7 +178,7 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
         Keys keys = Keys.in(level.registryAccess());
         Map<ResKey, Long> emptied = new LinkedHashMap<>();
         for (Ingredient in : r.inputs()) {
-            var item = Keys.item(in.options().getFirst());
+            var item = Keys.item(in.options().get(0));
             ItemStack left = item == null ? ItemStack.EMPTY : Platform.GET.remainder(new ItemStack(item));
             ResKey key = left.isEmpty() ? null : keys.of(left);
             if (key != null) emptied.merge(key, in.count() * left.getCount(), Long::sum);
@@ -200,7 +203,7 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
             for (ItemStack stack : old) if (isOwn(stack)) out.add(withContainers(RecipeStick.read(stack)));
             Network n = network();
             // One speaks for all of them, so that a hall full of fabricators does not list every recipe once for each.
-            if (n == null || n.all(Device.class).getFirst() != this) return out;
+            if (n == null || n.all(Device.class).get(0) != this) return out;
             for (RecipeFiles.File f : RecipeFiles.of(n)) if (f.recipe().fabricated()) out.add(withContainers(f.recipe()));
             return out;
         }
@@ -214,7 +217,9 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
             if (MachineBlock.lit(Fabricator.this, true)) wake(REST);
             ResAmount result = made.recipe().result();
             ItemStack shown = Keys.in(level().registryAccess()).shown(result.key());
-            if (ItemStack.isSameItemSameComponents(shown, making) && pace == ticks() || lastWork - lastLook < LOOK_EVERY && lastWork >= lastLook) return;
+            // The block shows an item under its arm, and a fluid without a bucket is none.
+            if (shown.is(UnknownItem.ITEM.get()) && Keys.marked(shown) != null) shown = ItemStack.EMPTY;
+            if (ItemStack.isSameItemSameTags(shown, making) && pace == ticks() || lastWork - lastLook < LOOK_EVERY && lastWork >= lastLook) return;
             making = shown;
             pace = ticks();
             since = level().getGameTime();

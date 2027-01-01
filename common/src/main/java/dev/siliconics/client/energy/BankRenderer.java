@@ -1,5 +1,6 @@
 package dev.siliconics.client.energy;
 
+import dev.siliconics.mc.Verts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.siliconics.Siliconics;
@@ -59,6 +60,6 @@ final class BankRenderer implements BlockEntityRenderer<BankEntity> {
     private static void corner(PoseStack.Pose pose, VertexConsumer buffer, Direction d, float across, float up, float start) {
         float x = switch (d) { case NORTH -> 1 - across; case SOUTH -> across; case WEST -> DEEP; default -> 1 - DEEP; };
         float z = switch (d) { case WEST -> across; case EAST -> 1 - across; case NORTH -> DEEP; default -> 1 - DEEP; };
-        buffer.addVertex(pose, x, up, z).setColor(WHITE).setUv(across, start - up).setOverlay(OverlayTexture.NO_OVERLAY).setLight(BRIGHT).setNormal(pose, 0, 1, 0);
+        Verts.on(buffer).addVertex(pose, x, up, z).setColor(WHITE).setUv(across, start - up).setOverlay(OverlayTexture.NO_OVERLAY).setLight(BRIGHT).setNormal(pose, 0, 1, 0);
     }
 }

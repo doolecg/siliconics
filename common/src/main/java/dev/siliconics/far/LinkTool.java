@@ -1,5 +1,7 @@
 package dev.siliconics.far;
 
+import net.minecraft.world.level.Level;
+import dev.siliconics.mc.GameCodecs;
 import java.util.List;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -14,10 +16,10 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import dev.siliconics.mc.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +36,7 @@ public final class LinkTool extends HandTool {
         static final Codec<Target> CODEC = RecordCodecBuilder.create(i -> i.group(
                 GlobalPos.CODEC.fieldOf("pos").forGetter(Target::pos), ResourceLocation.CODEC.fieldOf("block").forGetter(Target::block)).apply(i, Target::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Target> STREAM = StreamCodec.composite(
-                GlobalPos.STREAM_CODEC, Target::pos, ResourceLocation.STREAM_CODEC, Target::block, Target::new);
+                GameCodecs.GLOBAL_POS_STREAM, Target::pos, GameCodecs.ID_STREAM, Target::block, Target::new);
     }
 
     static final Reg.Entry<DataComponentType<Target>> TARGET = Reg.component("link_target", Target.CODEC, Target.STREAM);
@@ -64,7 +66,7 @@ public final class LinkTool extends HandTool {
                 return InteractionResult.SUCCESS;
             }
         }
-        if (Tunnels.at(level, pos) instanceof TunnelEnd end) {
+        if ((Object) Tunnels.at(level, pos) instanceof TunnelEnd end) {
             tunnel(player, stack, level, end, saved);
             return InteractionResult.SUCCESS;
         }
@@ -94,7 +96,7 @@ public final class LinkTool extends HandTool {
 
     private static void say(ServerPlayer player, Component what) { player.displayClientMessage(what, true); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         super.appendHoverText(stack, context, tooltip, flag);
         Target t = stack.get(TARGET.get());

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pcp",
+    "gxg",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "item": "siliconics:matter_pellet"
+    },
+    "c": {
+      "item": "siliconics:chip_quantum"
+    },
+    "g": {
+      "item": "siliconics:quantum_glass"
+    },
+    "x": {
+      "item": "siliconics:spent_reactor_cell"
+    }
+  },
+  "result": {
+    "item": "siliconics:reactor_cell"
+  }
+}

@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.platform.Platform;
 import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
 import dev.siliconics.core.cron.Problem;
@@ -41,7 +42,7 @@ final class GuideTests {
         SharedGameTests.add("guidebookGivenOnceWhenAsked", 20, GuideTests::guidebookGivenOnceWhenAsked);
     }
 
-    private static boolean exists(String item) { return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(item)); }
+    private static boolean exists(String item) { return BuiltInRegistries.ITEM.containsKey(new ResourceLocation(item)); }
 
     private static void everyLinkWorks(GameTestHelper h) {
         GuideIndex book = GuideIndex.bundled();
@@ -56,11 +57,13 @@ final class GuideTests {
             for (GuideBlock block : page.blocks()) {
                 if (block instanceof GuideBlock.Scene s && !book.scenes().containsKey(s.id())) bad.add(id + ": no scene " + s.id());
                 if (block instanceof GuideBlock.Picture p && !picture(p.texture())) bad.add(id + ": no picture " + p.texture());
-                if (block instanceof GuideBlock.Code c && !c.language().equals("lua") && !reads(c)) bad.add(id + ": a script the computer cannot read: " + c.lines().getFirst());
+                if (block instanceof GuideBlock.Code c && !c.language().equals("lua") && !reads(c)) bad.add(id + ": a script the computer cannot read: " + c.lines().get(0));
             }
             if (longWithoutPicture(page)) bad.add(id + ": more than 250 words and nothing to look at");
         });
-        bad.addAll(unlisted("pages.txt", "en_gb", ".md", book.pages().keySet()));
+        Set<String> listed = new java.util.HashSet<>(book.pages().keySet());
+        GuideIndex.NEEDS.keySet().forEach(listed::add);
+        bad.addAll(unlisted("pages.txt", "en_gb", ".md", listed));
         bad.addAll(unlisted("scenes.txt", "scenes", ".json", book.scenes().keySet()));
         h.assertTrue(book.pages().size() >= 35, "only " + book.pages().size() + " pages");
         h.assertTrue(bad.isEmpty(), String.join("; ", bad));
@@ -80,7 +83,7 @@ final class GuideTests {
 
     /** Vanilla pictures are only in the client's files, so only our own can be looked for here. */
     private static boolean picture(String texture) {
-        ResourceLocation id = ResourceLocation.parse(texture);
+        ResourceLocation id = new ResourceLocation(texture);
         return !id.getNamespace().equals(Siliconics.ID) || GuideTests.class.getResource("/assets/" + id.getNamespace() + "/" + id.getPath()) != null;
     }
 
@@ -107,7 +110,7 @@ final class GuideTests {
         GuideIndex.bundled().pages().forEach((id, page) -> {
             for (GuideBlock block : page.blocks()) {
                 if (!(block instanceof GuideBlock.Recipe r)) continue;
-                if (!GuideRecipes.cards(h.getLevel().getServer(), r.byId(), ResourceLocation.parse(r.id())).isEmpty()) found[0]++;
+                if (!GuideRecipes.cards(h.getLevel().getServer(), r.byId(), new ResourceLocation(r.id())).isEmpty()) found[0]++;
                 else bad.add(id + ": no recipe " + r.id());
             }
         });
@@ -119,7 +122,9 @@ final class GuideTests {
     private static void everyBlockHasAPage(GameTestHelper h) {
         List<String> bad = new ArrayList<>();
         for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
-            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.get(id)) == null) bad.add(id.getPath());
+            // The circuit module has a page only with GregTech, which its own tests check.
+            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.get(id)) == null
+                    && (Platform.GET.modLoaded("gtceu") || !id.getPath().equals("circuit_module"))) bad.add(id.getPath());
         }
         h.assertTrue(bad.isEmpty(), "no page for " + bad);
         h.assertTrue("cables".equals(GuideIndex.pageFor(item("siliconics:cat5e_cable"))), "the cable leads to " + GuideIndex.pageFor(item("siliconics:cat5e_cable")));
@@ -127,7 +132,7 @@ final class GuideTests {
         h.succeed();
     }
 
-    private static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(new ResourceLocation(id)); }
 
     private static void everySceneLoads(GameTestHelper h) {
         GuideIndex book = GuideIndex.bundled();
@@ -162,9 +167,9 @@ final class GuideTests {
     private static void badSceneRefused(GameTestHelper h) {
         GuideScene scene = GuideScene.parse("x.json", SCENE.formatted(
                 "{\"ticks\":20,\"caption\":\"one\",\"show\":[\"b\"]},{\"ticks\":20,\"caption\":\"two\",\"hide\":[\"a\"],\"change\":[{\"id\":\"b\",\"state\":\"minecraft:stone\"}]}"));
-        h.assertValueEqual(scene.frame(0).cubes().size(), 2, "blocks after the first step");
-        h.assertValueEqual(scene.frame(1).cubes().size(), 1, "blocks after the second step");
-        h.assertTrue(scene.frame(1).cubes().getFirst().state().is(net.minecraft.world.level.block.Blocks.STONE), "the block did not change");
+        TestCalls.assertValueEqual(h, scene.frame(0).cubes().size(), 2, "blocks after the first step");
+        TestCalls.assertValueEqual(h, scene.frame(1).cubes().size(), 1, "blocks after the second step");
+        h.assertTrue(scene.frame(1).cubes().get(0).state().is(net.minecraft.world.level.block.Blocks.STONE), "the block did not change");
         h.assertTrue(scene.frame(0).cubes().get(1).state().is(net.minecraft.world.level.block.Blocks.FURNACE), "going back must undo the change");
         String[] wrong = {
             "{\"ticks\":20,\"caption\":\"one\",\"show\":[\"a\"]}",
@@ -200,25 +205,25 @@ final class GuideTests {
     private static void guideRecipesReachTheClient(GameTestHelper h) {
         var server = h.getLevel().getServer();
         var cable = GuideRecipes.cards(server, false, Siliconics.id("cat5e_cable"));
-        h.assertValueEqual(cable.size(), 1, "recipes for the cable");
-        h.assertValueEqual(cable.getFirst().output().getCount(), 16, "cables made");
-        h.assertValueEqual(cable.getFirst().width(), 3, "grid width");
-        h.assertValueEqual(cable.getFirst().inputs().size(), 9, "grid slots");
-        h.assertValueEqual(GuideRecipes.cards(server, false, Siliconics.id("insulation")).size(), 2, "both recipes for insulation");
-        h.assertValueEqual(GuideRecipes.cards(server, true, Siliconics.id("insulation_from_wool")).getFirst().output().getCount(), 8, "recipe by id");
-        var smelted = GuideRecipes.cards(server, true, ResourceLocation.withDefaultNamespace("stone"));
-        h.assertTrue(!smelted.isEmpty() && smelted.getFirst().type().getPath().equals("smelting") && smelted.getFirst().inputs().size() == 1, "smelting is not shown");
+        TestCalls.assertValueEqual(h, cable.size(), 1, "recipes for the cable");
+        TestCalls.assertValueEqual(h, cable.get(0).output().getCount(), 16, "cables made");
+        TestCalls.assertValueEqual(h, cable.get(0).width(), 3, "grid width");
+        TestCalls.assertValueEqual(h, cable.get(0).inputs().size(), 9, "grid slots");
+        TestCalls.assertValueEqual(h, GuideRecipes.cards(server, false, Siliconics.id("insulation")).size(), 2, "both recipes for insulation");
+        TestCalls.assertValueEqual(h, GuideRecipes.cards(server, true, Siliconics.id("insulation_from_wool")).get(0).output().getCount(), 8, "recipe by id");
+        var smelted = GuideRecipes.cards(server, true, new ResourceLocation("stone"));
+        h.assertTrue(!smelted.isEmpty() && smelted.get(0).type().getPath().equals("smelting") && smelted.get(0).inputs().size() == 1, "smelting is not shown");
         h.assertTrue(GuideRecipes.cards(server, false, Siliconics.id("nothing_of_the_kind")).isEmpty(), "a recipe out of nothing");
 
-        GuideRecipes.register(ResourceLocation.withDefaultNamespace("campfire_cooking"), recipe -> new GuideRecipes.Card(ResourceLocation.withDefaultNamespace("campfire_cooking"),
+        GuideRecipes.register(new ResourceLocation("campfire_cooking"), recipe -> new GuideRecipes.Card(new ResourceLocation("campfire_cooking"),
                 ItemStack.EMPTY, 1, List.of(), new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF), List.of(Component.literal("own drawing"))));
-        var own = GuideRecipes.cards(server, true, ResourceLocation.withDefaultNamespace("cooked_beef_from_campfire_cooking"));
-        h.assertTrue(own.size() == 1 && own.getFirst().notes().getFirst().getString().equals("own drawing"), "a registered drawer is not used");
+        var own = GuideRecipes.cards(server, true, new ResourceLocation("cooked_beef_from_campfire_cooking"));
+        h.assertTrue(own.size() == 1 && own.get(0).notes().get(0).getString().equals("own drawing"), "a registered drawer is not used");
 
         var buf = Packets.unpack(server.registryAccess(), Packets.pack(server.registryAccess(), out -> GuideRecipes.write(out, cable)));
         var back = GuideRecipes.read(buf);
-        h.assertValueEqual(back.getFirst().output().getCount(), 16, "cables made after the journey");
-        h.assertValueEqual(back.getFirst().inputs().size(), 9, "grid slots after the journey");
+        TestCalls.assertValueEqual(h, back.get(0).output().getCount(), 16, "cables made after the journey");
+        TestCalls.assertValueEqual(h, back.get(0).inputs().size(), 9, "grid slots after the journey");
         h.succeed();
     }
 
@@ -239,11 +244,11 @@ final class GuideTests {
         ItemStack book = Bench.stack("guidebook", 1);
         try {
             Guide.joined(b.player);
-            h.assertValueEqual(b.player.getInventory().countItem(book.getItem()), 0, "books with the setting off");
+            TestCalls.assertValueEqual(h, b.player.getInventory().countItem(book.getItem()), 0, "books with the setting off");
             Guide.GIVE_ON_JOIN.bind(() -> true);
             Guide.joined(b.player);
             Guide.joined(b.player);
-            h.assertValueEqual(b.player.getInventory().countItem(book.getItem()), 1, "books after joining twice");
+            TestCalls.assertValueEqual(h, b.player.getInventory().countItem(book.getItem()), 1, "books after joining twice");
         } finally {
             Guide.GIVE_ON_JOIN.bind(() -> false);
         }

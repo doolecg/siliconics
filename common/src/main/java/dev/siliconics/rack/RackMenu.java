@@ -5,7 +5,7 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.SyncedMenu;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.siliconics.mc.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -61,6 +61,6 @@ public final class RackMenu extends SyncedMenu {
 
     /** Server side: does what the screen asked, as if the client had. */
     public void perform(ServerPlayer player, int action, java.util.function.Consumer<RegistryFriendlyByteBuf> arguments) {
-        action(player, action, Packets.unpack(player.registryAccess(), Packets.pack(player.registryAccess(), arguments)));
+        action(player, action, Packets.unpack(player.level().registryAccess(), Packets.pack(player.level().registryAccess(), arguments)));
     }
 }

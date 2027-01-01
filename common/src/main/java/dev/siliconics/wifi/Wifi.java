@@ -6,11 +6,11 @@ import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.security.Security;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.ByteBufCodecs;
+import dev.siliconics.mc.DataComponentType;
+import dev.siliconics.mc.ByteBufCodecs;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 
 /** Wi-Fi: the access point, the hand-held terminal that needs it or a quantum computer, the item display, and break-ins over the air. */
 public final class Wifi {

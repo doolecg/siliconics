@@ -1,5 +1,8 @@
 package dev.siliconics.client.automation;
 
+import dev.siliconics.mc.GameCodecs;
+import dev.siliconics.Keys;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Text;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardKind;
@@ -27,6 +30,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -323,6 +327,12 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         return super.hasClickedOutside(x, y, left, top, button) && !(menu.holder && x >= leftPos + CASE_X && x < leftPos && y >= topPos + caseY() && y < topPos + caseY() + CASE_H);
     }
 
+    @Override protected List<Component> emptySlot(Slot slot) {
+        int at = slot.index - PortPlate.CARDS;
+        return at < 0 ? List.of(Text.of("fits.card")) : at < CardItem.MODULES ? List.of(Text.of("fits.module"))
+                : at < CardItem.MODULES + CardItem.MOST_STICKS ? List.of(Text.of("fits.stick")) : List.of();
+    }
+
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (menu.holder) {
             Theme.draw(g, "panel_plain", CASE_X, caseY(), CASE_W, CASE_H);
@@ -349,7 +359,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             int first = menu.page * CardSettings.SAMPLES;
             for (int i = 0; i < CardSettings.SAMPLES; i++) {
                 Theme.slot(g, FILTER_X + i * 18, y(PlateMenu.STICK_Y));
-                if (first + i < menu.filter.size()) g.item(menu.filter.get(first + i), FILTER_X + i * 18 + 1, y(PlateMenu.STICK_Y) + 1);
+                if (first + i < menu.filter.size()) FluidPicture.item(g, menu.filter.get(first + i), FILTER_X + i * 18 + 1, y(PlateMenu.STICK_Y) + 1);
             }
         }
         if (is(CardKind.MACHINE) && menu.count > 1) Theme.text(g, font, Text.of("plate.sticks.one"), Layout.WORDS, y(PlateMenu.STICK_Y) + 5, Theme.DIM);
@@ -372,7 +382,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
             int at = menu.page * CardSettings.SAMPLES + i;
             out.add(new Drop(new Rect2i(leftPos + FILTER_X + i * 18 + 1, topPos + y(PlateMenu.STICK_Y) + 1, 16, 16), stack -> menu.send(PlateMenu.SAMPLE, buf -> {
                 buf.writeVarInt(at);
-                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack.copyWithCount(1));
+                GameCodecs.STACK_STREAM.encode(buf, stack.copyWithCount(1));
             })));
         }
         return out;
@@ -392,7 +402,7 @@ public final class PlateScreen extends SyncedScreen<PlateMenu> {
         int at = filterAt();
         if (at < 0) return;
         ItemStack shown = at < menu.filter.size() ? menu.filter.get(at) : ItemStack.EMPTY;
-        tip(g, List.of(shown.isEmpty() ? Text.of("plate.filter.tip") : shown.getHoverName()));
+        tip(g, List.of(shown.isEmpty() ? Text.of("plate.filter.tip") : Keys.in(minecraft.player.level().registryAccess()).name(shown)));
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {

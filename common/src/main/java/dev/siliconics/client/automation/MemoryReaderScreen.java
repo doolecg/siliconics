@@ -1,6 +1,7 @@
 package dev.siliconics.client.automation;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.core.Maths;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.MemoryReader;
@@ -78,7 +79,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
         note(g, LEFT, MemoryReaderMenu.INSTALL_Y + Layout.BUTTON + Layout.GAP, MemoryReaderMenu.STICKS_WIDE, 2, said, menu.capacityKb == 0 || refused > 0 ? Theme.BAD : fresh > 0 ? Theme.WARN : done > 0 ? Theme.OK : Theme.DIM);
 
         filter();
-        scroll = Math.clamp(scroll, 0, most());
+        scroll = Maths.clamp(scroll, 0, most());
         Theme.text(g, font, Text.of("memory_reader.installed"), LIST_X + 1, Layout.TOP, Theme.TEXT);
         Theme.textRight(g, font, Component.literal(Text.count(menu.files.size())), LIST_X + LIST_W, Layout.TOP, Theme.DIM);
         for (int i = 0; i < ROWS; i++) {
@@ -94,7 +95,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
             g.pose().pushMatrix();
             g.pose().translate(LIST_X + 5, y + 2);
             g.pose().scale(0.75f, 0.75f);
-            g.item(Keys.in(minecraft.level.registryAccess()).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
+            FluidPicture.item(g, Keys.in(minecraft.level.registryAccess()).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
             g.pose().popMatrix();
             boolean cross = under && menu.mayRemove, asked = sure.equals(row.name());
             int text = LIST_X + 5 + 12 + Layout.GAP, room = LIST_X + ROW_W - 3 - (cross ? CROSS + 2 : 0) - text;
@@ -110,7 +111,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
     private static boolean onCross(double x) { return x >= LIST_X + ROW_W - CROSS - 3; }
 
     // ------------------------------------------------------------------ the list under the pointer
-    private void drag(double y) { scroll = (int) Math.round(Math.clamp((y - LIST_Y - 2 - THUMB / 2.0) / (ROWS * ROW_STEP - 5 - THUMB), 0, 1) * most()); }
+    private void drag(double y) { scroll = (int) Math.round(Maths.clamp((y - LIST_Y - 2 - THUMB / 2.0) / (ROWS * ROW_STEP - 5 - THUMB), 0, 1) * most()); }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
@@ -143,9 +144,10 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
         dragging = false;
         return super.mouseReleased(event.x(), event.y(), event.button());
     }
-    @Override public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (x - leftPos < LIST_X || y - topPos < LIST_Y || y - topPos >= LIST_Y + ROWS * ROW_STEP) return super.mouseScrolled(x, y, scrollX, scrollY);
-        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, most());
+    @Override public boolean mouseScrolled(double x, double y, double scrollY) {
+        double scrollX = 0;
+        if (x - leftPos < LIST_X || y - topPos < LIST_Y || y - topPos >= LIST_Y + ROWS * ROW_STEP) return super.mouseScrolled(x, y, scrollY);
+        scroll = Maths.clamp(scroll - (int) Math.signum(scrollY), 0, most());
         return true;
     }
     /** Without this the letter that opens the inventory would close the window while someone types it. */

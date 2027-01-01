@@ -1,5 +1,6 @@
 package dev.siliconics.client.ui;
 
+import dev.siliconics.core.Maths;
 import dev.siliconics.Keys;
 import dev.siliconics.client.ClientReg;
 import dev.siliconics.core.ResKey;
@@ -25,7 +26,7 @@ public record Diagram(String name, Moving moving, Part... parts) {
     public enum Way { RIGHT, DOWN, UP }
     /** A rectangle of the picture. One whose start and end are equal is lit as a whole from there on. */
     public record Part(int x, int y, int w, int h, Way way, double from, double to) {
-        double share(double progress) { return to <= from ? progress >= from ? 1 : 0 : Math.clamp((progress - from) / (to - from), 0, 1); }
+        double share(double progress) { return to <= from ? progress >= from ? 1 : 0 : Maths.clamp((progress - from) / (to - from), 0, 1); }
     }
     /** Draws what moves in a machine that works. {@code ticks} is the time in twentieths of a second. */
     private interface Moving { void draw(GuiGraphicsExtractor g, int x, int y, double progress, int ticks); }
@@ -66,7 +67,7 @@ public record Diagram(String name, Moving moving, Part... parts) {
             passed += run;
         }
     }
-    private static double share(double progress, double from, double to) { return Math.clamp((progress - from) / (to - from), 0, 1); }
+    private static double share(double progress, double from, double to) { return Maths.clamp((progress - from) / (to - from), 0, 1); }
 
     private static final int FLAMES = 3;
     /** The fire under a boiler, {@code share} of it still to burn. */
@@ -84,7 +85,7 @@ public record Diagram(String name, Moving moving, Part... parts) {
     /** The same with a fluid or a chemical. What this game does not know leaves the pipe empty. */
     public static void fluid(GuiGraphicsExtractor g, int x, int y, double share, @Nullable ResKey held) {
         Theme.draw(g, "water_tank_empty", x, y);
-        int high = share <= 0 || held == null || Keys.fluid(held) == null && !Keys.chemical(held) ? 0 : Math.clamp(Math.round(48 * share), 1, 48), foot = y + 51;
+        int high = share <= 0 || held == null || Keys.fluid(held) == null && !Keys.chemical(held) ? 0 : Maths.clamp(Math.round(48 * share), 1, 48), foot = y + 51;
         if (high > 0) {
             g.enableScissor(x + 1, foot - high, x + 11, foot);
             for (int top = foot - 16; top > foot - high - 16; top -= 16) g.blitSprite(GuiPipeline.TEXTURED, sprite(held), x + 1, top, 16, 16, colour(held, null, null));
@@ -158,7 +159,7 @@ public record Diagram(String name, Moving moving, Part... parts) {
 
     /** Two jaws close on the matter until it glows, then open to let it out. */
     public static final Diagram CONDENSER = new Diagram("condenser", (g, x, y, progress, ticks) -> {
-        int shut = (int) Math.round(5 * Math.clamp(progress < 0.8 ? (progress - 0.3) / 0.3 : (1 - progress) / 0.2, 0, 1));
+        int shut = (int) Math.round(5 * Maths.clamp(progress < 0.8 ? (progress - 0.3) / 0.3 : (1 - progress) / 0.2, 0, 1));
         if (progress >= 0.3) flow(g, x, y, PALE, 1, ticks, 0, 19, 34, 19);
         flow(g, x, y, PALE, share(progress, 0.8, 1) * 0.99, ticks, 57, 19, 91, 19);
         if (progress >= 0.6) {

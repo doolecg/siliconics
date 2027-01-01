@@ -446,7 +446,7 @@ public class Computer extends NetDevice implements Slots {
 
     @Override public void save(ValueOutput out) {
         super.save(out);
-        ContainerHelper.saveAllItems(out.tag(), items, true, out.registries());
+        ContainerHelper.saveAllItems(out.tag(), items, true);
         out.putBoolean("switched", switched);
         out.putInt("priority", priority);
         out.putInt("take", take);
@@ -458,7 +458,7 @@ public class Computer extends NetDevice implements Slots {
     @Override public void load(ValueInput in) {
         super.load(in);
         items.clear();
-        ContainerHelper.loadAllItems(in.tag(), items, in.registries());
+        ContainerHelper.loadAllItems(in.tag(), items);
         switched = in.getBooleanOr("switched", true);
         priority = in.getIntOr("priority", 0);
         take = in.getIntOr("take", 0);

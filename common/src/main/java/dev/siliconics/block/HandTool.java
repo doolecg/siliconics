@@ -1,5 +1,7 @@
 package dev.siliconics.block;
 
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -17,10 +19,10 @@ public abstract class HandTool extends Item {
     /** Return PASS to let the block react. Runs on both sides. */
     protected abstract InteractionResult apply(ItemStack stack, UseOnContext context);
 
-    /** NeoForge calls this by its name before the block is used. Fabric calls it from its own event. */
+    /** Forge calls this by its name before the block is used. Fabric calls it from its own event. */
     public final InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) { return apply(stack, context); }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         lines.accept(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
     }

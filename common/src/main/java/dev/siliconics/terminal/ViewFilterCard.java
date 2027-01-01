@@ -1,5 +1,6 @@
 package dev.siliconics.terminal;
 
+import org.jspecify.annotations.Nullable;
 import dev.siliconics.mc.Results;
 import net.minecraft.world.InteractionResultHolder;
 import dev.siliconics.Text;
@@ -13,7 +14,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import dev.siliconics.mc.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemContainerContents;
+import dev.siliconics.mc.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
 /** Fitted in a terminal, it limits the list to the kinds of its sample items. */
@@ -66,7 +67,7 @@ public final class ViewFilterCard extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level context, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
         var samples = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().map(ItemStack::copy).toList();
         if (samples.isEmpty()) lines.accept(Text.of("view_card.blank").copy().withStyle(ChatFormatting.GRAY));

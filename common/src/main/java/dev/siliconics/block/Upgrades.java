@@ -32,7 +32,7 @@ public final class Upgrades extends SimpleContainer {
     }
     @Override public void setChanged() { super.setChanged(); changed.run(); }
 
-    private int count(Item module) { return (int) getItems().stream().filter(s -> s.is(module)).count(); }
+    private int count(Item module) { return (int) dev.siliconics.mc.SlotList.items(this).stream().filter(s -> s.is(module)).count(); }
 
     /** How many times faster than without modules. */
     public double speed() { return 10.0 / TENTHS[count(Automation.SPEED_MODULE.get())]; }

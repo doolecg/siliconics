@@ -1,12 +1,14 @@
 plugins {
     `java-library`
-    alias(libs.plugins.moddev)
+    alias(libs.plugins.legacyforge)
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    neoFormVersion = libs.versions.neoform.get()
+legacyForge {
+    // Stacks get the data methods of newer versions, see dev.siliconics.mc.StackData.
+    interfaceInjectionData.from(file("interfaces.json"))
+    mcpVersion = libs.versions.minecraft.get()
     parchment {
         minecraftVersion = libs.versions.parchment.minecraft.get()
         mappingsVersion = libs.versions.parchment.asProvider().get()
@@ -20,7 +22,7 @@ repositories {
 
 dependencies {
     api(project(":core"))
-    compileOnly(libs.jei.common.api)
+    "modCompileOnly"(libs.jei.common.api)
     compileOnly(libs.jspecify)
 }
 
@@ -33,7 +35,7 @@ tasks.processResources {
     from(rootProject.file("textures/part")) { into("$textures/block/part") }
     from(rootProject.file("textures/item")) { into("$textures/item") }
     from(rootProject.file("textures/gui")) { into("$textures/gui") }
-    // 1.21.1 finds armour layers by material name under models/armor.
+    // 1.20.1 finds armour layers by material name under models/armor.
     from(rootProject.file("textures/entity/clean_suit.png")) {
         into("$textures/models/armor")
         rename { "clean_suit_layer_1.png" }

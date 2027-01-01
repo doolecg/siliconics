@@ -35,7 +35,7 @@ class SurveyTest {
     @Test void ordersFromTheMiddle() {
         List<int[]> order = new Survey(5, -7, 2).order();
         assertEquals(25, order.size());
-        assertArrayEquals(new int[] {5, -7}, order.getFirst());
+        assertArrayEquals(new int[] {5, -7}, order.get(0));
         Set<List<Integer>> seen = new HashSet<>();
         int last = 0;
         for (int[] c : order) {
