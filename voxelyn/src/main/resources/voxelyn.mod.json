@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "siliconics",
+  "version": "${version}",
+  "name": "Siliconics",
+  "description": "Storage and automation built from computers, cables and switches. Discord: https://discord.gg/2vVK69Byt2",
+  "authors": ["Dayle Frost"],
+  "side": "both",
+  "entrypoints": {
+    "main": "dev.siliconics.voxelyn.SiliconicsVoxelyn",
+    "client": "dev.siliconics.voxelyn.client.SiliconicsVoxelynClient",
+    "gametest": "dev.siliconics.test.VoxelynTests"
+  },
+  "fabricEntrypoints": {
+    "jei_mod_plugin": [
+      "dev.siliconics.neoforge.compat.SiliconicsJei",
+      "dev.siliconics.neoforge.compat.LithographyJei",
+      "dev.siliconics.neoforge.compat.RecoveryJei"
+    ],
+    "jade": "dev.siliconics.neoforge.compat.SiliconicsJade"
+  },
+  "depends": { "voxelyn": ">=0.1.18", "minecraft": "26.4.1" }
+}
