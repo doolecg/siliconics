@@ -29,6 +29,7 @@ dependencies {
     compileOnly(libs.jade)
     compileOnly(libs.curios)
     compileOnly(libs.ae2)
+    compileOnly(libs.pipez)
     if (optionalMods) {
         runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jei.config)
@@ -36,6 +37,9 @@ dependencies {
         runtimeOnly(libs.curios)
         runtimeOnly(libs.ae2)
         runtimeOnly(libs.guideme)
+        runtimeOnly(libs.sophisticated.storage)
+        runtimeOnly(libs.sophisticated.core)
+        runtimeOnly(libs.pipez)
     }
 }
 

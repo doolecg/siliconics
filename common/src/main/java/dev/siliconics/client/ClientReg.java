@@ -70,6 +70,8 @@ public final class ClientReg {
         @Override public BlockStateModelPart get() { return baked.get(); }
     }
     public static final List<Loose> LOOSE = new ArrayList<>();
+    /** The tints of a loose model. Empty where the loader keeps the shade of each corner in the model itself. */
+    public static int[] shades = {};
     /** Has to be called before the loader reads models. */
     public static Loose loose(Identifier id) { Loose l = new Loose(id); LOOSE.add(l); return l; }
 

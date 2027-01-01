@@ -6,10 +6,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.siliconics.Hooks;
 import dev.siliconics.Text;
 import dev.siliconics.far.MessageLinks;
+import dev.siliconics.platform.Platform;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -28,14 +28,14 @@ final class CommsCommands {
     static void register() { Hooks.COMMANDS.add(CommsCommands::commands); }
 
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("siliconics").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).then(Commands.literal("comms")
-                .then(Commands.literal("announce").then(Commands.argument("text", StringArgument.greedyString()).executes(CommsCommands::announce)))
-                .then(Commands.literal("mute").then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> mute(c, 0))
+        dispatcher.register(Commands.literal("siliconics").requires(Platform.GET.seesCommands()).then(Commands.literal("comms")
+                .then(Commands.literal("announce").requires(Platform.GET.mayRun("comms.announce")).then(Commands.argument("text", StringArgument.greedyString()).executes(CommsCommands::announce)))
+                .then(Commands.literal("mute").requires(Platform.GET.mayRun("comms.mute")).then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> mute(c, 0))
                         .then(Commands.argument("minutes", IntegerArgument.integer(1)).executes(c -> mute(c, IntegerArgument.getInteger(c, "minutes"))))))
-                .then(Commands.literal("unmute").then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(CommsCommands::unmute)))
-                .then(Commands.literal("links").executes(c -> links(c.getSource(), null))
+                .then(Commands.literal("unmute").requires(Platform.GET.mayRun("comms.mute")).then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(CommsCommands::unmute)))
+                .then(Commands.literal("links").requires(Platform.GET.mayRun("comms.links")).executes(c -> links(c.getSource(), null))
                         .then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> links(c.getSource(), players(c).iterator().next()))))
-                .then(Commands.literal("cut").then(Commands.argument("link", IntegerArgument.integer(1)).executes(CommsCommands::cut)))));
+                .then(Commands.literal("cut").requires(Platform.GET.mayRun("comms.cut")).then(Commands.argument("link", IntegerArgument.integer(1)).executes(CommsCommands::cut)))));
     }
 
     private static Collection<NameAndId> players(CommandContext<CommandSourceStack> c) throws CommandSyntaxException { return GameProfileArgument.getGameProfiles(c, "player"); }

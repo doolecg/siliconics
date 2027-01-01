@@ -5,7 +5,11 @@ import java.util.ServiceLoader;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
@@ -63,6 +67,9 @@ public interface Platform {
     /** The version of a loaded mod, or of the game itself as {@code minecraft}. */
     String version(String id);
 
+    /** Whether the game writes saved data to a new file and then swaps it for the old one. Where it writes over the old file, a crash can leave half of one. */
+    default boolean swapsSavedData() { return true; }
+
     boolean holdsResources(Level level, BlockEntity entity);
     BlockState applyCoverItem(Level level, BlockEntity entity, ItemStack stack);
 
@@ -99,6 +106,11 @@ public interface Platform {
 
     /** Keeps the game from asking whether this world is safe to open. It asks once for every world with a dimension from a mod. */
     void trust(MinecraftServer server);
+
+    /** Who may use one of the commands under {@code /siliconics}, such as {@code comms.mute}: operators, unless the loader lets the owner of a server choose. */
+    default Predicate<CommandSourceStack> mayRun(String command) { return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS); }
+    /** Who sees the word {@code /siliconics} that those commands stand under. */
+    default Predicate<CommandSourceStack> seesCommands() { return Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS); }
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

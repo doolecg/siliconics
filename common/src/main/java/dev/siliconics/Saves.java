@@ -5,21 +5,34 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
+import dev.siliconics.platform.Platform;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -35,6 +48,9 @@ import org.jspecify.annotations.Nullable;
  * How the mod writes what it keeps with a world, and reads it back. Every file and every block entity says which format
  * it has and which version of the game wrote it. A file that cannot be read is copied, left as it is and never written
  * again, because the game would otherwise start it empty and save that over what the player had.
+ *
+ * <p>Where the game writes over the old file, a server that is killed in that moment leaves half a file. There the mod
+ * keeps a spare of each file, which is always whole, and reads that one when the file itself was cut off.
  */
 public final class Saves {
     private Saves() {}
@@ -57,6 +73,8 @@ public final class Saves {
         private @Nullable String refusal;
         private List<String> skipped = List.of();
         private boolean read, settled;
+        /** Where its spare is kept, or null where none is. */
+        private @Nullable Path spare;
 
         /** Whether the file could not be read. What is here is then empty and must not be used as the state of the world. */
         public final boolean refused() { return refusal != null; }
@@ -156,12 +174,39 @@ public final class Saves {
     }
 
     // ------------------------------------------------------------------ files
+    /** What the spare of a file holds. Never marked as changed, so the game itself does not write one. */
+    private static final class Spare<T extends Data> extends SavedData {
+        final @Nullable T data;
+        Spare(@Nullable T data) { this.data = data; }
+    }
+
+    private static final boolean SPARES = !Platform.GET.swapsSavedData();
+    /** Ends when every spare asked for until now is on disk. */
+    private static CompletableFuture<?> spares = CompletableFuture.completedFuture(null);
+
+    /** Ends when a save has reached the disk, and the spares of what it wrote as well. */
+    public static CompletableFuture<?> whole(CompletableFuture<?> save) { return SPARES ? CompletableFuture.allOf(save, spares) : save; }
+
+    static void register() { Hooks.SERVER_STOPPED.add(server -> spares.join()); }
+
+    /** Puts a file in place in one step, so that there is a whole one at any moment. */
+    private static void put(Path file, byte[] bytes) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path fresh = file.resolveSibling(file.getFileName() + ".new");
+        try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+            for (ByteBuffer left = ByteBuffer.wrap(bytes); left.hasRemaining();) out.write(left);
+            out.force(true);
+        }
+        Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
     public static final class File<T extends Data> {
         private final Identifier id;
         private final Supplier<T> fresh;
         private final Codec<T> codec;
         private final Step[] steps;
         private final SavedDataType<T> type;
+        private final SavedDataType<Spare<T>> spareType;
         private boolean halts = true;
 
         private File(Identifier id, Supplier<T> fresh, Codec<T> codec, Step[] steps) {
@@ -169,7 +214,9 @@ public final class Saves {
             this.fresh = fresh;
             this.codec = codec;
             this.steps = steps;
-            type = new SavedDataType<>(id, fresh, new Versioned(), null);
+            Codec<T> versioned = new Versioned();
+            type = new SavedDataType<>(id, fresh, versioned, null);
+            spareType = new SavedDataType<>(id.withPrefix("spare/"), () -> new Spare<>(null), versioned.xmap(Spare::new, s -> s.data), null);
         }
 
         private int format() { return steps.length + 1; }
@@ -183,31 +230,74 @@ public final class Saves {
         public T of(MinecraftServer server) {
             SavedDataStorage files = server.overworld().getDataStorage();
             T data = files.computeIfAbsent(type);
-            if (!((Data) data).settled) settle(data, files, folder(server));
-            return data;
+            return ((Data) data).settled ? data : settle(data, files, folder(server));
         }
 
         /** @param folder where this storage keeps its files, or null if that is not known: a bad file is then not copied */
         public T of(SavedDataStorage files, @Nullable Path folder) {
             T data = files.computeIfAbsent(type);
-            settle(data, files, folder);
-            return data;
+            return ((Data) data).settled ? data : settle(data, files, folder);
         }
 
         /** The data if there is a file for it. */
         public @Nullable T find(SavedDataStorage files, @Nullable Path folder) {
-            T data = files.get(type);
-            if (data != null) settle(data, files, folder);
-            return data;
+            // A file that cannot be opened is not the same as none: it has a spare, or it must be refused.
+            return files.get(type) == null && (folder == null || !Files.exists(path(id, folder))) ? null : of(files, folder);
         }
 
         /** Runs once for each load, on the thread that loaded and before anything can be saved. */
-        private void settle(Data data, SavedDataStorage files, @Nullable Path folder) {
-            if (data.settled) return;
-            data.settled = true;
-            Path file = folder == null ? null : id.withSuffix(".dat").resolveAgainst(folder);
+        private T settle(T loaded, SavedDataStorage files, @Nullable Path folder) {
+            Path file = folder == null ? null : path(id, folder);
             // The game makes a new one when it cannot open a file at all, and would write that over the file.
-            if (!data.read && file != null && Files.exists(file)) data.refuse("it is damaged and cannot be opened");
+            boolean damaged = !((Data) loaded).read && file != null && Files.exists(file);
+            Spare<T> spare = damaged && SPARES ? files.get(spareType) : null;
+            T out = spare == null ? loaded : spare.data;
+            Data data = out;
+            data.settled = true;
+            if (spare != null) {
+                Path cut = keep(file);
+                files.set(type, out);
+                Siliconics.LOG.warn("The saved data {} was cut off while it was written. Its spare from the last whole save is used instead.{}", id, cut == null ? "" : " What was left of it is kept as " + cut.getFileName() + ".");
+            } else if (damaged) {
+                data.refuse("it is damaged and cannot be opened");
+            }
+            if (SPARES && file != null && data.refusal == null) {
+                data.spare = path(spareType.id(), folder);
+                if (spare == null && data.read) match(file, data.spare);
+            }
+            report(data, files, file);
+            return out;
+        }
+
+        private static Path path(Identifier id, Path folder) { return id.withSuffix(".dat").resolveAgainst(folder); }
+
+        /** A world from before there were spares has none, and one that was played on another loader has an old one. */
+        private void match(Path file, Path spare) {
+            try {
+                byte[] now = Files.readAllBytes(file);
+                if (!Files.exists(spare) || !Arrays.equals(now, Files.readAllBytes(spare))) put(spare, now);
+            } catch (IOException e) {
+                Siliconics.LOG.error("Could not make a spare of the saved data {}", id, e);
+            }
+        }
+
+        /** Writes the spare of what the game is about to write. */
+        private void spare(Path file, Tag body) {
+            CompoundTag root = new CompoundTag();
+            root.put("data", body);
+            NbtUtils.addCurrentDataVersion(root);
+            spares = spares.thenRunAsync(() -> {
+                try {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    NbtIo.writeCompressed(root, out);
+                    put(file, out.toByteArray());
+                } catch (IOException | RuntimeException e) {
+                    Siliconics.LOG.error("Could not write the spare of the saved data {}", id, e);
+                }
+            }, Util.ioPool());
+        }
+
+        private void report(Data data, SavedDataStorage files, @Nullable Path file) {
             if (data.refusal == null && data.skipped.isEmpty()) return;
             Path copy = file == null ? null : keep(file);
             String kept = copy == null ? "No copy was made." : "A copy is kept as " + copy.getFileName() + ".";
@@ -225,8 +315,11 @@ public final class Saves {
         /** The form in the file: the format, the version of the game, and the data itself. */
         private final class Versioned implements Codec<T> {
             @Override public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix) {
-                return codec.encodeStart(ops, input).flatMap(body -> ops.mapBuilder()
+                DataResult<O> out = codec.encodeStart(ops, input).flatMap(body -> ops.mapBuilder()
                         .add(FORMAT, ops.createInt(format())).add(GAME, ops.createInt(currentGame())).add(BODY, body).build(prefix));
+                Path spare = ((Data) input).spare;
+                if (spare != null) out.ifSuccess(written -> { if (written instanceof Tag tag) spare(spare, tag); });
+                return out;
             }
 
             @Override public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input) {

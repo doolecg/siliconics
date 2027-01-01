@@ -35,6 +35,9 @@ public interface ResourcePort {
     /** What a {@link #foreign} port reads, equal for two ports into one network, which would otherwise count it twice. Null if it cannot tell. */
     default @Nullable Object source() { return null; }
 
+    /** Stays the same for as long as what this port holds does, or -1 if it cannot tell. Only for comparing with an earlier answer of the same port. */
+    default long version() { return -1; }
+
     default long count(ResKey key) {
         long[] n = {0};
         each((k, amount) -> { if (k.equals(key)) n[0] += amount; });

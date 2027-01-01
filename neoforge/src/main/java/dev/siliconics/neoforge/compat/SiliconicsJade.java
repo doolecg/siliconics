@@ -5,6 +5,7 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.cable.CableBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.overlay.Overlays;
+import dev.siliconics.platform.Platform;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -64,9 +65,9 @@ public final class SiliconicsJade implements IWailaPlugin {
         @Override public Identifier getUid() { return ID; }
     }
 
-    /** Jade draws its own energy bar for any block that holds FE, so the line with the same numbers is left out. */
+    /** Jade draws its own energy bar on NeoForge for any block that holds FE, so the line with the same numbers is left out. */
     private static boolean energy(Component line) {
-        return line.getContents() instanceof TranslatableContents words && words.getKey().equals("siliconics.machine.energy");
+        return Platform.GET.modLoaded("neoforge") && line.getContents() instanceof TranslatableContents words && words.getKey().equals("siliconics.machine.energy");
     }
 
     @Override public void register(IWailaCommonRegistration registration) { registration.registerBlockDataProvider(new Server(), Block.class); }

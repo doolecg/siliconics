@@ -68,6 +68,7 @@ public final class ReactorEntity extends CoreEntity implements Slots, WorldlyCon
             if (commit) flow.out(n);
             return n;
         }
+        @Override public Runnable undo() { return energy.undo(); }
     };
     private final NetDevice device = new Core() {
         @Override public @Nullable EnergyPort source() { return whole() ? outlet : null; }

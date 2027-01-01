@@ -51,7 +51,6 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
     private static final Look LAMPS = Look.of("tunnel_outer", ""), LAMPS_TEAL = Look.of("tunnel_outer", "_teal"), PLASMA = Look.of("reactor_light", "");
     /** Beyond this many blocks the dust is too small to be seen. */
     private static final double DUST = 48;
-    private static final int[] NO_TINT = {};
 
     private static ClientReg.Loose loose(String name) { return ClientReg.loose(Siliconics.id("block/whole/" + name)); }
 
@@ -197,7 +196,7 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
         pose.pushPose();
         pose.translate(x, y, z);
         pose.rotateDegrees(axis, degrees % 360);
-        if (body != null) out.submitBlockModel(pose, Sheets.cutoutBlockItemSheet(), List.of(body.get()), NO_TINT, light, OverlayTexture.NO_OVERLAY, 0);
+        if (body != null) out.submitBlockModel(pose, Sheets.cutoutBlockItemSheet(), List.of(body.get()), ClientReg.shades, light, OverlayTexture.NO_OVERLAY, 0);
         if (glow != null) glow(pose, out, up, glow, bright);
         pose.popPose();
     }

@@ -102,6 +102,7 @@ public final class BankEntity extends EnergyStore implements Audible {
             }
             @Override public long extract(long amount, boolean commit) { return pool().extract(amount, commit, false); }
             @Override public Held held() { return pool().held; }
+            @Override public Runnable undo() { return pool().undo(); }
         };
     }
 

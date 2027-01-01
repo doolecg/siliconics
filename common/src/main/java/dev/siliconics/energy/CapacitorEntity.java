@@ -43,6 +43,7 @@ public final class CapacitorEntity extends EnergyStore implements Audible {
             if (commit) flow.out(n);
             return n;
         }
+        @Override public Runnable undo() { return energy.undo(); }
     };
     private final NetDevice device = new GridCell() {
 

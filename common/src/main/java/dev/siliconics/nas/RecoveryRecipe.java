@@ -50,7 +50,8 @@ public record RecoveryRecipe(Ingredient input, List<Material> materials, List<Re
 
     /** The recipes the server sent, which is all a client knows of them. */
     private static volatile Collection<RecipeHolder<RecoveryRecipe>> received = List.of();
-    public static void received(RecipeMap map) { received = map.byType(NasFeature.RECOVERY.get()); }
+    public static void received(RecipeMap map) { received(map.byType(NasFeature.RECOVERY.get())); }
+    public static void received(Collection<RecipeHolder<RecoveryRecipe>> all) { received = all; }
     public static Collection<RecipeHolder<RecoveryRecipe>> received() { return received; }
 
     public boolean repairs() { return results.isEmpty(); }

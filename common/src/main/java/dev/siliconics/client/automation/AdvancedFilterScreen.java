@@ -1,5 +1,6 @@
 package dev.siliconics.client.automation;
 
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.UnknownItem;
@@ -107,7 +108,8 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         if (!now.isEmpty()) offer();
     }
     private void offer() {
-        ResKey holds = Platform.GET.fluidIn(minecraft.player.registryAccess(), offered);
+        ResKey holds = Keys.marked(offered);
+        if (holds == null) holds = Platform.GET.fluidIn(minecraft.player.registryAccess(), offered);
         suggest = Suggest.example(offered, holds == null ? null : Keys.fluid(holds), this::add, font, name.getX(), name.getY() - 1, name.getBottom() + 1, width - 2, height - 2);
     }
 
@@ -148,12 +150,12 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
             Keys keys = Keys.in(minecraft.player.registryAccess());
             Component name = FilterItem.name(keys, l);
             if (!l.keys().isEmpty()) return new Look(keys.shown(l.keys().getFirst()), name, Text.of(l.keys().getFirst().kind() == ResKey.Kind.ITEM ? "filter.item" : "filter.fluid"), Component.empty());
-            return new Look(first(l), name, Text.of(l.mod() ? "filter.mod" : "filter.tag"), Suggest.count(l.text()));
+            return new Look(first(keys, l), name, Text.of(l.mod() ? "filter.mod" : "filter.tag"), Suggest.count(l.text()));
         });
     }
     /** How wide a name may be before the word for its kind. */
     private int room(Look look) { return RULE_X - 2 * Layout.GAP - font.width(look.kind) - NAME_X; }
-    private static ItemStack first(Filter.Line line) {
+    private static ItemStack first(Keys keys, Filter.Line line) {
         if (line.mod()) {
             String mod = line.text().substring(1);
             return BuiltInRegistries.ITEM.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(mod) && !(i instanceof UnknownItem)).map(ItemStack::new).filter(s -> !s.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
@@ -162,7 +164,7 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
         if (id == null) return ItemStack.EMPTY;
         var items = BuiltInRegistries.ITEM.get(TagKey.create(Registries.ITEM, id));
         if (items.isPresent() && items.get().size() > 0) return new ItemStack(items.get().get(0).value());
-        return BuiltInRegistries.FLUID.get(TagKey.create(Registries.FLUID, id)).flatMap(t -> t.stream().flatMap(f -> BuiltInRegistries.ITEM.getOptional(f.value().getBucket()).stream()).map(ItemStack::new).filter(s -> !s.isEmpty()).findFirst()).orElse(ItemStack.EMPTY);
+        return BuiltInRegistries.FLUID.get(TagKey.create(Registries.FLUID, id)).flatMap(t -> t.stream().findFirst()).map(f -> keys.shown(ResKey.fluid(BuiltInRegistries.FLUID.getKey(f.value()).toString()))).orElse(ItemStack.EMPTY);
     }
 
     @Override protected void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -175,7 +177,7 @@ final class AdvancedFilterScreen extends SyncedScreen<FilterMenu> {
             int y = INNER_Y + i * FilterMenu.ROW;
             Look look = look(line);
             if (over(INNER_X, y, INNER_W, FilterMenu.ROW)) g.fill(INNER_X, y, INNER_X + INNER_W, y + FilterMenu.ROW, Theme.PLATE);
-            if (!look.icon.isEmpty()) g.fakeItem(look.icon, INNER_X + 2, y);
+            if (!look.icon.isEmpty() && !FluidPicture.marked(g, look.icon, INNER_X + 2, y)) g.fakeItem(look.icon, INNER_X + 2, y);
             Theme.textRight(g, font, look.kind, RULE_X - Layout.GAP, y + 4, Theme.MUTED);
             Theme.text(g, font, Theme.fit(font, look.name, room(look)), NAME_X, y + 4, Theme.TEXT);
         }

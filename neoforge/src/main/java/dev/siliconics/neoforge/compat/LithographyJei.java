@@ -5,6 +5,8 @@ import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.making.Making;
+import java.util.Collection;
+import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -13,6 +15,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
@@ -38,8 +41,16 @@ public final class LithographyJei implements IModPlugin {
         registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
     }
 
+    private static Collection<RecipeHolder<LithographyRecipe>> shown = List.of();
     @Override public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(type(), LithographyRecipe.received().stream().toList());
+        shown = LithographyRecipe.received();
+        registration.addRecipes(type(), List.copyOf(shown));
+    }
+    /** Adds the recipes that were not here yet when JEI asked. */
+    static void arrived(IRecipeManager recipes) {
+        List<RecipeHolder<LithographyRecipe>> late = LithographyRecipe.received().stream().filter(r -> !shown.contains(r)).toList();
+        shown = LithographyRecipe.received();
+        if (!late.isEmpty()) recipes.addRecipes(type(), late);
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {

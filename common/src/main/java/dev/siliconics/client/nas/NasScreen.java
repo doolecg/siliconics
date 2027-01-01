@@ -122,7 +122,9 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
     }
 
-    /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index < menu.bays ? List.of(Text.of("nas.empty_bay")) : List.of(); }
+
+    /** Puts "Click to eject" on the drives in the bays. */
     @Override protected void updateSlotWidgets() {
         SlotWidget.TooltipProvider other = SlotWidget.defaultTooltip(minecraft);
         SlotWidget.TooltipProvider inBay = new SlotWidget.TooltipProvider() {
@@ -131,7 +133,6 @@ final class NasScreen extends SyncedScreen<NasMenu> {
                 lines.add(Text.of("nas.eject"));
                 return Tooltip.createForItem(lines, contents);
             }
-            @Override public Tooltip forEmptySlot(Slot slot) { return Tooltip.create(Text.of("nas.empty_bay")); }
         };
         List<SlotWidget> widgets = new ArrayList<>();
         for (Slot slot : menu.slots) widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, slot.index < menu.bays ? inBay : other));

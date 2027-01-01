@@ -25,6 +25,9 @@ final class PlateStore implements Store {
     private @Nullable Map<ResKey, Long> known;
     /** Whether {@link #known} came from another mod's network, which its block may have left since. */
     private boolean knownForeign;
+    /** What was read last, and how it stood then. While neither changes there is nothing new to read. */
+    private @Nullable ResourcePort seen;
+    private long seenVersion = -1;
 
     PlateStore(CardRun card, PortPlate plate, Supplier<@Nullable ResourcePort> port, long opsPerTick) {
         this.card = card;
@@ -103,6 +106,8 @@ final class PlateStore implements Store {
     private Map<ResKey, Long> scan() {
         Map<ResKey, Long> out = new HashMap<>();
         ResourcePort at = at();
+        seen = at;
+        seenVersion = at == null ? -1 : at.version();
         if (at != null) at.each((key, n) -> out.merge(key, n, Long::sum));
         knownForeign = at != null && at.foreign();
         return out;
@@ -111,6 +116,10 @@ final class PlateStore implements Store {
     /** Tells the network what changed without it. Returns true if anything did. */
     boolean rescan(Network network) {
         if (known == null) return false;
+        if (seenVersion != -1) {
+            ResourcePort at = at();
+            if (at != null && at == seen && at.version() == seenVersion) return false;
+        }
         Map<ResKey, Long> now = scan();
         Map<ResKey, Long> gone = known;
         known = now;

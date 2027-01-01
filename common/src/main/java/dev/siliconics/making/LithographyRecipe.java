@@ -83,7 +83,8 @@ public record LithographyRecipe(Portion input, Optional<Portion> second, Holder<
     private static Collection<RecipeHolder<?>> seen;
     private static List<RecipeHolder<LithographyRecipe>> found = List.of();
 
-    public static void received(RecipeMap map) { received = map.byType(Making.RECIPE_TYPE.get()); }
+    public static void received(RecipeMap map) { received(map.byType(Making.RECIPE_TYPE.get())); }
+    public static void received(Collection<RecipeHolder<LithographyRecipe>> all) { received = all; }
     public static Collection<RecipeHolder<LithographyRecipe>> received() { return received; }
 
     /** Every lithography recipe known on this side. */

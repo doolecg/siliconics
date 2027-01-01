@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.chat.Component;
@@ -540,10 +541,12 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     @Override public int getMaxStackSize() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return level != null && fits(level.registryAccess(), slot, stack); }
+    /** What each slot takes, also for the client, which has no container behind its slots. */
+    static boolean fits(HolderLookup.Provider registries, int slot, ItemStack stack) {
         if (slot == QPU) return stack.is(Quantum.QPU.get());
         if (slot >= WORLDS) return stack.is(Pockets.DISK.get());
-        PartSpec part = level == null ? null : Part.of(level.registryAccess(), stack);
+        PartSpec part = Part.of(registries, stack);
         return part != null && part.type() == PartType.DRIVE && part.stat("cold") > 0;
     }
     @Override public void clearContent() { items.clear(); changedContents(); }

@@ -36,6 +36,7 @@ final class Features {
         SyncedMenu.register();
         dev.siliconics.sound.Sounds.register();
         Updates.register();
+        Saves.register();
         Networks.register();
         UnknownItem.register();
         Profile.register();

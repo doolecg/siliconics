@@ -1,5 +1,6 @@
 package dev.siliconics.client.security;
 
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.Theme;
@@ -76,8 +77,7 @@ final class HackScreen extends SyncedScreen<HackMenu> {
         for (int i = 0; i < menu.entries.size(); i++) {
             HackMenu.Entry e = menu.entries.get(i);
             int x = LEFT + i % COLUMNS * 18 + 1, y = TOP + i / COLUMNS * 18 + 1;
-            // A fluid has no item to show, so its slot carries only the amount.
-            if (!e.icon().isEmpty()) g.item(e.icon(), x, y);
+            if (!e.icon().isEmpty()) FluidPicture.item(g, e.icon(), x, y);
             Theme.slotCount(g, font, Text.brief(e.amount()), x - 1, y - 1, Theme.TEXT);
         }
         if (menu.pages > 1) g.centeredText(font, Text.of("hack.page", menu.page + 1, menu.pages), imageWidth / 2, PAGE_Y + 3, Theme.TEXT);

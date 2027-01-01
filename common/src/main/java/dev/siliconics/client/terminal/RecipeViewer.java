@@ -6,6 +6,10 @@ import org.jspecify.annotations.Nullable;
 public interface RecipeViewer {
     String search();
     void search(String text);
+    /** Call when the server's recipes came after the viewer had asked for them, which depends on the loader. */
+    void recipesArrived();
+    /** Whether the cursor is in one of the viewer's own text boxes, where a key is a letter. */
+    boolean typing();
 
     /** Holds the viewer while it is running. */
     final class Slot {

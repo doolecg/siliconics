@@ -3,10 +3,10 @@ package dev.siliconics.network;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.siliconics.Hooks;
 import dev.siliconics.Text;
+import dev.siliconics.platform.Platform;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -20,8 +20,8 @@ public final class Profile {
     public static void register() { Hooks.COMMANDS.add(Profile::commands); }
 
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("siliconics").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("profile").executes(c -> show(c.getSource()))));
+        dispatcher.register(Commands.literal("siliconics").requires(Platform.GET.seesCommands())
+                .then(Commands.literal("profile").requires(Platform.GET.mayRun("profile")).executes(c -> show(c.getSource()))));
     }
 
     private static int show(CommandSourceStack source) {

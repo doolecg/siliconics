@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.cron.Task;
@@ -106,7 +107,7 @@ final class JobFlow {
             Theme.draw(g, on ? "button_active" : b == onBox ? "button_hover" : "button_normal", b.x, b.y, W, H);
             g.item(b.step == null ? JobWords.icon(task.when()) : JobWords.icon(b.step), b.x + 3, b.y + 3);
             ItemStack thing = b.step == null ? ItemStack.EMPTY : JobWords.thing(b.step);
-            if (!thing.isEmpty()) g.item(thing, b.x + W - 19, b.y + 3);
+            if (!thing.isEmpty()) FluidPicture.item(g, thing, b.x + W - 19, b.y + 3);
             int room = W - 24 - (thing.isEmpty() ? 4 : 21);
             Component title = b.step == null ? JobWords.title(task.when()) : JobWords.title(b.step), detail = b.step == null ? JobWords.detail(task.when()) : JobWords.detail(b.step);
             boolean one = detail.getString().isEmpty();

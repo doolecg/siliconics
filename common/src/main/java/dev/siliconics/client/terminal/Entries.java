@@ -3,6 +3,7 @@ package dev.siliconics.client.terminal;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.UnknownItem;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.storage.Drive;
@@ -15,10 +16,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
 
 /** How keys look on the client: their pictures, names and the words a search can find them by. */
 final class Entries {
@@ -35,17 +34,14 @@ final class Entries {
         return !unknown(key) ? keys().name(key) : Text.of(key.kind() == ResKey.Kind.ITEM ? "terminal.unknown_item" : "terminal.unknown_fluid", key.id());
     }
 
-    /** The stack drawn for a key. A fluid is shown as its bucket. Empty if there is no picture. */
+    /** The stack that {@link FluidPicture} draws for a key. Empty if there is no picture. */
     static ItemStack icon(ResKey key) {
-        if (key.kind() == ResKey.Kind.ITEM && unknown(key)) return UnknownItem.of(key);
-        Fluid fluid = Keys.fluid(key);
-        if (fluid == null) return keys().stack(key, 1);
-        return BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        return key.kind() == ResKey.Kind.ITEM && unknown(key) ? UnknownItem.of(key) : keys().shown(key);
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, ResKey key, int x, int y) {
         ItemStack icon = icon(key);
-        if (!icon.isEmpty()) g.item(icon, x, y);
+        if (!icon.isEmpty()) FluidPicture.item(g, icon, x, y);
         else Theme.text(g, font, Component.literal(name(key).getString(1)), x + 5, y + 4, Theme.TEXT);
     }
 
@@ -53,6 +49,13 @@ final class Entries {
     static String amount(ResKey key, long count) {
         boolean item = key.kind() == ResKey.Kind.ITEM;
         return (count >= Drive.ENDLESS ? Text.brief(count) : item ? Text.count(count) : Text.number(count / 1_000.0)) + (item ? "" : " B");
+    }
+
+    /** A sample's amount on its slot, which has room for few letters: items, or buckets and thousandths of one. */
+    static String slotAmount(boolean fluid, long amount) {
+        if (!fluid) return Text.brief(amount);
+        if (amount < 1_000) return amount + "mB";
+        return (amount < 100_000 ? Text.number(amount / 100 / 10.0) : Text.brief(amount / 1_000)) + "B";
     }
 
     /** One entry of the list, with the text a search looks at. The tooltip is only built if a search asks for it. */
@@ -74,7 +77,7 @@ final class Entries {
 
         void draw(GuiGraphicsExtractor g, Font font, int x, int y) {
             ItemStack stack = icon();
-            if (!stack.isEmpty()) g.item(stack, x, y);
+            if (!stack.isEmpty()) FluidPicture.item(g, stack, x, y);
             else {
                 if (letter == null) letter = Component.literal(Entries.name(key()).getString(1));
                 Theme.text(g, font, letter, x + 5, y + 4, Theme.TEXT);

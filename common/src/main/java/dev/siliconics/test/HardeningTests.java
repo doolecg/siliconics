@@ -32,6 +32,7 @@ import dev.siliconics.network.Network;
 import dev.siliconics.network.Networks;
 import dev.siliconics.network.RunInfo;
 import dev.siliconics.network.Storage;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -239,6 +240,30 @@ final class HardeningTests {
     /** The data folder of the world, where a server that starts again finds the drives. */
     private static java.nio.file.Path dataFolder(GameTestHelper h) { return dev.siliconics.Saves.folder(h.getLevel().getServer()); }
 
+    /** The data folder as a server would find it that was killed now. The game may be writing in the real one at this moment. */
+    private static java.nio.file.Path killed(GameTestHelper h) {
+        java.nio.file.Path from = dataFolder(h).resolve(dev.siliconics.Siliconics.ID), to = h.getLevel().getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("siliconics_tests/killed");
+        try {
+            if (Files.exists(to)) try (var old = Files.walk(to)) { for (var p : old.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(p); }
+            List<java.nio.file.Path> all;
+            try (var now = Files.walk(from)) { all = now.filter(Files::isRegularFile).toList(); }
+            // The spares last: each is whole, and none is older than what is left of its file.
+            for (boolean spares : new boolean[] {false, true}) for (var p : all) {
+                if (from.relativize(p).startsWith("spare") != spares || p.toString().endsWith(".new")) continue;
+                var copy = to.resolve(dev.siliconics.Siliconics.ID).resolve(from.relativize(p).toString());
+                Files.createDirectories(copy.getParent());
+                try {
+                    Files.copy(p, copy);
+                } catch (java.nio.file.NoSuchFileException e) {
+                    // A file that was only there while another was being swapped.
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return to;
+    }
+
     /** How many of an item a barrel holds in the copy of its chunk that would be read after a kill, or -1 if the barrel is not in it. */
     private static long onDisk(GameTestHelper h, Bench b, BlockPos barrel, ResKey key) {
         BlockPos at = h.absolutePos(barrel);
@@ -294,6 +319,8 @@ final class HardeningTests {
             b.energy(tower.at);
             b.energy(HUB.offset(5, 0, 5));
             if (began[0] == 0) {
+                // A new drive is only written once something changes on a drive. In the whole suite another test sees to that.
+                if (h.getTick() % 50 == 20) b.network(c).insert(null, 0, b.key(new ItemStack(Items.DIRT)), 1, true);
                 if (onDisk(h, b, from.at, key) != total || onDisk(h, b, to.at, key) != 0) return;
                 if (Storage.of(new SavedDataStorage(dataFolder(h), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
                 plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
@@ -305,12 +332,14 @@ final class HardeningTests {
             long inDrive = b.networks().storage().vault().drive(id).count(key), inBarrels = held(left, b, key) + held(right, b, key);
             b.same(inDrive + inBarrels, total, "items in the running world at tick " + h.getTick());
             long barrels = onDisk(h, b, from.at, key) + onDisk(h, b, to.at, key);
-            var files = new SavedDataStorage(dataFolder(h), server.getFixerUpper(), h.getLevel().registryAccess());
-            var drive = Storage.of(files, dataFolder(h), Storage.savedAt(server)).vault().drive(id);
+            var folder = killed(h);
+            var files = new SavedDataStorage(folder, server.getFixerUpper(), h.getLevel().registryAccess());
+            var drive = Storage.of(files, folder, Storage.savedAt(server)).vault().drive(id);
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key) + barrels, total, "items after a kill at tick " + h.getTick() + ", " + barrels + " of them in the barrels");
             checks[0]++;
-            if (barrels != inBarrels) behind[0]++;
+            // Each barrel by itself, because the two together hold as much on disk as in the world while as much goes in as out.
+            if (onDisk(h, b, from.at, key) != held(left, b, key) || onDisk(h, b, to.at, key) != held(right, b, key)) behind[0]++;
         });
         h.runAfterDelay(20, () -> h.succeedWhen(() -> {
             b.check(began[0] > 0 && h.getTick() > began[0] + 600, "still running");

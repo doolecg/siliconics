@@ -185,6 +185,10 @@ final class BankPool {
         if (commit && n > 0) change(-n);
         return n;
     }
+    Runnable undo() {
+        long before = stored;
+        return () -> change(before - stored);
+    }
     private void change(long n) {
         stored += n;
         if (moved) return;

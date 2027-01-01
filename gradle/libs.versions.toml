@@ -9,6 +9,10 @@ jade = "TGzBmrcQ"
 curios = "kSx3HRFK"
 ae2 = "26.4.1-alpha"
 guideme = "26.4.3-alpha"
+# Sophisticated Storage with its core, and Pipez: only the tests use them.
+sophisticated-storage = "MfmLwcDb"
+sophisticated-core = "yYlwSagY"
+pipez = "ZX96i1mS"
 
 [libraries]
 # JEI 32.5.0.15 asks for 0.7.3, which refuses Minecraft 26.4.1.
@@ -23,6 +27,9 @@ jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
 ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
 guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
+sophisticated-storage = { module = "maven.modrinth:sophisticated-storage", version.ref = "sophisticated-storage" }
+sophisticated-core = { module = "maven.modrinth:sophisticated-core", version.ref = "sophisticated-core" }
+pipez = { module = "maven.modrinth:pipez", version.ref = "pipez" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

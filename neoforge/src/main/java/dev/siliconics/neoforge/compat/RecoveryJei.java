@@ -5,6 +5,7 @@ import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.nas.NasFeature;
 import dev.siliconics.nas.RecoveryBenchEntity;
 import dev.siliconics.nas.RecoveryRecipe;
+import java.util.Collection;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -14,6 +15,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.recipe.types.IRecipeType;
@@ -35,7 +37,17 @@ public final class RecoveryJei implements IModPlugin {
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
     }
-    @Override public void registerRecipes(IRecipeRegistration registration) { registration.addRecipes(type(), RecoveryRecipe.received().stream().toList()); }
+    private static Collection<RecipeHolder<RecoveryRecipe>> shown = List.of();
+    @Override public void registerRecipes(IRecipeRegistration registration) {
+        shown = RecoveryRecipe.received();
+        registration.addRecipes(type(), List.copyOf(shown));
+    }
+    /** Adds the recipes that were not here yet when JEI asked. */
+    static void arrived(IRecipeManager recipes) {
+        List<RecipeHolder<RecoveryRecipe>> late = RecoveryRecipe.received().stream().filter(r -> !shown.contains(r)).toList();
+        shown = RecoveryRecipe.received();
+        if (!late.isEmpty()) recipes.addRecipes(type(), late);
+    }
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) { registration.addCraftingStation(type(), NasFeature.BENCH.block().get()); }
 
     private static final class Category implements IRecipeCategory<RecipeHolder<RecoveryRecipe>> {

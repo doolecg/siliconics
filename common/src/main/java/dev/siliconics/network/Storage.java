@@ -405,7 +405,7 @@ public final class Storage extends Saves.Data {
             // Never empty, so that the write returned is the one that ends after everything saved until now.
             setDirty();
             long includes = journal == null ? 0 : journal.seq();
-            CompletableFuture<?> write = files.scheduleSave();
+            CompletableFuture<?> write = Saves.whole(files.scheduleSave());
             if (writing == null) {
                 writing = write;
                 written = includes;

@@ -4,6 +4,7 @@ import dev.siliconics.Text;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CableWall;
 import dev.siliconics.cable.Cables;
+import dev.siliconics.platform.UsedFirst;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -29,14 +30,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** A steel frame for a wall. It is placed like a block, or put round cables that are there already, and a full block then disguises it. */
-public final class CableCover extends BlockItem {
+public final class CableCover extends BlockItem implements UsedFirst {
     CableCover(Properties properties) { super(Cables.BLOCK.get(), properties); }
 
     /** The block is that of the cables, which have items of their own. */
     @Override public void registerBlocks(Map<Block, Item> map, Item item) {}
 
-    /** NeoForge calls this by its name before the block is used. A frame round cables takes the block in the other hand as its look at once. */
-    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+    /** A frame round cables takes the block in the other hand as its look at once. */
+    @Override public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
         if (player == null || !(level.getBlockEntity(context.getClickedPos()) instanceof CableEntity c) || c.framed()) return InteractionResult.PASS;

@@ -9,6 +9,7 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.GraphCodecs;
 import dev.siliconics.network.Networks;
+import dev.siliconics.platform.Platform;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +37,7 @@ final class SaveTests {
         SharedGameTests.add("unknownNamesAreLeftOut", 20, SaveTests::unknownNamesAreLeftOut);
         SharedGameTests.add("unreadableFileIsKept", 20, SaveTests::unreadableFileIsKept);
         SharedGameTests.add("olderSaveIsBroughtUpToDate", 20, SaveTests::olderSaveIsBroughtUpToDate);
+        if (!Platform.GET.swapsSavedData()) SharedGameTests.add("cutOffFileComesBack", 20, SaveTests::cutOffFileComesBack);
     }
 
     /** A file of two formats: the first called its text "words". */
@@ -151,6 +153,43 @@ final class SaveTests {
         note.setDirty();
         files.saveAndJoin();
         b.check(Arrays.equals(Files.readAllBytes(file), before), what + " was written over");
+    }
+
+    /** A server that is killed while the game writes a file leaves half of it, or nothing. */
+    private static void cutOffFileComesBack(GameTestHelper h) {
+        run(h, b -> {
+            Path folder = folder(h, "cut_off"), file = folder.resolve(Note.PATH);
+            for (String text : List.of("one", "two", "three")) {
+                SavedDataStorage files = storage(h, folder);
+                Note note = Note.FILE.of(files, folder);
+                note.text = text;
+                note.setDirty();
+                Saves.whole(files.scheduleSave()).join();
+                b.check(data(file).getCompoundOrEmpty("body").getStringOr("text", "").equals(text), text + " was not saved");
+                byte[] whole = Files.readAllBytes(file);
+                Files.write(file, Arrays.copyOf(whole, text.equals("two") ? 0 : whole.length / 2));
+
+                // Both ways of asking for a file must find it.
+                SavedDataStorage after = storage(h, folder);
+                Note back = text.equals("two") ? Note.FILE.find(after, folder) : Note.FILE.of(after, folder);
+                b.check(back != null && !back.refused() && !Saves.halted(after), text + " was refused after a cut");
+                b.check(back.text.equals(text), "after a cut the text is " + back.text + " and not " + text);
+                b.check(Note.FILE.of(after, folder) == back, "the file was read twice");
+                // It must be written again although nothing changed, and then stand on its own.
+                Saves.whole(after.scheduleSave()).join();
+                b.check(data(file).getCompoundOrEmpty("body").getStringOr("text", "").equals(text), text + " did not go back into its file");
+            }
+
+            // Written where there are no spares, as by another loader. The old spare must not come back in its place.
+            write(file, "{format:2,game:" + game() + ",body:{text:\"four\"}}");
+            b.check(Note.FILE.of(storage(h, folder), folder).text.equals("four"), "a newer file was not read");
+            Files.write(file, new byte[0]);
+            b.check(Note.FILE.of(storage(h, folder), folder).text.equals("four"), "an old spare was used");
+
+            // Somebody who removes the file wants to start again.
+            Files.delete(file);
+            b.check(Note.FILE.find(storage(h, folder), folder) == null, "a file that was removed came back");
+        });
     }
 
     private static void olderSaveIsBroughtUpToDate(GameTestHelper h) {

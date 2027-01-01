@@ -49,6 +49,8 @@ public final class Practice extends Saves.Data {
     private static final int CHECK = 5, CHEER = 30, SETTLE = 40, PATIENCE = 400;
     /** Rooms stand in a row, south of the example stations. */
     private static final int ROW = 64, APART = 40;
+    /** When the example stations are first told what to do, in ticks. */
+    private static final int WORKING = 260;
     private static final List<String> KIT = List.of("guidebook 1", "minecraft:iron_pickaxe 1", "crimper 1");
 
     private boolean active, built;
@@ -214,6 +216,7 @@ public final class Practice extends Saves.Data {
         } else if (!built) {
             // The chunks come in after the player has got there.
             if (age < CHECK || !room.loaded()) return;
+            room.clearing();
             room.clear();
             course().build().accept(room);
             built = true;
@@ -229,7 +232,8 @@ public final class Practice extends Saves.Data {
 
     /** One part of the example stations at a time, so that the game does not stand still. */
     private void buildTour() {
-        if (age % 10 != 0) return;
+        // All that stands by itself goes up quickly, so that the networks have time to come up.
+        if (age % (age < WORKING ? 5 : 10) != 0) return;
         if (stages.isEmpty()) {
             built = true;
             stations = Stations.VERSION;
@@ -242,7 +246,8 @@ public final class Practice extends Saves.Data {
         }
         String stage = stages.getFirst();
         // These work on networks, which have to have come up. The last of them needs the quantum computer to have started.
-        if (age < Map.of("fill", 260, "stock", 360, "load", 480).getOrDefault(stage, 0)) return;
+        if (age < Map.of("fill", WORKING, "stock", 360, "load", 480).getOrDefault(stage, 0)) return;
+        if (stage.equals("load") && age < 480 + PATIENCE && !new Stations(room.p).lit()) return;
         stages.removeFirst();
         try {
             new Stations(room.p).stage(stage);

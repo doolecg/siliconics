@@ -11,6 +11,8 @@ public interface EnergyPort {
     final class Held { public Object journal; }
     /** Null for a store that nobody meets at two sides at once. */
     default Held held() { return null; }
+    /** Remembers what is stored and gives the way back, or null for a store that cannot go back. For a loader that undoes moves by itself. */
+    default Runnable undo() { return null; }
 
     /** Moves energy without creating or losing any. */
     static long move(EnergyPort from, EnergyPort to, long max) {

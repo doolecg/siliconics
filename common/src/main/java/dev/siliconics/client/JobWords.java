@@ -109,10 +109,7 @@ final class JobWords {
     static ItemStack thing(Task.Step step) {
         Task.What w = what(step);
         if (w == null || w.match() != Task.Match.ID) return ItemStack.EMPTY;
-        if (w.fluid()) {
-            var fluid = Keys.fluid(ResKey.fluid(w.name()));
-            return fluid == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(fluid.getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
-        }
+        if (w.fluid()) return Keys.in(Minecraft.getInstance().level.registryAccess()).shown(ResKey.fluid(w.name()));
         Item item = Keys.item(ResKey.item(w.name()));
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }

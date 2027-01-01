@@ -25,6 +25,11 @@ public class Buffer implements EnergyPort {
         return n;
     }
 
+    @Override public Runnable undo() {
+        long before = stored;
+        return () -> { stored = before; changed.run(); };
+    }
+
     /** The same store, but others may only fill it. */
     public EnergyPort intake() {
         return new EnergyPort() {
@@ -32,6 +37,7 @@ public class Buffer implements EnergyPort {
             @Override public long capacity() { return capacity; }
             @Override public long insert(long amount, boolean commit) { return Buffer.this.insert(amount, commit); }
             @Override public long extract(long amount, boolean commit) { return 0; }
+            @Override public Runnable undo() { return Buffer.this.undo(); }
         };
     }
     /** The same store, but others may only empty it. */
@@ -41,6 +47,7 @@ public class Buffer implements EnergyPort {
             @Override public long capacity() { return capacity; }
             @Override public long insert(long amount, boolean commit) { return 0; }
             @Override public long extract(long amount, boolean commit) { return Buffer.this.extract(amount, commit); }
+            @Override public Runnable undo() { return Buffer.this.undo(); }
         };
     }
 

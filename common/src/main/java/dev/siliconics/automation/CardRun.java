@@ -216,7 +216,7 @@ final class CardRun {
                 switch (settings().mode()) {
                     case SENSE -> { sense(); working = true; }
                     case IMPORT -> {
-                        working = plate.neighbour(settings()).energy() != null;
+                        working = plate.drawn(settings()) != null;
                         if (!working) why = Why.NO_BLOCK;
                     }
                     default -> {
@@ -690,7 +690,7 @@ final class CardRun {
     /** Draws energy from the blocks whose cards import it. */
     private long pull(Network network, EnergyPort mine, long max) {
         return share(CardBook.of(network).cards(CardKind.POWER, Mode.IMPORT), Mode.IMPORT, max, (other, left) -> {
-            EnergyPort theirs = other.plate.neighbour(other.settings()).energy();
+            EnergyPort theirs = other.plate.drawn(other.settings());
             return theirs == null ? 0L : send(network, theirs, mine, other, left);
         });
     }
