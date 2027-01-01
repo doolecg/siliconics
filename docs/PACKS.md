@@ -280,7 +280,7 @@ Put tags in `data/<namespace>/tags/<registry>/<path>.json`. Add members with `va
 | `terminal.craftToast` | Tell me what was crafted | Client | `true` | Show a message in the corner when something you ordered has been crafted. |
 | `terminal.descending` | Reverse order | Client | `0` | 1 to sort the terminal from last to first. |
 | `terminal.height` | Grid height | Client | `1` | Height of the terminal grid: 0 short, 1 tall, 2 full. |
-| `terminal.jeiSync` | Share the JEI search | Client | `false` | Keep the terminal search box and the JEI search box the same. |
+| `terminal.jeiSync` | Share the JEI or EMI search | Client | `false` | Keep the terminal search box and the JEI or EMI search box the same. |
 | `terminal.maxCraftAmount` | Largest craft request | Server | `1000000` | Most of one item that a player can ask to have crafted at once. |
 | `terminal.needsComputer` | Terminals need a computer | Server | `true` | Whether a terminal only works while a computer runs on its network. |
 | `terminal.sort` | Sort order | Client | `0` | Terminal sort order: 0 name, 1 count, 2 mod. |

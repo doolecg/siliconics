@@ -25,7 +25,18 @@ pipe-connector = "nhdka1R6"
 framedblocks = "10.6.3"
 enderio = "v8.2.15-beta"
 create = "6.0.10+mc1.21.1"
+# A test build of GregTech CEu Modern 8.0.0. There is no release of it for 1.21.1 yet, so one build is pinned by its time.
+gtceu = "8.0.0-20261231.071629-177"
+# The window library of GregTech, needed to compile against its classes.
+modularui = "3.3.1-20261228.130842-11"
 copycats = "3.0.11+mc.1.21.1-neoforge"
+# Sophisticated Storage 1.6.33 with its core 1.5.56, and Pipez 1.2.31: only the tests use them.
+sophisticated-storage = "IKReDVIF"
+sophisticated-core = "K13jerwk"
+pipez = "BPGKb8pi"
+# Create Aeronautics 1.3.3 and the physics under it, Sable 2.0.7.
+sable = "vmXpTRHT"
+create-aeronautics = "demX2roU"
 
 [libraries]
 # Minecraft 26.x ships these annotations; 1.21.1 does not, and they are only needed to compile.
@@ -55,6 +66,13 @@ framedblocks = { module = "maven.modrinth:framedblocks", version.ref = "framedbl
 enderio = { module = "maven.modrinth:enderio", version.ref = "enderio" }
 create = { module = "maven.modrinth:create", version.ref = "create" }
 copycats = { module = "maven.modrinth:copycats", version.ref = "copycats" }
+sophisticated-storage = { module = "maven.modrinth:sophisticated-storage", version.ref = "sophisticated-storage" }
+sophisticated-core = { module = "maven.modrinth:sophisticated-core", version.ref = "sophisticated-core" }
+pipez = { module = "maven.modrinth:pipez", version.ref = "pipez" }
+sable = { module = "maven.modrinth:sable", version.ref = "sable" }
+create-aeronautics = { module = "maven.modrinth:create-aeronautics", version.ref = "create-aeronautics" }
+gtceu = { module = "com.gregtechceu.gtceu:gtceu-1.21.1", version.ref = "gtceu" }
+modularui = { module = "brachy.modularui:modularui-mc1.21.1", version.ref = "modularui" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

@@ -20,7 +20,8 @@ public final class CraftCodecs {
     public static final Codec<Recipe> RECIPE = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("id").forGetter(Recipe::id), GraphCodecs.AMOUNT.fieldOf("result").forGetter(Recipe::result),
             INGREDIENT.listOf().fieldOf("inputs").forGetter(Recipe::inputs), GraphCodecs.AMOUNT.listOf().optionalFieldOf("extras", List.of()).forGetter(Recipe::extras),
-            Codec.STRING.optionalFieldOf("maker", "").forGetter(Recipe::maker), Codec.BOOL.fieldOf("fabricated").forGetter(Recipe::fabricated)).apply(i, Recipe::new));
+            Codec.STRING.optionalFieldOf("maker", "").forGetter(Recipe::maker), Codec.BOOL.fieldOf("fabricated").forGetter(Recipe::fabricated),
+            Codec.INT.optionalFieldOf("setting", Recipe.LEAVE).forGetter(Recipe::setting)).apply(i, Recipe::new));
     private static final Codec<Step> STEP = RecordCodecBuilder.create(i -> i.group(
             RECIPE.fieldOf("recipe").forGetter(Step::recipe), Codec.LONG.fieldOf("times").forGetter(Step::times)).apply(i, Step::new));
     private static final Codec<Job.Saved> JOB = RecordCodecBuilder.create(i -> i.group(
@@ -29,6 +30,7 @@ public final class CraftCodecs {
             GraphCodecs.AMOUNTS.optionalFieldOf("due", Map.of()).forGetter(Job.Saved::due), Codec.DOUBLE.optionalFieldOf("operations", 0.0).forGetter(Job.Saved::operations),
             Codec.BOOL.optionalFieldOf("cancelled", false).forGetter(Job.Saved::cancelled),
             Codec.LONG.optionalFieldOf("home", 0L).forGetter(Job.Saved::home)).apply(i, Job.Saved::new));
-    static final Codec<JobBoard> BOARD = Saves.list(JOB).xmap(
+    /** Open to the game tests, which save a waiting job and read it back. */
+    public static final Codec<JobBoard> BOARD = Saves.list(JOB).xmap(
             l -> { JobBoard b = new JobBoard(); l.forEach(s -> b.add(Job.load(s))); return b; }, b -> b.jobs().stream().map(Job::save).toList());
 }

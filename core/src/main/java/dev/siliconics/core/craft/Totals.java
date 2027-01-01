@@ -103,7 +103,7 @@ final class Totals {
             if (times == null) continue;
             Recipe r = chosen.get(key);
             List<Ingredient> inputs = r.inputs().stream().map(in -> new Ingredient(List.of(pick(in)), in.count())).toList();
-            steps.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated()), times));
+            steps.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated(), r.setting()), times));
             crafted.merge(key, Math.multiplyExact(times, r.result().amount()), Long::sum);
             total = Math.addExact(total, times);
         }

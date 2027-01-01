@@ -73,10 +73,19 @@ public final class SiliconicsNeoForge {
                 if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) dev.siliconics.test.RefinedStorageTests.register();
                 LyingHandlerTests.register();
                 dev.siliconics.test.AccessMoverTests.register();
+                dev.siliconics.test.RecipeViewerTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("pipe_connector")) dev.siliconics.test.PipeConnectorTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.siliconics.test.ComputerCraftTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) dev.siliconics.test.MekanismTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedstorage")) dev.siliconics.test.SophisticatedStorageTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.siliconics.test.CreateTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("pipez")) dev.siliconics.test.PipezTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("simulated")) dev.siliconics.test.AeronauticsTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("gtceu")) {
+                    dev.siliconics.test.GregTechTests.register();
+                    dev.siliconics.test.StockingTests.register();
+                }
             }
             String pack = System.getProperty("siliconics.testPack");
             if (pack != null) bus.addListener((AddPackFindersEvent e) -> {
@@ -91,6 +100,7 @@ public final class SiliconicsNeoForge {
             dev.siliconics.neoforge.compat.SiliconicsAe2.install(bus);
             if (tests && System.getProperty("siliconicsSoakMinutes") == null) dev.siliconics.test.Ae2Tests.register();
         }
+        if (net.neoforged.fml.ModList.get().isLoaded("gtceu")) dev.siliconics.neoforge.compat.gregtech.GregTechParts.install();
         if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) {
             bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
                     e.enqueueWork(dev.siliconics.neoforge.compat.SiliconicsRefinedStorage::install));

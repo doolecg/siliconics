@@ -119,7 +119,7 @@ public final class PlateMenu extends SyncedMenu {
         }
         for (int i = 0; i < CardItem.MODULES; i++) {
             addSlot(new Guarded(modules, i, LEFT + i * 20 + 1, MODULE_Y - up + 1) {
-                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()); }
+                @Override boolean takes(ItemStack stack) { return single() && hasCard() && Automation.isModule(stack) && (!FilterItem.is(stack) || filtered()) && (!stack.is(Automation.CIRCUIT_MODULE.get()) || machine()); }
                 @Override public boolean mayPickup(Player who) {
                     // Sticks on the last page would have nowhere to go.
                     if (machine() && getItem().is(Automation.EXTRA_FILTER_MODULE.get()))
@@ -437,10 +437,11 @@ public final class PlateMenu extends SyncedMenu {
         if (given.isEmpty()) {
             if (index < samples.size()) samples.remove(index);
         } else {
-            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), given);
+            // A marked stack is the fluid itself, which no filter of items can name.
+            ResKey marked = Keys.marked(given), key = kind == CardKind.ITEM ? null : marked != null ? marked : Platform.GET.fluidIn(player.registryAccess(), given);
             if (kind == CardKind.WORLD && key != null && key.kind() == ResKey.Kind.GAS) key = null;
             // For a world card a bucket stands for what is in it, unless it clicks with it.
-            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
+            if (marked == null && (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE))) key = Keys.in(player.registryAccess()).of(given);
             if (key == null || samples.contains(key) || !Keys.in(player.registryAccess()).fitsSample(given)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);

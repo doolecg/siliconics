@@ -96,6 +96,8 @@ public final class DisplayPart extends CablePart {
     public ItemStack item() { return item; }
     /** The fluid shown, or null. */
     public @Nullable Fluid fluid() { return fluid; }
+    /** What that fluid carries, which may tint it. */
+    public DataComponentPatch patch() { return patch; }
     /** The number on the screen: items, or thousandths of a bucket. */
     public long count() { return count; }
     /** Whether the screen has power. */

@@ -21,6 +21,7 @@ Speed and stack modules both raise its limit for each tick:
 - Cat5e carries 320,000 FE a tick and Cat6a 3,200,000 FE, less what else is on it.
 - Without a computer, cards work at a tenth of their speed.
 - On Import it also feeds a [Power Cable](item:power_cable) at the same plate.
+- On Import the plate also takes FE that pipes of other mods push into it.
 - In a [world port](page:world_ports) it powers the block the port is on.
 
 {recipe:power_card}

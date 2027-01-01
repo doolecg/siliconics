@@ -7,6 +7,7 @@ import dev.siliconics.core.ResKey;
 import dev.siliconics.core.terminal.Mirror;
 import dev.siliconics.neoforge.ChemicalMod;
 import dev.siliconics.neoforge.NeoForgePlatform;
+import dev.siliconics.platform.Platform;
 import dev.siliconics.terminal.TerminalKind;
 import dev.siliconics.terminal.TerminalMenu;
 import java.util.ArrayList;
@@ -37,6 +38,9 @@ final class Transfer {
         return mod == null ? null : ingredients.map(mod::shown).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
+    /** Whether a slot holds the circuit of a machine, which is set on it and never used up. */
+    static boolean circuit(List<ItemStack> items) { return !items.isEmpty() && Platform.GET.settings().number(items.getFirst()) > 0; }
+
     /** Why a recipe could not be moved, and which inputs are missing, by their place among the inputs. */
     record Refusal(Component why, List<Integer> missing) {}
 
@@ -44,9 +48,13 @@ final class Transfer {
         if (menu.kind == TerminalKind.PLAIN) return new Refusal(Text.of("jei.not_crafting"), List.of());
         Keys keys = Keys.in(player.registryAccess());
         if (menu.kind == TerminalKind.PATTERN) {
-            if (!doTransfer) return null;
-            if (crafting) menu.requestGrid(inputs.stream().map(shown -> options(keys, shown)).toList(), false);
-            else menu.requestProcessing(samples(keys, inputs), samples(keys, outputs));
+            if (crafting) {
+                if (doTransfer) menu.requestGrid(inputs.stream().map(shown -> options(keys, shown)).toList(), false);
+                return null;
+            }
+            List<TerminalMenu.Sample> in = samples(keys, inputs), out = samples(keys, outputs);
+            if (!TerminalMenu.fits(player.registryAccess(), in, out)) return new Refusal(Text.of("jei.too_large"), List.of());
+            if (doTransfer) menu.requestProcessing(in, out);
             return null;
         }
         if (!crafting) return new Refusal(Text.of("jei.use_pattern"), List.of());
@@ -101,7 +109,9 @@ final class Transfer {
             if (key == null) continue;
             long amount = !fluid.isEmpty() ? fluid.getAmount() : first.getCount();
             List<ResKey> options = fluid.isEmpty() ? options(keys, shown) : List.of();
-            out.merge(key, new TerminalMenu.Sample(key, amount, options), (a, b) -> new TerminalMenu.Sample(key, a.amount() + b.amount(), a.options()));
+            // A page may name one circuit twice, and a machine has only the one.
+            if (fluid.isEmpty() && circuit(shown.items())) out.putIfAbsent(key, new TerminalMenu.Sample(key, 1, List.of()));
+            else out.merge(key, new TerminalMenu.Sample(key, amount, options), (a, b) -> new TerminalMenu.Sample(key, a.amount() + b.amount(), a.options()));
         }
         return List.copyOf(out.values());
     }

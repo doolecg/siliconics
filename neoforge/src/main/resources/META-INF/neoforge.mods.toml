@@ -86,3 +86,10 @@ type = "optional"
 versionRange = "[10.7,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "gtceu"
+type = "optional"
+versionRange = "[8.0.0,)"
+ordering = "AFTER"
+side = "BOTH"

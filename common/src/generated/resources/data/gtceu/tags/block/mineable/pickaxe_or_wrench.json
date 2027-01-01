@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "siliconics:stocking_bus",
+      "required": false
+    },
+    {
+      "id": "siliconics:stocking_hatch",
+      "required": false
+    }
+  ]
+}

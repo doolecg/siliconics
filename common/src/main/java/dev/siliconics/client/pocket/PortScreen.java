@@ -1,5 +1,7 @@
 package dev.siliconics.client.pocket;
 
+import dev.siliconics.Keys;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.SyncedScreen;
 import dev.siliconics.client.ui.TextField;
@@ -15,6 +17,7 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /** The name of a world port at the top, then what it does, the things it keeps to and those it holds. */
@@ -89,9 +92,9 @@ final class PortScreen extends SyncedScreen<PortMenu> {
         for (int i = 0; i < WorldSocket.SAMPLES; i++) {
             int x = LEFT + i * 18;
             Theme.slot(g, x, SAMPLE_Y);
-            if (i < menu.samples.size()) g.item(menu.samples.get(i), x + 1, SAMPLE_Y + 1);
+            if (i < menu.samples.size()) FluidPicture.item(g, menu.samples.get(i), x + 1, SAMPLE_Y + 1);
             Theme.slot(g, x, HELD_Y);
-            if (i < menu.held.size()) g.item(menu.held.get(i).shown(), x + 1, HELD_Y + 1);
+            if (i < menu.held.size()) FluidPicture.item(g, menu.held.get(i).shown(), x + 1, HELD_Y + 1);
         }
     }
 
@@ -99,9 +102,9 @@ final class PortScreen extends SyncedScreen<PortMenu> {
         for (int i = 0; moves() && i < WorldSocket.SAMPLES; i++) if (over(LEFT + i * 18, y, 18, 18)) return i;
         return -1;
     }
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index == 0 ? List.of(Text.of("port.card"), Text.of("port.card.tip")) : List.of(); }
+
     @Override protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        // With a card in it the slot has the tooltip of the card.
-        if (!menu.card() && over(PortMenu.CARD_X - 1, PortMenu.CARD_Y - 1, 18, 18)) tip(g, List.of(Text.of("port.card"), Text.of("port.card.tip")));
         if (!moves()) return;
         for (int i = 0; i < menu.held.size(); i++) {
             PortMenu.Held h = menu.held.get(i);
@@ -111,7 +114,7 @@ final class PortScreen extends SyncedScreen<PortMenu> {
         if (sample >= 0) tip(g, sample < menu.samples.size() ? List.of(menu.samples.get(sample).getHoverName()) : List.of(Text.of("plate.filter.tip")));
         if (held >= 0 && held < menu.held.size()) {
             PortMenu.Held h = menu.held.get(held);
-            List<Component> lines = new ArrayList<>(List.of(h.shown().getHoverName()));
+            List<Component> lines = new ArrayList<>(List.of(Keys.in(minecraft.player.registryAccess()).name(h.shown())));
             lines.add(h.fluid() ? Text.of("plate.amount.fluid", Text.number(h.amount())) : Text.of("plate.amount.items", Text.number(h.amount())));
             tip(g, lines);
         }

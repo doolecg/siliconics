@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "gng",
+    "cbc",
+    "gwg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "n": {
+      "item": "siliconics:network_chip"
+    },
+    "c": {
+      "item": "siliconics:chip_advanced"
+    },
+    "b": {
+      "item": "gtceu:ev_input_hatch"
+    },
+    "w": {
+      "tag": "c:wires/copper"
+    }
+  },
+  "result": {
+    "id": "siliconics:stocking_hatch"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "gtceu"
+    }
+  ]
+}

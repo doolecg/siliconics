@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 /** The place one chapter is played in, and what stands on it. Places in it count from its north-west corner. */
 public final class Room extends Builder {
     public static final int WIDE = 17, DEEP = 13, TALL = 7;
+    private static final int CLEARING = 5;
     private final BlockPos origin;
     /** Something a step wants to remember while it lasts. */
     long note;
@@ -36,6 +37,8 @@ public final class Room extends Builder {
     private AABB bounds() { return new AABB(origin.getX(), origin.getY() - 1, origin.getZ(), origin.getX() + WIDE, origin.getY() + TALL, origin.getZ() + DEEP); }
     public boolean loaded() { return Stream.of(spot(0, 0), spot(WIDE, 0), spot(0, DEEP), spot(WIDE, DEEP)).allMatch(level::isLoaded); }
 
+    /** Takes away the trees that stand over the room and close around it. */
+    public void clearing() { empty(spot(-CLEARING, 0, -CLEARING), spot(WIDE + CLEARING, 3 * TALL, DEEP + CLEARING)); }
     /** Takes everything away, with what falls out of it, and lays the floor again. */
     public void clear() {
         empty(spot(0, 0, 0), spot(WIDE - 1, TALL - 1, DEEP - 1));

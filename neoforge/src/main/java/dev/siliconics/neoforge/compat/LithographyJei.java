@@ -1,7 +1,6 @@
 package dev.siliconics.neoforge.compat;
 
 import dev.siliconics.Siliconics;
-import dev.siliconics.Text;
 import dev.siliconics.client.ui.Diagram;
 import dev.siliconics.making.LithographyRecipe;
 import dev.siliconics.making.Making;
@@ -25,7 +24,6 @@ import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
@@ -75,21 +73,13 @@ public final class LithographyJei implements IModPlugin {
 
         @Override public void draw(RecipeHolder<LithographyRecipe> holder, IRecipeSlotsView slots, GuiGraphics gui, double mouseX, double mouseY) {
             GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, (int) mouseX, (int) mouseY);
-            Diagram.LITHOGRAPHY.draw(g, LEFT, 0, progress(holder.value().ticks()));
+            Diagram.LITHOGRAPHY.draw(g, LEFT, 0, RecipePages.progress(holder.value().ticks()));
         }
 
         @Override public void createRecipeExtras(IRecipeExtrasBuilder extras, RecipeHolder<LithographyRecipe> holder, IFocusGroup focuses) {
             LithographyRecipe r = holder.value();
-            extras.addText(cost(r.energy(), r.ticks()), 140, 9).setPosition(0, 58);
+            extras.addText(RecipePages.cost(r.energy(), r.ticks()), 140, 9).setPosition(0, 58);
             if (r.clean()) extras.addText(Component.translatable("jei.siliconics.lithography.clean"), 140, 9).setPosition(0, 67);
         }
-    }
-
-    static Component cost(long energy, int ticks) { return Component.translatable("jei.siliconics.cost", Text.count(energy), Text.number(ticks / 20.0)); }
-
-    /** How far work that takes so many ticks has come, over and over, so a page shows the machine at its own speed. */
-    static double progress(int ticks) {
-        long whole = ticks * 50L;
-        return (Util.getMillis() % whole + 1) / (double) whole;
     }
 }

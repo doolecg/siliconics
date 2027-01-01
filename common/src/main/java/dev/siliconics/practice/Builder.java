@@ -28,6 +28,7 @@ import dev.siliconics.pocket.WorldSocket;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.rack.RackEntity;
 import dev.siliconics.sensor.QuantumSensor;
+import dev.siliconics.whole.Structure;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -144,6 +145,15 @@ public class Builder {
     }
     /** Where the cryostat of a {@link #quantumRoom} stands. */
     static BlockPos core(BlockPos low) { return low.offset(3, 2, 3); }
+    /** A tunnel or a reactor around its core, with its port at one of the places that may have it. */
+    void structure(Structure what, String core, BlockPos at, BlockPos port) {
+        for (var place : what.plan.places()) {
+            BlockState state = what.block(place.kind()).defaultBlockState();
+            if (!state.isAir()) level.setBlockAndUpdate(Structure.at(on(at), on(Direction.SOUTH), place.at()), state);
+        }
+        machine("quantum_port", port);
+        machine(core, at);
+    }
     /** Fills what a machine or an energy store holds. */
     void charge(BlockPos at) {
         Buffer energy = switch (entity(at)) {
@@ -262,6 +272,8 @@ public class Builder {
     void foot(int x, String key, int lines) { label(x, Y + 0.05, 2.1, key, lines); }
     /** The same over a thing that has no wall behind it. */
     public void post(int x, String key, int lines) { label(x, Y + 1.15, 0.5, key, lines); }
+    /** The same over something that stands apart from the bays. */
+    void away(BlockPos at, String key, int lines) { label(at.getX(), Y + 1.15, at.getZ() + 0.5, key, lines); }
     private void label(int x, double y, double z, String key, int lines) {
         List<String> all = texts(key, lines).toList();
         words(x + 0.5, y, z, 0.55, BOARD, IntStream.range(0, all.size()).mapToObj(i -> "{%s,\"color\":\"%s\"}".formatted(all.get(i), i == 0 ? "#F7A43C" : "#DADAE0")).toList());

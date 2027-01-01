@@ -102,6 +102,8 @@ public interface Platform {
     List<ItemStack> catching(Runnable what);
     /** The chemicals of another mod, or {@link Chemicals#NONE}. */
     Chemicals chemicals();
+    /** The machine settings of another mod, or {@link MachineSettings#NONE}. */
+    MachineSettings settings();
     /** The fluid or chemical a bucket or tank item holds, or null. */
     @Nullable ResKey fluidIn(RegistryAccess registries, ItemStack stack);
 

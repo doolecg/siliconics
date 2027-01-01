@@ -47,8 +47,10 @@ An Interface of AE2 or Refined Storage with nothing set in it adds its whole net
 Put a pipe in front of the plate, and it meets your storage as a chest.
 
 - The filter limits what the pipe sees and puts in. Without one it sees 512 kinds.
-- A Storage Bus of AE2 or an External Storage of Refined Storage sees every kind.
+- A Storage Bus of AE2 or an External Storage of Refined Storage sees every kind on your drives and in your chests.
+- AE2 and Refined Storage do not see each other's items through it.
 - In one tick it gets what one run of the card moves.
+- A Packager of Create sees every kind and amount, and moves whole packages.
 - The owner of the plate needs the right to take or put.
 - With a machine card on the same plate, pipes put into the machine card.
 

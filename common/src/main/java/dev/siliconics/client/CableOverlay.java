@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import dev.siliconics.mc.GizmoStyle;
@@ -47,6 +48,9 @@ final class CableOverlay {
     private static @Nullable Asked asked;
     private static Laying.@Nullable Result answer;
     private static int age;
+    /** When the next search may start. A long way takes a while to work out, and the game needs most of the time for itself. */
+    private static long rest = System.nanoTime();
+    private static final int REST = 9;
     /** What the server last refused, and how many ticks it stays up. */
     private static @Nullable Component warning;
     private static int warned;
@@ -82,7 +86,10 @@ final class CableOverlay {
             if (laying != null && laying.level().equals(mc.level.dimension())) {
                 if (p != null && !p.equals(laying.points().getLast())) preview(mc, laying.with(p), cable.type, held);
                 else if (laying.points().size() > 1) preview(mc, laying, cable.type, held);
-                else socket(laying.points().getFirst(), GOOD);
+                else {
+                    socket(laying.points().getFirst(), GOOD);
+                    if (warned <= 0) say(mc, Component.translatable("siliconics.lay.stop"));
+                }
                 return;
             }
             if (p != null && p.ends()) {
@@ -115,10 +122,13 @@ final class CableOverlay {
 
     private static void preview(Minecraft mc, LayState state, CableType type, ItemStack held) {
         Asked now = new Asked(state, type);
-        if (!Objects.equals(now, asked) || age++ > 20) {
+        long began = System.nanoTime();
+        if ((!Objects.equals(now, asked) || age++ > 20) && began - rest >= 0) {
             asked = now;
             age = 0;
             answer = Laying.route(mc.level, type, state, false);
+            long end = System.nanoTime();
+            rest = end + REST * (end - began);
         }
         String problem = answer.problem();
         Route route = answer.route();
@@ -131,7 +141,8 @@ final class CableOverlay {
         }
         Component line = problem != null ? Laying.text(problem).copy().withColor(Theme.BAD) : Component.translatable("siliconics.lay.length", route == null ? 0 : route.cells().size());
         Component reached = reach(mc, state.points().getLast());
-        say(mc, reached == null ? line : line.copy().append(". ").append(reached));
+        Component after = reached != null ? reached : warned <= 0 ? Component.translatable("siliconics.lay.stop").withStyle(ChatFormatting.WHITE) : null;
+        say(mc, after == null ? line : line.copy().append(". ").append(after));
     }
 
     /** Which part of a block a plug at this point would reach, for blocks with several. */

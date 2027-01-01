@@ -19,6 +19,7 @@ import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /** The capacitor and the coolant as tanks, the cold parts, and one row for each world. */
@@ -71,6 +72,10 @@ final class QuantumScreen extends SyncedScreen<QuantumMenu> {
         Diagram.COOLANT.draw(g, LEFT, TANK_Y + Layout.GAUGE - 16, 1 - menu.kelvin / Cryostat.WARM);
         status(g, TANK_X, QuantumMenu.STATUS_Y, RIGHT - TANK_X, level(), line(), menu.started ? Theme.OK : Theme.WARN, null);
         for (int i = 0; i < QuantumMenu.WORLDS; i++) world(g, i, rowTop(i));
+    }
+
+    @Override protected List<Component> emptySlot(Slot slot) {
+        return slot.index >= Cryostat.SLOTS ? List.of() : List.of(Text.of(slot.index == Cryostat.QPU ? "fits.qpu" : slot.index < Cryostat.WORLDS ? "fits.cold_drive" : "fits.world"));
     }
 
     private Component qubits() { return Text.of("quantum.qubits", Text.count(menu.total - menu.free), Text.count(menu.total)); }

@@ -120,18 +120,16 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         }
     }
 
-    /** Puts "Click to eject" on the drives in the bays, and says what an empty bay takes. */
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index < menu.bays ? List.of(Text.of("nas.empty_bay")) : List.of(); }
+
+    /** Puts "Click to eject" on the drives in the bays. */
     @Override protected void renderTooltip(GuiGraphics gui, int x, int y) {
         Slot slot = hoveredSlot;
-        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays) {
+        if (!menu.getCarried().isEmpty() || slot == null || slot.index >= menu.bays || !slot.hasItem()) {
             super.renderTooltip(gui, x, y);
             return;
         }
         ItemStack contents = slot.getItem();
-        if (contents.isEmpty()) {
-            gui.renderTooltip(font, Text.of("nas.empty_bay"), x, y);
-            return;
-        }
         List<Component> lines = new ArrayList<>(getTooltipFromContainerItem(contents));
         lines.add(Text.of("nas.eject"));
         gui.renderTooltip(font, lines, contents.getTooltipImage(), x, y);

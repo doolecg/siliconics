@@ -39,6 +39,14 @@
     "siliconics:router",
     "siliconics:scanner",
     "siliconics:server_rack",
+    {
+      "id": "siliconics:stocking_bus",
+      "required": false
+    },
+    {
+      "id": "siliconics:stocking_hatch",
+      "required": false
+    },
     "siliconics:switch_24",
     "siliconics:switch_8",
     "siliconics:tape_library",

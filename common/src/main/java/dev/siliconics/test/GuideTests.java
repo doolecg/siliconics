@@ -1,5 +1,6 @@
 package dev.siliconics.test;
 
+import dev.siliconics.platform.Platform;
 import dev.siliconics.Packets;
 import dev.siliconics.Siliconics;
 import dev.siliconics.core.cron.Problem;
@@ -60,7 +61,9 @@ final class GuideTests {
             }
             if (longWithoutPicture(page)) bad.add(id + ": more than 250 words and nothing to look at");
         });
-        bad.addAll(unlisted("pages.txt", "en_gb", ".md", book.pages().keySet()));
+        Set<String> listed = new java.util.HashSet<>(book.pages().keySet());
+        GuideIndex.NEEDS.keySet().forEach(listed::add);
+        bad.addAll(unlisted("pages.txt", "en_gb", ".md", listed));
         bad.addAll(unlisted("scenes.txt", "scenes", ".json", book.scenes().keySet()));
         h.assertTrue(book.pages().size() >= 35, "only " + book.pages().size() + " pages");
         h.assertTrue(bad.isEmpty(), String.join("; ", bad));
@@ -119,7 +122,9 @@ final class GuideTests {
     private static void everyBlockHasAPage(GameTestHelper h) {
         List<String> bad = new ArrayList<>();
         for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
-            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.get(id)) == null) bad.add(id.getPath());
+            // The circuit module has a page only with GregTech, which its own tests check.
+            if (id.getNamespace().equals(Siliconics.ID) && GuideIndex.pageFor(BuiltInRegistries.ITEM.get(id)) == null
+                    && (Platform.GET.modLoaded("gtceu") || !id.getPath().equals("circuit_module"))) bad.add(id.getPath());
         }
         h.assertTrue(bad.isEmpty(), "no page for " + bad);
         h.assertTrue("cables".equals(GuideIndex.pageFor(item("siliconics:cat5e_cable"))), "the cable leads to " + GuideIndex.pageFor(item("siliconics:cat5e_cable")));

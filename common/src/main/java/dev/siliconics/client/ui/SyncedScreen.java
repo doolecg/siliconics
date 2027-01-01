@@ -1,5 +1,6 @@
 package dev.siliconics.client.ui;
 
+import dev.siliconics.Keys;
 import dev.siliconics.Siliconics;
 import dev.siliconics.Text;
 import dev.siliconics.block.Sides;
@@ -8,12 +9,14 @@ import dev.siliconics.client.sound.SoundClient;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import dev.siliconics.mc.GuiPipeline;
 import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.menu.Fits;
 import dev.siliconics.menu.Layout;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.sound.Sounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
@@ -43,6 +46,11 @@ import org.lwjgl.glfw.GLFW;
 public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContainerScreen<M> {
     /** A status light. Hovering shows its name and figures and clicking it opens the drawer, if the screen has one. */
     protected record Light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) {}
+    /** How far a box lies above the window, and its tooltip above the box. */
+    private static final int BOX_DEPTH = 350, TIP_DEPTH = 200;
+    private List<Component> boxLines = List.of();
+    /** Lies over everything behind a box. */
+    private static final int VEIL = 0xA0101114;
     protected static final int TITLE = 20, DRAWER = 118;
     private static final int LIGHT = 7;
     /** The speaker at the right end of the title bar, with the gap before it. */
@@ -85,6 +93,53 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     protected abstract void draw(GuiGraphicsExtractor g, int mouseX, int mouseY);
     /** Draws what lies over the slots, and tooltips. */
     protected void drawOver(GuiGraphicsExtractor g, int mouseX, int mouseY) {}
+    /** The number the window writes on a filled slot in place of the game's own, or null to leave it to the game. */
+    protected @Nullable String slotCount(Slot slot, ItemStack stack) { return null; }
+    /** True while a box lies over the window, which then does not see the pointer. */
+    protected boolean boxed() { return false; }
+    private int boxX, boxY, boxWide, boxHigh;
+    private boolean inBox;
+    /** Darkens what is there and starts a box of this size in the middle of the window. What follows is drawn from its corner, until {@link #endBox}. */
+    protected final void startBox(GuiGraphicsExtractor g, int wide, int high) {
+        boxX = (imageWidth - wide) / 2;
+        boxY = (imageHeight - high) / 2;
+        boxWide = wide;
+        boxHigh = high;
+        g.gui().flush();
+        g.pose().pushMatrix();
+        // 1.21.1 sorts by depth. Items in slots lie 250 up and their numbers 300, and all of that stays under the veil.
+        g.gui().pose().translate(0, 0, BOX_DEPTH);
+        g.fill(0, 0, width, height, VEIL);
+        inBox = true;
+        toBox(g);
+        Theme.window(g, 0, 0, wide, high, false);
+    }
+    private void toBox(GuiGraphicsExtractor g) {
+        g.pose().pushMatrix();
+        g.pose().translate(leftPos + boxX, topPos + boxY);
+    }
+    protected final void endBox(GuiGraphicsExtractor g) {
+        g.pose().popMatrix();
+        if (!boxLines.isEmpty()) {
+            // At once, and above the items of the box. One that waits for the end of the frame would lie under them.
+            g.gui().pose().translate(0, 0, TIP_DEPTH);
+            g.gui().renderComponentTooltip(font, boxLines, g.mouseX(), g.mouseY());
+            boxLines = List.of();
+        }
+        g.pose().popMatrix();
+        g.gui().flush();
+        inBox = false;
+    }
+    /** A tooltip from inside the box, drawn when the box is closed. */
+    protected final void boxTip(GuiGraphicsExtractor g, List<Component> lines) { boxLines = lines; }
+    /** A place on the screen, counted from the corner of the box. */
+    protected final double boxX(double x) { return x - leftPos - boxX; }
+    protected final double boxY(double y) { return y - topPos - boxY; }
+    protected final boolean onBox(double x, double y) { return boxX(x) >= 0 && boxX(x) < boxWide && boxY(y) >= 0 && boxY(y) < boxHigh; }
+    /** What the tooltip of a filled slot says. */
+    protected List<Component> slotLines(Slot slot, ItemStack stack) {
+        return Keys.marked(stack) == null ? super.getTooltipFromContainerItem(stack) : List.of(Keys.in(minecraft.player.registryAccess()).name(stack));
+    }
     /** Draws the inside of the drawer. Its top left corner is 0, 0 and it is {@link #DRAWER} wide. */
     protected void drawDrawer(GuiGraphicsExtractor g) {}
     /** 0 for a screen without a drawer. */
@@ -94,6 +149,65 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     protected boolean plain(Slot slot) { return true; }
     /** True for the screens of quantum machines, whose windows have a violet strip instead of an orange one. */
     protected boolean quantum() { return false; }
+
+    /** A slot with a number of the window's own, or holding the mark of a fluid, is drawn here. Any other is left to the game. */
+    @Override protected void renderSlot(GuiGraphics gui, Slot slot) {
+        ItemStack stack = slot.getItem();
+        String count = stack.isEmpty() ? null : slotCount(slot, stack);
+        if (count == null && Keys.marked(stack) == null) {
+            super.renderSlot(gui, slot);
+            return;
+        }
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, 0, 0);
+        g.pose().pushMatrix();
+        // As high as the game draws what lies in a slot.
+        gui.pose().translate(0, 0, 100);
+        if (!FluidPicture.marked(g, stack, slot.x, slot.y)) {
+            g.item(stack, slot.x, slot.y);
+            g.itemDecorations(font, stack, slot.x, slot.y, "");
+        }
+        // Over the item, which lies higher than the slot, and still under the tooltip.
+        gui.pose().translate(0, 0, 200);
+        if (count != null) Theme.slotCount(g, font, count, slot.x, slot.y, 0xFFFFFFFF);
+        g.pose().popMatrix();
+    }
+
+    @Override protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        return hoveredSlot != null && hoveredSlot.getItem() == stack ? slotLines(hoveredSlot, stack) : super.getTooltipFromContainerItem(stack);
+    }
+
+    /** Nothing behind a box is under the pointer: no lit slot and no tooltip of one. */
+    @Override protected boolean isHovering(int left, int top, int w, int h, double x, double y) { return !boxed() && super.isHovering(left, top, w, h, x, y); }
+
+    /** A fluid's tooltip goes without the stack, so that nothing is said about the item that holds its mark. */
+    @Override protected void renderTooltip(GuiGraphics gui, int x, int y) {
+        if (boxed()) return;
+        ItemStack stack = hoveredSlot == null ? ItemStack.EMPTY : hoveredSlot.getItem();
+        if (hoveredSlot != null && stack.isEmpty() && menu.getCarried().isEmpty()) emptyTip(gui, hoveredSlot, x, y);
+        else if (Keys.marked(stack) == null) super.renderTooltip(gui, x, y);
+        else if (menu.getCarried().isEmpty()) gui.renderComponentTooltip(font, slotLines(hoveredSlot, stack), x, y);
+    }
+
+    /** What the tooltip of an empty slot says: its name, which stands above what fits, and what goes below that. Empty for a slot without a tooltip. */
+    protected List<Component> emptySlot(Slot slot) { return List.of(); }
+
+    private List<ItemStack> candidates = List.of();
+    private @Nullable Slot asked;
+    private Fits fits = new Fits(List.of());
+    private int askedAt;
+    private void emptyTip(GuiGraphics gui, Slot slot, int x, int y) {
+        List<Component> lines = slot.container == menu.upgrades() ? upgradeLines(false) : emptySlot(slot);
+        if (lines.isEmpty()) return;
+        int now = minecraft.player.tickCount;
+        // What fits can change under the pointer, such as when someone else takes the motherboard out.
+        if (slot != asked || now != askedAt) {
+            if (candidates.isEmpty()) candidates = Fits.candidates(minecraft.player.registryAccess());
+            fits = Fits.of(slot, candidates);
+            asked = slot;
+            askedAt = now;
+        }
+        gui.renderTooltip(font, lines, fits.items().isEmpty() ? Optional.empty() : Optional.of(fits), x, y);
+    }
 
     @Override protected final void init() {
         super.init();
@@ -114,7 +228,7 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     protected final void light(Component label, Supplier<Theme.Level> level, Supplier<List<Component>> figures) { lights.add(new Light(label, level, figures)); }
     /** Adds a button at a place in the window. */
     protected final UiButton button(int x, int y, int w, int h, Component label, Runnable press) {
-        UiButton b = new UiButton(leftPos + x, topPos + y, w, h, label, press);
+        UiButton b = new UiButton(leftPos + x, topPos + y, w, h, label, press).covered(this::boxed);
         buttons.add(b);
         return addRenderableWidget(b);
     }
@@ -155,8 +269,8 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     }
     /** Keeps the highest rows of the left edge free of the tab that leads back. */
     protected final void leaveRows(int rows) { tabs = Math.max(tabs, rows); }
-    /** True while the pointer is in this part of the window. */
-    protected final boolean over(int x, int y, int w, int h) { return isHovering(x, y, w, h); }
+    /** True while the pointer is in this part of the window, or of the box while that is drawn. */
+    protected final boolean over(int x, int y, int w, int h) { return inBox ? isHovering(boxX + x, boxY + y, w, h) : !boxed() && isHovering(x, y, w, h); }
     private boolean isHovering(int x, int y, int w, int h) {
         var window = minecraft.getWindow();
         double mx = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth() - leftPos,
@@ -190,7 +304,10 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         Theme.text(g, font, Theme.fit(font, Component.literal(rest), w), x, y + (lines - 1) * Layout.LINE, colour);
         if (over(x, y, w, lines * Layout.LINE)) tip(g, List.of(words));
     }
-    protected final void tip(GuiGraphicsExtractor g, List<Component> lines) { if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, g.mouseX(), g.mouseY()); }
+    protected final void tip(GuiGraphicsExtractor g, List<Component> lines) {
+        if (inBox) boxLines = lines;
+        else if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, g.mouseX(), g.mouseY());
+    }
 
     /** Places on the screen that other windows, such as JEI's item list, must leave free. */
     public List<Rect2i> covered() {
@@ -202,6 +319,12 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
         return out;
     }
     public Rect2i window() { return new Rect2i(leftPos, topPos, imageWidth, imageHeight); }
+    /** The slot at a place on the screen, or null. */
+    public @Nullable Slot slotAt(double x, double y) {
+        if (boxed()) return null;
+        for (Slot s : menu.slots) if (s.isActive() && x >= leftPos + s.x && x < leftPos + s.x + 16 && y >= topPos + s.y && y < topPos + s.y + 16) return s;
+        return null;
+    }
     /** A place on the screen that takes a thing dragged there, and what to do with it. */
     public record Drop(Rect2i area, Consumer<ItemStack> take) {}
     /** The places a recipe viewer may drop something on, in screen coordinates. */
@@ -254,14 +377,20 @@ public abstract class SyncedScreen<M extends SyncedMenu> extends AbstractContain
     /** Without this a click beside a module slot would throw what is held into the world. */
     @Override protected boolean hasClickedOutside(double x, double y, int left, int top, int button) { return super.hasClickedOutside(x, y, left, top, button) && !inUpgrades(x, y) && !inSides(x, y); }
 
-    /** What an empty module slot takes and what the modules in the strip do. */
+    /** Beside the slots of the strip: what they take and what the modules in them do. */
     private void upgradeTip(GuiGraphicsExtractor g) {
         Upgrades modules = menu.upgrades();
-        if (modules == null || !inUpgrades(g.mouseX(), g.mouseY()) || hoveredSlot != null && hoveredSlot.hasItem()) return;
-        List<Component> lines = new ArrayList<>(List.of(Text.of("upgrades"), Text.of(modules.powered ? "upgrades.takes" : "upgrades.takes_speed").copy().withStyle(ChatFormatting.GRAY)));
+        if (modules == null || !inUpgrades(g.mouseX(), g.mouseY()) || hoveredSlot != null) return;
+        tip(g, upgradeLines(true));
+    }
+    /** @param takes whether to say what the slots take, for a place without the pictures of it */
+    private List<Component> upgradeLines(boolean takes) {
+        Upgrades modules = menu.upgrades();
+        List<Component> lines = new ArrayList<>(List.of(Text.of("upgrades")));
+        if (takes) lines.add(Text.of(modules.powered ? "upgrades.takes" : "upgrades.takes_speed").copy().withStyle(ChatFormatting.GRAY));
         if (modules.speed() > 1) lines.add(Text.of("upgrades.speed", Text.number(modules.speed())).copy().withStyle(ChatFormatting.GRAY));
         if (modules.cost() < 1) lines.add(Text.of("upgrades.energy", Text.percent(modules.cost())).copy().withStyle(ChatFormatting.GRAY));
-        tip(g, lines);
+        return lines;
     }
 
     @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {

@@ -8,7 +8,7 @@ import net.minecraft.client.gui.Font;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
-/** Buttons drawn by hand, for pages that lie over a whole window. They are collected while drawing and tested on a click. */
+/** Buttons drawn by hand, for boxes that lie over a window. They are collected while drawing and tested on a click. */
 final class Pane {
     private record Button(int x, int y, int w, int h, Runnable press) {}
 

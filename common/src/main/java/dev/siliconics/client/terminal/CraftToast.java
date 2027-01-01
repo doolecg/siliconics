@@ -1,6 +1,7 @@
 package dev.siliconics.client.terminal;
 
 import dev.siliconics.Text;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.client.ui.Theme;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.mc.GuiGraphicsExtractor;
@@ -57,7 +58,7 @@ final class CraftToast implements Toast {
     private void draw(GuiGraphicsExtractor g, Font font) {
         Theme.window(g, 0, 0, width(), height(), false);
         Theme.slot(g, 7, 7);
-        g.fakeItem(icon, 8, 8);
+        if (!FluidPicture.marked(g, icon, 8, 8)) g.fakeItem(icon, 8, 8);
         Theme.text(g, font, Text.of("craft.finished"), WORDS_X, 7, Theme.OK);
         Theme.text(g, font, Theme.fit(font, Component.literal(Entries.amount(key, amount) + " ").append(name), width() - WORDS_X - 6), WORDS_X, 18, Theme.TEXT);
     }

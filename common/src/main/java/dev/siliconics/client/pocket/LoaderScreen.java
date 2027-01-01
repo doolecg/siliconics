@@ -17,6 +17,7 @@ import java.util.Locale;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.MapColor;
 
@@ -33,6 +34,8 @@ final class LoaderScreen extends SyncedScreen<LoaderMenu> {
     private boolean world() { return menu.disk().is(Pockets.DISK.get()); }
     private boolean fills() { return !menu.disk().isEmpty() && !world(); }
     private Pocket held() { return menu.lost ? null : menu.disk().get(Pockets.WORLD.get()); }
+
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index == 0 ? List.of(Text.of("fits.disk")) : List.of(); }
 
     @Override protected void build() {
         light(Text.of("light.power"), () -> menu.stored <= 0 ? Theme.Level.OFF : fine() ? Theme.Level.QUANTUM : Theme.Level.WARN, () -> List.of(energy()));

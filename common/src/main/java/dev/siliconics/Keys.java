@@ -4,8 +4,10 @@ import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Platform;
+import dev.siliconics.terminal.Ghost;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.SharedConstants;
@@ -160,11 +162,33 @@ public final class Keys {
     public static boolean chemical(ResKey key) { return key.kind() == ResKey.Kind.GAS && Platform.GET.chemicals().exists(key); }
 
     /** The name a player knows this thing by. Things this game no longer has show their id. */
-    /** An item that stands for this in a filter: the thing itself, a bucket of the fluid, or a picture of the chemical. */
+    /**
+     * The stack that stands for this where only a stack fits: the thing itself, or for a fluid its bucket, marked so that
+     * windows draw the fluid. A fluid without a bucket sits in the item that stands for what the game has none of.
+     */
     public ItemStack shown(ResKey key) {
         if (chemical(key)) return ChemicalItem.of(key);
         Fluid fluid = fluid(key);
-        return fluid == null ? stack(key, 1) : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        if (fluid == null) return stack(key, 1);
+        Item bucket = fluid.getBucket();
+        ItemStack out = new ItemStack(bucket == Items.AIR ? UnknownItem.ITEM.get() : bucket);
+        Ghost.set(out, new Ghost(key.id(), 1_000, false, List.of(), key.data()));
+        return out;
+    }
+
+    /** The fluid a stack stands for by its mark, or null. A real bucket carries no mark. */
+    public static @Nullable ResKey marked(ItemStack stack) {
+        Ghost ghost = Ghost.of(stack);
+        // A chemical has a picture of its own, and may share its id with a fluid.
+        if (!ghost.isFluid() || ghost.chemical()) return null;
+        ResKey key = new ResKey(ResKey.Kind.FLUID, ghost.fluid(), ghost.data());
+        return fluid(key) == null ? null : key;
+    }
+
+    /** What a stack is called: the fluid it stands for, or itself. */
+    public Component name(ItemStack shown) {
+        ResKey fluid = marked(shown);
+        return fluid == null ? shown.getHoverName() : name(fluid);
     }
 
     public Component name(ResKey key) {

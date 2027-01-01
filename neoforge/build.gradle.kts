@@ -15,7 +15,11 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 base.archivesName = "$modId-neoforge-${libs.versions.minecraft.get()}"
 
 repositories {
-    mavenCentral { content { includeGroup("org.jspecify") } }
+    mavenCentral { content { includeGroup("org.jspecify"); includeGroupByRegex("org\\.jetbrains.*") } }
+    // GregTech, and the libraries it brings.
+    maven("https://maven.gtceu.com") { content { includeGroupByRegex("com\\.gregtechceu.*|brachy.*") } }
+    maven("https://mvn.devos.one/snapshots") { content { includeGroup("com.tterrag.registrate") } }
+    maven("https://repo.repsy.io/mvn/toma/public") { content { includeGroup("dev.toma.configuration") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
     maven("https://maven.squiddev.cc") { content { includeGroup("cc.tweaked") } }
@@ -47,13 +51,22 @@ dependencies {
     compileOnly(libs.enderio)
     compileOnly(libs.create)
     compileOnly(libs.copycats)
+    compileOnly(libs.pipez)
+    compileOnly(libs.gtceu)
+    compileOnly(libs.modularui)
     if (optionalMods) {
         runtimeOnly(libs.refined.storage)
         runtimeOnly(libs.framedblocks)
         runtimeOnly(libs.enderio)
         runtimeOnly(libs.create)
         runtimeOnly(libs.copycats)
-        runtimeOnly(libs.jei.neoforge)
+        runtimeOnly(libs.sophisticated.storage)
+        runtimeOnly(libs.sophisticated.core)
+        runtimeOnly(libs.pipez)
+        runtimeOnly(libs.sable)
+        runtimeOnly(libs.create.aeronautics)
+        // EMI is also used on its own, and what then fails does not show while JEI is there.
+        if (!hasProperty("withoutJei")) runtimeOnly(libs.jei.neoforge)
         runtimeOnly(libs.jade)
         runtimeOnly(libs.curios)
         runtimeOnly(libs.emi)
@@ -66,6 +79,7 @@ dependencies {
         runtimeOnly(libs.guideme)
         runtimeOnly(libs.mekanism)
         runtimeOnly(libs.pipe.connector)
+        runtimeOnly(libs.gtceu)
     }
 }
 

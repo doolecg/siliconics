@@ -28,10 +28,15 @@ import dev.siliconics.quantum.CleanController;
 import dev.siliconics.quantum.Cryostat;
 import dev.siliconics.rack.RackEntity;
 import dev.siliconics.sensor.QuantumSensor;
+import dev.siliconics.whole.ReactorEntity;
+import dev.siliconics.whole.Structure;
+import dev.siliconics.whole.TunnelEnd;
+import dev.siliconics.whole.Tunnels;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,6 +65,8 @@ public final class Stations extends Builder {
         int wide() { return to - from + 1; }
     }
     private static Bay bay(String id, boolean left, int from, int to, boolean deep, Consumer<Stations> build) { return new Bay(id, left, from, to, deep, build); }
+    /** Where the street begins and how far its middle is from the kerb. The front of a bay is at 3 in its own places. */
+    private static final int GATE = -60, KERB = 5, FRONT = 3, WALL_AT = -3, DEEP_AT = -13, LINTEL = Y + 4, HIGH_LINTEL = Y + 6, ROOF = Y + 8, PIER = 1, BEAM = GATE - 4;
     /** From the gate on, first those on the left and then those on the right. */
     private static final List<Bay> BAYS = List.of(
             bay("starter", true, -27, -19, false, Stations::starter),
@@ -68,12 +75,13 @@ public final class Stations extends Builder {
             bay("rack", true, 20, 33, false, Stations::rack),
             bay("relay", true, 50, 62, false, Stations::relay),
             bay("messages", true, 0, 17, false, Stations::messages),
-            bay("quantum", true, 32, 50, true, Stations::quantum),
+            bay("quantum", true, 32, 71, true, s -> { s.quantum(); s.reactor(); s.tunnel(); }),
             bay("worlds", true, 78, 131, true, s -> { s.worlds(); s.pads(); }),
             bay("jobs", false, 0, 12, false, s -> s.uses.jobs()),
             bay("ore", false, 0, 12, false, s -> s.uses.ore()),
             bay("sorting", false, 0, 18, false, s -> s.uses.sorting()),
             bay("farm", false, 0, 12, false, s -> s.uses.farm()),
+            bay("endless", false, 0, 13, false, s -> s.uses.endless()),
             bay("water", false, 0, 12, false, s -> s.uses.water()),
             bay("matter", false, 0, 14, false, s -> s.uses.matter()),
             bay("storage", false, 0, 14, false, s -> s.uses.storage()),
@@ -82,26 +90,27 @@ public final class Stations extends Builder {
             bay("power", false, 0, 12, false, s -> s.uses.power()),
             bay("nether", false, 0, 12, false, s -> s.uses.nether()));
     /** The stages in the order they are built. The last ones need networks that have settled. */
-    public static final List<String> STAGES = Stream.of(Stream.of("ground"), BAYS.stream().map(Bay::id), Stream.of("fill", "stock", "wall", "show", "load", "done")).flatMap(s -> s).toList();
+    public static final List<String> STAGES = Stream.of(Stream.of("ground", "clear"), IntStream.range(0, Land.strips(GATE, GATE + length())).mapToObj(i -> "land" + i), Stream.of("trees", "gate"),
+            BAYS.stream().map(Bay::id), Stream.of("fill", "stock", "wall", "show", "load", "done")).flatMap(s -> s).toList();
     /** A name over the front of a bay, and what it stands over. */
     private record Stop(String id, Bay bay, double x) {}
     private static final List<Stop> PLACES = BAYS.stream().flatMap(b -> switch (b.id) {
-        // These two show two things each.
+        // These show more than one thing each.
         case "base" -> Stream.of(new Stop("base", b, -4), new Stop("cards", b, 14));
+        case "quantum" -> Stream.of(new Stop("quantum", b, 41), new Stop("reactor", b, 55), new Stop("tunnel", b, 65));
         case "worlds" -> Stream.of(new Stop("worlds", b, 95), new Stop("pads", b, 121));
         default -> Stream.of(new Stop(b.id, b, (b.from + b.to) / 2.0));
     }).toList();
     /** What the list of the practice world takes its player to. */
     public static final List<String> STOPS = PLACES.stream().map(Stop::id).toList();
     /** Goes up with each change to the stations, so that worlds with older ones build them again. */
-    static final int VERSION = 10;
+    static final int VERSION = 11;
 
-    /** Where the street begins and how far its middle is from the kerb. The front of a bay is at 3 in its own places. */
-    private static final int GATE = -60, KERB = 5, FRONT = 3, WALL_AT = -3, DEEP_AT = -13, LINTEL = Y + 4, ROOF = Y + 8, PIER = 1, BEAM = GATE - 4;
-    private static final int LENGTH = Math.max(length(true), length(false)), EAST = GATE + LENGTH, WEST = GATE - 18, NORTH = -36, SOUTH = 25, HIGH = Y + 12;
+    private static final int EAST = GATE + length();
     /** Where the player begins, looking down the street, and the loader of the pad beside it that the jump pad leads to. */
     static final BlockPos START = new BlockPos(GATE - 13, Y, 0), ARRIVALS = new BlockPos(GATE - 9, Y, -4);
 
+    private static int length() { return Math.max(length(true), length(false)); }
     private static int length(boolean left) { return PIER + BAYS.stream().filter(b -> b.left == left).mapToInt(b -> b.wide() + PIER).sum(); }
     /** How far along the street the first place of a bay is. */
     private static int along(Bay bay) {
@@ -136,14 +145,22 @@ public final class Stations extends Builder {
         from(BlockPos.ZERO, false);
         switch (name) {
             case "ground" -> ground();
+            // Older stations or trees may stand here, and nothing can be built into them.
+            case "clear" -> empty(land.low(), land.high());
+            case "trees" -> land.trees();
+            case "gate" -> gate();
             case "load" -> load();
-            case "done" -> run("forceload remove %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+            case "done" -> keep("remove");
             case "fill" -> { fill(); uses.fill(); }
             case "stock" -> { stock(); uses.stock(); }
             case "wall" -> wall();
             case "show" -> { show(); uses.show(); }
             case "check" -> check();
             default -> {
+                if (name.startsWith("land")) {
+                    land.strip(Integer.parseInt(name.substring(4)));
+                    return;
+                }
                 Bay bay = named(name);
                 into(bay);
                 shell(bay);
@@ -152,6 +169,17 @@ public final class Stations extends Builder {
         }
     }
     private final Uses uses = new Uses(this);
+    private final Land land = new Land(this, BAYS.stream().map(Stations::plot).toList(), GATE, EAST, KERB, ROOF, woods("relay", AWAY.east(4)), woods("quantum", FAR_RING));
+    /** The ground of a bay in the world. */
+    private static Land.Plot plot(Bay bay) {
+        int west = along(bay) - PIER, east = west + bay.wide() + 2 * PIER - 1, front = KERB + 1, back = front + FRONT - (bay.deep ? DEEP_AT : WALL_AT);
+        return bay.left ? new Land.Plot(west, east, -back, -front, true) : new Land.Plot(west, east, front, back, false);
+    }
+    /** Where in the world a place lies that belongs to a bay on the left but stands far behind it. */
+    private static BlockPos woods(String id, BlockPos at) {
+        Bay bay = named(id);
+        return new BlockPos(along(bay) + at.getX() - bay.from, Y, at.getZ() - KERB - 1 - FRONT);
+    }
     /** The same at another place of the world, for tests with several bases. */
     public void baseAt(BlockPos origin) {
         from(origin, false);
@@ -164,63 +192,56 @@ public final class Stations extends Builder {
     }
 
     // ------------------------------------------------------------------ the street
-    private static final BlockState STEEL = block("minecraft:polished_deepslate"), TRIM = block("minecraft:waxed_cut_copper"), FLOOR = block("minecraft:smooth_stone"), BACK = block("minecraft:white_concrete"),
-            LAMP = block("minecraft:ochre_froglight"), ROAD = block("minecraft:gray_concrete"), GRASS = block("minecraft:grass_block");
+    private static final BlockState POST = block("minecraft:stripped_spruce_log"), BOARDS = block("minecraft:dark_oak_planks"), TRIM = block("minecraft:waxed_cut_copper"), FLOOR = block("minecraft:smooth_stone"),
+            DECK = block("minecraft:spruce_planks"), BACK = block("minecraft:white_concrete"), LAMP = block("minecraft:ochre_froglight");
 
     private static BlockPos pos(int x, int y, int z) { return new BlockPos(x, y, z); }
 
+    /** Keeps all of it loaded while it is built, however far the player sees. */
+    private void keep(String how) { run("forceload %s %d %d %d %d".formatted(how, land.low().getX(), land.low().getZ(), land.high().getX(), land.high().getZ())); }
     private void ground() {
-        // The far ones have to come up as well, however far the player sees.
-        run("forceload add %d %d %d %d".formatted(WEST, AWAY.getZ() - 20, EAST, SOUTH));
+        keep("add");
         noWords();
-        // Older stations may stand here, and nothing can be built into them.
-        empty(pos(WEST, Y, NORTH), pos(Math.max(EAST, 112), HIGH, SOUTH));
-        empty(pos(50, Y, -60), pos(66, HIGH, -44));
-        fill(GRASS, pos(WEST, Y - 1, NORTH), pos(Math.max(EAST, 112), Y - 1, SOUTH));
-        fill(GRASS, pos(50, Y - 1, -60), pos(66, Y - 1, -44));
-        fill(ROAD, pos(WEST + 2, Y - 1, -KERB), pos(EAST - 1, Y - 1, KERB));
-        for (int z : new int[] {-KERB, KERB}) fill(STEEL, pos(WEST + 2, Y - 1, z), pos(EAST - 1, Y - 1, z));
-        fill(TRIM, pos(WEST + 2, Y - 1, 0), pos(EAST - 1, Y - 1, 0));
-        for (int x = GATE + 4; x < EAST - 2; x += 10) for (int z : new int[] {-KERB, KERB}) fill(LAMP, pos(x, Y - 1, z), pos(x, Y - 1, z));
-        gate();
         // Plants grow while someone looks at them.
         run("gamerule randomTickSpeed 60");
         run("setworldspawn %d %d %d".formatted(START.getX(), Y, START.getZ()));
     }
     /** Two posts and a beam over the street, with what is on either side, and before it the pad that the jump pad leads to. */
     private void gate() {
-        for (int z : new int[] {-KERB, KERB}) fill(STEEL, pos(BEAM, Y, z), pos(BEAM, ROOF, z));
-        fill(STEEL, pos(BEAM, LINTEL + 1, -KERB), pos(BEAM, ROOF - 1, KERB));
-        fill(TRIM, pos(BEAM, LINTEL, -KERB), pos(BEAM, LINTEL, KERB));
+        for (int z : new int[] {-KERB, KERB}) fill(POST, pos(BEAM, Y, z), pos(BEAM, ROOF, z));
+        fill(BOARDS, pos(BEAM, LINTEL + 1, -KERB + 1), pos(BEAM, ROOF - 1, KERB - 1));
+        fill(TRIM, pos(BEAM, LINTEL, -KERB + 1), pos(BEAM, LINTEL, KERB - 1));
         board(BEAM - 0.03, LINTEL + 1.6, 0.5, 3, "gate");
         board(BEAM - 0.03, LINTEL + 1.7, -3.3, 1.7, "gate.left");
         board(BEAM - 0.03, LINTEL + 1.7, 4.3, 1.7, "gate.right");
         fill(block("jump_glass"), ARRIVALS.offset(-2, -1, 0), ARRIVALS.offset(2, -1, 4));
         fill(block("quantum_plate"), ARRIVALS.offset(-1, -1, 1), ARRIVALS.offset(1, -1, 3));
         machine("world_loader", ARRIVALS);
+        // A lantern before each wall between two bays.
+        for (Bay bay : BAYS) land.lantern(along(bay) - PIER, bay.left ? 1 - KERB : KERB - 1);
     }
 
     /** The floor, walls and roof of a bay, with its name over the front. */
     private void shell(Bay bay) {
         int west = bay.from - PIER, east = bay.to + PIER, back = bay.deep ? DEEP_AT : WALL_AT;
         // Only a clean room needs all of the height.
-        int ceiling = bay.deep ? ROOF : LINTEL + 1;
+        int ceiling = bay.deep ? ROOF : LINTEL + 1, lintel = bay.deep ? HIGH_LINTEL : LINTEL;
         fill(FLOOR, pos(bay.from, Y - 1, back), pos(bay.to, Y - 1, FRONT));
         fill(BACK, pos(west, Y, back), pos(east, ceiling - 1, back));
+        fill(BOARDS, pos(west, ceiling, back), pos(east, ROOF, FRONT));
         for (int x : new int[] {west, east}) {
             fill(BACK, pos(x, Y, back), pos(x, ceiling - 1, FRONT - 1));
-            fill(STEEL, pos(x, Y - 1, FRONT), pos(x, ROOF, FRONT));
+            fill(POST, pos(x, Y - 1, FRONT), pos(x, ROOF, FRONT));
         }
-        fill(STEEL, pos(west, ceiling, back), pos(east, ROOF, FRONT));
-        fill(STEEL, pos(bay.from, LINTEL + 1, FRONT), pos(bay.to, ROOF, FRONT));
-        fill(TRIM, pos(west, LINTEL, FRONT), pos(east, LINTEL, FRONT));
+        fill(BOARDS, pos(bay.from, lintel + 1, FRONT), pos(bay.to, ROOF, FRONT));
+        fill(TRIM, pos(bay.from, lintel, FRONT), pos(bay.to, lintel, FRONT));
         for (int z = FRONT - 2; z > back; z -= 3) for (int x = bay.from + 1; x <= bay.to; x += 3) fill(LAMP, pos(x, ceiling, z), pos(x, ceiling, z));
         // The lamps up there are too far away to light what stands at the back.
         if (bay.deep) for (int z : new int[] {-2, -9}) for (int x = bay.from + 2; x <= bay.to; x += 4) fill(LAMP, pos(x, Y - 1, z), pos(x, Y - 1, z));
         for (Stop stop : PLACES) {
             if (stop.bay != bay) continue;
-            title(stop.x + 0.5, LINTEL + 1.55, FRONT + 1.03, 2.4, "bay." + stop.id);
-            title(stop.x + 0.5, LINTEL + 1.12, FRONT + 1.03, 1.2, "bay." + stop.id + ".sub");
+            title(stop.x + 0.5, lintel + 1.55, FRONT + 1.03, 2.4, "bay." + stop.id);
+            title(stop.x + 0.5, lintel + 1.12, FRONT + 1.03, 1.2, "bay." + stop.id + ".sub");
         }
     }
 
@@ -304,14 +325,14 @@ public final class Stations extends Builder {
         sign(B + 4, "server_computer", 4);
         sign(B + 6, "port_switch", 4);
         sign(B + 8, "bay_nas", 4);
-        sign(B + 10, "tape_library", 3);
+        sign(B + 10, "tape_library", 4);
         sign(B + 12, "router", 3);
         sign(B + 14, "crafting_terminal", 4);
         high(B + 15, "pattern_terminal", 4);
         high(B + 17, "warning_monitor", 4);
         sign(B + 16, "job_monitor", 3);
         sign(5, "on_the_cable", 4);
-        book(B - 2, "the_best_base_book", 5);
+        book(B - 2, "the_best_base_book", 6);
     }
 
     // ------------------------------------------------------------------ cards and crafting
@@ -404,10 +425,11 @@ public final class Stations extends Builder {
         machine("replicator", copy);
         // The replicator has its own cable: it takes all the power it can get, and the quantum computer must never go short.
         machine("wall_socket", second);
-        generators(x - 4, 6, bank);
-        generators(x + 5, 5, second);
+        machine("battery_bank", SPARE);
+        charge(SPARE);
         data(CableType.HEAVY, -1, side(bank, Direction.EAST), side(mains, Direction.WEST));
         data(CableType.HEAVY, -1, side(mains, Direction.EAST), side(port, Direction.WEST));
+        power(side(SPARE, Direction.WEST), side(second, Direction.NORTH));
         power(side(second, Direction.SOUTH), side(copy, Direction.NORTH));
         parts(tower, "motherboard_server", "cpu_server", "cooler_liquid", "psu_gold", "ram_64", "ssd");
         put(tower, Computer.OS, "hdd", 1);
@@ -429,6 +451,34 @@ public final class Stations extends Builder {
         post(x + 1, "clean_room", 4);
         post(x - 2, "crafting_terminal_3", 4);
         book(x + 6, "quantum_book", 4);
+    }
+
+    // ------------------------------------------------------------------ the reactor that feeds it, and the tunnel into the woods
+    /** The battery bank for the replicator, the core of the reactor and its port. */
+    private static final BlockPos SPARE = new BlockPos(ROOM + 9, Y, -9), REACTOR = new BlockPos(55, Y + 2, -7), OUTLET = new BlockPos(52, Y, -9);
+    /** The cores of both ends of the tunnel, and their ports. */
+    private static final BlockPos RING = new BlockPos(65, Y + 3, -6), RING_PORT = new BlockPos(63, Y, -8), FAR_RING = new BlockPos(65, Y + 3, -56), FAR_PORT = new BlockPos(67, Y, -58);
+    private void reactor() {
+        structure(Structure.REACTOR, "reactor_core", REACTOR, OUTLET);
+        // One cable along the back wall for both battery banks.
+        data(CableType.HEAVY, -1, side(OUTLET, Direction.WEST), side(SPARE, Direction.NORTH), side(new BlockPos(ROOM - 2, Y, -5), Direction.NORTH));
+        chest(at(51), "siliconics:reactor_cell", 2);
+        post(51, "reactor_cells", 4);
+        foot(55, "reactor", 4);
+        book(59, "reactor_book", 3);
+    }
+    private void tunnel() {
+        BlockPos tower = new BlockPos(ROOM - 2, Y, -8), screen = FAR_PORT.east(4);
+        structure(Structure.TUNNEL, "tunnel_broadcaster", RING, RING_PORT);
+        data(CableType.HEAVY, -1, side(OUTLET, Direction.NORTH), side(RING_PORT, Direction.NORTH));
+        data(CableType.CAT6A, 10, side(tower, Direction.NORTH), side(RING_PORT, Direction.WEST));
+        foot(65, "tunnel", 4);
+        book(70, "tunnel_book", 3);
+        // The other end stands in the woods, on the network and the power of this one.
+        structure(Structure.TUNNEL, "tunnel_receiver", FAR_RING, FAR_PORT);
+        machine("crafting_terminal", screen);
+        data(CableType.CAT6A, 4, side(FAR_PORT, Direction.EAST), side(screen, Direction.NORTH));
+        away(screen, "tunnel_far", 4);
     }
 
     /** A row of generators behind a station, on one cable to the backs of what they feed. */
@@ -538,9 +588,13 @@ public final class Stations extends Builder {
         book(119, "pads_book", 4);
     }
     private static BlockPos along(BlockPos at, int x) { return new BlockPos(x, at.getY(), at.getZ()); }
+    /** Whether the light of the lamps has reached the field, which takes a while in a new bay. Wheat falls out where it is dark. */
+    public boolean lit() {
+        into("worlds");
+        return BlockPos.betweenClosedStream(FIELD.above(), FIELD.offset(PAD - 1, 1, PAD - 1)).allMatch(at -> level.getRawBrightness(on(at), 0) >= 9);
+    }
     /** Plants the field, puts the disks into the pads and lets the sensor look. */
     private void work() {
-        // Wheat falls out where it is dark, and the light of the lamps takes a while to reach a new bay.
         for (int x = 0; x < PAD; x++) for (int z = 0; z < PAD; z++) if (x != 1 || z != 1) fill(Blocks.WHEAT, FIELD.offset(x, 1, z), FIELD.offset(x, 1, z));
         ItemStack grow = stack("growth_disk", 1), jump = stack("jump_disk", 1);
         grow.set(Pockets.PAD_QUBITS.get(), FIELD_QUBITS);
@@ -590,8 +644,8 @@ public final class Stations extends Builder {
         data(CableType.CAT5E, 4, side(tower, Direction.NORTH), side(screen, Direction.NORTH));
     }
     private void relay() {
-        empty(on(AWAY.offset(-4, 0, -8)), on(AWAY.offset(12, 11, 8)));
-        fill(FLOOR, AWAY.offset(-4, -1, -8), AWAY.offset(12, -1, 8));
+        fill(DECK, AWAY.offset(-3, -1, -3), AWAY.offset(8, -1, 3));
+        fill(Blocks.AIR, AWAY.offset(-3, 0, -3), AWAY.offset(8, 2, 3));
         relayEnd(NEAR, "hdd");
         relayEnd(AWAY, "ssd");
         sign(54, "relay_computer", 4);
@@ -657,6 +711,8 @@ public final class Stations extends Builder {
         fine(((Nas) ((RackEntity) entity(at(28))).covering(3).device()).makeArray(RaidLevel.RAID6, 0, 1, 2, 3, 4, 5, 6, 7));
         into("quantum");
         cool(CLEAN);
+        put(REACTOR, ReactorEntity.CELL, "reactor_cell", 1);
+        fine(Tunnels.link(p, (TunnelEnd) entity(RING), GlobalPos.of(level.dimension(), on(FAR_RING))));
         into("worlds");
         cool(LAB);
         into("relay");
@@ -729,6 +785,11 @@ public final class Stations extends Builder {
         return List.of(((WorldLoader) entity(GROW)).status().name(), ((WorldLoader) entity(JUMP)).status().name(), ((QuantumSensor) entity(SENSOR)).status().name());
     }
 
+    /** What the reactor and both ends of the tunnel are doing, for tests. */
+    public List<String> powerAndTunnel() {
+        into("quantum");
+        return List.of(((ReactorEntity) entity(REACTOR)).status().name(), ((TunnelEnd) entity(RING)).status().name(), ((TunnelEnd) entity(FAR_RING)).status().name());
+    }
     /** Presses the button of the bay with the messages, for tests. */
     public void askForBread() {
         into("messages");

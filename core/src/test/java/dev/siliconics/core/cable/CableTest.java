@@ -208,4 +208,16 @@ class CableTest {
         assertTrue(RouteFinder.find(ORIGIN, new Cell(1, 0, 0), 100, ORIGIN::equals, c -> false, c -> false).isEmpty());
         assertEquals(List.of(ORIGIN), RouteFinder.find(ORIGIN, ORIGIN, 1, ORIGIN::equals, c -> false, c -> false).orElseThrow());
     }
+
+    /** The preview searches again whenever the player looks at another block, so a search may not read the world over and over. */
+    @Test void looksAtFewBlocks() {
+        int[] looks = {0};
+        Cell shut = new Cell(8, 0, 5);
+        java.util.function.Predicate<Cell> open = c -> c.y() >= 0 && (c.equals(shut) || c.toward(shut) == null);
+        java.util.function.Predicate<Cell> count = c -> { looks[0]++; return c.y() == 0; };
+        assertTrue(RouteFinder.find(ORIGIN, shut, 1_000, open, c -> false, count).isEmpty());
+        assertEquals(0, looks[0], "an end that is shut in needs no search");
+        assertTrue(RouteFinder.find(ORIGIN, new Cell(40, 0, 10), 1_000, c -> c.y() >= 0, c -> false, count).isPresent());
+        assertTrue(looks[0] < 20_000, "looked " + looks[0] + " times");
+    }
 }

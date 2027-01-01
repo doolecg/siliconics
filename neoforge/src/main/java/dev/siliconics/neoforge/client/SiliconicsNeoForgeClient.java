@@ -1,13 +1,20 @@
 package dev.siliconics.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.siliconics.client.ui.FitsPicture;
+import dev.siliconics.menu.Fits;
+import net.neoforged.bus.api.EventPriority;
+import dev.siliconics.mc.MouseButtonEvent;
+import dev.siliconics.mc.KeyEvent;
 import dev.siliconics.ChemicalItem;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.BoxSource;
 import dev.siliconics.cable.Cables;
 import dev.siliconics.client.ChemicalItemRenderer;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.client.SiliconicsClient;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.mc.Gizmos;
 import dev.siliconics.mc.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
@@ -42,6 +49,7 @@ import net.neoforged.neoforge.client.RenderTypeHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -56,6 +64,7 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -63,7 +72,19 @@ import org.jspecify.annotations.Nullable;
 public final class SiliconicsNeoForgeClient {
     public SiliconicsNeoForgeClient(IEventBus bus, ModContainer container) {
         SiliconicsClient.init();
+        // A fluid that carries data, such as a potion of another mod, may be tinted by it, which only this loader can ask.
+        var plain = FluidPicture.tint;
+        FluidPicture.tint = (fluid, patch) -> patch.isEmpty() ? plain.applyAsInt(fluid, patch)
+                : 0xFF000000 | IClientFluidTypeExtensions.of(fluid).getTintColor(new FluidStack(fluid.builtInRegistryHolder(), 1_000, patch));
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        KeyBinds.pressed = (mapping, key) -> mapping.isActiveAndMatches(key);
+        // Before a recipe viewer, so that a key of ours that does something is used up. EMI is asked earlier still, by a mixin.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.KeyPressed.Pre e) -> {
+            if (e.getScreen() instanceof KeyBinds.Shortcuts screen && screen.shortcut(new KeyEvent(e.getKeyCode(), e.getScanCode(), e.getModifiers()))) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre e) -> {
+            if (e.getScreen() instanceof KeyBinds.Shortcuts screen && screen.shortcut(new MouseButtonEvent(e.getMouseX(), e.getMouseY(), e.getButton()))) e.setCanceled(true);
+        });
         ClientReg.blocks = SiliconicsNeoForgeClient::drawBlock;
         ClientReg.fluids = new ClientReg.Fluids() {
             @Override public TextureAtlasSprite still(Fluid fluid) {
@@ -88,7 +109,9 @@ public final class SiliconicsNeoForgeClient {
             e.register(Siliconics.id("connected"), ConnectedModel.LOADER);
             e.register(Siliconics.id("turned"), TurnedModel.LOADER);
             e.register(Siliconics.id("power_bank"), BankModel.LOADER);
+            e.register(Siliconics.id("gregtech"), GregTechModel.LOADER);
         });
+        bus.addListener((RegisterClientTooltipComponentFactoriesEvent e) -> e.register(Fits.class, FitsPicture::new));
         bus.addListener((RegisterKeyMappingsEvent e) -> ClientReg.KEYS.forEach(e::register));
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(Siliconics.id("hud"), (g, delta) -> {
             if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>)) hud(g);

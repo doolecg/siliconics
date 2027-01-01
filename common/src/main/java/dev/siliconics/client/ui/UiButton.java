@@ -21,7 +21,7 @@ public final class UiButton extends AbstractWidget {
     private final Runnable press;
     private Supplier<Component> label;
     private @Nullable Supplier<String> icon;
-    private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true;
+    private BooleanSupplier on = () -> false, usable = () -> true, shown = () -> true, covered = () -> false;
     private Supplier<List<Component>> tip = List::of;
     private enum Shape { PLAIN, TAB, KEY, START, PROGRAM, FLAT }
     private Shape shape = Shape.PLAIN;
@@ -42,6 +42,9 @@ public final class UiButton extends AbstractWidget {
     public UiButton on(BooleanSupplier on) { this.on = on; return this; }
     public UiButton usable(BooleanSupplier usable) { this.usable = usable; return this; }
     public UiButton shown(BooleanSupplier shown) { this.shown = shown; return this; }
+    /** While this is true something lies over the button, and the pointer does not reach it. */
+    UiButton covered(BooleanSupplier covered) { this.covered = covered; return this; }
+    @Override public boolean isHovered() { return super.isHovered() && !covered.getAsBoolean(); }
     public UiButton tip(Supplier<List<Component>> tip) { this.tip = tip; return this; }
     /** Draws it as a tab on the left edge of a window. */
     public UiButton tab() { shape = Shape.TAB; return this; }

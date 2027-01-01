@@ -3,5 +3,6 @@
   "package": "dev.siliconics.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["CrafterBlockMixin", "PipeConnectorMixin"],
+  "client": ["EmiKeysMixin"],
   "injectors": {"defaultRequire": 1}
 }

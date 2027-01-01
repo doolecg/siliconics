@@ -198,6 +198,8 @@ public abstract class HandlerPort implements ResourcePort {
             for (int slot = 0; slot < handler.getSlots() && left > 0; slot++) {
                 for (int round = 0; round < (simulate ? 1 : ROUNDS) && left > 0; round++) {
                     int offered = chunk(like, slot, left);
+                    // A slot for far more than a stack is only asked about all of it. What goes in is handed over a stack at a time.
+                    if (simulate && handler.getSlotLimit(slot) > like.getMaxStackSize()) offered = clamp(Math.min(left, (long) ROUNDS * offered));
                     ItemStack rest = handler.insertItem(slot, like.copyWithCount(offered), simulate);
                     boolean same = ItemStack.isSameItemSameComponents(rest, like);
                     // A block that hands back something other than it was given is not trusted with it.
@@ -219,7 +221,10 @@ public abstract class HandlerPort implements ResourcePort {
                 ItemStack in = handler.getStackInSlot(s);
                 if (!key.equals(keys.of(in))) continue;
                 ItemStack out = handler.extractItem(s, clamp(Math.min(amount - got, in.getCount())), true);
-                if (key.equals(keys.of(out))) got += out.getCount();
+                if (!key.equals(keys.of(out))) continue;
+                // A slot that holds far more than a stack may still give only one at a time. It is emptied in rounds.
+                boolean more = in.getCount() > out.getCount() && out.getCount() == out.getMaxStackSize();
+                got += more ? Math.min(in.getCount(), (long) ROUNDS * out.getCount()) : out.getCount();
             }
             return Math.min(got, amount);
         }

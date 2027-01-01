@@ -53,6 +53,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import dev.siliconics.neoforge.compat.SiliconicsGregTech;
+import dev.siliconics.platform.MachineSettings;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -140,6 +142,9 @@ public final class NeoForgePlatform implements Platform {
     /** The class that names Mekanism is only loaded when Mekanism is there. */
     private static final class Mod { static final @Nullable ChemicalMod CHEMICALS = ModList.get().isLoaded("mekanism") ? new SiliconicsMekanism() : null; }
     public static @Nullable ChemicalMod chemicalMod() { return Mod.CHEMICALS; }
+    /** The class behind this is only loaded when GregTech is there. */
+    private static final class Gt { static final MachineSettings SETTINGS = ModList.get().isLoaded("gtceu") ? new SiliconicsGregTech() : MachineSettings.NONE; }
+    @Override public MachineSettings settings() { return Gt.SETTINGS; }
     @Override public Chemicals chemicals() { return Mod.CHEMICALS == null ? Chemicals.NONE : Mod.CHEMICALS; }
 
     /** Works on a copy of one of them, so the stack itself is never changed. */

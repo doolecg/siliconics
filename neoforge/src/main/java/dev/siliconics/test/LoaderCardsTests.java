@@ -43,6 +43,7 @@ public final class LoaderCardsTests {
         SharedGameTests.add("cableStopsAtClaims", 100, LoaderCardsTests::cableStopsAtClaims);
         SharedGameTests.add("powerCardMovesEnergy", 600, LoaderCardsTests::powerCardMovesEnergy);
         SharedGameTests.add("powerCableFeedsBlockThroughPlate", 200, LoaderCardsTests::powerCableFeedsBlockThroughPlate);
+        SharedGameTests.add("pipesPushEnergyIntoPlate", 200, LoaderCardsTests::pipesPushEnergyIntoPlate);
         bus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, be, side) -> BARRELS.get(pos), Blocks.BARREL));
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
@@ -142,6 +143,35 @@ public final class LoaderCardsTests {
         h.succeedWhen(() -> {
             b.same(to.getEnergyStored(), 5_000, "FE arrived");
             b.same(from.getEnergyStored(), 0, "FE left");
+        });
+    }
+
+    /** What a pipe pushes into a plate goes on over a data cable to an export card. Without an import card the plate takes nothing. */
+    private static void pipesPushEnergyIntoPlate(GameTestHelper h) {
+        Bench b = new Bench(h);
+        h.setBlock(A, net.minecraft.world.level.block.Blocks.CHEST);
+        EnergyStorage to = barrel(h, B, 1_000_000, 0);
+        b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+        PortPlate plate = plate(b, A, Direction.SOUTH);
+        java.util.function.Supplier<net.neoforged.neoforge.energy.IEnergyStorage> face = () -> h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, plate.cable.getBlockPos(), plate.direction());
+        b.check(face.get() == null, "a plate without a card offers FE");
+        fit(b, plate, "power_card", CardSettings.DEFAULT.withMode(Mode.IMPORT));
+        fit(b, plate(b, B, Direction.NORTH), "power_card", CardSettings.DEFAULT.withMode(Mode.EXPORT));
+        b.check(face.get() != null && face.get().canReceive(), "a plate with an import card takes no FE");
+        long[] given = {0};
+        for (int t = 2; t < 100; t++) h.runAfterDelay(t, () -> {
+            int can = face.get().receiveEnergy(1_000_000, true), took = face.get().receiveEnergy(1_000_000, false);
+            b.same(took, can, "FE taken and promised");
+            b.same(face.get().extractEnergy(1_000, false), 0, "FE drawn back out of the plate");
+            given[0] += took;
+        });
+        h.runAfterDelay(160, () -> {
+            // Without a computer cards work at a tenth of their speed.
+            b.check(given[0] >= 1_600 * 8, "only " + given[0] + " FE went in");
+            b.same(to.getEnergyStored(), given[0], "FE arrived of what was pushed");
+            plate.takeLast();
+            b.check(face.get() == null, "the plate still takes FE without its card");
+            h.succeed();
         });
     }
 

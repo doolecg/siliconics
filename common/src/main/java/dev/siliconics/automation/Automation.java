@@ -2,6 +2,7 @@ package dev.siliconics.automation;
 
 import dev.siliconics.Config;
 import dev.siliconics.Reg;
+import dev.siliconics.platform.Platform;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.Laying;
@@ -47,6 +48,11 @@ public final class Automation {
             MACHINE_CARD = card("machine_card", CardKind.MACHINE), WORLD_CARD = card("world_card", CardKind.WORLD);
     public static final Reg.Entry<Item> SPEED_MODULE = Reg.item("speed_module"), EFFICIENCY_MODULE = Reg.item("efficiency_module"), STACK_MODULE = Reg.item("stack_module"),
             FUZZY_MODULE = Reg.item("fuzzy_module"), EXTRA_FILTER_MODULE = Reg.item("extra_filter_module");
+    /** Only GregTech gives it something to do, so only then is it in the creative tab. It is always registered, as servers and players must agree on the items. */
+    public static final Reg.Entry<Item> CIRCUIT_MODULE = Reg.hiddenItem("circuit_module", Item::new);
+    static {
+        Reg.tab(out -> { if (Platform.GET.modLoaded("gtceu")) out.accept(new ItemStack(CIRCUIT_MODULE.get())); });
+    }
     /** What is written on a filter item. */
     public static final Reg.Entry<DataComponentType<Filter>> FILTER = Reg.component("filter", Filter.CODEC, ByteBufCodecs.fromCodecWithRegistries(Filter.CODEC));
     public static final Reg.Entry<FilterItem> LIST_FILTER = Reg.item("list_filter", p -> new FilterItem(p, false)), ADVANCED_FILTER = Reg.item("advanced_filter", p -> new FilterItem(p, true));
@@ -67,7 +73,7 @@ public final class Automation {
     private static Reg.Entry<CardItem> card(String name, CardKind kind) { return Reg.item(name, p -> new CardItem(p, kind)); }
 
     static boolean isModule(ItemStack stack) {
-        return stack.is(SPEED_MODULE.get()) || stack.is(STACK_MODULE.get()) || stack.is(FUZZY_MODULE.get()) || stack.is(EXTRA_FILTER_MODULE.get()) || FilterItem.is(stack);
+        return stack.is(SPEED_MODULE.get()) || stack.is(STACK_MODULE.get()) || stack.is(FUZZY_MODULE.get()) || stack.is(EXTRA_FILTER_MODULE.get()) || stack.is(CIRCUIT_MODULE.get()) || FilterItem.is(stack);
     }
 
     public static void register() {

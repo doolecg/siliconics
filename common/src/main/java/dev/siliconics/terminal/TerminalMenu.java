@@ -34,6 +34,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -60,14 +61,14 @@ public final class TerminalMenu extends SyncedMenu {
 
     public static final int CLICK = 0, ASK = 1, START = 2, SHOW_JOBS = 3, CANCEL_JOB = 4, WRITE_STICK = 5,
             CLEAR_NETWORK = 6, CLEAR_INVENTORY = 7, MODE = 8, MAKER = 9, CANCEL_PLAN = 10, FILL = 11, FILL_PROCESSING = 12,
-            FILE = 13, CLEAR_DRAFT = 14, TO = 15, SHOW_FILES = 16, OPEN_FILE = 17, DELETE_FILE = 18, WHERE = 19;
+            FILE = 13, CLEAR_DRAFT = 14, TO = 15, SHOW_FILES = 16, OPEN_FILE = 17, DELETE_FILE = 18, WHERE = 19, AMOUNT = 20, SCALE = 21;
 
     /** Where some of an entry is stored, and how much. */
     public record Place(Component name, long count) {}
 
-    private static final int CARDS = TerminalAccess.CARDS, GRID = TerminalAccess.GRID, OUTPUTS = Draft.OUTPUTS;
+    private static final int CARDS = TerminalAccess.CARDS, GRID = TerminalAccess.GRID, INPUTS = Draft.INPUTS, OUTPUTS = Draft.OUTPUTS;
     private static final int FIRST_GRID = CARDS;
-    public static final int RESULT = FIRST_GRID + GRID, STICK = RESULT + 1, GHOST_INPUT = STICK + 1, GHOST_OUTPUT = GHOST_INPUT + GRID;
+    public static final int RESULT = FIRST_GRID + GRID, STICK = RESULT + 1, GHOST_INPUT = STICK + 1, GHOST_OUTPUT = GHOST_INPUT + INPUTS;
     private static final int GHOST_END = GHOST_OUTPUT + OUTPUTS;
     public static final int WRITTEN = GHOST_END;
 
@@ -76,6 +77,9 @@ public final class TerminalMenu extends SyncedMenu {
     /** Beside the nine slots of a recipe, from the left: two buttons, what it makes, and the sticks. The view cards stand at the right edge. */
     public static final int CLEAR_X = LEFT + 3 * Layout.SLOT + Layout.GAP, MADE_X = CLEAR_X + Layout.ICON + Layout.GAP, STICKS_X = MADE_X + Layout.SLOT + Layout.GAP, CARDS_X = WIDTH - Layout.MARGIN - Layout.SLOT;
     private static final int PACKET_BYTES = 30_000, SEND_EVERY = 4, CRAFTABLE_EVERY = 20;
+
+    /** The rows of a recipe that a pattern terminal shows at a time, with three inputs and one output in each, and the furthest it scrolls. */
+    public static final int RECIPE_ROWS = 3, RECIPE_SCROLL = OUTPUTS - RECIPE_ROWS;
 
     /** The menu slot of a cell of the crafting grid, 0 to 8. */
     public static int gridSlot(int cell) { return FIRST_GRID + cell; }
@@ -88,6 +92,8 @@ public final class TerminalMenu extends SyncedMenu {
     private final Sender sender;
     private final Inventory inventory;
     private int rows;
+    /** Client side: the row of the recipe at the top. The server takes a click on any sample and does not know which are in view. */
+    private int recipeRow;
 
     private final Container cards, grid;
     private final SimpleContainer result = new SimpleContainer(1);
@@ -101,7 +107,7 @@ public final class TerminalMenu extends SyncedMenu {
     /** What came of the last try to write a file, and the name it has. */
     private String note = "", saved = "";
     private List<FileRow> files = List.of();
-    private int placesOf = -1;
+    private int cleared, placesOf = -1;
     private List<Place> places = List.of();
     /** Why there is nothing to show: the end of a text's name, or empty. */
     private String down = "";
@@ -160,6 +166,7 @@ public final class TerminalMenu extends SyncedMenu {
     public int inventoryTop() { return Layout.playerY(bottom() + kind.height); }
     public int height() { return Layout.height(inventoryTop()); }
     public int rows() { return rows; }
+    public int recipeRow() { return recipeRow; }
 
     private List<Slot> layout() {
         List<Slot> out = new ArrayList<>();
@@ -181,8 +188,15 @@ public final class TerminalMenu extends SyncedMenu {
             @Override public boolean mayPlace(ItemStack stack) { return blank(stack) && super.mayPlace(stack); }
             @Override public boolean isActive() { return pattern(); }
         });
-        for (int i = 0; i < GRID; i++) out.add(new Shown(ghosts, i, LEFT + 1 + i % 3 * 18, b + 1 + i / 3 * 18, this::pattern));
-        for (int i = 0; i < OUTPUTS; i++) out.add(new Shown(ghosts, GRID + i, MADE_X + 1, b + 1 + i * 18, () -> pattern() && draft.processing()));
+        for (int i = 0; i < INPUTS; i++) {
+            int row = i / 3 - recipeRow;
+            boolean cell = i < GRID;
+            out.add(new Shown(ghosts, i, LEFT + 1 + i % 3 * 18, b + 1 + row * 18, () -> pattern() && inView(row) && (cell || draft.processing())));
+        }
+        for (int i = 0; i < OUTPUTS; i++) {
+            int row = i - recipeRow;
+            out.add(new Shown(ghosts, INPUTS + i, MADE_X + 1, b + 1 + row * 18, () -> pattern() && inView(row) && draft.processing()));
+        }
         out.add(new Stored(grid, TerminalAccess.WRITTEN, CARDS_X - Layout.GAP - Layout.SLOT + 1, b + 1) {
             @Override public boolean mayPlace(ItemStack stack) { return permits(Right.CRAFT) && RecipeStick.read(stack) != null && super.mayPlace(stack); }
             @Override public int getMaxStackSize() { return 1; }
@@ -192,13 +206,15 @@ public final class TerminalMenu extends SyncedMenu {
         return out;
     }
 
+    private static boolean inView(int row) { return row >= 0 && row < RECIPE_ROWS; }
     private boolean crafting() { return kind == TerminalKind.CRAFTING; }
     private boolean pattern() { return kind == TerminalKind.PATTERN; }
     private static boolean blank(ItemStack stack) { return stack.is(RecipeStick.ITEM.get()) && RecipeStick.read(stack) == null; }
 
-    /** Client side: moves every slot to suit a grid of this many rows. The screen is then made again. */
-    public void relayout(int rows) {
+    /** Client side: moves every slot to suit a grid of this many rows, and a recipe with this row at the top. The screen then makes its slots again. */
+    public void relayout(int rows, int recipeRow) {
         this.rows = rows;
+        this.recipeRow = Math.clamp(recipeRow, 0, RECIPE_SCROLL);
         List<Slot> fresh = layout();
         int top = inventoryTop(), left = Layout.playerX(WIDTH);
         for (int i = 0; i < 36; i++) {
@@ -352,14 +368,14 @@ public final class TerminalMenu extends SyncedMenu {
     @Override public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) { return !(slot instanceof Shown); }
 
     /**
-     * Sets a sample. In a processing recipe, a right click with a filled container sets its fluid rather than the container,
+     * Sets a sample. In a processing recipe, a click with a filled container sets its fluid, and a right click the container itself,
      * and a sneaking right click on an input marks it as coming back after every run.
      */
     private void ghost(int index, int button, ClickType input) {
         if (!allows(Right.CRAFT) || index >= GRID && !draft.processing()) return;
         if (input == ClickType.QUICK_MOVE) {
             ItemStack there = ghosts.getItem(index);
-            if (button == 1 && draft.processing() && index < GRID && !there.isEmpty()) {
+            if (button == 1 && draft.processing() && index < INPUTS && !there.isEmpty()) {
                 ItemStack marked = there.copy();
                 Ghost.set(marked, Ghost.of(there).kept(!Ghost.of(there).kept()));
                 ghosts.setItem(index, marked);
@@ -368,7 +384,7 @@ public final class TerminalMenu extends SyncedMenu {
             }
         } else if (input == ClickType.PICKUP) {
             ItemStack held = getCarried();
-            var fluid = button == 1 && draft.processing() && !held.isEmpty() ? Platform.GET.drain(held.copyWithCount(1)) : null;
+            var fluid = button == 0 && draft.processing() && !held.isEmpty() ? Platform.GET.drain(held.copyWithCount(1)) : null;
             ResKey key = fluid == null ? null : Keys.in(player.registryAccess()).of(fluid.fluid(), fluid.patch());
             if (key != null) {
                 ghosts.setItem(index, fluidSample(key, fluid.amount()));
@@ -384,16 +400,28 @@ public final class TerminalMenu extends SyncedMenu {
     }
 
     private void sample(int index, ItemStack of) {
-        if (of.isEmpty() || Keys.in(player.registryAccess()).fitsSample(of)) ghosts.setItem(index, of);
+        if (!of.isEmpty() && !Keys.in(player.registryAccess()).fitsSample(of)) return;
+        // A machine's circuit is never used up, so a recipe with one says that it comes back.
+        if (draft.processing() && index < INPUTS && !of.isEmpty() && Platform.GET.settings().number(of) > 0) Ghost.set(of, Ghost.of(of).kept(true));
+        ghosts.setItem(index, of);
     }
 
-    /** A fluid or chemical in a processing recipe, shown as its bucket or its picture. */
+    /** A fluid or chemical in a processing recipe. A recipe names either by its id alone, so the sample does too. */
     private ItemStack fluidSample(ResKey key, long mb) {
-        ItemStack shown = Keys.in(player.registryAccess()).shown(key);
+        boolean gas = key.kind() == ResKey.Kind.GAS;
+        ItemStack shown = Keys.in(player.registryAccess()).shown(gas ? key : ResKey.fluid(key.id()));
         if (shown.isEmpty()) return ItemStack.EMPTY;
-        shown = shown.copyWithCount(1);
-        Ghost.set(shown, new Ghost(key.id(), mb, false, List.of(), key.kind() == ResKey.Kind.GAS));
+        if (gas) Ghost.set(shown = shown.copyWithCount(1), new Ghost(key.id(), mb, false, List.of(), true));
+        else Ghost.setAmount(shown, mb);
         return shown;
+    }
+
+    /** A new amount for a filled sample of a processing recipe. */
+    private void amount(int index, long to) {
+        if (!pattern() || !allows(Right.CRAFT) || !draft.processing() || index < 0 || index >= Draft.PLACES || ghosts.getItem(index).isEmpty()) return;
+        ItemStack sample = ghosts.getItem(index).copy();
+        Ghost.setAmount(sample, Math.clamp(to, 1, Ghost.MOST));
+        ghosts.setItem(index, sample);
     }
 
     /** A click on an entry of the list, or on the empty part of the grid when {@code key} is null. */
@@ -528,7 +556,7 @@ public final class TerminalMenu extends SyncedMenu {
     // ------------------------------------------------------------------ the grid
     private void preview(ServerPlayer p) {
         Container from = pattern() ? ghosts : grid;
-        List<ItemStack> now = copies(from, 0, from == ghosts ? GRID + OUTPUTS : GRID);
+        List<ItemStack> now = copies(from, 0, from == ghosts ? Draft.PLACES : GRID);
         if (same(now, seenGrid)) return;
         seenGrid = now;
         GridCraft craft = lastCraft = GridCraft.of(p.serverLevel(), from, lastCraft);
@@ -651,12 +679,12 @@ public final class TerminalMenu extends SyncedMenu {
         if (!pattern() || !allows(Right.CRAFT)) return;
         if (draft.processing() && draft.maker().isBlank()) { note("no_maker"); return; }
         Recipe recipe = draft.processing()
-                ? RecipeWriter.processing(p.serverLevel(), copies(ghosts, 0, GRID), copies(ghosts, GRID, OUTPUTS), draft.maker())
+                ? RecipeWriter.processing(p.serverLevel(), copies(ghosts, 0, INPUTS), copies(ghosts, INPUTS, OUTPUTS), draft.maker())
                 : RecipeWriter.crafting(p.serverLevel(), ghosts);
         if (recipe == null) { note("no_recipe"); return; }
         ItemStack written = RecipeStick.write(recipe);
         if (!draft.file().isEmpty()) written.set(RecipeStick.FILE.get(), draft.file());
-        written.set(RecipeStick.LAYOUT.get(), ItemContainerContents.fromItems(copies(ghosts, 0, draft.processing() ? GRID + OUTPUTS : GRID)));
+        written.set(RecipeStick.LAYOUT.get(), ItemContainerContents.fromItems(copies(ghosts, 0, draft.processing() ? Draft.PLACES : GRID)));
         note("saved");
         saved = RecipeStick.file(written);
         if (draft.to() != Draft.To.STICK && !onDrives(p, written)) note("no_room");
@@ -696,8 +724,7 @@ public final class TerminalMenu extends SyncedMenu {
         draft.processing(!recipe.fabricated());
         draft.maker(recipe.maker());
         draft.file(stick.getOrDefault(RecipeStick.FILE.get(), ""));
-        layout.copyInto(ghosts.getItems());
-        ghosts.setChanged();
+        draft.open(layout);
         note = "";
     }
 
@@ -732,8 +759,8 @@ public final class TerminalMenu extends SyncedMenu {
     }
 
     private String suggested() {
-        ItemStack made = draft.processing() ? copies(ghosts, GRID, OUTPUTS).stream().filter(s -> !s.isEmpty()).findFirst().orElse(ItemStack.EMPTY) : result.getItem(0);
-        ResKey key = made.isEmpty() ? null : Ghost.of(made).chemical() ? RecipeWriter.key(Keys.in(player.registryAccess()), made) : Keys.in(player.registryAccess()).of(made);
+        ItemStack made = draft.processing() ? draft.made() : result.getItem(0);
+        ResKey key = RecipeWriter.key(Keys.in(player.registryAccess()), made);
         return key == null ? "" : RecipeStick.named(key);
     }
 
@@ -835,6 +862,12 @@ public final class TerminalMenu extends SyncedMenu {
                 if (row != null && row.drives() && allows(Right.CRAFT) && allows(Right.TAKE)) RecipeFiles.delete(network(), Keys.in(p.registryAccess()).of(row.stack()));
             }
             case WHERE -> placesOf = buf.readVarInt() - 1;
+            case AMOUNT -> amount(buf.readVarInt(), buf.readVarLong());
+            case SCALE -> {
+                int by = buf.readVarInt();
+                boolean divide = buf.readBoolean();
+                if (pattern() && allows(Right.CRAFT)) draft.scale(by, divide);
+            }
             case CLEAR_NETWORK -> clearGrid(true);
             case CLEAR_INVENTORY -> clearGrid(false);
             case MODE -> {
@@ -868,7 +901,7 @@ public final class TerminalMenu extends SyncedMenu {
                 Keys keys = Keys.in(p.registryAccess());
                 draft.clear();
                 draft.processing(true);
-                for (int i = 0; i < GRID + OUTPUTS; i++) {
+                for (int i = 0; i < Draft.PLACES; i++) {
                     if (!buf.readBoolean()) continue;
                     ResKey key = TerminalWire.readKey(buf);
                     long count = buf.readVarLong();
@@ -881,14 +914,33 @@ public final class TerminalMenu extends SyncedMenu {
                     }
                     ItemStack one = keys.stack(key, 1);
                     if (one.isEmpty()) continue;
-                    ItemStack sample = one.copyWithCount((int) Math.clamp(count, 1, one.getMaxStackSize()));
-                    Ghost.set(sample, new Ghost("", 0, false, options));
-                    sample(i, sample);
+                    Ghost.set(one, new Ghost("", 0, false, options, ""));
+                    Ghost.setAmount(one, Math.clamp(count, 1, Ghost.MOST));
+                    sample(i, one);
                 }
             }
             default -> {}
         }
         syncSoon();
+    }
+
+    // ------------------------------------------------------------------ amounts, on the client
+    /** Which sample of the recipe a slot shows, counting the inputs and then the outputs. */
+    public int sampleIndex(Slot slot) { return slot.getContainerSlot(); }
+    /** Asks for a sample to stand for this many items, or thousandths of a bucket. */
+    public void requestAmount(int index, long amount) {
+        send(AMOUNT, buf -> {
+            buf.writeVarInt(index);
+            buf.writeVarLong(amount);
+        });
+    }
+
+    /** Asks for all amounts of the recipe to be made this many times larger, or smaller. */
+    public void requestScale(int by, boolean divide) {
+        send(SCALE, buf -> {
+            buf.writeVarInt(by);
+            buf.writeBoolean(divide);
+        });
     }
 
     // ------------------------------------------------------------------ requests from a recipe viewer, on the client
@@ -907,22 +959,46 @@ public final class TerminalMenu extends SyncedMenu {
     /** One sample of a processing recipe from a recipe viewer: an item or a fluid, and other items that will do in its place. */
     public record Sample(ResKey key, long amount, List<ResKey> options) {}
 
-    /** Asks for a processing recipe to be set: up to nine inputs and three outputs. */
+    /** Asks for a processing recipe to be set, with as many inputs and outputs as there is room for. */
     public void requestProcessing(List<Sample> inputs, List<Sample> outputs) {
-        send(FILL_PROCESSING, buf -> {
-            for (int i = 0; i < GRID + OUTPUTS; i++) {
-                List<Sample> side = i < GRID ? inputs : outputs;
-                int at = i < GRID ? i : i - GRID;
+        byte[] body = processing(player.registryAccess(), inputs, outputs);
+        if (body != null) send(FILL_PROCESSING, buf -> buf.writeBytes(body));
+    }
+
+    /** Room for the numbers of the menu and of the action in front of a request. */
+    private static final int HEAD = 10;
+
+    /** Whether a recipe is small enough to be asked for, at the least without the other items that will do. */
+    public static boolean fits(RegistryAccess registries, List<Sample> inputs, List<Sample> outputs) { return processing(registries, inputs, outputs, 0) != null; }
+
+    /**
+     * What is sent to ask for a processing recipe. The server refuses a message that is too large, so all samples alike lose
+     * some of the other items that will do, until it fits. Null if it does not fit without any of them.
+     */
+    public static byte @Nullable [] processing(RegistryAccess registries, List<Sample> inputs, List<Sample> outputs) {
+        for (int others = 64; others >= 0; others--) {
+            byte[] body = processing(registries, inputs, outputs, others);
+            if (body != null) return body;
+        }
+        return null;
+    }
+
+    private static byte @Nullable [] processing(RegistryAccess registries, List<Sample> inputs, List<Sample> outputs, int most) {
+        byte[] body = Packets.pack(registries, buf -> {
+            for (int i = 0; i < Draft.PLACES; i++) {
+                List<Sample> side = i < INPUTS ? inputs : outputs;
+                int at = i < INPUTS ? i : i - INPUTS;
                 buf.writeBoolean(at < side.size());
                 if (at >= side.size()) continue;
                 Sample s = side.get(at);
                 TerminalWire.writeKey(buf, s.key());
                 buf.writeVarLong(s.amount());
-                List<ResKey> others = s.options().stream().filter(k -> !k.equals(s.key()) && k.kind() == ResKey.Kind.ITEM).limit(64).toList();
+                List<ResKey> others = s.options().stream().filter(k -> !k.equals(s.key()) && k.kind() == ResKey.Kind.ITEM).limit(most).toList();
                 buf.writeVarInt(others.size());
                 others.forEach(k -> TerminalWire.writeKey(buf, k));
             }
         });
+        return body.length <= Packets.ToServer.LIMIT - HEAD ? body : null;
     }
 
     // ------------------------------------------------------------------ what both sides see
@@ -932,6 +1008,7 @@ public final class TerminalMenu extends SyncedMenu {
         buf.writeUtf(draft.file());
         buf.writeUtf(suggested());
         buf.writeEnum(draft.to());
+        buf.writeVarInt(draft.cleared());
         buf.writeUtf(note);
         buf.writeUtf(down);
         buf.writeUtf(saved);
@@ -958,6 +1035,7 @@ public final class TerminalMenu extends SyncedMenu {
         draft.file(buf.readUtf());
         suggested = buf.readUtf();
         draft.to(buf.readEnum(Draft.To.class));
+        cleared = buf.readVarInt();
         note = buf.readUtf();
         down = buf.readUtf();
         saved = buf.readUtf();
@@ -977,6 +1055,8 @@ public final class TerminalMenu extends SyncedMenu {
 
     /** The recipe in the lower part of a pattern terminal. */
     public Draft draft() { return draft; }
+    /** Client side: how often the recipe was cleared, also to open another one. */
+    public int cleared() { return cleared; }
     /** Client side: the name the file gets if the player gives none. */
     public String suggestedFile() { return suggested; }
     /** What came of the last try to write a file: the end of a text's name, or empty. */

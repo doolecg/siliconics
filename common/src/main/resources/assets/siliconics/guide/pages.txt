@@ -34,6 +34,8 @@ redstone_card
 machine_card
 world_card
 modules
+circuit_module
+stocking
 filters
 recipe_sticks
 fabricators

@@ -450,7 +450,7 @@ final class Search {
                     }
                 }
             }
-            raw.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated()), n));
+            raw.add(new Step(new Recipe(r.id(), r.result(), inputs, r.extras(), r.maker(), r.fabricated(), r.setting()), n));
             left -= n;
         }
     }

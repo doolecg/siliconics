@@ -22,6 +22,7 @@ import dev.siliconics.network.Network;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.tank.TankEntity;
 import dev.siliconics.tank.Tanks;
+import dev.siliconics.terminal.Draft;
 import dev.siliconics.terminal.TerminalMenu;
 import dev.siliconics.terminal.TerminalWire;
 import java.util.List;
@@ -442,8 +443,8 @@ public final class MekanismTests {
             TerminalTests.Open o = d.open(d.b);
             o.menu.getSlot(TerminalMenu.STICK).set(new ItemStack(RecipeStick.ITEM.get(), 1));
             o.send(TerminalMenu.FILL_PROCESSING, buf -> {
-                for (int i = 0; i < 12; i++) {
-                    ResKey key = i == 0 ? d.b.key("minecraft:copper_ingot") : i == 1 ? shown.key() : i == 9 ? d.b.key("mekanism:alloy_infused") : null;
+                for (int i = 0; i < Draft.PLACES; i++) {
+                    ResKey key = i == 0 ? d.b.key("minecraft:copper_ingot") : i == 1 ? shown.key() : i == Draft.INPUTS ? d.b.key("mekanism:alloy_infused") : null;
                     buf.writeBoolean(key != null);
                     if (key == null) continue;
                     TerminalWire.writeKey(buf, key);

@@ -15,6 +15,7 @@ import dev.siliconics.network.Mount;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.EnergyPort;
+import dev.siliconics.platform.MachineSettings;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.platform.ResourcePort;
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -137,6 +139,7 @@ final class CardRun {
         next = fruitless = 0;
         served = null;
         sent = null;
+        noSettingAt = NEVER;
     }
 
     /** Whether the redstone setting lets the card work now. */
@@ -216,7 +219,7 @@ final class CardRun {
                 switch (settings().mode()) {
                     case SENSE -> { sense(); working = true; }
                     case IMPORT -> {
-                        working = plate.neighbour(settings()).energy() != null;
+                        working = plate.drawn(settings()) != null;
                         if (!working) why = Why.NO_BLOCK;
                     }
                     default -> {
@@ -232,6 +235,7 @@ final class CardRun {
             }
             case MACHINE -> {
                 working = !recipes().isEmpty();
+                if (working && plate.level().getGameTime() - noSettingAt < NO_SETTING_SHOWN) why = Why.NO_SETTING;
                 if (working && settings().machine().pull() == MachineSetup.Pull.ALWAYS) {
                     if (!spend(network)) busy = true;
                     else moved = empty(network);
@@ -561,11 +565,15 @@ final class CardRun {
         return Math.max(0, each - used - held);
     }
 
-    /** @param ours for another mod's storage network, see {@link dev.siliconics.platform.Faces.Access#own} */
-    List<ResKey> offered(boolean ours) {
+    /**
+     * @param ours for another mod's storage network, see {@link dev.siliconics.platform.Faces.Access#own}
+     * @param whole for a block that moves packages, see {@link dev.siliconics.platform.Faces.Access#whole}
+     */
+    List<ResKey> offered(boolean ours, boolean whole) {
         Network network = serves(Right.TAKE);
         if (network == null) return List.of();
         if (ours) return network.kinds().stream().filter(key -> passes(key) && network.ownCount(key) > 0).toList();
+        if (whole) return network.kinds().stream().filter(key -> passes(key) && network.count(key) > 0).toList();
         if (offeredAt != network.now()) {
             offeredAt = network.now();
             Set<ResKey> samples = samples();
@@ -600,13 +608,15 @@ final class CardRun {
         });
     }
 
-    long can(ResKey key, long amount, boolean in, boolean ours) {
+    long can(ResKey key, long amount, boolean in, boolean ours, boolean whole) {
         Network network = serves(in ? Right.INSERT : Right.TAKE);
         if (network == null || amount <= 0 || !passes(key)) return 0;
         long promised = held(network).of(in).getOrDefault(key, 0L);
         int vlan = settings().vlan();
-        long can = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false, ours)
+        LongSupplier ask = () -> PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false, ours)
                 : network.extract(device(), port(), vlan, key, promised + amount, false, ours));
+        if (whole) return Math.clamp(network.atOnce(ask) - promised, 0, amount);
+        long can = ask.getAsLong();
         long free = Math.max(0, Math.min(Math.min(amount, can - promised), allowance(network)));
         long sure = Math.min(amount, told.of(in).getOrDefault(key, 0L) + back.of(in).getOrDefault(key, 0L) - promised);
         if (sure > free) {
@@ -628,7 +638,7 @@ final class CardRun {
         });
     }
 
-    void move(ResKey key, long amount, boolean in, boolean ours) {
+    void move(ResKey key, long amount, boolean in, boolean ours, boolean whole) {
         hold(key, -amount, in);
         Network network = device().network();
         if (network == null) {
@@ -636,14 +646,15 @@ final class CardRun {
             return;
         }
         allowance(network);
-        used += amount;
+        if (!whole) used += amount;
         long returned = Math.min(amount, back.of(in).getOrDefault(key, 0L));
         back.of(in).merge(key, -returned, Long::sum);
         told.of(in).computeIfPresent(key, (k, n) -> Math.max(0, n - (amount - returned)));
         back.of(!in).merge(key, amount, Long::sum);
         int vlan = settings().vlan();
-        long done = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true, ours)
+        LongSupplier run = () -> PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true, ours)
                 : network.extract(device(), port(), vlan, key, amount, true, ours));
+        long done = whole ? network.atOnce(run) : run.getAsLong();
         // The pipe has acted on the promise, so the rest moves whatever the links carry: it was counted when it was held.
         if (done < amount) {
             long rest = amount - done;
@@ -688,7 +699,7 @@ final class CardRun {
     /** Draws energy from the blocks whose cards import it. */
     private long pull(Network network, EnergyPort mine, long max) {
         return share(CardBook.of(network).cards(CardKind.POWER, Mode.IMPORT), Mode.IMPORT, max, (other, left) -> {
-            EnergyPort theirs = other.plate.neighbour(other.settings()).energy();
+            EnergyPort theirs = other.plate.drawn(other.settings());
             return theirs == null ? 0L : send(network, theirs, mine, other, left);
         });
     }
@@ -931,7 +942,7 @@ final class CardRun {
     List<Recipe> recipes() { return kind() == CardKind.MACHINE && enabled() && may() ? known() : List.of(); }
 
     /** What the recipes were read from, all of which is replaced and never changed in place, and what came of it. */
-    private record Read(ItemStack card, @Nullable Object sticks, String group, List<Recipe> shared, List<RecipeFiles.File> files, List<Recipe> recipes, Set<ResKey> makes) {}
+    private record Read(ItemStack card, @Nullable Object sticks, @Nullable Object modules, String group, List<Recipe> shared, List<RecipeFiles.File> files, List<Recipe> recipes, Set<ResKey> makes) {}
     private @Nullable Read read;
 
     /** The recipes of the card whether or not redstone lets it work. Asked for by every job in every tick, so they are kept. */
@@ -939,20 +950,30 @@ final class CardRun {
         ItemStack card = card();
         if (kind() != CardKind.MACHINE) return List.of();
         Object sticks = card.get(Automation.STICKS.get());
+        Object modules = card.get(Automation.MODULES.get());
         String group = settings().maker();
         Network network = device().network();
         List<RecipeFiles.File> files = network == null || group.isBlank() ? List.of() : RecipeFiles.of(network);
         List<Recipe> shared = network == null || group.isBlank() ? List.of() : CardBook.of(network).group(group);
-        if (read == null || read.card != card || read.sticks != sticks || !read.group.equals(group) || read.shared != shared || read.files != files) {
-            List<Recipe> recipes = List.copyOf(read(group, shared, files));
+        if (read == null || read.card != card || read.sticks != sticks || read.modules != modules || !read.group.equals(group) || read.shared != shared || read.files != files) {
+            List<Recipe> recipes = List.copyOf(apart(read(group, shared, files)));
             Set<ResKey> makes = new HashSet<>();
             for (Recipe r : recipes) {
                 makes.add(r.result().key());
                 r.extras().forEach(e -> makes.add(e.key()));
             }
-            read = new Read(card, sticks, group, shared, files, recipes, makes);
+            read = new Read(card, sticks, modules, group, shared, files, recipes, makes);
         }
         return read.recipes;
+    }
+    /** With a circuit module the machine is set to a recipe's number, so that number is no ingredient and is never planned for. */
+    private Set<Recipe> apart(Set<Recipe> recipes) {
+        if (CardItem.count(card(), Automation.CIRCUIT_MODULE.get()) == 0 || plate.cable.getLevel() == null) return recipes;
+        Keys keys = Keys.in(plate.level().registryAccess());
+        MachineSettings settings = Platform.GET.settings();
+        Set<Recipe> out = new LinkedHashSet<>();
+        for (Recipe r : recipes) out.add(r.apart(key -> key.kind() == ResKey.Kind.ITEM ? settings.number(keys.stack(key, 1)) : 0));
+        return out;
     }
     private Set<Recipe> read(String group, List<Recipe> shared, List<RecipeFiles.File> files) {
         Set<Recipe> out = new LinkedHashSet<>();
@@ -998,23 +1019,49 @@ final class CardRun {
      * blocking on, the machine gets one run at a time, as blocking is there to keep runs apart.
      */
     private long sentAt = -1;
+    private static final long NEVER = -1_000_000;
+    /** A waiting job tries again all the time, so the reason goes soon after the last job that needs a setting. */
+    private static final int NO_SETTING_SHOWN = 100;
+    /** When a send last asked for a setting and found nowhere to set it. */
+    private long noSettingAt = NEVER;
 
     long send(Recipe recipe, long most) {
         if (kind() != CardKind.MACHINE || most <= 0) return 0;
         List<Recipe> mine = recipes();
         MachineSetup setup = settings().machine();
-        if (!setup.push() || mine.stream().noneMatch(r -> r.id().equals(recipe.id()) && r.maker().equalsIgnoreCase(recipe.maker()))) return 0;
+        if (!setup.push()) return 0;
+        // A recipe that wants a circuit from storage and one that has the machine set to it are different ways, so both ends must agree.
+        Recipe own = mine.stream().filter(r -> r.id().equals(recipe.id()) && r.maker().equalsIgnoreCase(recipe.maker()) && r.asks() == recipe.asks()).findFirst().orElse(null);
+        if (own == null) return 0;
         List<Platform.Neighbour> entries = sides(MachineSetup.Use::in);
         List<ResourcePort> items = items(entries), fluids = fluids(entries);
         if (items.isEmpty() && fluids.isEmpty() || blocked(setup.blocking(), mine, items, fluids)) return 0;
         long runs = setup.blocking() == Blocking.OFF ? most : 1;
+        MachineSettings.Dial dial = null;
+        int was = 0;
+        if (own.setting() != Recipe.LEAVE) {
+            dial = Platform.GET.settings().dial(plate.level(), plate.target());
+            if (dial != null && !dial.usable()) dial = null;
+            // Only a recipe that wants a number needs somewhere to set it.
+            if (dial == null && own.setting() > 0) {
+                noSettingAt = plate.level().getGameTime();
+                return 0;
+            }
+            if (dial != null && (was = dial.get()) == own.setting()) dial = null;
+            // Ingredients that still wait were sent for the old number, and would be worked with the new one.
+            if (dial != null && (items.stream().anyMatch(p -> holdsIngredient(mine, p, null)) || fluids.stream().anyMatch(p -> holdsIngredient(mine, null, p)))) return 0;
+            if (dial != null) dial.set(own.setting());
+        }
         // A full machine takes fewer runs: halving finds how many in a few tries rather than one try a run.
         for (; runs > 0; runs /= 2) {
             long n = runs;
             List<ResAmount> in = recipe.inputs().stream().map(i -> new ResAmount(i.options().getFirst(), i.count() * n)).toList();
             if ((items.isEmpty() ? fluids : items).getFirst().fillAll(items, fluids, in)) break;
         }
-        if (runs <= 0) return 0;
+        if (runs <= 0) {
+            if (dial != null) dial.set(was);
+            return 0;
+        }
         pulsed = false;
         sentAt = plate.level().getGameTime();
         if (setup.blocking() == Blocking.RESULTS) {

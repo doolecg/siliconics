@@ -352,7 +352,8 @@ public final class WorldLoader extends MachineEntity implements MenuProvider, Wo
     @Override public int getMaxStackSize() { return 1; }
     @Override public NonNullList<ItemStack> slots() { return items; }
     @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return fits(stack); }
+    static boolean fits(ItemStack stack) { return stack.is(Pockets.DISK.get()) || Disks.works(stack); }
     // Disks go in and out by hand only, so that a hopper cannot take a world past the rights of its owner.
     @Override public int[] getSlotsForFace(Direction side) { return new int[0]; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return false; }

@@ -4,7 +4,10 @@ import dev.siliconics.Reg;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.wifi.Wifi;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -45,9 +48,20 @@ final class NeoForgeFaces {
         Faces.Intake in = intake(be, side);
         if (in != null) return IntakeHandler.items(in, be.getLevel().registryAccess());
         Faces.Access access = access(be, side, false);
-        if (access != null) return AccessHandler.items(access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
+        if (access != null) {
+            return packs(be, side) ? AccessHandler.packages(access.whole(), be.getLevel().registryAccess(), be.getLevel()::getGameTime)
+                    : AccessHandler.items(access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
+        }
         Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
         return c == null ? null : c instanceof WorldlyContainer w && side != null ? new SidedInvWrapper(w, side) : new InvWrapper(c);
+    }
+
+    private static final ResourceLocation PACKAGER = ResourceLocation.fromNamespaceAndPath("create", "packager");
+    /** Whether the block that looks at this side is a Packager of Create. */
+    private static boolean packs(BlockEntity be, @Nullable Direction side) {
+        if (side == null) return false;
+        BlockPos at = be.getBlockPos().relative(side);
+        return be.getLevel().isLoaded(at) && BuiltInRegistries.BLOCK.getKey(be.getLevel().getBlockState(at).getBlock()).equals(PACKAGER);
     }
 
     private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) {

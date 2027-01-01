@@ -76,12 +76,12 @@ public final class RecoveryJei implements IModPlugin {
 
         @Override public void draw(RecipeHolder<RecoveryRecipe> holder, IRecipeSlotsView slots, GuiGraphics gui, double mouseX, double mouseY) {
             GuiGraphicsExtractor g = new GuiGraphicsExtractor(gui, (int) mouseX, (int) mouseY);
-            Diagram.BENCH.draw(g, LEFT, 0, LithographyJei.progress(holder.value().ticks()));
+            Diagram.BENCH.draw(g, LEFT, 0, RecipePages.progress(holder.value().ticks()));
         }
 
         @Override public void createRecipeExtras(IRecipeExtrasBuilder extras, RecipeHolder<RecoveryRecipe> holder, IFocusGroup focuses) {
             int ticks = holder.value().ticks();
-            extras.addText(LithographyJei.cost((long) ticks * NasFeature.BENCH_FE.get(), ticks), 144, 9).setPosition(0, 51);
+            extras.addText(RecipePages.cost((long) ticks * NasFeature.BENCH_FE.get(), ticks), 144, 9).setPosition(0, 51);
         }
     }
 }

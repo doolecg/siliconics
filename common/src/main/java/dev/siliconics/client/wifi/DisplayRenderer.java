@@ -1,26 +1,30 @@
 package dev.siliconics.client.wifi;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.siliconics.Text;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
+import dev.siliconics.client.ui.Diagram;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.core.Side;
 import dev.siliconics.wifi.DisplayPart;
 import dev.siliconics.wifi.Wifi;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -39,16 +43,18 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
     private static final float FRONT = 0.504f;
     private static final float ICON = 0.42f, FLAT = 0.004f, LETTERS = 0.013f;
 
-    /** One screen: an icon, or a letter for a fluid that has no bucket, and the number under it. */
-    private record Shown(Direction side, ItemStack icon, @Nullable FormattedCharSequence letter, FormattedCharSequence count) {}
+    /** A fluid's still picture and the colour it takes. */
+    private record Liquid(TextureAtlasSprite sprite, int colour) {}
+
+    /** One screen: an item or a fluid, and the number under it. */
+    private record Shown(Direction side, ItemStack icon, @Nullable Liquid liquid, FormattedCharSequence count) {}
 
     /** Cached per display part so unchanged screens do not rebuild their icon or formatted text every frame. */
     private static final class Cached {
         ItemStack item = ItemStack.EMPTY;
-        @Nullable Fluid fluid;
+        @Nullable Liquid liquid;
         long count = Long.MIN_VALUE;
         @Nullable ItemStack icon;
-        @Nullable FormattedCharSequence letter;
         @Nullable Shown shown;
     }
 
@@ -84,20 +90,17 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
             Cached c = cache.computeIfAbsent(display, d -> new Cached());
             Fluid fluid = display.fluid();
             ItemStack item = display.item();
-            if (c.icon == null || c.fluid != fluid || !ItemStack.matches(c.item, item)) {
-                ItemStack stack = fluid == null ? item
-                        : java.util.Optional.of(fluid.getBucket()).filter(i -> i != net.minecraft.world.item.Items.AIR).map(ItemStack::new).orElse(ItemStack.EMPTY);
+            Liquid liquid = fluid == null ? null : new Liquid(Diagram.sprite(fluid), FluidPicture.tint.applyAsInt(fluid, display.patch()));
+            if (c.icon == null || !Objects.equals(c.liquid, liquid) || !ItemStack.matches(c.item, item)) {
                 c.item = item.copy();
-                c.fluid = fluid;
-                c.icon = stack;
-                c.letter = fluid != null && stack.isEmpty()
-                        ? text(BuiltInRegistries.FLUID.getKey(fluid).getPath().substring(0, 1).toUpperCase(Locale.ROOT)) : null;
+                c.liquid = liquid;
+                c.icon = c.item;
                 c.shown = null;
             }
             if (c.shown == null || c.count != display.count()) {
                 c.count = display.count();
                 String count = fluid == null ? Text.brief(c.count) : buckets(c.count);
-                c.shown = new Shown(Direction.values()[side.ordinal()], c.icon, c.letter, text(count));
+                c.shown = new Shown(Direction.values()[side.ordinal()], c.icon, c.liquid, text(count));
             }
             screens.add(c.shown);
         }
@@ -122,15 +125,24 @@ final class DisplayRenderer implements BlockEntityRenderer<CableEntity> {
             case SOUTH -> {}
         }
         pose.translate(0, 0, FRONT);
-        if (shown.letter() == null) {
-            pose.pushPose();
-            pose.translate(0, 0.07f, 0);
-            pose.scale(ICON, ICON, FLAT);
-            items.renderStatic(shown.icon(), ItemDisplayContext.GUI, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, cable.getLevel(), (int) cable.getBlockPos().asLong());
-            pose.popPose();
-        } else line(pose, buffers, shown.letter(), 0.14f, LETTERS * 2);
+        pose.pushPose();
+        pose.translate(0, 0.07f, 0);
+        pose.scale(ICON, ICON, FLAT);
+        Liquid liquid = shown.liquid();
+        if (liquid == null) items.renderStatic(shown.icon(), ItemDisplayContext.GUI, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, cable.getLevel(), (int) cable.getBlockPos().asLong());
+        else square(pose.last(), buffers.getBuffer(RenderType.entityTranslucent(liquid.sprite().atlasLocation())), liquid);
+        pose.popPose();
         line(pose, buffers, shown.count(), -0.16f, LETTERS);
         pose.popPose();
+    }
+
+    /** The fluid's picture as large as an item, facing the player. */
+    private static void square(PoseStack.Pose pose, VertexConsumer buffer, Liquid liquid) {
+        for (int i = 0; i < 4; i++) {
+            int u = i == 1 || i == 2 ? 1 : 0, v = i < 2 ? 1 : 0;
+            buffer.addVertex(pose, u - 0.5f, 0.5f - v, 0).setColor(liquid.colour()).setUv(liquid.sprite().getU(u), liquid.sprite().getV(v))
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, 1);
+        }
     }
 
     /** One line of text, centred, with its top at this height above the middle of the screen. */

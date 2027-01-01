@@ -39,6 +39,11 @@ public final class Faces {
          * sees in such a network itself.
          */
         Access own();
+        /**
+         * The same for a block that fills or empties a whole package in one tick and does not ask again for the rest: every kind
+         * there is, and any amount at once.
+         */
+        Access whole();
         /** Everything on offer with its amount, in one go. */
         default void each(BiConsumer<ResKey, Long> seen) { for (ResKey key : offered()) seen.accept(key, stored(key)); }
         /** Equal for two calls between which nothing on offer changed, or null if it cannot tell. */

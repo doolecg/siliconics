@@ -324,6 +324,7 @@ public final class Storage extends Saves.Data {
     }
 
     /** Says which device is at work, so that what it moves is written down with the chunk it moves to or from. Null when it is done. */
+    @Nullable NetDevice working() { return working; }
     void working(@Nullable NetDevice device) {
         working = device;
         if (journal != null) journal.at(device == null || !JOURNAL.get() ? null : where);

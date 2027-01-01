@@ -1,5 +1,6 @@
 package dev.siliconics.automation;
 
+import dev.siliconics.UnknownItem;
 import dev.siliconics.Keys;
 import dev.siliconics.Siliconics;
 import dev.siliconics.block.MachineBlock;
@@ -214,6 +215,8 @@ public final class Fabricator extends MachineEntity implements MenuProvider, Aud
             if (MachineBlock.lit(Fabricator.this, true)) wake(REST);
             ResAmount result = made.recipe().result();
             ItemStack shown = Keys.in(level().registryAccess()).shown(result.key());
+            // The block shows an item under its arm, and a fluid without a bucket is none.
+            if (shown.is(UnknownItem.ITEM.get()) && Keys.marked(shown) != null) shown = ItemStack.EMPTY;
             if (ItemStack.isSameItemSameComponents(shown, making) && pace == ticks() || lastWork - lastLook < LOOK_EVERY && lastWork >= lastLook) return;
             making = shown;
             pace = ticks();
