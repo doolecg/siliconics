@@ -70,9 +70,8 @@ public final class QuantumMenu extends SyncedMenu {
     }
 
     private final class Held extends Slot {
-        private final Container from;
-        Held(Container from, int index, int x, int y) { super(from, index, x, y); this.from = from; }
-        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && (computer == null || from.canPlaceItem(getContainerSlot(), stack)); }
+        Held(Container from, int index, int x, int y) { super(from, index, x, y); }
+        @Override public boolean mayPlace(ItemStack stack) { return mayChange() && Cryostat.fits(player.registryAccess(), getContainerSlot(), stack); }
         @Override public boolean mayPickup(Player who) { return mayChange(); }
         @Override public int getMaxStackSize() { return 1; }
         @Override public int getMaxStackSize(ItemStack stack) { return 1; }

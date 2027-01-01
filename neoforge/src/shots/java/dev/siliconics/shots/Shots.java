@@ -160,6 +160,11 @@ public final class Shots {
                 if (!(at instanceof net.minecraft.world.Container) && at instanceof dev.siliconics.block.MachineEntity m) at = m.deviceAt(Direction.UP, 0);
                 ((net.minecraft.world.Container) at).setItem(Integer.parseInt(a[4]), stack(a[5], a.length > 6 ? Integer.parseInt(a[6]) : 1));
             });
+            // store <x> <y> <z> <item or fluid> <id> <amount>: into the storage of the network this block is in
+            case "store" -> server(p -> {
+                var network = ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0).network();
+                network.insert(null, 0, new dev.siliconics.core.ResKey(dev.siliconics.core.ResKey.Kind.valueOf(a[4].toUpperCase()), a[5], ""), Long.parseLong(a[6]), true);
+            });
             // module <x> <y> <z> <slot> <item>: into the module slots of a machine
             case "module" -> server(p -> ((dev.siliconics.block.MachineEntity) p.level().getBlockEntity(pos(a, 1))).upgrades().setItem(Integer.parseInt(a[4]), stack(a[5], 1)));
             // stick <x> <y> <z> <slot> <maker or -> <result> <count> <input> <count>...: a recipe stick for a memory reader or a fabricator
@@ -243,6 +248,8 @@ public final class Shots {
             }
             // inventory: the player's own, in survival
             case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            // controls: the game's list of keys
+            case "controls" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options));
             // hold <item> [count]
             case "hold" -> server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, stack(a[1], a.length > 2 ? Integer.parseInt(a[2]) : 1)));
             // use <x> <y> <z> <side> [sneak]: click the middle of a side with the held item
@@ -385,7 +392,9 @@ public final class Shots {
         double left = 0, top = 0;
         if (mc.gui.screen() instanceof dev.siliconics.client.ui.SyncedScreen<?> s) { left = s.window().getX(); top = s.window().getY(); }
         var w = mc.getWindow();
-        double x = (left + d(a[1])) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + d(a[2])) * w.getScreenHeight() / w.getGuiScaledHeight();
+        // s<number> 0 is the middle of that slot of the open window.
+        var slot = a[1].startsWith("s") ? mc.player.containerMenu.getSlot(Integer.parseInt(a[1].substring(1))) : null;
+        double x = (left + (slot != null ? slot.x + 8 : d(a[1]))) * w.getScreenWidth() / w.getGuiScaledWidth(), y = (top + (slot != null ? slot.y + 8 : d(a[2]))) * w.getScreenHeight() / w.getGuiScaledHeight();
         // The first call may only take the pointer's place, so it is told twice.
         mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
         mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);

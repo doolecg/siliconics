@@ -81,6 +81,10 @@ public final class PortPlate extends CablePart implements MenuProvider {
     private final CardRun[] runs = new CardRun[SLOTS];
     private final Device device;
     private final Buffer power = new Buffer(20L * Automation.FEED.get(), () -> this.cable.setChanged());
+    /** What pipes of other mods pushed in, until an import card hands it on. Its room goes by the card, see {@link #energy}. */
+    private final Buffer pushed = new Buffer(Long.MAX_VALUE / 4, () -> this.cable.setChanged());
+    private static final int PUSH_TICKS = 2, PUSH_LASTS = 100;
+    private long pushedAt = Long.MIN_VALUE / 2;
     private final Map<Direction, Platform.Neighbour> neighbours = new EnumMap<>(Direction.class);
     /** What the machine handed over by itself, until a job or storage takes it. */
     private final Map<ResKey, Long> tray = new LinkedHashMap<>();
@@ -424,12 +428,15 @@ public final class PortPlate extends CablePart implements MenuProvider {
     }
     @Override public void save(ValueOutput out) {
         power.save(out);
+        if (pushed.stored() > 0) out.putLong("pushed", pushed.stored());
         if (held) out.putBoolean("held", true);
         if (!tray.isEmpty()) out.store("tray", GraphCodecs.AMOUNTS, tray);
         for (CardRun r : runs) if (!r.owed.isEmpty()) out.store("owed" + r.slot, GraphCodecs.AMOUNTS, r.owed);
     }
     @Override public void load(ValueInput in) {
         power.load(in);
+        pushed.extract(pushed.stored(), true);
+        pushed.insert(in.getLongOr("pushed", 0), true);
         held = in.getBooleanOr("held", false);
         tray.clear();
         in.read("tray", GraphCodecs.AMOUNTS).ifPresent(tray::putAll);
@@ -452,6 +459,53 @@ public final class PortPlate extends CablePart implements MenuProvider {
         if (now == light) return;
         light = now;
         cable.lightChanged();
+    }
+
+    /**
+     * An import power card takes what pipes push, since most pipes do not let anything be drawn out of them. Without that card
+     * a plate takes nothing: it feeds its block from a power cable, and a cable of another mod would hand the same energy back.
+     */
+    @Override public @Nullable EnergyPort energy() {
+        for (CardRun r : runs) if (r.is(CardKind.POWER, Mode.IMPORT)) return intake;
+        return null;
+    }
+    private final EnergyPort intake = new EnergyPort() {
+        /** A loader makes a handler for each pipe that asks, and together they must not promise more than there is room for. */
+        private final Held promised = new Held();
+        @Override public Held held() { return promised; }
+        @Override public long stored() { return pushed.stored(); }
+        @Override public long capacity() {
+            CardRun card = cable.isRemoved() || cable.getLevel() == null ? null : first(CardKind.POWER, Mode.IMPORT);
+            return card == null ? 0 : PUSH_TICKS * CardItem.fePerTick(card(card.slot));
+        }
+        @Override public long insert(long amount, boolean commit) {
+            long n = pushed.insert(Math.min(amount, Math.max(0, capacity() - pushed.stored())), commit);
+            if (commit && n > 0) pushedAt = level().getGameTime();
+            return n;
+        }
+        @Override public long extract(long amount, boolean commit) { return 0; }
+    };
+
+    /** What an import card draws on: first what pipes pushed into the plate, then the block. Null if there is neither. */
+    @Nullable EnergyPort drawn(CardSettings settings) {
+        EnergyPort block = neighbour(settings).energy();
+        // A pipe that pushes only now and then still counts in between, or the power cable would lose its source each time.
+        if (pushed.stored() <= 0 && level().getGameTime() - pushedAt > PUSH_LASTS) return block;
+        return new EnergyPort() {
+            @Override public long stored() { return pushed.stored() + (block == null ? 0 : block.stored()); }
+            @Override public long capacity() { return intake.capacity() + (block == null ? 0 : block.capacity()); }
+            /** Only what was drawn and found no room comes back this way. */
+            @Override public long insert(long amount, boolean commit) { return pushed.insert(amount, commit); }
+            @Override public long extract(long amount, boolean commit) {
+                long n = pushed.extract(amount, commit);
+                return n >= amount || block == null ? n : n + block.extract(amount - n, commit);
+            }
+        };
+    }
+
+    private @Nullable CardRun first(CardKind kind, Mode mode) {
+        for (CardRun r : runs) if (r.is(kind, mode) && r.enabled()) return r;
+        return null;
     }
 
     /** Moves what the power cable brought on into the block. */
@@ -507,11 +561,11 @@ public final class PortPlate extends CablePart implements MenuProvider {
             feed();
         }
 
-        /** An import card makes the block a source for the power cables of this plate. */
+        /** An import card makes the block, and the pipes that push into the plate, a source for the power cables of this plate. */
         @Override public @Nullable EnergyPort source() {
             if (cable.getLevel() == null) return null;
             CardRun from = first(CardKind.POWER, Mode.IMPORT);
-            EnergyPort block = from == null ? null : neighbour(CardItem.settings(card(from.slot))).energy();
+            EnergyPort block = from == null ? null : drawn(CardItem.settings(card(from.slot)));
             return block == null ? null : new EnergyPort() {
                 @Override public long stored() { return block.stored(); }
                 @Override public long capacity() { return block.capacity(); }
@@ -522,11 +576,6 @@ public final class PortPlate extends CablePart implements MenuProvider {
                     return n;
                 }
             };
-        }
-
-        private @Nullable CardRun first(CardKind kind, Mode mode) {
-            for (CardRun r : runs) if (r.is(kind, mode) && r.enabled()) return r;
-            return null;
         }
 
         /** Stores of other mods are fed through a plate, so it takes the thick cable as well. */

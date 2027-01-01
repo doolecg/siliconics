@@ -1,5 +1,10 @@
 package dev.siliconics.client;
 
+import net.minecraft.client.Minecraft;
+import dev.siliconics.core.ResKey;
+import dev.siliconics.UnknownItem;
+import dev.siliconics.Keys;
+import dev.siliconics.client.ui.FluidPicture;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.siliconics.Text;
 import dev.siliconics.client.ui.Theme;
@@ -103,11 +108,13 @@ public final class Suggest {
     /** What a filter can name after this example: the item, what it holds, its tags and its mod. */
     public static Suggest example(ItemStack stack, @Nullable Fluid holds, Consumer<String> take, Font font, int x, int top, int bottom, int right, int floor) {
         List<Entry> out = new ArrayList<>();
-        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        out.add(new Entry(shorter(id), stack, Text.of("filter.this_item")));
-        Stream<Identifier> tags = stack.typeHolder().tags().map(t -> t.location());
+        // A fluid that sits in no item of its own has no item, tags or mod to offer but its own.
+        boolean bare = stack.is(UnknownItem.ITEM.get()) && Keys.marked(stack) != null;
+        Identifier id = holds != null && bare ? BuiltInRegistries.FLUID.getKey(holds) : BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!bare) out.add(new Entry(shorter(id), stack, Text.of("filter.this_item")));
+        Stream<Identifier> tags = bare ? Stream.empty() : stack.typeHolder().tags().map(t -> t.location());
         if (holds != null) {
-            out.add(new Entry(shorter(BuiltInRegistries.FLUID.getKey(holds)), ItemStack.EMPTY, Text.of("filter.this_fluid")));
+            out.add(new Entry(shorter(BuiltInRegistries.FLUID.getKey(holds)), picture(ResKey.fluid(BuiltInRegistries.FLUID.getKey(holds).toString())), Text.of("filter.this_fluid")));
             tags = Stream.concat(tags, holds.builtInRegistryHolder().tags().map(t -> t.location()));
         }
         tags.distinct().map(t -> "#" + t).sorted(Comparator.comparing((String t) -> !t.startsWith("#c:")).thenComparing(t -> t)).map(t -> new Entry(t, ItemStack.EMPTY, count(t))).forEach(out::add);
@@ -132,9 +139,10 @@ public final class Suggest {
     /** Flowing water is no fluid of its own to a player. */
     private static Stream<Entry> fluids() {
         return BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), new ItemStack(f.getBucket()), f.defaultFluidState().createLegacyBlock().getBlock().getName()));
+                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), picture(ResKey.fluid(BuiltInRegistries.FLUID.getKey(f).toString())), f.defaultFluidState().createLegacyBlock().getBlock().getName()));
     }
 
+    private static ItemStack picture(ResKey fluid) { return Keys.in(Minecraft.getInstance().level.registryAccess()).shown(fluid); }
     private static String shorter(Identifier id) { return id.getNamespace().equals("minecraft") ? id.getPath() : id.toString(); }
     private static void tags(String typed, List<Entry> out) {
         BuiltInRegistries.ITEM.getTags().map(t -> t.key().location()).map(id -> "#" + (id.getNamespace().equals("c") ? id.getPath() : id.toString()))
@@ -195,7 +203,7 @@ public final class Suggest {
                 g.pose().pushMatrix();
                 g.pose().translate(left - 1, at);
                 g.pose().scale(0.75f, 0.75f);
-                g.fakeItem(e.icon, 0, 0);
+                if (!FluidPicture.marked(g, e.icon, 0, 0)) g.fakeItem(e.icon, 0, 0);
                 g.pose().popMatrix();
                 left += ICON;
             }

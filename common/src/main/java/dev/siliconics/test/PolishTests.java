@@ -5,24 +5,32 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
+import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
 import dev.siliconics.Updates;
+import dev.siliconics.automation.PlateMenu;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.block.MachineEntity;
 import dev.siliconics.cable.CableEntity;
 import dev.siliconics.cable.CablePart;
 import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
+import dev.siliconics.computer.ComputerMenu;
 import dev.siliconics.computer.TowerCase;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
+import dev.siliconics.gear.Switch;
+import dev.siliconics.gear.SwitchMenu;
 import dev.siliconics.making.LithographyRecipe;
+import dev.siliconics.menu.Fits;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.nas.NasEntity;
 import dev.siliconics.nas.RecoveryRecipe;
 import dev.siliconics.network.DeviceHost;
 import dev.siliconics.overlay.Overlays;
+import dev.siliconics.quantum.Cryostat;
+import dev.siliconics.quantum.QuantumMenu;
 import dev.siliconics.security.AccessMenu;
 import dev.siliconics.sound.Audible;
 import dev.siliconics.sound.Sounds;
@@ -49,10 +57,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
@@ -63,6 +73,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -111,6 +122,7 @@ public final class PolishTests {
         SharedGameTests.add("everyItemObtainable", 40, PolishTests::everyItemObtainable);
         SharedGameTests.add("noMissingTexturesOrNames", 40, PolishTests::noMissingTexturesOrNames);
         SharedGameTests.add("everyBlockDropsItself", 40, PolishTests::everyBlockDropsItself);
+        SharedGameTests.add("emptySlotsShowWhatFits", 20, PolishTests::emptySlotsShowWhatFits);
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
@@ -119,6 +131,39 @@ public final class PolishTests {
         SharedGameTests.add("updatesAreReadFromCurseForge", 20, PolishTests::updatesAreReadFromCurseForge);
         SharedGameTests.add("overlayReadsCablesAndPlates", 100, PolishTests::overlayReadsCablesAndPlates);
         SharedGameTests.add("overlayReadsMachines", 200, PolishTests::overlayReadsMachines);
+    }
+
+    // ------------------------------------------------------------------ empty slots
+    /** The windows are made as a player's own game makes them, with no machine behind the slots. */
+    private static void emptySlotsShowWhatFits(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Inventory inventory = b.player.getInventory();
+        RegistryAccess registries = h.getLevel().registryAccess();
+        ComputerMenu pc = new ComputerMenu(0, inventory, (RegistryFriendlyByteBuf) null);
+        fits(b, pc, Computer.BOARD, "motherboard motherboard_workstation motherboard_server", "cpu_dual");
+        pc.getSlot(Computer.BOARD).set(Bench.stack("motherboard", 1));
+        fits(b, pc, Computer.CPU, "cpu_dual", "cpu_octo cpu_server cooler qpu");
+        fits(b, pc, Computer.SATA, "hdd", "nvme quantum_drive");
+        pc.getSlot(Computer.BOARD).set(Bench.stack("motherboard_server", 1));
+        fits(b, pc, Computer.CPU, "cpu_dual cpu_octo cpu_server", "cooler");
+        fits(b, pc, Computer.PCIE, "gpu nic", "ram_4");
+
+        fits(b, new PlateMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> { buf.writeByte(0); buf.writeBoolean(false); }))), 0,
+                "item_card fluid_card power_card redstone_card machine_card world_card", "blank_card speed_module");
+
+        QuantumMenu quantum = new QuantumMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> buf.writeBlockPos(BlockPos.ZERO))));
+        fits(b, quantum, Cryostat.QPU, "qpu", "quantum_drive world_disk");
+        fits(b, quantum, Cryostat.DRIVES, "quantum_drive", "hdd qpu");
+        fits(b, quantum, Cryostat.WORLDS, "world_disk", "quantum_drive");
+
+        SwitchMenu router = new SwitchMenu(0, inventory, Packets.unpack(registries, Packets.pack(registries, buf -> buf.writeEnum(Switch.Model.ROUTER))));
+        fits(b, router, Switch.Model.ROUTER.fibre, "firewall_module", "sfp_transceiver");
+        h.succeed();
+    }
+    private static void fits(Bench b, SyncedMenu menu, int slot, String in, String out) {
+        List<ItemStack> shown = Fits.of(menu.getSlot(slot), Fits.candidates(b.player.registryAccess())).items();
+        for (String item : in.split(" ")) b.check(shown.stream().filter(s -> s.is(Bench.stack(item, 1).getItem())).count() == 1, item + " is not shown once for slot " + slot + ": " + shown);
+        for (String item : out.split(" ")) b.check(shown.stream().noneMatch(s -> s.is(Bench.stack(item, 1).getItem())), item + " is shown for slot " + slot);
     }
 
     // ------------------------------------------------------------------ words

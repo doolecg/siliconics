@@ -1,6 +1,7 @@
 package dev.siliconics.client.automation;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
 import dev.siliconics.automation.MemoryReader;
@@ -94,7 +95,7 @@ public final class MemoryReaderScreen extends SyncedScreen<MemoryReaderMenu> {
             g.pose().pushMatrix();
             g.pose().translate(LIST_X + 5, y + 2);
             g.pose().scale(0.75f, 0.75f);
-            g.item(Keys.in(minecraft.level.registryAccess()).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
+            FluidPicture.item(g, Keys.in(minecraft.level.registryAccess()).shown(RecipeStick.read(row.stack()).result().key()), 0, 0);
             g.pose().popMatrix();
             boolean cross = under && menu.mayRemove, asked = sure.equals(row.name());
             int text = LIST_X + 5 + 12 + Layout.GAP, room = LIST_X + ROW_W - 3 - (cross ? CROSS + 2 : 0) - text;

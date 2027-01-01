@@ -1,6 +1,7 @@
 package dev.siliconics.client.practice;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import dev.siliconics.Shortcut;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.Config;
 import dev.siliconics.Packets;
 import dev.siliconics.client.ClientReg;
@@ -24,6 +25,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -35,6 +37,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
@@ -42,7 +47,7 @@ import org.jspecify.annotations.Nullable;
 /** The practice world as its player sees it: the button on the title screen, the task in the corner and the outlines round the blocks it is about. */
 public final class PracticeClient {
     private static final Config.Option<Boolean> BUTTON = Config.clientFlag("practice.titleButton", true, "Show the button for the guide world on the title screen.");
-    private static final KeyMapping OPEN = new KeyMapping("key.siliconics.practice", InputConstants.KEY_H, GuideClient.CATEGORY);
+    private static final KeyMapping OPEN = KeyBinds.of(Shortcut.PRACTICE);
     /** The name of its folder among the saves. */
     private static final String FOLDER = "siliconics_practice";
     private static final int WIDTH = 172, MARGIN = 6, PAD = 6, LINE = 10, BAR = 3, BACK = 0xE0232226, WIDEST_SCREEN = 256;
@@ -67,7 +72,6 @@ public final class PracticeClient {
     static @Nullable State state() { return state; }
 
     public static void init() {
-        ClientReg.KEYS.add(OPEN);
         ClientReg.TICK.add(PracticeClient::tick);
         ClientReg.HUD.add(PracticeClient::draw);
         ClientReg.OPENED.add(PracticeClient::opened);
@@ -183,6 +187,14 @@ public final class PracticeClient {
         Practice.making = true;
         LevelSettings settings = new LevelSettings(text("world").getString(), GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(FOLDER, settings, new WorldOptions(1, false, false),
-                r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), back);
+                r -> r.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions().replaceOverworldGenerator(r, forest(r)), back);
+    }
+    /** The ground of a flat world with a forest on it. */
+    private static FlatLevelSource forest(HolderLookup.Provider r) {
+        var biomes = r.lookupOrThrow(Registries.BIOME);
+        FlatLevelGeneratorSettings flat = FlatLevelGeneratorSettings.getDefault(biomes, r.lookupOrThrow(Registries.STRUCTURE_SET), r.lookupOrThrow(Registries.PLACED_FEATURE));
+        flat = flat.withBiomeAndLayers(List.copyOf(flat.getLayersInfo()), flat.structureOverrides(), biomes.getOrThrow(Biomes.FLOWER_FOREST));
+        flat.setDecoration();
+        return new FlatLevelSource(flat);
     }
 }
