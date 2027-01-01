@@ -643,6 +643,7 @@ public final class PolishTests {
         b.check(two.muted(), "it is forgotten when the world is saved");
         Bench.press(b.player, -3, buf -> {});
         b.check(!one.muted(), "a second click does not bring the sound back");
+        b.check(one.getUpdateTag(h.getLevel().registryAccess()).contains("muted") && !one.getUpdateTag(h.getLevel().registryAccess()).getBoolean("muted"), "clients are not told that it is back, as they drop an empty tag");
         Sounds.HEARD.remove(ear);
         b.player.closeContainer();
         h.succeed();

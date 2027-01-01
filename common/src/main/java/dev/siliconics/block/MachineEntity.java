@@ -185,7 +185,8 @@ public abstract class MachineEntity extends BlockEntity implements DeviceHost, O
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var out = dev.siliconics.mc.TagValueOutput.createWithContext(dev.siliconics.mc.ProblemReporter.DISCARDING, registries);
-        saveMuted(out);
+        // Always there, since a client drops an empty tag and would keep the old look for ever.
+        out.putBoolean("muted", muted);
         saveLook(out);
         return out.buildResult();
     }
