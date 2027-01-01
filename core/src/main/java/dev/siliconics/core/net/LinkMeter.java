@@ -165,6 +165,8 @@ public final class LinkMeter {
         trial = new HashMap<>();
     }
 
+    public boolean trying() { return trial != null; }
+
     /** Gives back what was charged since the trial began. */
     public void endTrial() {
         trial.forEach((key, credit) -> budgets.get(key).credit = credit);

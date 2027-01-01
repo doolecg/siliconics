@@ -17,7 +17,6 @@ import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import com.refinedmods.refinedstorage.neoforge.api.RefinedStorageNeoForgeApi;
 import com.refinedmods.refinedstorage.neoforge.storage.externalstorage.ResourceHandlerPlatformExternalStorageProviderFactory;
 import dev.siliconics.Keys;
-import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.neoforge.StorageNetworks;
 import dev.siliconics.platform.Faces;
@@ -54,14 +53,14 @@ public final class SiliconicsRefinedStorage implements StorageNetworks {
         }
     }
 
-    private static @Nullable CableEntity cableAt(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof CableEntity cable ? cable : null;
+    private static Faces.@Nullable Access accessAt(ServerLevel level, BlockPos pos, Direction face, boolean fluid) {
+        var be = level.getBlockEntity(pos);
+        // With a machine card on the plate it takes results, which Refined Storage finds by the handlers of the loader.
+        return be instanceof Faces.Accesses a && !(be instanceof Faces.Intakes i && i.intakeAt(face) != null) ? a.accessAt(face, fluid) : null;
     }
 
     private static boolean hasAccess(ServerLevel level, BlockPos pos, Direction face) {
-        CableEntity cable = cableAt(level, pos);
-        // With a machine card on the plate it takes results, which Refined Storage finds by the handlers of the loader.
-        return cable != null && cable.intakeAt(face) == null && (cable.accessAt(face, false) != null || cable.accessAt(face, true) != null);
+        return accessAt(level, pos, face, false) != null || accessAt(level, pos, face, true) != null;
     }
 
     private static ExternalStorageProvider withoutPlate(ExternalStorageProvider fallback, ServerLevel level, BlockPos pos, Direction face) {
@@ -132,8 +131,7 @@ public final class SiliconicsRefinedStorage implements StorageNetworks {
         }
 
         private Faces.@Nullable Access access(boolean fluid) {
-            CableEntity cable = cableAt(level, pos);
-            Faces.Access access = cable == null || cable.intakeAt(face) != null ? null : cable.accessAt(face, fluid);
+            Faces.Access access = accessAt(level, pos, face, fluid);
             return access == null ? null : access.own();
         }
 

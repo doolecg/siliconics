@@ -12,11 +12,16 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
-/** The storage network of another mod, as the cards of a plate see it. It notes who asks, for {@link dev.siliconics.platform.Faces.Access#asking}. */
+/**
+ * Another storage network, of another mod or behind a {@link StorageInterface}, as the cards of a plate see it. It notes who asks,
+ * for {@link dev.siliconics.platform.Faces.Access#asking}.
+ */
 record ForeignPort(PortPlate plate, ResourcePort port) implements ResourcePort {
-    private static @Nullable Network asking;
+    private static @Nullable PortPlate asking;
 
-    static boolean asks(PortPlate plate) { return asking != null && plate.device().network() == asking; }
+    static boolean asks(@Nullable Network network) { return asking != null && asking.device().network() == network; }
+    /** The plate that asks at this moment, or null for a pipe. */
+    static @Nullable PortPlate asker() { return asking; }
 
     static Platform.Neighbour at(PortPlate plate, Platform.Neighbour block) {
         return new Platform.Neighbour() {
@@ -28,8 +33,8 @@ record ForeignPort(PortPlate plate, ResourcePort port) implements ResourcePort {
     }
 
     private <T> T ask(Supplier<T> what) {
-        Network before = asking;
-        asking = plate.device().network();
+        PortPlate before = asking;
+        asking = plate;
         try {
             return what.get();
         } finally {

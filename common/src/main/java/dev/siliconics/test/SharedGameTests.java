@@ -67,6 +67,7 @@ public final class SharedGameTests {
         WholeTests.register();
         TerminalTests.register();
         CardsTests.register();
+        StorageInterfaceTests.register();
         FilterTests.register();
         WallTests.register();
         FabricatorTests.register();

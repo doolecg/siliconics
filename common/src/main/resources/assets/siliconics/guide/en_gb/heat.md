@@ -4,20 +4,22 @@ icon: cooler
 category: computers
 order: 2
 ---
-Fit a cooler that removes at least as many watts as the CPU draws.
+All the power a computer draws turns into heat. A cooler takes it away.
 
 | Cooling | Heat removed |
 |---|---|
-| The case alone | 40 W |
+| The case, always | 40 W |
 | [CPU Cooler](item:cooler) | 120 W |
-| [Liquid Cooler](item:cooler_liquid) | 400 W |
+| [Liquid Cooler](item:cooler_liquid), needs a Workstation board | 400 W |
+| [Graphics Card](item:gpu) | 125 W of its own 150 W |
+| [Compute Card](item:gpu_server) | 260 W of its own 300 W |
+| [Fan Unit](page:racks) in a rack | 300 W for every server |
 
-| CPU | Draws |
-|---|---|
-| Dual-core | 35 W |
-| 8-core | 95 W |
-| 32-core | 205 W |
+Add up what you have. It must be at least the watts that the computer shows.
 
-Above 85 °C the CPU slows down, to a quarter of its speed at 100 °C. Heat never breaks anything.
+- Above 85 °C the CPU slows down.
+- At 100 °C it runs at a quarter of its speed.
+- Heat never breaks anything.
 
-{picture:item/cooler 32x32}
+{recipe:cooler}
+{recipe:cooler_liquid}

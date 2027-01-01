@@ -3,8 +3,10 @@ power
 energy_stores
 chips
 first_computer
+keys
 parts
 heat
+problems
 slow
 os_drive
 tasks
@@ -14,8 +16,9 @@ commands
 script_examples
 script_faults
 script_mods
-cc_tweaked
 messages
+cc_tweaked
+cc_tweaked_events
 cables
 laying_cable
 bundles
@@ -27,13 +30,16 @@ raid
 backups
 recovery
 port_plates
+card_settings
 item_card
+card_access
 fluid_card
 power_card
 redstone_card
 machine_card
 world_card
 modules
+storage_interface
 filters
 recipe_sticks
 fabricators
@@ -61,3 +67,4 @@ reactor
 security
 ruins
 server_settings
+server_commands

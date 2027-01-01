@@ -1,9 +1,11 @@
 package dev.siliconics.neoforge;
 
 import dev.siliconics.Reg;
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.wifi.Wifi;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
@@ -37,7 +39,7 @@ final class NeoForgeFaces {
                 Faces.Intake in = intake(be, side);
                 if (in != null) return IntakeHandler.fluids(in, be.getLevel().registryAccess());
                 Faces.Access access = access(be, side, true);
-                return access == null ? null : AccessHandler.fluids(access, be.getLevel().registryAccess());
+                return access == null ? null : AccessHandler.fluids(fed(be, side) ? access.whole() : access, be.getLevel().registryAccess());
             });
         }
     }
@@ -47,9 +49,16 @@ final class NeoForgeFaces {
         Faces.Intake in = intake(be, side);
         if (in != null) return IntakeHandler.items(in, be.getLevel().registryAccess());
         Faces.Access access = access(be, side, false);
-        if (access != null) return AccessHandler.items(access, be.getLevel().registryAccess());
+        if (access != null) return AccessHandler.items(fed(be, side) ? access.whole() : access, be.getLevel().registryAccess());
         Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
         return c == null ? null : c instanceof WorldlyContainer w ? new WorldlyContainerWrapper(w, side) : VanillaContainerWrapper.of(c);
+    }
+
+    /** Whether a plate with a machine card looks at this side. It puts in all of a recipe at once or nothing, so a card with a speed would never let a large one through. */
+    private static boolean fed(BlockEntity be, @Nullable Direction side) {
+        if (side == null) return false;
+        BlockPos at = be.getBlockPos().relative(side);
+        return be.getLevel().isLoaded(at) && be.getLevel().getBlockEntity(at) instanceof CableEntity c && c.intakeAt(side.getOpposite()) != null;
     }
 
     private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) {

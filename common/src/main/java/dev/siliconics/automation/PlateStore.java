@@ -17,6 +17,8 @@ import org.jspecify.annotations.Nullable;
 final class PlateStore implements Store {
     private static @Nullable Level closedLevel;
     private static @Nullable BlockPos closedAt;
+    /** The network behind the closed block, which another block may lead to as well. */
+    private static @Nullable Network closedNetwork;
 
     private final CardRun card;
     private final PortPlate plate;
@@ -37,16 +39,22 @@ final class PlateStore implements Store {
     static long closed(PortPlate plate, LongSupplier move) {
         closedLevel = plate.level();
         closedAt = plate.target();
+        closedNetwork = closedLevel.isLoaded(closedAt) && closedLevel.getBlockEntity(closedAt) instanceof StorageInterface s ? s.network() : null;
         try {
             return move.getAsLong();
         } finally {
             closedLevel = null;
             closedAt = null;
+            closedNetwork = null;
         }
     }
 
     private @Nullable ResourcePort open() {
-        return closedAt != null && plate.cable.getLevel() == closedLevel && plate.target().equals(closedAt) || plate.stopped(card) ? null : at();
+        return closedAt != null && plate.cable.getLevel() == closedLevel && plate.target().equals(closedAt) || plate.stopped(card) || leadsToClosed() ? null : at();
+    }
+
+    private boolean leadsToClosed() {
+        return closedNetwork != null && port.get() instanceof ResourcePort to && to.source() instanceof InterfacePort.Behind s && s.network() == closedNetwork.id;
     }
 
     /** Which card reads each of the networks of other mods, for all cards of one of ours. */

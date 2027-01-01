@@ -1,19 +1,20 @@
 ---
-title: Putting a world to work
+title: Putting a World to Work
 icon: world_socket
 category: quantum
 order: 6
 items: world_socket
 ---
-A [World Port](item:world_socket) joins a [stored world](page:pocket_worlds) to your network. Place it on a block, click it, name it and choose what it does.
+A [World Port](item:world_socket) brings things into a [stored world](page:pocket_worlds) and takes them out. Place it on a block, click it, name it and choose what it does.
 
 | Setting | What it does |
 |---|---|
 | Input, blue | Puts things from storage into its block |
 | Output, orange | Stores what its block gives out |
 | Cables | Joins data and power cables inside the world |
+| Side | The side of the block it works on |
 
-The side button chooses which side of the block it works on.
+A port moves up to 64 items or 16 buckets a tick.
 
 ## A world of furnaces
 
@@ -26,7 +27,7 @@ The side button chooses which side of the block it works on.
 
 ## Names
 
-A port without samples waits until something uses its name.
+An Input port without samples waits until something uses its name.
 
 In a [job](page:tasks):
 
@@ -40,8 +41,10 @@ In a [recipe file](page:recipe_sticks), type `ore` as the machine name. The resu
 
 ## Energy
 
-Put a [power card](page:power_card) in the slot at the top right of its screen. The port then also powers its block. The energy comes over the heavy cable of the quantum computer.
+Put a [power card](page:power_card) in the slot at the top right of its screen. The port then also powers its block. The energy comes over the Heavy Cable of the quantum computer.
 
-A port also works on the pad, with a cable plugged into its front, so you can try things before you store them.
+## Try it first
+
+A port also works on the pad, with a cable plugged into its front. So you can test things before you store them.
 
 {recipe:world_socket}

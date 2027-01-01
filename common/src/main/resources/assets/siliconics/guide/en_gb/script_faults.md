@@ -4,6 +4,8 @@ icon: minecraft:redstone_torch
 category: computers
 order: 10
 ---
+The light of a [job](page:tasks) shows how it went.
+
 | Light | Meaning |
 |---|---|
 | Green | The last run worked |
@@ -26,6 +28,8 @@ The wrong line is marked, and the text below says why.
 - **Nothing moved.** Nothing was there, the target is full, or the side is wrong: ore goes in `furnace1:top`.
 - **No chain of links leads to that computer.** See [Messages](page:messages).
 - **Cannot craft it.** A [recipe](page:recipe_sticks) or something it needs is missing.
+- **The network links were full.** Use a faster [cable](page:cables).
+- **The owner may not do this here.** Whoever placed the computer needs the [right](page:router).
 
 To allow for an empty farm, ask about it:
 
@@ -40,7 +44,7 @@ end
 
 ## It never runs
 
-- The computer is off.
+- The computer is off, or its chunk is not loaded.
 - `every day` without a time runs at midnight.
 - If **Run now** works, only the first line is wrong.
 

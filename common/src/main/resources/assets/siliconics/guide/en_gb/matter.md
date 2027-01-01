@@ -1,6 +1,6 @@
 ---
 title: Matter Machines
-icon: matter_condenser
+icon: matter_pellet
 category: quantum
 order: 4
 items: matter_condenser, matter_pellet, scanner, scan_chip, replicator
@@ -11,7 +11,19 @@ Matter machines turn spare items into ones you want.
 
 1. The [Condenser](item:matter_condenser) crushes 256 items into one [Matter Pellet](item:matter_pellet).
 2. The [Scanner](item:scanner) uses up 64 of an item to write a [Scan Chip](item:scan_chip).
-3. The [Replicator](item:replicator) makes that item, inside a clean room.
+3. The [Replicator](item:replicator) makes that item from pellets, inside a [clean room](page:clean_room).
+
+Each machine needs a Power Cable. The scan chip is never used up.
+
+| Machine | Uses | Most a tick |
+|---|---|---|
+| Condenser | 200 FE an item | - |
+| Scanner | 500,000 FE a chip | 20,000 FE |
+| Replicator | See below | 50,000 FE |
+
+## What one item costs
+
+The colour of its name shows how rare an item is.
 
 | Rarity | Pellets | Power |
 |---|---|---|
@@ -29,6 +41,15 @@ Matter machines turn spare items into ones you want.
 | Nether Star | 128 | 32,000,000 FE |
 | Beacon | 160 | 40,000,000 FE |
 
-Items with items or custom data in them cannot be made. Nor can reactor cells, reactor cores, replicators, 16 PB drives, and lava or cobblestone drives. The Sides tab joins a machine to chests beside it.
+## What cannot be made
+- Items with items or custom data in them
+- Reactor cells and reactor cores
+- Replicators
+- 16 PB drives, and lava or cobblestone drives
+
+The **Sides** tab joins a machine to [chests beside it](page:chips). [Modules](page:modules) make it faster or save power.
 
 {recipe:matter_condenser}
+{recipe:scanner}
+{recipe:scan_chip}
+{recipe:replicator}
