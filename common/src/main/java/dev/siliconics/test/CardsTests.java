@@ -118,6 +118,7 @@ final class CardsTests {
         SharedGameTests.add("brokenPlateBlockDropsCards", 60, CardsTests::brokenPlateBlockDropsCards);
         SharedGameTests.add("brokenTargetLosesNothing", 100, CardsTests::brokenTargetLosesNothing);
         SharedGameTests.add("unpoweredStorageKeepsChest", 200, CardsTests::unpoweredStorageKeepsChest);
+        SharedGameTests.add("cardThatOnlyTakesHoldsUpNoWork", 300, CardsTests::cardThatOnlyTakesHoldsUpNoWork);
         SharedGameTests.add("unloadedPlatePausesSafely", 200, CardsTests::unloadedPlatePausesSafely);
         for (Mode mode : List.of(Mode.IMPORT, Mode.EXPORT, Mode.STORE)) SharedGameTests.add("cardNeedsRightsOfItsOwner_" + mode.name().toLowerCase(java.util.Locale.ROOT), 160, h -> cardNeedsRightsOfItsOwner(h, mode));
         SharedGameTests.add("filterModulesWidenAndLoosen", 20, CardsTests::filterModulesWidenAndLoosen);
@@ -1420,6 +1421,44 @@ final class CardsTests {
             b.same(held(chest(h, other), Items.RAW_IRON), 7, "iron in the furnace with priority");
             h.succeed();
         });
+    }
+
+    /** One card of a group sends and another only takes results. An order for a single run must find the one that sends, whichever is asked first. */
+    private static void cardThatOnlyTakesHoldsUpNoWork(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos other = new BlockPos(9, 1, 10);
+        Computer c = b.computer(A, "ssd");
+        c.setItem(Computer.PCIE, Bench.stack("nic", 1));
+        put(h, B, Blocks.FURNACE);
+        put(h, other, Blocks.FURNACE);
+        b.fine(b.cable(A, Direction.SOUTH, B, Direction.NORTH));
+        b.fine(b.cable(A, Direction.EAST, other, Direction.WEST));
+        h.onEachTick(() -> b.energy(A));
+        ItemStack stick = stick(b, "minecraft:iron_ingot", 1, false, "Furnace", List.of(), "minecraft:raw_iron", 1);
+        PortPlate[] plates = {plate(b, B, Direction.NORTH), plate(b, other, Direction.WEST)};
+        for (PortPlate p : plates) {
+            ItemStack card = card("machine_card", mode(Mode.IMPORT).withMaker("Smelters"));
+            CardItem.setSticks(card, List.of(stick.copy()));
+            fit(b, p, card);
+        }
+        BlockPos[] furnaces = {B, other};
+        for (int i = 0; i < 2; i++) {
+            int sends = i;
+            h.runAfterDelay(5 + 40 * i, () -> {
+                for (int k = 0; k < 2; k++) {
+                    MachineSetup m = MachineSetup.DEFAULT;
+                    CardItem.set(plates[k].card(0), mode(Mode.IMPORT).withMaker("Smelters").withMachine(new MachineSetup(m.sides(), k == sends, m.pull(), m.blocking())));
+                    plates[k].cards().setChanged();
+                }
+            });
+            h.runAfterDelay(10 + 40 * i, () -> {
+                Network n = b.network(c);
+                n.insert(null, 0, b.key("minecraft:raw_iron"), 1, true);
+                start(b, n, b.key("minecraft:iron_ingot"), 1);
+            });
+            h.runAfterDelay(40 + 40 * i, () -> b.same(held(chest(h, furnaces[sends]), Items.RAW_IRON), 1, "iron in furnace " + sends + ", which is the one that gets it"));
+        }
+        h.runAfterDelay(85, h::succeed);
     }
 
     private static final int MODULE_SLOT = PortPlate.CARDS, STICK_SLOT = MODULE_SLOT + CardItem.MODULES, HOLDER_SLOT = STICK_SLOT + CardItem.MOST_STICKS;

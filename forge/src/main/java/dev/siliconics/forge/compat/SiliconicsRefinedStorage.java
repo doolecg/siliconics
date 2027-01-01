@@ -20,7 +20,6 @@ import com.refinedmods.refinedstorage.apiimpl.storage.cache.ItemStorageCache;
 import com.refinedmods.refinedstorage.apiimpl.storage.externalstorage.FluidExternalStorageProvider;
 import com.refinedmods.refinedstorage.apiimpl.storage.externalstorage.ItemExternalStorageProvider;
 import dev.siliconics.Keys;
-import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.forge.Caps;
 import dev.siliconics.forge.StorageNetworks;
@@ -157,9 +156,9 @@ public final class SiliconicsRefinedStorage implements StorageNetworks {
     }
 
     // ------------------------------------------------------------------ our network for them
-    /** Answers for every cable of ours, whatever is on it: Refined Storage asks only once, and a card may be put in later. */
+    /** Answers for every cable and storage interface of ours, whatever is on it: Refined Storage asks only once, and a card may be put in later. */
     private record Plates<T>(IExternalStorageProvider<T> plain, java.util.function.Function<Keys, Things<T>> things) implements IExternalStorageProvider<T> {
-        @Override public boolean canProvide(BlockEntity entity, Direction direction) { return entity instanceof CableEntity && entity.getLevel() instanceof ServerLevel; }
+        @Override public boolean canProvide(BlockEntity entity, Direction direction) { return entity instanceof Faces.Accesses && entity.getLevel() instanceof ServerLevel; }
         @Override public IExternalStorage<T> provide(IExternalStorageContext context, BlockEntity entity, Direction direction) {
             ServerLevel level = (ServerLevel) entity.getLevel();
             return new PlateStorage<>(level, entity.getBlockPos(), direction.getOpposite(), context, plain.provide(context, entity, direction), things.apply(Keys.in(level.registryAccess())));
@@ -194,9 +193,9 @@ public final class SiliconicsRefinedStorage implements StorageNetworks {
         }
 
         private Faces.@Nullable Access access() {
+            BlockEntity be = level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
             // With a machine card on the plate it takes results.
-            CableEntity cable = level.isLoaded(pos) && level.getBlockEntity(pos) instanceof CableEntity c ? c : null;
-            Faces.Access found = cable == null || cable.intakeAt(face) != null ? null : cable.accessAt(face, things.kind() == ResKey.Kind.FLUID);
+            Faces.Access found = be instanceof Faces.Accesses a && !(be instanceof Faces.Intakes i && i.intakeAt(face) != null) ? a.accessAt(face, things.kind() == ResKey.Kind.FLUID) : null;
             return found == null ? null : found.own();
         }
 

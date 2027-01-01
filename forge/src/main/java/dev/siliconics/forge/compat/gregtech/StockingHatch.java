@@ -2,6 +2,7 @@ package dev.siliconics.forge.compat.gregtech;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
@@ -63,11 +64,11 @@ public final class StockingHatch extends FluidHatchPartMachine implements Stock.
     @Override public void stocked() { tank.onContentsChanged(); }
     @Override public void addedToController(IMultiController controller) {
         super.addedToController(controller);
-        stock.wake(1);
+        stock.again();
     }
     @Override public void removedFromController(IMultiController controller) {
         super.removedFromController(controller);
-        stock.wake(1);
+        stock.again();
     }
 
     // ------------------------------------------------------------------ the network
@@ -103,5 +104,9 @@ public final class StockingHatch extends FluidHatchPartMachine implements Stock.
     @Override public boolean swapIO() { return false; }
 
     @Override public boolean shouldOpenUI(Player player, InteractionHand hand, BlockHitResult hit) { return stock.mayOpen(player); }
+    @Override public void attachConfigurators(ConfiguratorPanel panel) {
+        super.attachConfigurators(panel);
+        panel.attachConfigurators(StockWindow.auto(stock, panel));
+    }
     @Override public Widget createUIWidget() { return StockWindow.of(stock); }
 }

@@ -4,7 +4,7 @@ icon: minecraft:book
 category: computers
 order: 9
 ---
-Change names and amounts to your own. Each name is a [port plate](page:port_plates) on that block.
+Here are scripts for common tasks. Change names and amounts to your own. Each name is a [port plate](page:port_plates) on that block.
 
 ## Empty a farm
 

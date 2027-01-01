@@ -84,6 +84,9 @@ import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.network.NetworkHooks;
+import org.apache.maven.artifact.versioning.ArtifactVersion;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
 import org.jspecify.annotations.Nullable;
 
 public final class ForgePlatform implements Platform {
@@ -132,8 +135,10 @@ public final class ForgePlatform implements Platform {
     @Override public CoverModel coverModel(BlockEntity entity) { return CoverView.Render.of(entity); }
 
     @Override public void facesChanged(Level level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return;
         BlockEntity entity = level.getBlockEntity(pos);
-        if (entity == null) return;
+        // A block of another mod may not get over this: some never hand out anything again.
+        if (entity == null || !Siliconics.ID.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType()).getNamespace())) return;
         // Forge has no other word for "ask again": the handlers go, and the block entity may then hand out new ones.
         entity.invalidateCaps();
         entity.reviveCaps();
@@ -142,15 +147,31 @@ public final class ForgePlatform implements Platform {
         return CreativeModeTab.builder().title(title).icon(icon).displayItems((parameters, output) -> items.accept(output::accept)).build();
     }
     @Override public void trust(MinecraftServer server) { if (server.getWorldData() instanceof PrimaryLevelData data) data.withConfirmedWarning(true); }
-    @Override public boolean modLoaded(String id) { return ModList.get().isLoaded(id); }
+    @Override public boolean modLoaded(String id) { return id.equals("gtceu") ? gregTech() : ModList.get().isLoaded(id); }
     @Override public String version(String id) { return ModList.get().getModContainerById(id).orElseThrow().getModInfo().getVersion().toString(); }
     @Override public List<ItemStack> worn(Player player) { return modLoaded("curios") ? CuriosWorn.by(player) : List.of(); }
 
     /** The class that names Mekanism is only loaded when Mekanism is there. */
     private static final class Mod { static final @Nullable ChemicalMod CHEMICALS = ModList.get().isLoaded("mekanism") ? new SiliconicsMekanism() : null; }
     public static @Nullable ChemicalMod chemicalMod() { return Mod.CHEMICALS; }
+    /**
+     * Whether GregTech is there in a version whose classes we know. Star Technology has one of its own, and version 8 makes its machines in another way.
+     * With any other version the game runs as if GregTech were not there, for a pack must never stop because of it.
+     */
+    public static boolean gregTech() {
+        return ModList.get().getModContainerById("gtceu").map(m -> m.getModInfo().getVersion()).filter(Gt::known).isPresent();
+    }
     /** The class behind this is only loaded when GregTech is there. */
-    private static final class Gt { static final MachineSettings SETTINGS = ModList.get().isLoaded("gtceu") ? new SiliconicsGregTech() : MachineSettings.NONE; }
+    private static final class Gt {
+        static boolean known(ArtifactVersion v) {
+            try {
+                return VersionRange.createFromVersionSpec("[1.7,1.7.2-alpha),[7.4,8.0.0-alpha)").containsVersion(v);
+            } catch (InvalidVersionSpecificationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        static final MachineSettings SETTINGS = gregTech() ? new SiliconicsGregTech() : MachineSettings.NONE;
+    }
     @Override public MachineSettings settings() { return Gt.SETTINGS; }
     @Override public Chemicals chemicals() { return Mod.CHEMICALS == null ? Chemicals.NONE : Mod.CHEMICALS; }
 
@@ -281,15 +302,16 @@ public final class ForgePlatform implements Platform {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) { ResourcePort all = l.items(); if (all != null) return all; }
                 var now = items.get();
-                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess(), spill); }
+                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : (Object) AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess(), spill); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) { ResourcePort all = l.fluids(); if (all != null) return all; }
                 var now = fluids.get();
-                if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : HandlerPort.fluids(now, level.registryAccess()); }
-                return chemicals == null ? fluidPort : withChemicals();
+                if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : (Object) AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
+                // One that is a whole network has the chemicals in it.
+                return chemicals == null || fluidPort != null && fluidPort.foreign() ? fluidPort : withChemicals();
             }
             private @Nullable ResourcePort withChemicals() {
                 var now = chemicals.get();

@@ -53,6 +53,8 @@ public final class Faces {
          * for its answer, the network would be told of its own things as if they were more.
          */
         default boolean asking() { return false; }
+        /** The same for the cards of our own plates, which see the true amounts and not only what fits in slots, or null if they go by the slots. */
+        default @Nullable ResourcePort port() { return null; }
     }
     public interface Accesses { @Nullable Access accessAt(@Nullable Direction side, boolean fluid); }
 

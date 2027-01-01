@@ -4,6 +4,8 @@ icon: minecraft:command_block
 category: computers
 order: 8
 ---
+Each line of a [job](page:tasks) after the first is a step. This page lists them all.
+
 ## Steps
 
 - `move 16 coal from store to furnace1` moves things. `all` moves everything.
@@ -36,7 +38,7 @@ end
 |---|---|
 | `iron_ingot` | An item of the game |
 | `create:shaft` | An item of a mod |
-| `#ingots` | A tag |
+| `#ingots` | A tag, which is a group of items |
 | `create:*` | Everything of a mod |
 | `*` | Anything |
 | `fluid water` | A fluid, in mB |

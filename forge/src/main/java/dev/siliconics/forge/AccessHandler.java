@@ -3,6 +3,8 @@ package dev.siliconics.forge;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.platform.ResourcePort;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +47,12 @@ final class AccessHandler {
         }
         return slots;
     }
+    /** A new kind gets its slot at once, at the end, for whoever has to take it out again in the same tick. */
+    private void list(ResKey key) {
+        if (slots().contains(key)) return;
+        slots = new ArrayList<>(slots);
+        slots.add(key);
+    }
     private @Nullable ResKey at(int index) {
         List<ResKey> now = slots();
         return index >= 0 && index < now.size() ? now.get(index) : null;
@@ -60,9 +68,14 @@ final class AccessHandler {
         return n;
     }
 
+    /** Made for something that has a port for our own plates. */
+    private interface Ported { Faces.Access access(); }
+    static @Nullable ResourcePort port(Object handler) { return handler instanceof Ported p ? p.access().port() : null; }
+
     static IItemHandler items(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
         AccessHandler a = new AccessHandler(access, registries, clock, ResKey.Kind.ITEM);
-        return new IItemHandler() {
+        class Slots implements IItemHandler, Ported {
+            @Override public Faces.Access access() { return access; }
             @Override public int getSlots() { return a.slots().size() + 1; }
             /** No more than a stack is shown, since other mods take what a slot shows to fit in one. */
             @Override public ItemStack getStackInSlot(int slot) {
@@ -74,7 +87,9 @@ final class AccessHandler {
             @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 ResKey key = stack.isEmpty() ? null : a.keys.of(stack);
                 if (key == null) return stack;
-                return stack.copyWithCount(stack.getCount() - (int) a.move(key, stack.getCount(), true, simulate));
+                int in = (int) a.move(key, stack.getCount(), true, simulate);
+                if (!simulate && in > 0) a.list(key);
+                return stack.copyWithCount(stack.getCount() - in);
             }
             @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
                 ResKey key = a.at(slot);
@@ -85,7 +100,8 @@ final class AccessHandler {
             }
             @Override public int getSlotLimit(int slot) { return Integer.MAX_VALUE; }
             @Override public boolean isItemValid(int slot, ItemStack stack) { return !stack.isEmpty(); }
-        };
+        }
+        return new Slots();
     }
 
     /** Create takes an amount of a thousand million for one that never ends. */
@@ -170,7 +186,8 @@ final class AccessHandler {
 
     static IFluidHandler fluids(Faces.Access access, RegistryAccess registries, LongSupplier clock) {
         AccessHandler a = new AccessHandler(access, registries, clock, ResKey.Kind.FLUID);
-        return new IFluidHandler() {
+        class Tanks implements IFluidHandler, Ported {
+            @Override public Faces.Access access() { return access; }
             private @Nullable ResKey key(FluidStack stack) { return stack.isEmpty() ? null : a.keys.of(stack.getFluid(), DataComponentPatch.ofTag(stack.getTag())); }
             private FluidStack stack(@Nullable ResKey key, long amount) {
                 Fluid fluid = key == null || amount <= 0 ? null : Keys.fluid(key);
@@ -196,6 +213,7 @@ final class AccessHandler {
                 ResKey key = a.at(0);
                 return key == null || maxDrain <= 0 ? FluidStack.EMPTY : stack(key, a.move(key, maxDrain, false, action.simulate()));
             }
-        };
+        }
+        return new Tanks();
     }
 }

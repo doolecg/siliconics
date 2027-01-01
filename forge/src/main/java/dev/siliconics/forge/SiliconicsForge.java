@@ -95,7 +95,7 @@ public final class SiliconicsForge {
                 if (ModList.get().isLoaded("sophisticatedstorage")) dev.siliconics.test.SophisticatedStorageTests.register();
                 if (ModList.get().isLoaded("create")) dev.siliconics.test.CreateTests.register();
                 if (ModList.get().isLoaded("pipez")) dev.siliconics.test.PipezTests.register();
-                if (ModList.get().isLoaded("gtceu")) {
+                if (ForgePlatform.gregTech()) {
                     dev.siliconics.test.GregTechTests.register();
                     dev.siliconics.test.StockingTests.register();
                 }
@@ -116,7 +116,7 @@ public final class SiliconicsForge {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, config.client);
         bus.addListener(config::reloaded);
 
-        if (ModList.get().isLoaded("gtceu")) dev.siliconics.forge.compat.gregtech.GregTechParts.install(bus);
+        if (ForgePlatform.gregTech()) dev.siliconics.forge.compat.gregtech.GregTechParts.install(bus);
         if (ModList.get().isLoaded("ae2")) dev.siliconics.forge.compat.SiliconicsAe2.install();
         if (ModList.get().isLoaded("computercraft")) dev.siliconics.forge.compat.SiliconicsComputerCraft.install();
         if (ForgePlatform.chemicalMod() != null) ForgePlatform.chemicalMod().install();

@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 /** One scene being played: on a page of the book with its caption and buttons under it, or as the picture of a {@link SceneScreen}. */
 final class ScenePlayer {
-    private static final int VIEW = 110, BUTTON = 16, TURN_TICKS = 10;
+    private static final int BUTTON = 16, TURN_TICKS = 10;
 
     private final GuideScene scene;
     private final Playback play;
@@ -44,29 +44,24 @@ final class ScenePlayer {
         pitch += (float) dy;
     }
 
-    /** Draws at {@code x, y} and returns the height used. */
-    int draw(GuiGraphicsExtractor g, Font font, int x, int y, int width, float partial, List<Hit> hits, int top, int bottom, Runnable enlarge) {
+    /** Draws at {@code x, y} and returns the height used. The picture itself is {@code high}. */
+    int draw(GuiGraphicsExtractor g, Font font, int x, int y, int width, int high, float partial, List<Hit> hits, int top, int bottom, Runnable enlarge) {
         GuideScene.Step step = scene.steps().get(play.step());
         Theme.text(g, font, Component.translatable(scene.title()).withStyle(s -> s.withBold(true)), x, y, Theme.TEXT);
         int viewY = y + 12;
-        Theme.draw(g, "inset", x, viewY, width, VIEW);
+        Theme.draw(g, "inset", x, viewY, width, high);
         viewLeft = x;
         viewTop = Math.max(top, viewY);
         viewRight = x + width;
-        viewBottom = Math.min(bottom, viewY + VIEW);
+        viewBottom = Math.min(bottom, viewY + high);
         if (viewBottom > viewTop) {
-            double[] mark = view(g, font, x + 1, viewY + 1, width - 2, VIEW - 2, partial);
-            if (mark != null) {
-                g.enableScissor(x + 1, viewY + 1, x + width - 1, viewY + VIEW - 1);
-                pointer(g, mark, x + width / 2.0, viewY + VIEW);
-                g.disableScissor();
-            }
+            view(g, font, x + 1, viewY + 1, width - 2, high - 2, partial);
         }
 
-        int at = viewY + VIEW + 3;
+        int at = viewY + high + 3;
         for (FormattedCharSequence line : font.split(Component.translatable(step.caption()), width)) {
             g.text(font, line, x, at, Theme.WARN, true);
-            at += 10;
+            at += 12;
         }
         at += 2;
         int left = button(g, font, "previous", x, at, hits, play::back);
@@ -85,11 +80,6 @@ final class ScenePlayer {
         Theme.text(g, font, label, x + 5, y + 4, Theme.TEXT);
         hits.add(new Hit(x, y, w, BUTTON, press, null));
         return x + w;
-    }
-
-    static void pointer(GuiGraphicsExtractor g, double[] mark, double toX, double toY) {
-        Draw.line(g, mark[0], mark[1], toX, toY, Theme.WARN);
-        g.fill((int) mark[0] - 1, (int) mark[1] - 1, (int) mark[0] + 2, (int) mark[1] + 2, Theme.WARN);
     }
 
     /** Draws the blocks, marks and moving items. Returns where on the screen the caption belongs to, or null. */

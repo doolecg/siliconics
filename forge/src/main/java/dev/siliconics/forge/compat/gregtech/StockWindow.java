@@ -1,8 +1,12 @@
 package dev.siliconics.forge.compat.gregtech;
 
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
+import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel;
+import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfigurator;
+import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfiguratorButton;
 import com.gregtechceu.gtceu.api.gui.widget.PhantomFluidWidget;
 import com.gregtechceu.gtceu.api.gui.widget.PhantomSlotWidget;
+import com.lowdragmc.lowdraglib.gui.ingredient.Target;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.TextFieldWidget;
 import com.lowdragmc.lowdraglib.gui.widget.Widget;
@@ -21,6 +25,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -53,12 +58,22 @@ final class StockWindow {
     }
 
     /** Whether the player at the window may change what is stocked. A client is asked nothing: the server decides. */
-    private static boolean may(Widget widget, Stock stock) {
-        return !(widget.getGui().entityPlayer instanceof ServerPlayer p) || stock.allows(p, Right.MANAGE);
+    private static boolean may(Widget widget, Stock stock) { return may(widget.getGui().entityPlayer, stock); }
+    private static boolean may(Player player, Stock stock) { return !(player instanceof ServerPlayer p) || stock.allows(p, Right.MANAGE); }
+
+    /** The button with which GregTech's own stocking parts pull by themselves, in the same place. */
+    static IFancyConfigurator auto(Stock stock, ConfiguratorPanel panel) {
+        return new IFancyConfiguratorButton.Toggle(GuiTextures.BUTTON_AUTO_PULL.getSubTexture(0, 0, 1, .5), GuiTextures.BUTTON_AUTO_PULL.getSubTexture(0, .5, 1, .5),
+                stock::auto, (click, on) -> { if (!click.isRemote) press(stock, panel.getGui().entityPlayer, on); })
+                .setTooltipsSupplier(on -> List.of(Component.translatable("siliconics.stocking.auto." + (on ? "on" : "off")),
+                        Component.translatable("siliconics.stocking.auto." + (stock.fluids ? "fluids" : "items"))));
     }
+    static void press(Stock stock, Player player, boolean on) { if (may(player, stock)) stock.auto(on); }
+    /** Whether a click on a place may change it. */
+    static boolean byHand(Stock stock, Player player) { return !stock.auto() && may(player, stock); }
 
     private static Component stored(Stock stock, int slot, boolean chosen) {
-        String kind = stock.fluids ? "fluids" : "items";
+        String kind = stock.auto() ? "auto" : stock.fluids ? "fluids" : "items";
         return chosen ? Component.translatable("siliconics.stocking.stored", Text.count(stock.has(slot)) + (stock.fluids ? " mB" : ""))
                 : Component.translatable("siliconics.stocking.empty." + kind);
     }
@@ -81,13 +96,20 @@ final class StockWindow {
     private static final class Amounts extends Widget {
         private final Stock stock;
         private final long[] told = new long[Stock.SLOTS];
+        private boolean auto;
 
         Amounts(Stock stock) {
             super(0, 0, 0, 0);
             this.stock = stock;
         }
-        private void write(FriendlyByteBuf buf) { for (int i = 0; i < told.length; i++) buf.writeVarLong(told[i] = stock.has(i)); }
-        private void read(FriendlyByteBuf buf) { for (int i = 0; i < told.length; i++) stock.show(i, buf.readVarLong()); }
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(auto = stock.auto());
+            for (int i = 0; i < told.length; i++) buf.writeVarLong(told[i] = stock.has(i));
+        }
+        private void read(FriendlyByteBuf buf) {
+            stock.show(buf.readBoolean());
+            for (int i = 0; i < told.length; i++) stock.show(i, buf.readVarLong());
+        }
 
         @Override public void writeInitialData(FriendlyByteBuf buf) {
             super.writeInitialData(buf);
@@ -99,9 +121,10 @@ final class StockWindow {
         }
         @Override public void detectAndSendChanges() {
             super.detectAndSendChanges();
-            for (int i = 0; i < told.length; i++) if (told[i] != stock.has(i)) {
+            boolean changed = auto != stock.auto();
+            for (int i = 0; i < told.length; i++) changed |= told[i] != stock.has(i);
+            if (changed) {
                 writeUpdateInfo(1, this::write);
-                return;
             }
         }
         @OnlyIn(Dist.CLIENT)
@@ -134,16 +157,22 @@ final class StockWindow {
             this.stock = stock;
             this.slot = slot;
             setBackgroundTexture(GuiTextures.SLOT);
-            setHoverTooltips(stored(stock, slot, false));
         }
         @Override public ItemStack slotClickPhantom(Slot at, int button, ClickType type, ItemStack held) {
             boolean click = type == ClickType.PICKUP || type == ClickType.QUICK_MOVE || type == ClickType.CLONE;
-            if (click && may(this, stock)) at.set(held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
+            if (click && byHand(stock, getGui().entityPlayer)) at.set(held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
             return ItemStack.EMPTY;
         }
-        @Override public void handleClientAction(int id, FriendlyByteBuf buf) { if (may(this, stock)) super.handleClientAction(id, buf); }
-        /** Under the item's own lines. An empty slot shows the line it was given above. */
+        @Override public void handleClientAction(int id, FriendlyByteBuf buf) { if (byHand(stock, getGui().entityPlayer)) super.handleClientAction(id, buf); }
+        @Override public List<Target> getPhantomTargets(Object dragged) { return stock.auto() ? List.of() : super.getPhantomTargets(dragged); }
+        /** Under the item's own lines. */
         @Override public List<Component> getTooltipTexts() { return List.of(stored(stock, slot, true)); }
+        @OnlyIn(Dist.CLIENT)
+        @Override public void drawInForeground(GuiGraphics gui, int mouseX, int mouseY, float partial) {
+            // An empty slot shows these.
+            setHoverTooltips(stored(stock, slot, false));
+            super.drawInForeground(gui, mouseX, mouseY, partial);
+        }
         @OnlyIn(Dist.CLIENT)
         @Override public void drawInBackground(GuiGraphics gui, int mouseX, int mouseY, float partial) {
             super.drawInBackground(gui, mouseX, mouseY, partial);
@@ -177,7 +206,8 @@ final class StockWindow {
             setShowAmount(false);
             setBackground(GuiTextures.FLUID_SLOT);
         }
-        @Override public void handleClientAction(int id, FriendlyByteBuf buf) { if (may(this, stock)) super.handleClientAction(id, buf); }
+        @Override public void handleClientAction(int id, FriendlyByteBuf buf) { if (byHand(stock, getGui().entityPlayer)) super.handleClientAction(id, buf); }
+        @Override public List<Target> getPhantomTargets(Object dragged) { return stock.auto() ? List.of() : super.getPhantomTargets(dragged); }
         private boolean chosen() { return lastFluidInTank != null && !lastFluidInTank.isEmpty(); }
         @Override public List<Component> getFullTooltipTexts() {
             Component line = stored(stock, slot, chosen());

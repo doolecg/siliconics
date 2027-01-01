@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Run;
@@ -25,7 +26,12 @@ import dev.siliconics.network.Networks;
 import dev.siliconics.network.Warning;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -67,6 +73,12 @@ final class Stock extends NetDevice {
     private final ItemStack[] items = new ItemStack[SLOTS];
     private final FluidStack[] tanks = new FluidStack[SLOTS];
     private long keep;
+    /** Whether it chooses the kinds itself, from what storage holds. */
+    private boolean auto;
+    /** With {@link #auto}: storage may hold a kind for a free place, or held more kinds at the last search than there were places. */
+    private boolean search = true, more;
+    /** How often it went through all of storage. */
+    private int searches;
     private State state = State.NO_STORAGE;
 
     private @Nullable Network watched;
@@ -89,10 +101,13 @@ final class Stock extends NetDevice {
     // ------------------------------------------------------------------ settings
     @Nullable ResKey wanted(int slot) { return wanted[slot]; }
     long keep() { return keep; }
+    boolean auto() { return auto; }
+    int searches() { return searches; }
     State state() { return state; }
     long has(int slot) { return has[slot]; }
     /** For a client, which is told these by the open window. */
     void show(int slot, long amount) { has[slot] = amount; }
+    void show(boolean auto) { this.auto = auto; }
 
     /** Sets or clears one of the kinds. A kind that is there already is not taken twice. */
     void want(int slot, @Nullable ResKey key) {
@@ -105,18 +120,34 @@ final class Stock extends NetDevice {
         keep = Math.max(0, amount);
         set();
     }
+    /** Switched off, it leaves the kinds as they are. */
+    void auto(boolean on) {
+        if (auto == on) return;
+        auto = on;
+        set();
+    }
     private void set() {
         if (!(machine.getLevel() instanceof ServerLevel)) return;
         machine.markDirty();
+        search = true;
         look();
         // At once, as a busy network may make them wait for their turn, and until then they show what is now shown here.
-        others().forEach(Stock::look);
+        for (Stock s : others()) {
+            s.search = true;
+            s.look();
+        }
     }
 
     /** It now counts together with other parts of its multiblock, or no longer does. */
     void regroup() {
+        search = true;
         look();
-        for (IMultiController c : machine.getControllers()) for (IMultiPart p : c.getParts()) if (p instanceof Part q) q.stock().wake(1);
+        for (IMultiController c : machine.getControllers()) for (IMultiPart p : c.getParts()) if (p instanceof Part q) q.stock().again();
+    }
+    /** Looks again in the next tick, and for new kinds as well. */
+    void again() {
+        search = true;
+        wake(1);
     }
 
     // ------------------------------------------------------------------ what the multiblock sees
@@ -132,10 +163,67 @@ final class Stock extends NetDevice {
         }
         return out;
     }
-    /** Two parts of one multiblock with the same thing would count it twice, and a recipe would start with half of its inputs. The first of them shows it. */
+    /** Two parts of one multiblock with the same thing would count it twice, and a recipe would start with half of its inputs. The first of them shows it, and one set by hand comes before one that can choose something else. */
     private boolean shownElsewhere(ResKey key, List<Stock> others) {
-        for (Stock s : others) if (s.network() == network() && s.pos().compareTo(pos()) < 0 && Arrays.asList(s.wanted).contains(key)) return true;
+        for (Stock s : others) if (s.network() == network() && (s.auto == auto ? s.pos().compareTo(pos()) < 0 : auto) && Arrays.asList(s.wanted).contains(key)) return true;
         return false;
+    }
+
+    // ------------------------------------------------------------------ choosing by itself
+    private boolean suits(ResKey key) { return key.kind() == (fluids ? ResKey.Kind.FLUID : ResKey.Kind.ITEM) && !RecipeFiles.is(key); }
+    /** The kinds that this part and the others of its multiblock have a place for. */
+    private Set<ResKey> taken(List<Stock> others) {
+        Set<ResKey> out = new HashSet<>(Arrays.asList(wanted));
+        for (Stock s : others) if (s.network() == network()) out.addAll(Arrays.asList(s.wanted));
+        return out;
+    }
+    private boolean full() { return !Arrays.asList(wanted).contains(null); }
+
+    /** Frees the places of kinds that are gone, and gives free places to the kinds there is most of. */
+    private void choose(Network n, List<Stock> others) {
+        boolean changed = false, left = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ResKey key = wanted[i];
+            if (key == null) continue;
+            long there = n.count(stores, key);
+            boolean elsewhere = shownElsewhere(key, others);
+            if (there > keep && !elsewhere) continue;
+            wanted[i] = null;
+            changed = true;
+            left |= there > 0 && !elsewhere;
+        }
+        // Another part may be set to keep less of it.
+        if (left) for (Stock s : others) if (s.auto) s.again();
+        // All of storage is only gone through when there is a place, and something to find for it.
+        if (full()) more |= search;
+        else if (search || changed && more) changed |= fill(n, others);
+        search = false;
+        if (changed) machine.markDirty();
+    }
+    private boolean fill(Network n, List<Stock> others) {
+        Set<ResKey> taken = taken(others);
+        int free = (int) Arrays.stream(wanted).filter(Objects::isNull).count();
+        Comparator<ResAmount> order = Comparator.comparingLong(ResAmount::amount).thenComparing(ResAmount::key, Comparator.reverseOrder());
+        PriorityQueue<ResAmount> most = new PriorityQueue<>(free + 1, order);
+        more = false;
+        searches++;
+        n.index().each((key, all) -> {
+            if (all <= keep || !suits(key) || taken.contains(key)) return;
+            long there = n.count(stores, key);
+            if (there <= keep) return;
+            most.add(new ResAmount(key, there));
+            if (most.size() <= free) return;
+            most.poll();
+            more = true;
+        });
+        List<ResAmount> found = new ArrayList<>(most);
+        found.sort(order.reversed());
+        int next = 0;
+        for (ResAmount a : found) {
+            while (wanted[next] != null) next++;
+            wanted[next] = a.key();
+        }
+        return !found.isEmpty();
     }
 
     /** Brings the amounts up to date, and tells the multiblock if they changed. */
@@ -144,7 +232,10 @@ final class Stock extends NetDevice {
         boolean may = n != null && networks().ownerAllows(this, Right.TAKE);
         stores = may ? n.within(this) : List.of();
         state = n != null && !may ? State.NO_RIGHT : stores.isEmpty() ? State.NO_STORAGE : State.OK;
+        search |= stores.isEmpty();
         List<Stock> others = others();
+        // Without storage the places stay as they are, or they would all move whenever the power fails.
+        if (auto && !stores.isEmpty()) choose(n, others);
         boolean changed = again;
         again = false;
         for (int i = 0; i < SLOTS; i++) {
@@ -199,16 +290,23 @@ final class Stock extends NetDevice {
 
     // ------------------------------------------------------------------ the network
     private void changed(StorageIndex.Changes changes) {
-        for (ResKey key : wanted) if (key != null && changes.counts().containsKey(key)) {
-            wake((int) Math.max(1, told + GAP - networks().now()));
-            return;
+        if (auto && !search) {
+            if (full()) more = true;
+            else {
+                Set<ResKey> taken = taken(others());
+                search = changes.counts().entrySet().stream().anyMatch(e -> e.getValue() > keep && suits(e.getKey()) && !taken.contains(e.getKey()));
+            }
         }
+        boolean look = auto && search;
+        for (ResKey key : wanted) look |= key != null && changes.counts().containsKey(key);
+        if (look) wake((int) Math.max(1, told + GAP - networks().now()));
     }
     @Override public void joined(Network network) {
         if (watched != network) {
             quit();
             watched = network;
             network.watch(watcher);
+            search = true;
         }
         wake(1);
     }
@@ -220,6 +318,7 @@ final class Stock extends NetDevice {
     }
     @Override public int work(Network network, long now) {
         look();
+        if (auto) return LOOK;
         for (ResKey key : wanted) if (key != null) return LOOK;
         return SLEEP;
     }
@@ -272,6 +371,7 @@ final class Stock extends NetDevice {
         for (int i = 0; i < SLOTS; i++) if (wanted[i] != null) kinds.add(new ResAmount(wanted[i], i));
         if (!kinds.isEmpty()) out.store("kinds", KINDS, kinds);
         if (keep > 0) out.putLong("keep", keep);
+        if (auto) out.putBoolean("auto", true);
         machine.put("stock", tag);
     }
     void load(CompoundTag machine) {
@@ -280,6 +380,8 @@ final class Stock extends NetDevice {
         Arrays.fill(wanted, null);
         for (ResAmount a : in.read("kinds", KINDS).orElse(List.of())) if (a.amount() >= 0 && a.amount() < SLOTS) wanted[(int) a.amount()] = a.key();
         keep = in.getLongOr("keep", 0);
+        auto = in.getBooleanOr("auto", false);
+        search = true;
         // A command can change it where it stands. One without a kind sleeps until it is told.
         if (id() != 0 && this.machine.getLevel() instanceof ServerLevel) wake(1);
     }

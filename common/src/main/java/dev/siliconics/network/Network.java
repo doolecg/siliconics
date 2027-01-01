@@ -230,6 +230,8 @@ public final class Network {
 
     /** Stores behind one link share what it can carry, so a dry run charges the links too and then takes that back. */
     private long trial(LongSupplier run) {
+        // A store of this network may be another network, which makes a trial of its own. The first one gives everything back.
+        if (networks.meter().trying()) return run.getAsLong();
         networks.meter().beginTrial();
         try { return run.getAsLong(); } finally { networks.meter().endTrial(); }
     }

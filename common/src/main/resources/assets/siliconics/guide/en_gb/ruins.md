@@ -5,9 +5,17 @@ category: world
 order: 2
 items: ruined_rack, ruined_casing, cracked_screen
 ---
-Old offices, server rooms, radio huts and buried data centres lie about the world. Their chests hold broken parts, materials and now and then a working part. Dungeons, mineshafts and strongholds have broken parts too.
+Ruins are old places with computer parts in their chests. They lie about the Overworld.
 
-Mend them at the [Recovery Bench](item:recovery_bench).
+| Ruin | Where |
+|---|---|
+| Office and server room | Plains, meadows, forests, taiga, savanna and desert |
+| Radio hut | Hills |
+| Buried data centre | Under the ground |
+
+The chests hold broken parts, materials and now and then a working part. Dungeons, mineshafts and strongholds have broken parts too.
+
+Mend broken parts at the [Recovery Bench](page:recovery). A [Quantum Sensor](page:quantum_sensor) finds ruins for you.
 
 The [Ruined Rack](item:ruined_rack), [Ruined Casing](item:ruined_casing) and [Cracked Screen](item:cracked_screen) drop a little scrap.
 

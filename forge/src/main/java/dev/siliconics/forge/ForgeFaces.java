@@ -1,6 +1,7 @@
 package dev.siliconics.forge;
 
 import dev.siliconics.Siliconics;
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
 import dev.siliconics.wifi.Wifi;
@@ -73,7 +74,7 @@ final class ForgeFaces {
         Faces.Intake in = intake(be, side);
         if (in != null) return IntakeHandler.fluids(in, be.getLevel().registryAccess());
         Faces.Access access = access(be, side, true);
-        return access == null ? null : AccessHandler.fluids(access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
+        return access == null ? null : AccessHandler.fluids(fed(be, side) ? access.whole() : access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
     }
 
     private static @Nullable IItemHandler items(BlockEntity be, @Nullable Direction side) {
@@ -83,7 +84,7 @@ final class ForgeFaces {
         Faces.Access access = access(be, side, false);
         if (access != null) {
             return packs(be, side) ? AccessHandler.packages(access.whole(), be.getLevel().registryAccess(), be.getLevel()::getGameTime)
-                    : AccessHandler.items(access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
+                    : AccessHandler.items(fed(be, side) ? access.whole() : access, be.getLevel().registryAccess(), be.getLevel()::getGameTime);
         }
         Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
         return c == null ? null : c instanceof WorldlyContainer w && side != null ? new SidedInvWrapper(w, side) : new InvWrapper(c);
@@ -95,6 +96,13 @@ final class ForgeFaces {
         if (side == null || be.getLevel() == null || !(be instanceof Faces.Accesses)) return false;
         BlockPos at = be.getBlockPos().relative(side);
         return be.getLevel().isLoaded(at) && BuiltInRegistries.BLOCK.getKey(be.getLevel().getBlockState(at).getBlock()).equals(PACKAGER);
+    }
+
+    /** Whether a plate with a machine card looks at this side. It puts in all of a recipe at once or nothing, so a card with a speed would never let a large one through. */
+    static boolean fed(BlockEntity be, @Nullable Direction side) {
+        if (side == null || be.getLevel() == null || be.getLevel().isClientSide() || !(be instanceof Faces.Accesses)) return false;
+        BlockPos at = be.getBlockPos().relative(side);
+        return be.getLevel().isLoaded(at) && be.getLevel().getBlockEntity(at) instanceof CableEntity c && c.intakeAt(side.getOpposite()) != null;
     }
 
     private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) {

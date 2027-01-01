@@ -28,8 +28,8 @@
   },
   "conditions": [
     {
-      "type": "forge:mod_loaded",
-      "modid": "gtceu"
+      "type": "forge:item_exists",
+      "item": "siliconics:stocking_bus"
     }
   ]
 }

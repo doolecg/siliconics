@@ -90,10 +90,10 @@ versionRange = "[1.12,2)"
 ordering = "AFTER"
 side = "BOTH"
 
-# The first range is the fork of Star Technology, which counts its versions anew. Its 1.7.2 draws its windows with another library.
+# Any version may be there. Our parts are only made with one whose classes we know: see gregTech() in ForgePlatform.
 [[dependencies.${mod_id}]]
 modId = "gtceu"
 mandatory = false
-versionRange = "[1.7,1.7.2-alpha),[7.4,8)"
+versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"

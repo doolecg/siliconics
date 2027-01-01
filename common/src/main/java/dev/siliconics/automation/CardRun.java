@@ -537,11 +537,11 @@ final class CardRun {
     private final Held told = new Held(), back = new Held();
 
     /** What pipes have been promised and not yet taken or put, for all cards of a network. */
-    private static final class Held {
+    static final class Held {
         final Map<ResKey, Long> in = new HashMap<>(), out = new HashMap<>();
         Map<ResKey, Long> of(boolean put) { return put ? in : out; }
     }
-    private static Held held(Network network) { return network.memo(Held.class, n -> new Held()); }
+    static Held held(Network network) { return network.memo(Held.class, n -> new Held()); }
 
     private boolean ownerMay(Right right) { return device().networks().allows(plate.cable.owner(), device().id(), right); }
 
@@ -631,7 +631,10 @@ final class CardRun {
     void hold(ResKey key, long amount, boolean in) {
         held = Math.max(0, held + amount);
         Network network = device().network();
-        if (network != null) held(network).of(in).compute(key, (k, had) -> {
+        if (network != null) hold(network, key, amount, in);
+    }
+    static void hold(Network network, ResKey key, long amount, boolean in) {
+        held(network).of(in).compute(key, (k, had) -> {
             long now = (had == null ? 0 : had) + amount;
             return now <= 0 ? null : now;
         });

@@ -25,8 +25,11 @@ public final class Caps implements ICapabilityProvider {
     /** What the links to other mods let our blocks offer besides, for each capability of theirs. Filled while the mod is set up. */
     public static final Map<Capability<?>, BiFunction<BlockEntity, @Nullable Direction, @Nullable Object>> EXTRA = new ConcurrentHashMap<>();
 
-    /** @param packs whether a Packager looks at it, which is offered something else than the block that stood there before */
-    private record Face(Capability<?> what, @Nullable Direction side, boolean packs) {}
+    /**
+     * @param packs whether a Packager looks at it, which is offered something else than the block that stood there before
+     * @param fed   the same for a plate with a machine card
+     */
+    private record Face(Capability<?> what, @Nullable Direction side, boolean packs, boolean fed) {}
 
     private final BlockEntity entity;
     private final BiFunction<Capability<?>, Direction, Object> offer;
@@ -39,7 +42,8 @@ public final class Caps implements ICapabilityProvider {
 
     @Override public <T> LazyOptional<T> getCapability(Capability<T> what, @Nullable Direction side) {
         if (what != ForgeCapabilities.ITEM_HANDLER && what != ForgeCapabilities.FLUID_HANDLER && what != ForgeCapabilities.ENERGY && !EXTRA.containsKey(what)) return LazyOptional.empty();
-        Face face = new Face(what, side, what == ForgeCapabilities.ITEM_HANDLER && ForgeFaces.packs(entity, side));
+        Face face = new Face(what, side, what == ForgeCapabilities.ITEM_HANDLER && ForgeFaces.packs(entity, side),
+                (what == ForgeCapabilities.ITEM_HANDLER || what == ForgeCapabilities.FLUID_HANDLER) && ForgeFaces.fed(entity, side));
         LazyOptional<?> known = handed.get(face);
         if (known == null) {
             Object handler = offer.apply(what, side);
