@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Siliconics roadmap</title>
+<meta name="description" content="What is being built, tested and planned for the Siliconics Minecraft mod.">
+<meta property="og:title" content="Siliconics roadmap"><meta property="og:description" content="What is being built, tested and planned for the Siliconics Minecraft mod."><meta name="twitter:card" content="summary">
+<meta property="og:type" content="website"><meta property="og:url" content="https://doolecg.github.io/siliconics/"><link rel="canonical" href="https://doolecg.github.io/siliconics/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f5,#1b1b1f);--top:light-dark(#2b2b31,#26262c);--topink:#f6f5f3;--topdim:#bdbcc2;
+--ink:light-dark(#1f1f24,#ececee);--dim:light-dark(#5b5b64,#a9a9b3);--line:light-dark(#d5d5da,#36363e);--field:light-dark(#fff,#25252b);
+--act:#f29e38;--actink:#241503;
+--bug:light-dark(#b3261e,#ff9a8f);--feature:light-dark(#0e6b6b,#5cc9c7);--idea:light-dark(#8a5200,#f5b55c);--guide:light-dark(#2c5aa8,#94b8f5);--other:light-dark(#5b5b64,#b4b4bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.wrap{max-width:1840px;margin:auto;padding-inline:clamp(20px,2.5vw,44px)}
+header.top{background:var(--top);color:var(--topink);padding-block:24px 20px}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-size:32px;line-height:1.05;margin:0}
+#views{display:flex;gap:4px}#views button{background:none;color:var(--topink);border:1px solid #5a5a64;border-radius:4px;min-height:44px;padding:8px 16px;white-space:nowrap}
+#views button:hover{background:#3a3a42}#views [aria-pressed=true],#views [aria-pressed=true]:hover{background:var(--topink);color:#1f1f24;border-color:var(--topink)}
+#road{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(318px,1fr);gap:12px;overflow-x:auto;margin-top:22px;padding-bottom:16px;align-items:start;scrollbar-color:var(--dim) transparent}
+.col{margin:0;background:var(--field);border:1px solid var(--line);border-top:6px solid var(--dim);border-radius:4px;min-height:220px}
+.col.now{border-top-color:var(--act)}.col.out{border-top-color:var(--feature)}.col.maybe{border-top-style:dashed}
+.col.over{outline:3px solid var(--act);outline-offset:-3px}
+.col header{background:none;color:inherit;padding:14px 16px 12px}
+.col h2{border:0;padding:0;font-size:29px;line-height:1.1;justify-content:flex-start}.col.far h2{font-size:23px;line-height:1.4}
+.col header p{margin:2px 0 0;color:var(--dim)}.col.now header p{color:var(--ink);font-weight:700}
+.bar{display:flex;height:8px;background:var(--line);margin-top:10px}.bar i{display:block}.bar .d{background:var(--feature)}.bar .t{background:var(--act)}
+.col summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;min-height:44px;align-items:center;padding:6px 16px;border-top:1px solid var(--line);background:var(--bg);font-weight:700;list-style:none}
+.col summary::-webkit-details-marker{display:none}.col summary span{font-weight:400;color:var(--dim)}.col details:not([open]) summary span::after{content:" hidden"}
+.col ul{padding:0 16px}.col li{display:block;padding:0;border-bottom:1px solid var(--line)}.col li:last-child{border:0}
+.col .open{width:100%;padding:10px 0}.col .open b{font-size:17px;line-height:1.3;display:block}.col li[draggable]{cursor:grab}
+.col .at{display:block;font-size:15px;color:var(--dim);margin-top:2px}.col .at.test{color:var(--idea)}.col .at.doing{color:var(--guide)}.col .at.done{color:var(--feature)}
+#steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#steps button{background:#3a3a42;color:var(--topink);border:0;border-radius:4px;padding:10px 12px 12px;text-align:left;line-height:1.2;min-height:76px}
+#steps button:hover{background:#484852}
+#steps b{display:block;font-size:30px;line-height:1.15}
+#steps span{font-size:15px;color:var(--topdim)}
+#steps .ask{background:var(--act);color:var(--actink)}#steps .ask span{color:inherit}#steps .ask:hover{background:#ffb356}
+#steps [aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+#tools{padding-block:20px 4px;display:grid;gap:14px}
+#add{display:grid;grid-template-columns:minmax(0,1fr) 130px 84px;gap:8px}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 12px;width:100%}
+.go{background:var(--act);color:var(--actink);border:0;border-radius:4px;min-height:44px;padding:8px 16px;font-weight:700;white-space:nowrap}
+.plain{background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:8px 16px;white-space:nowrap}
+#find{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#kinds{display:flex;flex-wrap:wrap;gap:4px}
+#kinds button{background:none;border:1px solid transparent;border-radius:4px;min-height:44px;padding:8px 12px;white-space:nowrap}
+#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#q{flex:1 1 170px;width:auto}
+#say{margin:20px 0;color:var(--dim)}#say:empty{display:none}
+section{margin-top:26px}
+h2{font-size:21px;line-height:1.2;margin:0;padding-bottom:8px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between}
+h2 span{font-weight:400;color:var(--dim)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:84px minmax(0,1fr) 128px;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-block:6px}
+.kind{font-weight:700;font-size:16px;line-height:1.35}.kind i{font-style:normal;font-weight:400;color:var(--dim);display:block}
+.Bug{color:var(--bug)}.Feature{color:var(--feature)}.Idea{color:var(--idea)}.Guide{color:var(--guide)}.Other{color:var(--other)}
+.open{background:none;border:0;padding:6px 0;text-align:left;min-height:44px;line-height:1.35}
+.open:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.open b{font-size:18px}
+.open small{display:block;font-size:16px;color:var(--dim)}
+li select{min-height:44px;padding:6px 8px;font-size:16px}
+footer{height:60px}
+@media(min-width:1180px){#list:not(.road) ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px}}
+#more{margin-top:12px}
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));padding:22px;max-height:calc(100% - 24px);overflow:auto}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:12px}
+dialog h2{border:0;padding:0}
+label{display:grid;gap:4px;font-weight:700;font-size:16px}label>*{font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px}.tick input{width:24px;min-height:24px;height:24px;accent-color:var(--act)}
+.end{display:flex;flex-wrap:wrap;gap:8px}.end .del{margin-right:auto;color:var(--bug)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:6px;padding:8px 8px 8px 18px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}#toast button{background:var(--act);color:var(--actink);border:0;border-radius:4px;min-height:40px;padding:6px 14px;font-weight:700}#toast button[hidden]{display:none}
+@media(max-width:640px){
+.wrap{padding-inline:16px}#road{grid-auto-columns:min(318px,84vw);scroll-snap-type:x proximity}.col{scroll-snap-align:start}.col .open{padding:10px 0}#steps{grid-template-columns:repeat(3,minmax(0,1fr))}#steps button{min-height:66px;padding:8px 10px}#steps b{font-size:25px}
+#add{grid-template-columns:minmax(0,1fr) 84px}#add input{grid-column:1/-1}
+li{grid-template-columns:minmax(0,1fr) 118px;gap:0 10px;padding-block:10px}.kind{grid-column:1}.kind i{display:inline;margin-left:6px}.open{grid-column:1;padding:0}li select{grid-column:2;grid-row:1/3}}
+
+.head p{margin:0;color:var(--topdim)}.head a{color:var(--act);font-weight:700}#road{grid-auto-columns:minmax(300px,1fr)}.col li{padding:10px 0;line-height:1.35}.col li b{display:block;font-size:17px;line-height:1.3}.col li small{display:block;font-size:16px;color:var(--dim)}
+header.top{padding-block:28px}.head h1{margin-bottom:6px}@media(max-width:640px){#road{grid-auto-columns:min(318px,84vw)}}</style></head><body>
+<header class="top"><div class="wrap head" style="margin-block:0"><div><h1>Siliconics roadmap</h1><p>Plans can change. There are no dates.</p></div><p>Found a bug or have an idea? <a href="https://discord.gg/2vVK69Byt2" target="_blank" rel="noopener">Tell us on Discord</a></p></div></header>
+<main class="wrap"><div id="road" tabindex="0" role="region" aria-label="Releases, side by side"><section class="col out"><header><h2>1.3.0</h2><p>Out now</p><div class="bar" role="img" aria-label="3 done, 0 in testing, of 3"><i class="d" style="width:100.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>3</span></summary><ul><li><b>Quantum Tunnel</b><span class="at done">Done</span></li><li><b>Arc Reactor</b><span class="at done">Done</span></li><li><b>Water, Lava and Cobblestone Drives</b><span class="at done">Done</span></li></ul></details></section><section class="col out"><header><h2>1.3.2</h2><p>Out now</p><div class="bar" role="img" aria-label="4 done, 0 in testing, of 4"><i class="d" style="width:100.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>1</span></summary><ul><li><b>Cards and drives follow player rights</b><span class="at done">Done</span></li></ul></details><details open><summary>Fixes<span>3</span></summary><ul><li><b>A bad recipe could stop the server</b><span class="at done">Fixed</span></li><li><b>Items lost when the last machine broke</b><span class="at done">Fixed</span></li><li><b>Bases kept running in unloaded chunks</b><span class="at done">Fixed</span></li></ul></details></section><section class="col out"><header><h2>1.4.0</h2><p>Out now</p><div class="bar" role="img" aria-label="18 done, 0 in testing, of 18"><i class="d" style="width:100.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>10</span></summary><ul><li><b>Minecraft 1.20.1 version</b><small>Whole mod, on Forge</small><span class="at done">Done</span></li><li><b>GregTech: Circuit Module</b><small>Sets the circuit for each recipe</small><span class="at done">Done</span></li><li><b>GregTech: Stocking Bus and Hatch</b><small>Feeds multiblocks from the network</small><span class="at done">Done</span></li><li><b>Liquids look like liquids</b><small>No more buckets in lists</small><span class="at done">Done</span></li><li><b>Longer recipes</b><small>Up to 81 inputs and 27 results</small><span class="at done">Done</span></li><li><b>Change recipe amounts</b><small>Scroll or type a number. Scale button for the whole recipe</small><span class="at done">Done</span></li><li><b>Empty slots show what fits</b><span class="at done">Done</span></li><li><b>Ten more keys in Controls</b><span class="at done">Done</span></li><li><b>Pipes push power into port plates</b><small>Needs a Power Card on Import</small><span class="at done">Done</span></li><li><b>Terminal pages open as boxes</b><small>Plan, jobs, amounts</small><span class="at done">Done</span></li></ul></details><details open><summary>Fixes<span>5</span></summary><ul><li><b>Lag when laying a cable</b><small>Finding the path is much faster</small><span class="at done">Fixed</span></li><li><b>No hint how to cancel a cable</b><small>The screen now says: sneak and use in the air</small><span class="at done">Fixed</span></li><li><b>Create: big orders came up short</b><small>Stock Links also stopped at 64</small><span class="at done">Fixed</span></li><li><b>Sophisticated Storage: only 64 at a time</b><small>Limited barrels</small><span class="at done">Fixed</span></li><li><b>EMI recipe pages needed JEI</b><small>GitHub issue 8</small><span class="at done">Fixed</span></li></ul></details><details open><summary>Guides<span>3</span></summary><ul><li><b>New guide world</b><small>Forest, Arc Reactor, Quantum Tunnel, endless drives</small><span class="at done">Done</span></li><li><b>Say that AE2 and RS do not see each other</b><small>In the Item Card page</small><span class="at done">Done</span></li><li><b>New guide world on 1.20.1</b><span class="at done">Done</span></li></ul></details></section><section class="col now"><header><h2>1.5.0</h2><p>Building now</p><div class="bar" role="img" aria-label="0 done, 0 in testing, of 4"><i class="d" style="width:0.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>3</span></summary><ul><li><b>Server Rack back is easier to read</b><small>Clear places for network and power</small><span class="at doing">Building</span></li><li><b>Creative tab banners</b><small>One tab, eight groups</small><span class="at next">Planned</span></li><li><b>Storage Interface block</b><small>Move items and fluids into a smaller network</small><span class="at next">Planned</span></li></ul></details><details open><summary>Fixes<span>1</span></summary><ul><li><b>Log errors without GregTech</b><small>Two error lines at the start</small><span class="at doing">Building</span></li></ul></details></section><section class="col "><header><h2>1.6.0</h2><p>Planned</p><div class="bar" role="img" aria-label="0 done, 0 in testing, of 4"><i class="d" style="width:0.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>4</span></summary><ul><li><b>Security app in SiliconOS</b><small>Rights, log and break-ins in one place</small><span class="at next">Planned</span></li><li><b>Nicer scan screen for the Quantum Sensor</b><small>Colours for each ore, a 3D view, and how likely each find is</small><span class="at new">Planned</span></li><li><b>Sensor app in SiliconOS</b><small>When a sensor is on the network</small><span class="at new">Planned</span></li><li><b>Charge slot in Battery Banks</b><small>For the remote and the Portable Terminal</small><span class="at new">Planned</span></li></ul></details></section><section class="col "><header><h2>1.7.0</h2><p>Planned</p><div class="bar" role="img" aria-label="0 done, 0 in testing, of 2"><i class="d" style="width:0.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>2</span></summary><ul><li><b>Every item has its own matter value</b><small>Like Equivalent Exchange, but a hard way to get rare items</small><span class="at next">Planned</span></li><li><b>GPU Server</b><small>Rack unit with 8 graphics cards</small><span class="at next">Planned</span></li></ul></details></section><section class="col "><header><h2>1.8.0</h2><p>Planned</p><div class="bar" role="img" aria-label="0 done, 0 in testing, of 3"><i class="d" style="width:0.0%"></i><i class="t" style="width:0.0%"></i></div></header><details open><summary>Features<span>3</span></summary><ul><li><b>Quantum Crafter</b><small>Multiblock for very big batches</small><span class="at next">Planned</span></li><li><b>Big Quantum Sensor</b><small>Multiblock with a 3D model, like the Arc Reactor</small><span class="at new">Planned</span></li><li><b>Sensor Remote</b><small>Scan where you stand, from anywhere. Has a battery</small><span class="at new">Planned</span></li></ul></details></section><section class="col far maybe"><header><h2>Maybe later</h2><p>Ideas, no promise</p></header><details open><summary>Ideas<span>4</span></summary><ul><li><b>RS can see AE2 items through us</b><small>Refined Storage and AE2 through Siliconics</small></li><li><b>SiliconOS orders from a Create network</b><small>Only works the other way today</small></li><li><b>Fabric version</b><small>For Create Fly</small></li><li><b>Lua programs, own OS and wall monitors</b></li></ul></details></section></div></main><footer></footer>
+<script>{const r=document.getElementById('road'),n=[...r.querySelectorAll('.out')].pop()||r.firstElementChild;if(n)r.scrollLeft=n.offsetLeft-r.offsetLeft}</script></body></html>
