@@ -1,5 +1,5 @@
 ---
-title: Jump pads
+title: Jump Pads
 icon: jump_disk
 category: quantum
 order: 8
@@ -16,9 +16,17 @@ A jump pad takes you to another pad, however far, in the Overworld, the Nether o
 - What you ride comes along.
 - For the way back, use a second disk the other way round.
 - A ready pad holds 16 qubits, and each jump costs 100,000 FE.
-- The other loader has to be on, and empty or with a Jump Disk in it.
-- You need the right to view at both ends.
-- Jump pads do not work in [stored worlds](page:pocket_worlds).
+
+## If it does not jump
+
+| Words | What to do |
+|---|---|
+| Jump Glass is missing | Fill the place it names |
+| The other loader is switched off | Switch it on |
+| The other pad is used by another disk | Take that disk out |
+| No free place on the other pad | Clear it |
+| You need the right to look | Ask the owner for the right to view, at both ends |
+| Not into or out of a stored world | Jump pads do not work in [stored worlds](page:pocket_worlds) |
 
 {recipe:jump_disk}
 {recipe:jump_glass}

@@ -245,14 +245,14 @@ public final class NeoForgePlatform implements Platform {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
                 var now = items.getCapability();
-                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess()); }
+                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess()); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
                 var now = fluids.getCapability();
-                if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : HandlerPort.fluids(now, level.registryAccess()); }
+                if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
                 return fluidPort;
             }
             @Override public @Nullable EnergyPort energy() {

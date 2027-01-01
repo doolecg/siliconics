@@ -4,15 +4,17 @@ icon: hdd
 category: computers
 order: 4
 ---
-An OS drive gives a computer its desktop, and holds its [jobs](page:tasks), [mail](page:messages) and address. It never holds items. Storage, crafting and relays work without one.
+An OS drive gives a computer its desktop. OS means operating system. The drive holds [jobs](page:tasks), [mail](page:messages) and the address, but no items.
+
+Storage, crafting and relays work without one.
 
 ## Fit one
 
-Open the computer and put an empty hard drive or SATA SSD in the bay marked **OS**. The buttons at its side switch between hardware and desktop.
+1. Take an empty hard drive or SATA SSD. The [4 GB Hard Drive](item:hdd) is enough.
+2. Open the computer and put it in the bay marked **OS**.
+3. Use the buttons at the side to change between hardware and desktop.
 
-Any size will do, so take the [4 GB Hard Drive](item:hdd). It does not wear.
-
-{recipe:hdd}
+An OS drive does not wear. An M.2 or endless drive does not fit here.
 
 ## The desktop
 
@@ -20,11 +22,21 @@ Any size will do, so take the [4 GB Hard Drive](item:hdd). It does not wear.
 |---|---|
 | Jobs | Writes and runs eight [jobs](page:tasks) |
 | Comms | Sends [messages](page:messages) |
-| Storage | Shows each drive and sets **Fill first** |
+| Storage | Shows each drive, and sets what fills first |
 | Settings | Name, who may write, erase the OS drive |
 
 ## Move it
 
-Put the drive in another tower or [rack server](page:racks), and jobs, mail, contacts and address go with it.
+Put the drive in another tower or [rack server](page:racks). Jobs, mail, contacts and address go with it.
 
-**Erase OS drive** in **Settings** makes it a plain drive again. Everything on it is lost, and [backups](page:backups) do not cover it.
+**Erase OS drive** in **Settings** makes it a plain drive again. Everything on it is lost. [Backups](page:backups) do not cover it.
+
+## If it does not work
+
+| The window says | What to do |
+|---|---|
+| Must be empty | Take the items off the drive first |
+| Part of a RAID array | Use another drive |
+| This drive has failed | [Repair it](page:recovery) first |
+
+{recipe:hdd}
