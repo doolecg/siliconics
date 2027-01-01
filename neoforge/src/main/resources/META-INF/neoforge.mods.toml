@@ -69,7 +69,7 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "kubejs"
 type = "optional"
-versionRange = "[2101.7.2,)"
+versionRange = "[2101.7.1,)"
 ordering = "AFTER"
 side = "BOTH"
 
@@ -87,9 +87,10 @@ versionRange = "[10.7,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# Any version may be there. Our parts are only made with one whose classes we know: see gregTech() in NeoForgePlatform.
 [[dependencies.${mod_id}]]
 modId = "gtceu"
 type = "optional"
-versionRange = "[8.0.0,)"
+versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"

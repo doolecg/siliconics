@@ -1,10 +1,10 @@
 package dev.siliconics.test;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
-import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableEnergyContainer;
-import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
+import com.gregtechceu.gtceu.api.machine.feature.IHasCircuitSlot;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableEnergyContainer;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.item.behavior.IntCircuitBehaviour;
-import com.gregtechceu.gtceu.common.machine.trait.ProgrammableCircuitSlotTrait;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.automation.PortPlate;
@@ -60,12 +60,13 @@ public final class GregTechTests {
     private record Press(Bench b, Computer computer, PortPlate plate) {
         Network network() { return b.network(computer); }
         MetaMachine machine() { return MetaMachine.getMachine(b.h.getLevel(), b.h.absolutePos(B)); }
-        ProgrammableCircuitSlotTrait slot() { return machine().getTrait(ProgrammableCircuitSlotTrait.class); }
-        int circuit() { return slot().getCurrentCircuit(); }
+        NotifiableItemStackHandler slot() { return ((IHasCircuitSlot) machine()).getCircuitInventory(); }
+        int circuit() { return IntCircuitBehaviour.getCircuitConfiguration(slot().getStackInSlot(0)); }
+        void circuit(int number) { slot().setStackInSlot(0, IntCircuitBehaviour.stack(number)); }
         /** Everything of an item in the machine. */
         long inside(String item) {
             long n = 0;
-            for (NotifiableItemStackHandler handler : machine().getTraits(NotifiableItemStackHandler.class)) {
+            for (var trait : machine().getTraits()) if (trait instanceof NotifiableItemStackHandler handler) {
                 for (int i = 0; i < handler.getSlots(); i++) {
                     ItemStack stack = handler.getStackInSlot(i);
                     if (stack.is(Bench.stack(item, 1).getItem())) n += stack.getCount();
@@ -73,7 +74,7 @@ public final class GregTechTests {
             }
             return n;
         }
-        NotifiableItemStackHandler inputs() { return machine().getTraits(NotifiableItemStackHandler.class).getFirst(); }
+        NotifiableItemStackHandler inputs() { return machine().getTraits().stream().filter(t -> t instanceof NotifiableItemStackHandler).map(t -> (NotifiableItemStackHandler) t).findFirst().orElseThrow(); }
         long stored(String item) { return network().count(b.key(item)); }
         void put(String item, long n) { b.same(network().insert(null, 0, b.key(item), n, true), n, item + " stored"); }
         Job order(String item, long n) { return CardsTests.start(b, network(), b.key(item), n); }
@@ -93,8 +94,7 @@ public final class GregTechTests {
         b.h.onEachTick(() -> {
             b.energy(A);
             if (press.machine() == null) return;
-            NotifiableEnergyContainer energy = press.machine().getTrait(NotifiableEnergyContainer.class);
-            if (energy != null) energy.setEnergyStored(energy.getEnergyCapacity());
+            for (var trait : press.machine().getTraits()) if (trait instanceof NotifiableEnergyContainer energy) energy.setEnergyStored(energy.getEnergyCapacity());
         });
         return press;
     }
@@ -156,7 +156,7 @@ public final class GregTechTests {
         Bench b = new Bench(h);
         Press p = press(b, "gtceu:lv_input_bus", true, plate(b));
         h.runAfterDelay(2, () -> {
-            p.slot().setCurrentCircuit(3);
+            p.circuit(3);
             for (int i = 0; i < p.inputs().getSlots(); i++) p.inputs().setStackInSlot(i, new ItemStack(Items.DIRT, 64));
         });
         h.runAfterDelay(5, () -> {
@@ -178,7 +178,7 @@ public final class GregTechTests {
         Bench b = new Bench(h);
         Press p = press(b, "gtceu:lv_input_bus", true, plate(b), doublePlate(b));
         h.runAfterDelay(2, () -> {
-            p.slot().setCurrentCircuit(1);
+            p.circuit(1);
             p.inputs().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         });
         h.runAfterDelay(5, () -> {
@@ -221,7 +221,7 @@ public final class GregTechTests {
     private static void noCircuit(GameTestHelper h) {
         Bench b = new Bench(h);
         Press p = press(b, "gtceu:lv_input_bus", true, iron(b, 1, "gtceu:iron_plate", 0));
-        h.runAfterDelay(2, () -> p.slot().setCurrentCircuit(7));
+        h.runAfterDelay(2, () -> p.circuit(7));
         h.runAfterDelay(5, () -> {
             p.put("minecraft:iron_ingot", 1);
             p.order("gtceu:iron_plate", 1);
@@ -253,7 +253,7 @@ public final class GregTechTests {
             JobBoard loaded = CraftCodecs.BOARD.parse(ops, saved).getOrThrow();
             Job.Saved before = p.network().jobs().jobs().getFirst().save(), after = loaded.jobs().getFirst().save();
             b.check(before.equals(after), "the job came back as " + after);
-            b.same(after.left().getFirst().recipe().setting(), 1, "saved circuit");
+            b.same(after.left().get(0).recipe().setting(), 1, "saved circuit");
             ItemStack card = ItemStack.parse(registries, p.plate.card(0).save(registries)).orElseThrow();
             p.plate.cards().setItem(0, card);
             for (int i = 0; i < p.inputs().getSlots(); i++) p.inputs().setStackInSlot(i, ItemStack.EMPTY);

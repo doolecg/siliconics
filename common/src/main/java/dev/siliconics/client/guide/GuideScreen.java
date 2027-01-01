@@ -31,7 +31,9 @@ import org.jspecify.annotations.Nullable;
 
 /** The guidebook: its contents and a search box on the left, one page on the right. */
 final class GuideScreen extends Screen {
-    private static final int LINE = 10, ICON_LINE = 17, SLOT = 18, BAR = 4, GAP = 6, BACK = 42;
+    private static final int LINE = 12, ICON_LINE = 18, SLOT = 18, BAR = 4, GAP = 8, BACK = 42;
+    /** From the edge of the screen to the book, and the widest line that is still easy to follow. */
+    private static final int EDGE = 8, WIDEST = 560;
 
     /** Where the reader was when the book was last closed. */
     private static String last = "getting_started";
@@ -68,10 +70,9 @@ final class GuideScreen extends Screen {
     }
 
     @Override protected void init() {
-        wide = Math.max(Layout.share(width), Math.min(width - 20, 380));
-        tall = Math.max(Layout.share(height), Math.min(height - 20, 216));
-        left = (width - wide) / 2;
-        top = (height - tall) / 2;
+        wide = width - 2 * EDGE;
+        tall = height - 2 * EDGE;
+        left = top = EDGE;
         listWide = Math.min(160, wide / 3);
         TextField search = new TextField(left + Layout.MARGIN, top + Layout.TOP, listWide - Layout.MARGIN, Component.translatable("siliconics.guide.search"));
         search.setHint(Component.translatable("siliconics.guide.search"));
@@ -196,7 +197,7 @@ final class GuideScreen extends Screen {
     private void drawPage(GuiGraphicsExtractor g) {
         int x0 = pageLeft(), y0 = pageTop(), x1 = pageRight(), y1 = pageBottom();
         Theme.draw(g, "inset", x0, y0, x1 - x0, y1 - y0);
-        int width = x1 - x0 - 2 * Layout.PAD - 2 - BAR, seen = y1 - y0 - 4;
+        int room = x1 - x0 - 2 * Layout.PAD - 2 - BAR, width = Math.min(room, WIDEST), x = x0 + Layout.PAD + (room - width) / 2, seen = y1 - y0 - 4;
         if (!page.equals(laidPage) || width != laidWidth) {
             laidPage = page;
             laidWidth = width;
@@ -208,7 +209,7 @@ final class GuideScreen extends Screen {
         int before = hits.size();
         int start = y0 + 6 - scroll, y = start;
         GuidePage shown = book.pages().get(page);
-        for (GuideBlock block : shown.blocks()) y = draw(g, block, x0 + Layout.PAD, y, width) + GAP;
+        for (GuideBlock block : shown.blocks()) y = draw(g, block, x, y, width) + GAP;
         g.disableScissor();
         contentHeight = y - start + 4;
         // What has scrolled out of the window cannot be clicked.
@@ -235,7 +236,7 @@ final class GuideScreen extends Screen {
     private int heading(GuiGraphicsExtractor g, GuideBlock.Heading heading, int x, int y, int width) {
         List<List<Flow.Piece>> lines = flowCache.computeIfAbsent(heading,
                 h -> Flow.lay(heading.spans().stream().map(s -> new Span(s.kind(), s.text(), s.target(), true)).toList(), width, 16, this::measure));
-        int end = drawLines(g, lines, x, y + 2, Theme.WARN);
+        int end = drawLines(g, lines, x, y + GAP, Theme.WARN);
         g.fill(x, end, x + width, end + 1, Theme.EDGE);
         return end + 1;
     }
@@ -244,9 +245,9 @@ final class GuideScreen extends Screen {
     private int measure(String words, boolean bold) { return font.width(styled(words, bold)); }
 
     private int text(GuiGraphicsExtractor g, List<Span> spans, int x, int y, int width, int colour) {
-        List<List<Flow.Piece>> lines = flowCache.computeIfAbsent(spans, s -> Flow.lay(spans, width, 16, this::measure));
-        return drawLines(g, lines, x, y, colour);
+        return drawLines(g, lay(spans, width), x, y, colour);
     }
+    private List<List<Flow.Piece>> lay(List<Span> spans, int width) { return flowCache.computeIfAbsent(spans, s -> Flow.lay(spans, width, 16, this::measure)); }
 
     private int drawLines(GuiGraphicsExtractor g, List<List<Flow.Piece>> lines, int x, int y, int colour) {
         for (List<Flow.Piece> line : lines) {
@@ -285,13 +286,17 @@ final class GuideScreen extends Screen {
     }
 
     private int bullets(GuiGraphicsExtractor g, GuideBlock.Bullets list, int x, int y, int width) {
+        int in = list.numbered() && list.entries().size() > 9 ? 18 : 12;
         for (int i = 0; i < list.entries().size(); i++) {
+            List<Span> entry = list.entries().get(i);
+            // Level with the first line, which is higher with a picture in it.
+            int at = y + (lay(entry, width - in).stream().limit(1).flatMap(List::stream).anyMatch(p -> p.span().kind() == Span.Kind.ICON) ? (ICON_LINE - LINE) / 2 : 0);
             if (list.numbered()) {
-                Theme.text(g, font, Component.literal((i + 1) + "."), x, y + 1, Theme.DIM);
+                Theme.text(g, font, Component.literal((i + 1) + "."), x, at + 1, Theme.DIM);
             } else {
-                g.fill(x + 2, y + 4, x + 4, y + 6, Theme.DIM);
+                g.fill(x + 2, at + 4, x + 4, at + 6, Theme.DIM);
             }
-            y = text(g, list.entries().get(i), x + 12, y, width - 12, Theme.TEXT) + 1;
+            y = text(g, entry, x + in, y, width - in, Theme.TEXT) + 3;
         }
         return y;
     }
@@ -299,7 +304,7 @@ final class GuideScreen extends Screen {
     private int table(GuiGraphicsExtractor g, GuideBlock.Table table, int x, int y, int width) {
         TableLayout layout = tableCache.computeIfAbsent(table, t -> layoutTable(t, width));
         for (int r = 0; r < layout.cells().size(); r++) {
-            int cx = x, bottom = y + layout.rowHeights()[r];
+            int cx = x, bottom = y + layout.rowHeights()[r] + 1;
             if (r % 2 == 0 && r > 0) g.fill(x - 2, y - 1, x + width, bottom, Theme.HEADER);
             List<List<List<Flow.Piece>>> row = layout.cells().get(r);
             for (int c = 0; c < row.size(); c++) {
@@ -419,7 +424,7 @@ final class GuideScreen extends Screen {
         GuideScene scene = book.scenes().get(block.id());
         if (scene == null) return note(g, Component.translatable("siliconics.guide.missing", block.id()), x, y, width);
         ScenePlayer player = scenes.computeIfAbsent(block.id(), id -> new ScenePlayer(scene));
-        return y + player.draw(g, font, x, y, width, partial, hits, pageTop(), pageBottom(), () -> minecraft.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
+        return y + player.draw(g, font, x, y, width, Math.clamp((pageBottom() - pageTop()) * 3 / 5, 90, 240), partial, hits, pageTop(), pageBottom(), () -> minecraft.setScreen(new SceneScreen(book, List.of(block.id()), ItemStack.EMPTY, this)));
     }
 
     // ------------------------------------------------------------------ input

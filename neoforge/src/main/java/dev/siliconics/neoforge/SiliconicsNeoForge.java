@@ -15,6 +15,7 @@ import dev.siliconics.test.SharedGameTests;
 import net.minecraft.core.Registry;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
@@ -82,7 +83,7 @@ public final class SiliconicsNeoForge {
                 if (net.neoforged.fml.ModList.get().isLoaded("create")) dev.siliconics.test.CreateTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("pipez")) dev.siliconics.test.PipezTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("simulated")) dev.siliconics.test.AeronauticsTests.register();
-                if (net.neoforged.fml.ModList.get().isLoaded("gtceu")) {
+                if (NeoForgePlatform.gregTech()) {
                     dev.siliconics.test.GregTechTests.register();
                     dev.siliconics.test.StockingTests.register();
                 }
@@ -100,7 +101,7 @@ public final class SiliconicsNeoForge {
             dev.siliconics.neoforge.compat.SiliconicsAe2.install(bus);
             if (tests && System.getProperty("siliconicsSoakMinutes") == null) dev.siliconics.test.Ae2Tests.register();
         }
-        if (net.neoforged.fml.ModList.get().isLoaded("gtceu")) dev.siliconics.neoforge.compat.gregtech.GregTechParts.install();
+        if (NeoForgePlatform.gregTech()) dev.siliconics.neoforge.compat.gregtech.GregTechParts.install(bus);
         if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) {
             bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
                     e.enqueueWork(dev.siliconics.neoforge.compat.SiliconicsRefinedStorage::install));
@@ -191,7 +192,11 @@ public final class SiliconicsNeoForge {
     @GameTestGenerator
     public static Collection<TestFunction> tests() {
         List<TestFunction> out = new ArrayList<>();
+        // -Ponly=name,name runs these tests and no others.
+        String only = System.getProperty("siliconicsOnly");
+        Set<String> wanted = only == null ? null : Set.of(only.toLowerCase(java.util.Locale.ROOT).split(","));
         for (SharedGameTests.Test t : SharedGameTests.all()) {
+            if (wanted != null && !wanted.contains(t.id().getPath().replace("_", ""))) continue;
             String batch = t.alone() ? Siliconics.ID + "_alone_" + t.id().getPath() : Siliconics.ID;
             out.add(new TestFunction(batch, Siliconics.ID + "." + t.id().getPath(), Siliconics.id(t.structure()).toString(), Rotation.NONE, t.ticks(), 0, true, false, 1, 1, true,
                     h -> {

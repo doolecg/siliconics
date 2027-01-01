@@ -15,6 +15,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.item.component.ItemContainerContents;
 
@@ -61,6 +62,9 @@ public final class Automation {
     public static final Reg.Entry<CableCover> COVER = Reg.item("cable_cover", CableCover::new);
     public static final MachineBlock.Machine<Fabricator> FABRICATOR = MachineBlock.machine("fabricator", Fabricator::new, false, Shapes.block());
     public static final MachineBlock.Machine<MemoryReader> MEMORY_READER = MachineBlock.machine("memory_reader", MemoryReader::new, false, null);
+
+    public static final Reg.Entry<StorageInterface.InterfaceBlock> STORAGE_INTERFACE = Reg.block("storage_interface", p -> new StorageInterface.InterfaceBlock(p, () -> Automation.STORAGE_INTERFACE_ENTITY.get()), MachineBlock::steel);
+    public static final Reg.Entry<BlockEntityType<StorageInterface>> STORAGE_INTERFACE_ENTITY = Reg.entity("storage_interface", StorageInterface::new, STORAGE_INTERFACE);
 
     public static final Reg.Entry<MenuType<PlateMenu>> PLATE_MENU = Reg.menu("port_plate", PlateMenu::new);
     public static final Reg.Entry<MenuType<FilterMenu>> FILTER_MENU = Reg.menu("filter", FilterMenu::new);

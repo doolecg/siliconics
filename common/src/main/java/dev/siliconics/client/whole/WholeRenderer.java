@@ -221,6 +221,6 @@ public final class WholeRenderer<E extends CoreEntity> implements BlockEntityRen
     // The core can be out of sight while the ring round it is not.
     @Override public boolean shouldRenderOffScreen(E entity) { return true; }
     @Override public int getViewDistance() { return 256; }
-    /** NeoForge calls this by its name, to leave out what is out of sight. */
-    public AABB getRenderBoundingBox(E entity) { return new AABB(entity.getBlockPos()).inflate(5.5); }
+    /** NeoForge calls this by its name, to leave out what is out of sight. It has to take any block entity: with another type NeoForge never finds it. */
+    public AABB getRenderBoundingBox(BlockEntity entity) { return new AABB(entity.getBlockPos()).inflate(5.5); }
 }

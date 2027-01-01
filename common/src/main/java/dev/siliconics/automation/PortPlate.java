@@ -158,6 +158,8 @@ public final class PortPlate extends CablePart implements MenuProvider {
         device.changed();
         // A machine card opens the plate to what the machine pushes out.
         Platform.GET.facesChanged(level(), cable.getBlockPos());
+        // So does what a plate on the other side offers this one.
+        Platform.GET.facesChanged(level(), target());
         for (CardRun r : runs) r.due = 0;
         device.wake(1);
     }

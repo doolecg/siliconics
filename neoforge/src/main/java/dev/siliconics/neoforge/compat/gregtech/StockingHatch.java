@@ -1,24 +1,16 @@
 package dev.siliconics.neoforge.compat.gregtech;
 
 import com.gregtechceu.gtceu.api.GTValues;
-import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
-import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
-import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
-import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
+import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel;
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.transfer.fluid.CustomFluidTank;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
-import brachy.modularui.factory.PosGuiData;
-import brachy.modularui.screen.UISettings;
-import brachy.modularui.value.sync.PanelSyncManager;
-import brachy.modularui.widget.ParentWidget;
-import dev.siliconics.network.DeviceHost;
-import dev.siliconics.network.NetDevice;
+import com.gregtechceu.gtceu.config.ConfigHolder;
+import com.lowdragmc.lowdraglib.gui.widget.Widget;
 import dev.siliconics.network.Networks;
-import dev.siliconics.network.Owned;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -30,14 +22,16 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jspecify.annotations.Nullable;
 
 /** An input hatch that shows a multiblock fluids as they lie in storage. */
-public final class StockingHatch extends FluidHatchPartMachine implements DeviceHost, Owned, Stock.Part {
-    @SaveField
+public final class StockingHatch extends FluidHatchPartMachine implements Stock.Part {
     private final Stock stock;
 
-    public StockingHatch(BlockEntityCreationInfo info) {
-        super(info, GTValues.EV, IO.IN, new NotifiableFluidTank(IntStream.range(0, Stock.SLOTS).<CustomFluidTank>mapToObj(View::new).toList(), IO.IN, IO.NONE));
+    public StockingHatch(IMachineBlockEntity holder) {
+        super(holder, GTValues.EV, IO.IN, 0, Stock.SLOTS);
         stock = new Stock(this, "stocking_hatch", true);
         for (CustomFluidTank t : tank.getStorages()) ((View) t).stock = stock;
+    }
+    @Override protected NotifiableFluidTank createTank(int capacity, int slots, Object... args) {
+        return new NotifiableFluidTank(this, IntStream.range(0, slots).<CustomFluidTank>mapToObj(View::new).toList(), IO.IN, IO.NONE);
     }
 
     /** One tank as recipes see it. Nothing is in it that is not in storage, so there is nothing to save or sync. */
@@ -69,33 +63,29 @@ public final class StockingHatch extends FluidHatchPartMachine implements Device
     @Override public Stock stock() { return stock; }
     @Override public boolean apart() { return false; }
     @Override public void stocked() { tank.onContentsChanged(); }
-    @Override public void addedToController(MultiblockControllerMachine controller, String name) {
-        super.addedToController(controller, name);
-        stock.wake(1);
+    @Override public void addedToController(IMultiController controller) {
+        super.addedToController(controller);
+        stock.again();
     }
-    @Override public void removedFromController(MultiblockControllerMachine controller) {
+    @Override public void removedFromController(IMultiController controller) {
         super.removedFromController(controller);
-        stock.wake(1);
+        stock.again();
     }
 
     // ------------------------------------------------------------------ the network
-    @Override public void devices(Consumer<NetDevice> seen) { seen.accept(stock); }
-    @Override public @Nullable NetDevice deviceAt(Direction side, double y) { return side == getFrontFacing() ? stock : null; }
-    @Override public Direction port() { return getFrontFacing(); }
-    @Override public @Nullable UUID owner() { return getOwnerUUID(); }
-    @Override public void owner(UUID owner) { setOwnerUUID(owner); }
     @Override public void onLoad() {
         super.onLoad();
-        Networks.arrive(this);
+        Networks.arrive(getHolder().getSelf());
     }
     @Override public void onUnload() {
         stock.quit();
-        Networks.leave(this);
+        Networks.leave(getHolder().getSelf());
         super.onUnload();
     }
-    @Override public void onMachineDestroyed() {
+    @Override public void onMachineRemoved() {
         stock.broken();
-        super.onMachineDestroyed();
+        // Not what the plain part does as well: it would drop the things it shows, which are still in storage.
+        if (!ConfigHolder.INSTANCE.machines.ghostCircuit) clearInventory(getCircuitInventory().storage);
     }
     @Override public void onRotated(Direction before, Direction now) {
         super.onRotated(before, now);
@@ -107,5 +97,9 @@ public final class StockingHatch extends FluidHatchPartMachine implements Device
     @Override public boolean swapIO() { return false; }
 
     @Override public boolean shouldOpenUI(Player player, InteractionHand hand, BlockHitResult hit) { return stock.mayOpen(player); }
-    @Override public void buildMainUI(ParentWidget<?> main, PosGuiData data, PanelSyncManager sync, UISettings settings) { StockWindow.fill(main, sync, data.getPlayer(), stock); }
+    @Override public void attachConfigurators(ConfiguratorPanel panel) {
+        super.attachConfigurators(panel);
+        panel.attachConfigurators(StockWindow.auto(stock, panel));
+    }
+    @Override public Widget createUIWidget() { return StockWindow.of(stock); }
 }

@@ -38,6 +38,7 @@
       "id": "siliconics:stocking_hatch",
       "required": false
     },
+    "siliconics:storage_interface",
     "siliconics:switch_24",
     "siliconics:switch_8",
     "siliconics:tape_library",

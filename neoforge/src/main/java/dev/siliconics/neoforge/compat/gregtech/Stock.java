@@ -1,13 +1,13 @@
 package dev.siliconics.neoforge.compat.gregtech;
 
-import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
-import com.gregtechceu.gtceu.api.machine.feature.IMuiMachine;
-import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
+import com.gregtechceu.gtceu.api.gui.factory.MachineUIFactory;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
-import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
-import com.gregtechceu.gtceu.api.mui.factory.MachineUIFactory;
+import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import dev.siliconics.Keys;
 import dev.siliconics.Text;
+import dev.siliconics.automation.RecipeFiles;
 import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Run;
@@ -23,7 +23,12 @@ import dev.siliconics.network.Networks;
 import dev.siliconics.network.Warning;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -33,8 +38,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jspecify.annotations.Nullable;
 
@@ -42,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  * What a stocking bus or hatch shows its multiblock: up to sixteen kinds of thing, as they lie in storage. Nothing leaves
  * storage until a recipe starts. The amounts follow the changes that storage reports, so an idle network costs nothing.
  */
-final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
+final class Stock extends NetDevice {
     static final int SLOTS = 16;
     /** Ticks between two times the multiblock is told of new amounts, and between two looks for changes that storage does not report, such as rights. */
     private static final int GAP = 10, LOOK = 100;
@@ -50,6 +55,9 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     enum State { OK, NO_STORAGE, NO_RIGHT }
 
     /** The bus or hatch itself. */
+    /** Whether the lamp on its front burns. The model of a part names it. */
+    static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+
     interface Part {
         Stock stock();
         /** Whether recipes look at this part without the other parts. */
@@ -68,6 +76,12 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     private final ItemStack[] items = new ItemStack[SLOTS];
     private final FluidStack[] tanks = new FluidStack[SLOTS];
     private long keep;
+    /** Whether it chooses the kinds itself, from what storage holds. */
+    private boolean auto;
+    /** With {@link #auto}: storage may hold a kind for a free place, or held more kinds at the last search than there were places. */
+    private boolean search = true, more;
+    /** How often it went through all of storage. */
+    private int searches;
     private State state = State.NO_STORAGE;
 
     private @Nullable Network watched;
@@ -78,7 +92,7 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     private boolean again;
 
     <M extends MultiblockPartMachine & Part> Stock(M machine, String kind, boolean fluids) {
-        super(machine, 0);
+        super(machine.getHolder().getSelf(), 0);
         this.machine = machine;
         this.part = machine;
         this.kind = kind;
@@ -90,11 +104,13 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     // ------------------------------------------------------------------ settings
     @Nullable ResKey wanted(int slot) { return wanted[slot]; }
     long keep() { return keep; }
+    boolean auto() { return auto; }
+    int searches() { return searches; }
     State state() { return state; }
     long has(int slot) { return has[slot]; }
     /** For a client, which is told these by the open window. */
-    void show(State state) { this.state = state; }
     void show(int slot, long amount) { has[slot] = amount; }
+    void show(boolean auto) { this.auto = auto; }
 
     /** Sets or clears one of the kinds. A kind that is there already is not taken twice. */
     void want(int slot, @Nullable ResKey key) {
@@ -107,18 +123,34 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
         keep = Math.max(0, amount);
         set();
     }
+    /** Switched off, it leaves the kinds as they are. */
+    void auto(boolean on) {
+        if (auto == on) return;
+        auto = on;
+        set();
+    }
     private void set() {
         if (!(machine.getLevel() instanceof ServerLevel)) return;
-        machine.setChanged();
+        machine.markDirty();
+        search = true;
         look();
         // At once, as a busy network may make them wait for their turn, and until then they show what is now shown here.
-        others().forEach(Stock::look);
+        for (Stock s : others()) {
+            s.search = true;
+            s.look();
+        }
     }
 
     /** It now counts together with other parts of its multiblock, or no longer does. */
     void regroup() {
+        search = true;
         look();
-        for (MultiblockControllerMachine c : machine.getControllers()) for (MultiblockPartMachine p : c.getParts()) if (p instanceof Part q) q.stock().wake(1);
+        for (IMultiController c : machine.getControllers()) for (IMultiPart p : c.getParts()) if (p instanceof Part q) q.stock().again();
+    }
+    /** Looks again in the next tick, and for new kinds as well. */
+    void again() {
+        search = true;
+        wake(1);
     }
 
     // ------------------------------------------------------------------ what the multiblock sees
@@ -129,15 +161,72 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     private List<Stock> others() {
         List<Stock> out = new ArrayList<>();
         if (part.apart()) return out;
-        for (MultiblockControllerMachine c : machine.getControllers()) {
-            for (MultiblockPartMachine p : c.getParts()) if (p != machine && p instanceof Part q && q.stock().fluids == fluids && !q.apart()) out.add(q.stock());
+        for (IMultiController c : machine.getControllers()) {
+            for (IMultiPart p : c.getParts()) if (p != machine && p instanceof Part q && q.stock().fluids == fluids && !q.apart()) out.add(q.stock());
         }
         return out;
     }
-    /** Two parts of one multiblock with the same thing would count it twice, and a recipe would start with half of its inputs. The first of them shows it. */
+    /** Two parts of one multiblock with the same thing would count it twice, and a recipe would start with half of its inputs. The first of them shows it, and one set by hand comes before one that can choose something else. */
     private boolean shownElsewhere(ResKey key, List<Stock> others) {
-        for (Stock s : others) if (s.network() == network() && s.pos().compareTo(pos()) < 0 && Arrays.asList(s.wanted).contains(key)) return true;
+        for (Stock s : others) if (s.network() == network() && (s.auto == auto ? s.pos().compareTo(pos()) < 0 : auto) && Arrays.asList(s.wanted).contains(key)) return true;
         return false;
+    }
+
+    // ------------------------------------------------------------------ choosing by itself
+    private boolean suits(ResKey key) { return key.kind() == (fluids ? ResKey.Kind.FLUID : ResKey.Kind.ITEM) && !RecipeFiles.is(key); }
+    /** The kinds that this part and the others of its multiblock have a place for. */
+    private Set<ResKey> taken(List<Stock> others) {
+        Set<ResKey> out = new HashSet<>(Arrays.asList(wanted));
+        for (Stock s : others) if (s.network() == network()) out.addAll(Arrays.asList(s.wanted));
+        return out;
+    }
+    private boolean full() { return !Arrays.asList(wanted).contains(null); }
+
+    /** Frees the places of kinds that are gone, and gives free places to the kinds there is most of. */
+    private void choose(Network n, List<Stock> others) {
+        boolean changed = false, left = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ResKey key = wanted[i];
+            if (key == null) continue;
+            long there = n.count(stores, key);
+            boolean elsewhere = shownElsewhere(key, others);
+            if (there > keep && !elsewhere) continue;
+            wanted[i] = null;
+            changed = true;
+            left |= there > 0 && !elsewhere;
+        }
+        // Another part may be set to keep less of it.
+        if (left) for (Stock s : others) if (s.auto) s.again();
+        // All of storage is only gone through when there is a place, and something to find for it.
+        if (full()) more |= search;
+        else if (search || changed && more) changed |= fill(n, others);
+        search = false;
+        if (changed) machine.markDirty();
+    }
+    private boolean fill(Network n, List<Stock> others) {
+        Set<ResKey> taken = taken(others);
+        int free = (int) Arrays.stream(wanted).filter(Objects::isNull).count();
+        Comparator<ResAmount> order = Comparator.comparingLong(ResAmount::amount).thenComparing(ResAmount::key, Comparator.reverseOrder());
+        PriorityQueue<ResAmount> most = new PriorityQueue<>(free + 1, order);
+        more = false;
+        searches++;
+        n.index().each((key, all) -> {
+            if (all <= keep || !suits(key) || taken.contains(key)) return;
+            long there = n.count(stores, key);
+            if (there <= keep) return;
+            most.add(new ResAmount(key, there));
+            if (most.size() <= free) return;
+            most.poll();
+            more = true;
+        });
+        List<ResAmount> found = new ArrayList<>(most);
+        found.sort(order.reversed());
+        int next = 0;
+        for (ResAmount a : found) {
+            while (wanted[next] != null) next++;
+            wanted[next] = a.key();
+        }
+        return !found.isEmpty();
     }
 
     /** Brings the amounts up to date, and tells the multiblock if they changed. */
@@ -146,7 +235,10 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
         boolean may = n != null && networks().ownerAllows(this, Right.TAKE);
         stores = may ? n.within(this) : List.of();
         state = n != null && !may ? State.NO_RIGHT : stores.isEmpty() ? State.NO_STORAGE : State.OK;
+        search |= stores.isEmpty();
         List<Stock> others = others();
+        // Without storage the places stay as they are, or they would all move whenever the power fails.
+        if (auto && !stores.isEmpty()) choose(n, others);
         boolean changed = again;
         again = false;
         for (int i = 0; i < SLOTS; i++) {
@@ -201,16 +293,23 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
 
     // ------------------------------------------------------------------ the network
     private void changed(StorageIndex.Changes changes) {
-        for (ResKey key : wanted) if (key != null && changes.counts().containsKey(key)) {
-            wake((int) Math.max(1, told + GAP - networks().now()));
-            return;
+        if (auto && !search) {
+            if (full()) more = true;
+            else {
+                Set<ResKey> taken = taken(others());
+                search = changes.counts().entrySet().stream().anyMatch(e -> e.getValue() > keep && suits(e.getKey()) && !taken.contains(e.getKey()));
+            }
         }
+        boolean look = auto && search;
+        for (ResKey key : wanted) look |= key != null && changes.counts().containsKey(key);
+        if (look) wake((int) Math.max(1, told + GAP - networks().now()));
     }
     @Override public void joined(Network network) {
         if (watched != network) {
             quit();
             watched = network;
             network.watch(watcher);
+            search = true;
         }
         wake(1);
     }
@@ -222,15 +321,16 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
     }
     @Override public int work(Network network, long now) {
         look();
+        if (auto) return LOOK;
         for (ResKey key : wanted) if (key != null) return LOOK;
         return SLEEP;
     }
     /** What it takes goes into the recipe, which the controller saves. */
-    @Override public BlockPos touches() { return machine.getControllers().isEmpty() ? pos() : machine.getControllers().first().getBlockPos(); }
+    @Override public BlockPos touches() { return machine.getControllers().isEmpty() ? pos() : machine.getControllers().first().self().getPos(); }
 
     private void lamp(boolean on) {
         MachineRenderState look = machine.getRenderState();
-        if (look.getValue(GTMachineModelProperties.IS_ACTIVE) != on) machine.setRenderState(look.setValue(GTMachineModelProperties.IS_ACTIVE, on));
+        if (look.getValue(ACTIVE) != on) machine.setRenderState(look.setValue(ACTIVE, on));
     }
     /** The front was turned away from the cable. */
     void turned() {
@@ -257,14 +357,15 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
         return false;
     }
     @Override public boolean open(ServerPlayer player) {
-        if (mayOpen(player)) MachineUIFactory.INSTANCE.open(player, (IMuiMachine) machine);
+        if (mayOpen(player)) MachineUIFactory.INSTANCE.openUI(machine, player);
         return true;
     }
 
     // ------------------------------------------------------------------ saving
     private static final com.mojang.serialization.Codec<List<ResAmount>> KINDS = GraphCodecs.AMOUNT.listOf();
 
-    @Override public CompoundTag serializeNBT(HolderLookup.Provider registries) {
+    /** Written under a name of its own, beside what GregTech saves of the machine. */
+    void save(CompoundTag machine, HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         ValueOutput out = ValueOutput.of(tag, registries);
         save(out);
@@ -273,15 +374,18 @@ final class Stock extends NetDevice implements INBTSerializable<CompoundTag> {
         for (int i = 0; i < SLOTS; i++) if (wanted[i] != null) kinds.add(new ResAmount(wanted[i], i));
         if (!kinds.isEmpty()) out.store("kinds", KINDS, kinds);
         if (keep > 0) out.putLong("keep", keep);
-        return tag;
+        if (auto) out.putBoolean("auto", true);
+        machine.put("stock", tag);
     }
-    @Override public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag) {
-        ValueInput in = ValueInput.of(tag, registries);
+    void load(CompoundTag machine, HolderLookup.Provider registries) {
+        ValueInput in = ValueInput.of(machine.getCompound("stock"), registries);
         load(in);
         Arrays.fill(wanted, null);
         for (ResAmount a : in.read("kinds", KINDS).orElse(List.of())) if (a.amount() >= 0 && a.amount() < SLOTS) wanted[(int) a.amount()] = a.key();
         keep = in.getLongOr("keep", 0);
+        auto = in.getBooleanOr("auto", false);
+        search = true;
         // A command can change it where it stands. One without a kind sleeps until it is told.
-        if (id() != 0 && machine.getLevel() instanceof ServerLevel) wake(1);
+        if (id() != 0 && this.machine.getLevel() instanceof ServerLevel) wake(1);
     }
 }

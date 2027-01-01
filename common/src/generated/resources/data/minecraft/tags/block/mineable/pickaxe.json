@@ -41,6 +41,7 @@
     "siliconics:ruined_rack",
     "siliconics:scanner",
     "siliconics:server_rack",
+    "siliconics:storage_interface",
     "siliconics:switch_24",
     "siliconics:switch_8",
     "siliconics:tape_library",

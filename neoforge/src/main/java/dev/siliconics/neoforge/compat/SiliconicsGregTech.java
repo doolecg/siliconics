@@ -1,8 +1,9 @@
 package dev.siliconics.neoforge.compat;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.feature.IHasCircuitSlot;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.item.behavior.IntCircuitBehaviour;
-import com.gregtechceu.gtceu.common.machine.trait.ProgrammableCircuitSlotTrait;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import dev.siliconics.platform.MachineSettings;
 import net.minecraft.core.BlockPos;
@@ -17,14 +18,15 @@ public final class SiliconicsGregTech implements MachineSettings {
     }
 
     @Override public @Nullable Dial dial(ServerLevel level, BlockPos pos) {
-        if (!(level.getBlockEntity(pos) instanceof MetaMachine machine)) return null;
-        ProgrammableCircuitSlotTrait slot = machine.getTrait(ProgrammableCircuitSlotTrait.class);
-        if (slot == null) return null;
+        if (!(MetaMachine.getMachine(level, pos) instanceof IHasCircuitSlot machine)) return null;
+        NotifiableItemStackHandler slot = machine.getCircuitInventory();
+        // The output side of a bus has a circuit part without a slot in it.
+        if (slot.getSlots() == 0) return null;
         return new Dial() {
-            // Its own settings, the output side of a bus and some multiblocks switch the slot off.
-            @Override public boolean usable() { return slot.isEnabled() && slot.isControllerAllowsCircuits() && ConfigHolder.INSTANCE.machines.ghostCircuit; }
-            @Override public int get() { return slot.getCurrentCircuit(); }
-            @Override public void set(int number) { slot.setCurrentCircuit(number); }
+            // Some multiblocks switch the slot off. With this setting off it holds a real circuit, which only a player may put in.
+            @Override public boolean usable() { return machine.isCircuitSlotEnabled() && ConfigHolder.INSTANCE.machines.ghostCircuit; }
+            @Override public int get() { return IntCircuitBehaviour.getCircuitConfiguration(slot.getStackInSlot(0)); }
+            @Override public void set(int number) { slot.setStackInSlot(0, number == 0 ? ItemStack.EMPTY : IntCircuitBehaviour.stack(number)); }
         };
     }
 }

@@ -4,23 +4,64 @@ icon: config_stick
 category: world
 order: 3
 ---
-Server settings live in config/siliconics-server.toml and are sent to players when they join. The table lists the ones most often changed and their standard values; every setting is explained in the file itself. Your own settings, such as sound, live in config/siliconics-client.toml.
+Almost every number in this guide can be changed by the owner of the server. The file is `siliconics-server.toml`, and it explains each setting.
 
-Drive failure can be OFF, RECOVERABLE or PERMANENT. Hacking starts off. Changes to items per Gb, the simulation figures and drive rules take effect when NeoForge reloads the config.
+- It is in the folder `config`. In Minecraft 1.20.1 look in `serverconfig`, in the folder of the world.
+- Players get the settings of the server when they join.
+- Your own settings, such as sound, are in `config/siliconics-client.toml`.
 
-The settings link.maxDistance and link.otherDimensions hold for [jump pads](page:jump_pads) as well as for entangled links, and jump.on switches jump pads off. The setting pad.mostMobs limits how many mobs of one loader are alive at a time. 0 turns [mob pads](page:pads) off. The entity tag siliconics:not_on_pad names the mobs that nobody can make, and the block tag siliconics:grows_on_pad what a growth pad speeds up.
+{picture:item/config_stick 32x32}
 
-A [Quantum Sensor](item:quantum_sensor) also shows rooms that players dug. Turn sensor.openSpace off where bases are meant to stay hidden. Blocks in the tag siliconics:not_sensed never show, and sensor.mostChunks 0 turns the sensor off.
+## Most often changed
 
-[Messages](page:messages) tells how to limit or turn off comms.
-
-| Setting | Default | What it changes |
+| Setting | Standard | What it does |
 |---|---|---|
-| computer.operationsPerJob | 40.0 | Operations per craft job |
-| network.itemsPerGb | 16.0 | Items per Gb |
-| network.tickBudgetMs | 2.0 | Time budget per network |
-| network.totalBudgetMs | 20.0 | Time budget for all networks |
-| quantum.startFe | 2000000 | Starting burst |
-| security.hacking | false | Allow break-ins |
-| storage.driveFailure | RECOVERABLE | Drive failure |
-| terminal.needsComputer | true | Terminals need a computer |
+| storage.driveFailure | RECOVERABLE | OFF: drives never fail. PERMANENT: a failed drive loses its items |
+| security.hacking | false | Allows [hacking](page:security) |
+| security.protectBlocks | true | Only those with the right may break cables and machines |
+| security.operatorsMayManage | true | Operators may change the rights of any network |
+| terminal.needsComputer | true | Terminals need a running computer |
+| guide.giveOnJoin | false | New players get this book |
+| computer.operationsPerJob | 40 | CPU work a craft job uses each tick |
+| quantum.startFe | 2000000 | FE to start a quantum computer |
+
+## Speed and server load
+
+| Setting | Standard | What it does |
+|---|---|---|
+| network.itemsPerGb | 16 | Items a tick for each Gb of a cable |
+| network.tickBudgetMs | 2 | Most time one network may take in a tick, in milliseconds |
+| network.totalBudgetMs | 20 | Most time for all networks together |
+| radio.relaysPerPlayer | 4 | Relays that keep chunks loaded, for each player |
+| tunnel.keepLoaded, pocket.keepLoaded, portable.remoteKeepLoaded | true | Keep the chunks round that machine loaded |
+
+See also [Commands for Operators](page:server_commands).
+
+## Travel, pads and the sensor
+
+| Setting | Standard | What it does |
+|---|---|---|
+| link.maxDistance | 0 | Most blocks for entangled links and jump pads. 0 is no limit |
+| link.otherDimensions | true | Lets both reach other dimensions |
+| jump.on | true | Turns jump pads on |
+| pad.mostMobs | 32 | Mobs alive for each loader. 0 turns mob pads off |
+| sensor.mostChunks | 8 | Range of the sensor. 0 turns it off |
+| sensor.openSpace | true | Shows open space, also rooms that players dug. Turn it off to keep bases hidden |
+
+## Messages
+
+| Setting | Standard | What it does |
+|---|---|---|
+| comms.mode | EVERYONE | OPERATORS: only they can send. OFF: no messages at all |
+| comms.log | false | Writes all messages to a log. Players are told |
+
+## For data packs
+
+| Tag | What it does |
+|---|---|
+| siliconics:not_on_pad | Mobs that no pad makes |
+| siliconics:grows_on_pad | Plants that a growth pad speeds up |
+| siliconics:not_sensed | Blocks the sensor never shows |
+| siliconics:not_makeable | Items the replicator cannot make |
+| siliconics:not_linkable | Blocks no entangled link may bind to |
+| siliconics:not_storable | Blocks that cannot go on a world disk |

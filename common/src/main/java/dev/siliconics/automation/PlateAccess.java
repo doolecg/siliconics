@@ -35,7 +35,7 @@ record PlateAccess(PortPlate plate, CardKind kind, boolean ours, boolean atOnce)
         CardRun card = plate.serving(kind);
         return card == null ? List.of() : card.state();
     }
-    @Override public boolean asking() { return ForeignPort.asks(plate); }
+    @Override public boolean asking() { return ForeignPort.asks(plate.device().network()); }
     @Override public void hold(ResKey key, long amount, boolean in) {
         CardRun card = plate.serving(kind);
         if (card != null) card.hold(key, amount, in);

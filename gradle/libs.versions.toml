@@ -12,6 +12,8 @@ curios = "8lywiRts"
 emi = "5sIPA1To"
 cc-tweaked = "1.122.0"
 kubejs = "2101.7.2-build.382"
+# The last KubeJS that GregTech 7.0.2 starts with.
+old-kubejs = "2101.7.1-build.192"
 ftb-quests = "2101.1.42"
 ftb-library = "2101.1.41"
 ftb-teams = "2101.1.12"
@@ -25,10 +27,11 @@ pipe-connector = "nhdka1R6"
 framedblocks = "10.6.3"
 enderio = "v8.2.15-beta"
 create = "6.0.10+mc1.21.1"
-# A test build of GregTech CEu Modern 8.0.0. There is no release of it for 1.21.1 yet, so one build is pinned by its time.
-gtceu = "8.0.0-20261231.071629-177"
-# The window library of GregTech, needed to compile against its classes.
-modularui = "3.3.1-20261228.130842-11"
+# The last released GregTech CEu Modern for 1.21.1. Version 8 has only test builds, and its machines and windows are made in another way.
+gtceu = "7.0.2"
+# The window library of GregTech 7, needed to compile against its classes.
+ldlib = "1.0.35.a"
+registrate = "MC1.21-1.3.0+67"
 copycats = "3.0.11+mc.1.21.1-neoforge"
 # Sophisticated Storage 1.6.33 with its core 1.5.56, and Pipez 1.2.31: only the tests use them.
 sophisticated-storage = "IKReDVIF"
@@ -54,6 +57,7 @@ cc-tweaked-core-api = { module = "cc.tweaked:cc-tweaked-1.21.1-core-api", versio
 cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-1.21.1-forge-api", version.ref = "cc-tweaked" }
 cc-tweaked = { module = "cc.tweaked:cc-tweaked-1.21.1-forge", version.ref = "cc-tweaked" }
 kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
+old-kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "old-kubejs" }
 pipe-connector = { module = "maven.modrinth:pipe-connector", version.ref = "pipe-connector" }
 ftb-quests = { module = "dev.ftb.mods:ftb-quests-neoforge", version.ref = "ftb-quests" }
 ftb-library = { module = "dev.ftb.mods:ftb-library-neoforge", version.ref = "ftb-library" }
@@ -72,7 +76,8 @@ pipez = { module = "maven.modrinth:pipez", version.ref = "pipez" }
 sable = { module = "maven.modrinth:sable", version.ref = "sable" }
 create-aeronautics = { module = "maven.modrinth:create-aeronautics", version.ref = "create-aeronautics" }
 gtceu = { module = "com.gregtechceu.gtceu:gtceu-1.21.1", version.ref = "gtceu" }
-modularui = { module = "brachy.modularui:modularui-mc1.21.1", version.ref = "modularui" }
+registrate = { module = "com.tterrag.registrate:Registrate", version.ref = "registrate" }
+ldlib = { module = "com.lowdragmc.ldlib:ldlib-neoforge-1.21.1", version.ref = "ldlib" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

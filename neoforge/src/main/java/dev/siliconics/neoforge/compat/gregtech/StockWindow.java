@@ -1,113 +1,182 @@
 package dev.siliconics.neoforge.compat.gregtech;
 
-import brachy.modularui.api.drawable.Text;
-import brachy.modularui.drawable.GuiDraw;
-import brachy.modularui.screen.RichTooltip;
-import brachy.modularui.screen.viewport.ModularGuiContext;
-import brachy.modularui.theme.WidgetThemeEntry;
-import brachy.modularui.utils.Alignment;
-import brachy.modularui.utils.MouseData;
-import brachy.modularui.value.sync.FluidSlotSyncHandler;
-import brachy.modularui.value.sync.IntSyncValue;
-import brachy.modularui.value.sync.LongSyncValue;
-import brachy.modularui.value.sync.PanelSyncManager;
-import brachy.modularui.value.sync.PhantomItemSlotSyncHandler;
-import brachy.modularui.widget.ParentWidget;
-import brachy.modularui.widgets.layout.Flow;
-import brachy.modularui.widgets.slot.FluidSlot;
-import brachy.modularui.widgets.slot.ModularSlot;
-import brachy.modularui.widgets.slot.PhantomItemSlot;
-import brachy.modularui.widgets.textfield.TextFieldWidget;
+import com.gregtechceu.gtceu.api.gui.GuiTextures;
+import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel;
+import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfigurator;
+import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfiguratorButton;
+import com.gregtechceu.gtceu.api.gui.widget.PhantomFluidWidget;
+import com.gregtechceu.gtceu.api.gui.widget.PhantomSlotWidget;
+import com.lowdragmc.lowdraglib.gui.ingredient.Target;
+import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.TextFieldWidget;
+import com.lowdragmc.lowdraglib.gui.widget.Widget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
+import com.lowdragmc.lowdraglib.utils.Position;
 import dev.siliconics.Keys;
+import dev.siliconics.Text;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.IFluidTank;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /** The inside of the window of a stocking part. The frame, the circuit slot and the buttons beside it are GregTech's own. */
 final class StockWindow {
     private StockWindow() {}
 
-    private static final int ROW = 8;
+    private static final int ROW = 8, LEFT = 10, WIDTH = 2 * LEFT + 18 * ROW;
+    private static final long MOST = 1_000_000_000_000L;
 
-    static void fill(ParentWidget<?> main, PanelSyncManager sync, Player player, Stock stock) {
-        sync.syncValue("state", new IntSyncValue(() -> stock.state().ordinal(), v -> stock.show(Stock.State.values()[v])));
-        Flow all = Flow.col().coverChildren().childPadding(3);
-        all.child(Text.dynamic(() -> Component.translatable("siliconics.stocking." + stock.state().name().toLowerCase(java.util.Locale.ROOT))).asWidget());
+    static Widget of(Stock stock) {
+        WidgetGroup all = new WidgetGroup(0, 0, WIDTH, 72);
+        all.addWidget(new Amounts(stock));
+        all.addWidget(new LabelWidget(LEFT, 2, () -> "siliconics.stocking." + stock.state().name().toLowerCase(Locale.ROOT)));
         Choice choice = new Choice(stock);
-        for (int y = 0; y < Stock.SLOTS / ROW; y++) {
-            Flow row = Flow.row().coverChildren();
-            for (int x = 0; x < ROW; x++) {
-                int slot = y * ROW + x;
-                sync.syncValue("has", slot, new LongSyncValue(() -> stock.has(slot), v -> stock.show(slot, v)));
-                row.child(stock.fluids ? new Tank(stock, slot).syncHandler(new PickFluid(new Kind(stock, slot), stock, player))
-                        : new Item(stock, slot).syncHandler(new PickItem(new ModularSlot(choice, slot), stock, player)));
-            }
-            all.child(row);
+        Kinds kinds = new Kinds(stock);
+        for (int slot = 0; slot < Stock.SLOTS; slot++) {
+            int x = LEFT + slot % ROW * 18, y = 14 + slot / ROW * 18;
+            all.addWidget(stock.fluids ? new Tank(stock, kinds, slot, x, y) : new Item(stock, choice, slot, x, y));
         }
-        all.child(Flow.row().coverChildren().childPadding(4)
-                .child(Text.lang("siliconics.stocking.keep").asWidget())
-                .child(new TextFieldWidget().size(64, 14).setNumbersLong(() -> 0, () -> 1_000_000_000_000L)
-                        .value(new LongSyncValue(stock::keep, v -> { if (may(stock, player)) stock.keep(v); }).allowC2S())
-                        .tooltip(t -> t.addLine(Text.lang(stock.fluids ? "siliconics.stocking.keep.fluids" : "siliconics.stocking.keep.items")))));
-        main.child(all.center());
+        all.addWidget(new LabelWidget(LEFT, 57, "siliconics.stocking.keep"));
+        all.addWidget(new Keep(stock, WIDTH - LEFT - 60, 54));
+        return all;
     }
 
-    /** Whether a player may change what is stocked. A client is asked nothing: the server decides. */
-    private static boolean may(Stock stock, Player player) { return !(player instanceof ServerPlayer p) || stock.allows(p, Right.MANAGE); }
+    /** Whether the player at the window may change what is stocked. A client is asked nothing: the server decides. */
+    private static boolean may(Widget widget, Stock stock) { return may(widget.getGui().entityPlayer, stock); }
+    private static boolean may(Player player, Stock stock) { return !(player instanceof ServerPlayer p) || stock.allows(p, Right.MANAGE); }
 
-    private static void amount(ModularGuiContext context, Stock stock, int slot) {
-        if (stock.wanted(slot) == null) return;
+    /** The button with which GregTech's own stocking parts pull by themselves, in the same place. */
+    static IFancyConfigurator auto(Stock stock, ConfiguratorPanel panel) {
+        return new IFancyConfiguratorButton.Toggle(GuiTextures.BUTTON_AUTO_PULL.getSubTexture(0, 0, 1, .5), GuiTextures.BUTTON_AUTO_PULL.getSubTexture(0, .5, 1, .5),
+                stock::auto, (click, on) -> { if (!click.isRemote) press(stock, panel.getGui().entityPlayer, on); })
+                .setTooltipsSupplier(on -> List.of(Component.translatable("siliconics.stocking.auto." + (on ? "on" : "off")),
+                        Component.translatable("siliconics.stocking.auto." + (stock.fluids ? "fluids" : "items"))));
+    }
+    static void press(Stock stock, Player player, boolean on) { if (may(player, stock)) stock.auto(on); }
+    /** Whether a click on a place may change it. */
+    static boolean byHand(Stock stock, Player player) { return !stock.auto() && may(player, stock); }
+
+    private static Component stored(Stock stock, int slot, boolean chosen) {
+        String kind = stock.auto() ? "auto" : stock.fluids ? "fluids" : "items";
+        return chosen ? Component.translatable("siliconics.stocking.stored", Text.count(stock.has(slot)) + (stock.fluids ? " mB" : ""))
+                : Component.translatable("siliconics.stocking.empty." + kind);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void amount(GuiGraphics gui, Position at, Stock stock, int slot) {
         long n = stock.has(slot);
-        String text = !stock.fluids ? dev.siliconics.Text.brief(n) : n < 1_000 ? n + "m" : dev.siliconics.Text.buckets(n) + "B";
-        GuiDraw.drawScaledAlignedTextInBox(context, text, 1, 1, 17, 17, Alignment.BottomRight, 1, context.getCurrentDrawingZ() + 300);
+        String text = !stock.fluids ? Text.brief(n) : n < 1_000 ? n + "m" : Text.buckets(n) + "B";
+        Font font = Minecraft.getInstance().font;
+        float scale = Math.min(1, 16f / font.width(text));
+        gui.pose().pushPose();
+        // Over the item, which reaches far to the front.
+        gui.pose().translate(at.x + 17 - font.width(text) * scale, at.y + 17 - 8 * scale, 300);
+        gui.pose().scale(scale, scale, 1);
+        gui.drawString(font, text, 0, 0, 0xFFFFFF, true);
+        gui.pose().popPose();
     }
-    private static void stored(RichTooltip tooltip, Stock stock, int slot) {
-        if (stock.wanted(slot) == null) tooltip.addLine(Text.lang(stock.fluids ? "siliconics.stocking.empty.fluids" : "siliconics.stocking.empty.items"));
-        else tooltip.addLine(Text.lang("siliconics.stocking.stored", dev.siliconics.Text.count(stock.has(slot)) + (stock.fluids ? " mB" : "")));
+
+    /** Draws nothing. It tells the client how much there is of each kind, which the slots themselves do not know. */
+    private static final class Amounts extends Widget {
+        private final Stock stock;
+        private final long[] told = new long[Stock.SLOTS];
+        private boolean auto;
+
+        Amounts(Stock stock) {
+            super(0, 0, 0, 0);
+            this.stock = stock;
+        }
+        private void write(RegistryFriendlyByteBuf buf) {
+            buf.writeBoolean(auto = stock.auto());
+            for (int i = 0; i < told.length; i++) buf.writeVarLong(told[i] = stock.has(i));
+        }
+        private void read(RegistryFriendlyByteBuf buf) {
+            stock.show(buf.readBoolean());
+            for (int i = 0; i < told.length; i++) stock.show(i, buf.readVarLong());
+        }
+
+        @Override public void writeInitialData(RegistryFriendlyByteBuf buf) {
+            super.writeInitialData(buf);
+            write(buf);
+        }
+        @Override public void readInitialData(RegistryFriendlyByteBuf buf) {
+            super.readInitialData(buf);
+            read(buf);
+        }
+        @Override public void detectAndSendChanges() {
+            super.detectAndSendChanges();
+            boolean changed = auto != stock.auto();
+            for (int i = 0; i < told.length; i++) changed |= told[i] != stock.has(i);
+            if (changed) {
+                writeUpdateInfo(1, this::write);
+            }
+        }
+        @OnlyIn(Dist.CLIENT)
+        @Override public void readUpdateInfo(int id, RegistryFriendlyByteBuf buf) {
+            if (id == 1) read(buf);
+            else super.readUpdateInfo(id, buf);
+        }
+    }
+
+    private static final class Keep extends TextFieldWidget {
+        private final Stock stock;
+
+        Keep(Stock stock, int x, int y) {
+            super(x, y, 60, 14, () -> Long.toString(stock.keep()), text -> stock.keep(Long.parseLong(text)));
+            this.stock = stock;
+            setNumbersOnly(0, MOST);
+            setHoverTooltips(stock.fluids ? "siliconics.stocking.keep.fluids" : "siliconics.stocking.keep.items");
+        }
+        @Override public void handleClientAction(int id, RegistryFriendlyByteBuf buf) { if (may(this, stock)) super.handleClientAction(id, buf); }
     }
 
     // ------------------------------------------------------------------ items
-    private static final class Item extends PhantomItemSlot {
+    /** A click sets the slot to what is in the hand, or clears it. */
+    private static final class Item extends PhantomSlotWidget {
         private final Stock stock;
         private final int slot;
 
-        Item(Stock stock, int slot) {
+        Item(Stock stock, Choice choice, int slot, int x, int y) {
+            super(choice, slot, x, y);
             this.stock = stock;
             this.slot = slot;
-            tooltip(t -> stored(t, stock, slot));
+            setBackgroundTexture(GuiTextures.SLOT);
         }
-        @Override public void buildTooltip(ItemStack stack, RichTooltip tooltip) {
-            super.buildTooltip(stack, tooltip);
-            stored(tooltip, stock, slot);
+        @Override public ItemStack slotClickPhantom(Slot at, int button, ClickType type, ItemStack held) {
+            boolean click = type == ClickType.PICKUP || type == ClickType.QUICK_MOVE || type == ClickType.CLONE;
+            if (click && byHand(stock, getGui().entityPlayer)) at.set(held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1));
+            return ItemStack.EMPTY;
         }
-        @Override protected void drawOverlay(ModularGuiContext context) {
-            super.drawOverlay(context);
-            amount(context, stock, slot);
+        @Override public void handleClientAction(int id, RegistryFriendlyByteBuf buf) { if (byHand(stock, getGui().entityPlayer)) super.handleClientAction(id, buf); }
+        @Override public List<Target> getPhantomTargets(Object dragged) { return stock.auto() ? List.of() : super.getPhantomTargets(dragged); }
+        /** Under the item's own lines. */
+        @Override public List<Component> getTooltipTexts() { return List.of(stored(stock, slot, true)); }
+        @OnlyIn(Dist.CLIENT)
+        @Override public void drawInForeground(GuiGraphics gui, int mouseX, int mouseY, float partial) {
+            // An empty slot shows these.
+            setHoverTooltips(stored(stock, slot, false));
+            super.drawInForeground(gui, mouseX, mouseY, partial);
         }
-    }
-
-    /** A click sets the slot to what is in the hand, or clears it. */
-    private static final class PickItem extends PhantomItemSlotSyncHandler {
-        private final Stock stock;
-        private final Player player;
-
-        PickItem(ModularSlot slot, Stock stock, Player player) {
-            super(slot);
-            this.stock = stock;
-            this.player = player;
+        @OnlyIn(Dist.CLIENT)
+        @Override public void drawInBackground(GuiGraphics gui, int mouseX, int mouseY, float partial) {
+            super.drawInBackground(gui, mouseX, mouseY, partial);
+            if (!getItem().isEmpty()) amount(gui, getPosition(), stock, slot);
         }
-        @Override public void readOnServer(int id, RegistryFriendlyByteBuf buf) {
-            if (id < SYNC_CLICK || may(stock, player)) super.readOnServer(id, buf);
-        }
-        @Override protected void phantomClick(MouseData mouse, ItemStack held) { getSlot().set(held.isEmpty() ? ItemStack.EMPTY : held.copyWithCount(1)); }
-        @Override protected void phantomScroll(MouseData mouse, double x, double y) {}
     }
 
     /** The kinds of a bus as slots, with one of each in them. */
@@ -125,60 +194,41 @@ final class StockWindow {
     }
 
     // ------------------------------------------------------------------ fluids
-    private static final class Tank extends FluidSlot {
+    private static final class Tank extends PhantomFluidWidget {
         private final Stock stock;
         private final int slot;
 
-        Tank(Stock stock, int slot) {
+        Tank(Stock stock, Kinds kinds, int slot, int x, int y) {
+            super(kinds, slot, x, y, 18, 18, () -> kinds.getFluidInTank(slot), fluid -> stock.want(slot, kinds.key(fluid)));
             this.stock = stock;
             this.slot = slot;
+            setShowAmount(false);
+            setBackground(GuiTextures.FLUID_SLOT);
         }
-        @Override protected void addTooltip(RichTooltip tooltip) {
-            FluidStack fluid = getFluidStack();
-            if (!fluid.isEmpty()) tooltip.addLine(fluid.getHoverName());
-            stored(tooltip, stock, slot);
+        @Override public void handleClientAction(int id, RegistryFriendlyByteBuf buf) { if (byHand(stock, getGui().entityPlayer)) super.handleClientAction(id, buf); }
+        @Override public List<Target> getPhantomTargets(Object dragged) { return stock.auto() ? List.of() : super.getPhantomTargets(dragged); }
+        private boolean chosen() { return lastFluidInTank != null && !lastFluidInTank.isEmpty(); }
+        @Override public List<Component> getFullTooltipTexts() {
+            Component line = stored(stock, slot, chosen());
+            return chosen() ? List.of(lastFluidInTank.getHoverName(), line) : List.of(line);
         }
-        @Override public void drawOverlay(ModularGuiContext context, WidgetThemeEntry<?> theme) {
-            super.drawOverlay(context, theme);
-            amount(context, stock, slot);
+        @OnlyIn(Dist.CLIENT)
+        @Override public void drawInBackground(GuiGraphics gui, int mouseX, int mouseY, float partial) {
+            super.drawInBackground(gui, mouseX, mouseY, partial);
+            if (chosen()) amount(gui, getPosition(), stock, slot);
         }
     }
 
-    private static final class PickFluid extends FluidSlotSyncHandler {
-        private final Stock stock;
-        private final Player player;
+    /** The kinds of a hatch as tanks with a drop of each. */
+    private record Kinds(Stock stock) implements IFluidHandler {
+        ResKey key(FluidStack fluid) { return fluid.isEmpty() ? null : Keys.in(stock.registries()).of(fluid.getFluid(), fluid.getComponentsPatch()); }
 
-        PickFluid(Kind kind, Stock stock, Player player) {
-            super(kind);
-            this.stock = stock;
-            this.player = player;
-            phantom(true);
-            controlsAmount(false);
-        }
-        @Override public void readOnServer(int id, RegistryFriendlyByteBuf buf) {
-            if (id != SYNC_CONTROLS_AMOUNT && may(stock, player)) super.readOnServer(id, buf);
-        }
-        @Override public void tryScrollPhantom(MouseData mouse) {}
-    }
-
-    /** One kind of a hatch as a tank with a drop of it. */
-    private record Kind(Stock stock, int slot) implements IFluidTank {
-        @Override public FluidStack getFluid() { return stock.tank(stock.wanted(slot), 1); }
-        @Override public int getFluidAmount() { return stock.wanted(slot) == null ? 0 : 1; }
-        @Override public int getCapacity() { return Integer.MAX_VALUE; }
-        @Override public boolean isFluidValid(FluidStack stack) { return true; }
-        @Override public int fill(FluidStack resource, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction action) {
-            if (resource.isEmpty()) return 0;
-            if (action.execute()) stock.want(slot, Keys.in(stock.registries()).of(resource.getFluid(), resource.getComponentsPatch()));
-            return resource.getAmount();
-        }
-        @Override public FluidStack drain(int most, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction action) {
-            FluidStack was = getFluid();
-            if (action.execute() && most > 0) stock.want(slot, null);
-            return was;
-        }
-        @Override public FluidStack drain(FluidStack resource, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction action) {
-            return FluidStack.isSameFluidSameComponents(resource, getFluid()) ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
-        }
+        @Override public int getTanks() { return Stock.SLOTS; }
+        @Override public FluidStack getFluidInTank(int slot) { return stock.tank(stock.wanted(slot), 1); }
+        @Override public int getTankCapacity(int slot) { return 1; }
+        @Override public boolean isFluidValid(int slot, FluidStack stack) { return true; }
+        @Override public int fill(FluidStack resource, FluidAction action) { return 0; }
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) { return FluidStack.EMPTY; }
+        @Override public FluidStack drain(int most, FluidAction action) { return FluidStack.EMPTY; }
     }
 }

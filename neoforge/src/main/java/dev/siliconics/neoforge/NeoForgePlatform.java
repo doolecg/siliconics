@@ -77,6 +77,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.jspecify.annotations.Nullable;
 
 public final class NeoForgePlatform implements Platform {
@@ -134,7 +135,7 @@ public final class NeoForgePlatform implements Platform {
         return CreativeModeTab.builder().title(title).icon(icon).displayItems((parameters, output) -> items.accept(output::accept)).build();
     }
     @Override public void trust(MinecraftServer server) { if (server.getWorldData() instanceof PrimaryLevelData data) data.withConfirmedWarning(true); }
-    @Override public boolean modLoaded(String id) { return ModList.get().isLoaded(id); }
+    @Override public boolean modLoaded(String id) { return id.equals("gtceu") ? gregTech() : ModList.get().isLoaded(id); }
     @Override public String version(String id) { return ModList.get().getModContainerById(id).orElseThrow().getModInfo().getVersion().toString(); }
     /** The class that names Curios is only loaded when Curios is there. */
     @Override public List<ItemStack> worn(Player player) { return modLoaded("curios") ? CuriosWorn.by(player) : List.of(); }
@@ -142,8 +143,16 @@ public final class NeoForgePlatform implements Platform {
     /** The class that names Mekanism is only loaded when Mekanism is there. */
     private static final class Mod { static final @Nullable ChemicalMod CHEMICALS = ModList.get().isLoaded("mekanism") ? new SiliconicsMekanism() : null; }
     public static @Nullable ChemicalMod chemicalMod() { return Mod.CHEMICALS; }
+    /**
+     * Whether GregTech is there in a version whose classes we know. Version 8 makes its machines in another way and has no release yet.
+     * With any other version the game runs as if GregTech were not there, for a pack must never stop because of it.
+     */
+    public static boolean gregTech() {
+        return ModList.get().getModContainerById("gtceu").map(m -> m.getModInfo().getVersion())
+                .filter(v -> v.getMajorVersion() == 7 && v.compareTo(new DefaultArtifactVersion("7.0.2")) >= 0).isPresent();
+    }
     /** The class behind this is only loaded when GregTech is there. */
-    private static final class Gt { static final MachineSettings SETTINGS = ModList.get().isLoaded("gtceu") ? new SiliconicsGregTech() : MachineSettings.NONE; }
+    private static final class Gt { static final MachineSettings SETTINGS = gregTech() ? new SiliconicsGregTech() : MachineSettings.NONE; }
     @Override public MachineSettings settings() { return Gt.SETTINGS; }
     @Override public Chemicals chemicals() { return Mod.CHEMICALS == null ? Chemicals.NONE : Mod.CHEMICALS; }
 
@@ -274,15 +283,16 @@ public final class NeoForgePlatform implements Platform {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
                 var now = items.getCapability();
-                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : HandlerPort.items(now, level.registryAccess(), spill); }
+                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess(), spill); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
                 var now = fluids.getCapability();
-                if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : HandlerPort.fluids(now, level.registryAccess()); }
-                return chemicals == null ? fluidPort : withChemicals();
+                if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
+                // One that is a whole network has the chemicals in it.
+                return chemicals == null || fluidPort != null && fluidPort.foreign() ? fluidPort : withChemicals();
             }
             private @Nullable ResourcePort withChemicals() {
                 var now = chemicals.get();

@@ -1,3 +1,8 @@
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
 plugins {
     `java-library`
     alias(libs.plugins.moddev)
@@ -18,6 +23,7 @@ repositories {
     mavenCentral { content { includeGroup("org.jspecify"); includeGroupByRegex("org\\.jetbrains.*") } }
     // GregTech, and the libraries it brings.
     maven("https://maven.gtceu.com") { content { includeGroupByRegex("com\\.gregtechceu.*|brachy.*") } }
+    maven("https://maven.firstdark.dev/snapshots") { content { includeGroup("com.lowdragmc.ldlib") } }
     maven("https://mvn.devos.one/snapshots") { content { includeGroup("com.tterrag.registrate") } }
     maven("https://repo.repsy.io/mvn/toma/public") { content { includeGroup("dev.toma.configuration") } }
     maven("https://maven.blamejared.com") { content { includeGroupByRegex("(mezz\\.jei|net\\.mezzdev).*") } }
@@ -28,7 +34,45 @@ repositories {
     maven("https://maven.architectury.dev") { content { includeGroup("dev.architectury") } }
 }
 
-val optionalMods = (findProperty("optionalMods") as String?)?.toBoolean() ?: true
+// true: every other mod except GregTech. gregtech: that one too, with the KubeJS it was made for, as it stops the game beside a newer one.
+// On a server GregTech 7.0.2 and that KubeJS stop each other, so there it goes without. false: none.
+val optionalMods = (findProperty("optionalMods") as String?) ?: "true"
+val gregTech = optionalMods == "gregtech"
+val onServer = gradle.startParameter.taskNames.any { "Server" in it }
+
+/**
+ * GregTech 7.0.2 starts on no server: a few mixins for its windows and recipe viewers pull classes of the client in there (its issue
+ * 4379). Our test servers get a copy without them. Nothing of it goes into our jar.
+ */
+val serverGregTech by tasks.registering {
+    val released = configurations.detachedConfiguration(dependencies.create(libs.gtceu.get())).apply { isTransitive = false }
+    val copy = layout.buildDirectory.file("gtceu-server/gtceu-${libs.versions.gtceu.get()}-server.jar")
+    inputs.files(released)
+    outputs.file(copy)
+    doLast {
+        val client = listOf("ldlib.DummyWorldMixin", "ldlib.TrackedDummyWorldMixin", "ldlib.ButtonWidgetMixin", "emi.FillRecipePacketMixin", "emi.FluidEmiStackMixin", "emi.EmiRenderHelperMixin",
+                "jei.FluidHelperMixin", "jei.RecipeSlotBuilderMixin", "rei.InputSlotCrafterMixin", "rei.RecipeFinderMixin").joinToString("|") { Regex.escape(it) }
+        val names = Regex("\\s*\"($client)\",?")
+        fun without(jar: ByteArray): ByteArray {
+            val out = ByteArrayOutputStream()
+            ZipInputStream(jar.inputStream()).use { from ->
+                ZipOutputStream(out).use { to ->
+                    generateSequence { from.nextEntry }.forEach { entry ->
+                        val bytes = from.readBytes()
+                        to.putNextEntry(ZipEntry(entry.name))
+                        to.write(when {
+                            entry.name == "gtceu.mixins.json" || entry.name == "ldlib.mixins.json" -> bytes.decodeToString().replace(names, "").replace(Regex(",(\\s*])"), "$1").toByteArray()
+                            "/ldlib-" in entry.name -> without(bytes)
+                            else -> bytes
+                        })
+                    }
+                }
+            }
+            return out.toByteArray()
+        }
+        copy.get().asFile.writeBytes(without(released.singleFile.readBytes()))
+    }
+}
 
 dependencies {
     compileOnly(core)
@@ -52,9 +96,11 @@ dependencies {
     compileOnly(libs.create)
     compileOnly(libs.copycats)
     compileOnly(libs.pipez)
-    compileOnly(libs.gtceu)
-    compileOnly(libs.modularui)
-    if (optionalMods) {
+    // Its jar carries the libraries it needs, and not all of them can be had from a repository.
+    compileOnly(libs.gtceu) { isTransitive = false }
+    compileOnly(libs.registrate)
+    compileOnly(libs.ldlib) { isTransitive = false }
+    if (optionalMods != "false") {
         runtimeOnly(libs.refined.storage)
         runtimeOnly(libs.framedblocks)
         runtimeOnly(libs.enderio)
@@ -71,7 +117,7 @@ dependencies {
         runtimeOnly(libs.curios)
         runtimeOnly(libs.emi)
         runtimeOnly(libs.cc.tweaked)
-        runtimeOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
+        if (!gregTech || !onServer) runtimeOnly(if (gregTech) libs.old.kubejs else libs.kubejs) { exclude(group = "com.github.rtyley") }
         runtimeOnly(libs.ftb.quests)
         runtimeOnly(libs.ftb.library)
         runtimeOnly(libs.ftb.teams)
@@ -79,7 +125,9 @@ dependencies {
         runtimeOnly(libs.guideme)
         runtimeOnly(libs.mekanism)
         runtimeOnly(libs.pipe.connector)
-        runtimeOnly(libs.gtceu)
+        if (gregTech) {
+            if (onServer) runtimeOnly(files(serverGregTech)) else runtimeOnly(libs.gtceu) { isTransitive = false }
+        }
     }
 }
 
@@ -135,6 +183,7 @@ neoForge {
             if (hasProperty("windows")) systemProperty("siliconicsWindows", (findProperty("windows") as String).ifBlank { "6" })
             if (hasProperty("seed")) systemProperty("siliconicsSeed", findProperty("seed") as String)
             if (hasProperty("benchmark")) systemProperty("siliconics.benchmark", "true")
+            if (hasProperty("only")) systemProperty("siliconicsOnly", findProperty("only") as String)
         }
     }
 }
