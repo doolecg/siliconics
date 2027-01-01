@@ -437,9 +437,10 @@ public final class PlateMenu extends SyncedMenu {
         if (given.isEmpty()) {
             if (index < samples.size()) samples.remove(index);
         } else {
-            ResKey key = kind == CardKind.ITEM ? null : Platform.GET.fluidIn(player.registryAccess(), given);
+            // A marked stack is the fluid itself, which no filter of items can name.
+            ResKey marked = Keys.marked(given), key = kind == CardKind.ITEM ? null : marked != null ? marked : Platform.GET.fluidIn(player.registryAccess(), given);
             // For a world card a bucket stands for what is in it, unless it clicks with it.
-            if (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE)) key = Keys.in(player.registryAccess()).of(given);
+            if (marked == null && (kind == CardKind.ITEM || kind == CardKind.WORLD && (key == null || s.mode() == Mode.USE))) key = Keys.in(player.registryAccess()).of(given);
             if (key == null || samples.contains(key) || !Keys.in(player.registryAccess()).fitsSample(given)) return s;
             if (index < samples.size()) samples.set(index, key);
             else samples.add(key);

@@ -26,6 +26,7 @@ public final class SiliconicsClient {
     public static void init() {
         ClientReg.screen(Hardware.COMPUTER_MENU, ComputerScreen::new);
         ClientReg.screen(Hardware.DESKTOP_MENU, DesktopScreen::new);
+        KeyBinds.init();
         ClientReg.TICK.add(CableOverlay::tick);
         ClientReg.TICK.add(UpdateNotice::tick);
         dev.siliconics.Packets.onClient("lay_problem", buf -> CableOverlay.warn(buf.readUtf()));

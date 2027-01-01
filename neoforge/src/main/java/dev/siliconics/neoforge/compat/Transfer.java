@@ -31,9 +31,13 @@ final class Transfer {
         if (menu.kind == TerminalKind.PLAIN) return helper.createUserErrorWithTooltip(Text.of("jei.not_crafting"));
         Keys keys = Keys.in(player.registryAccess());
         if (menu.kind == TerminalKind.PATTERN) {
-            if (!doTransfer) return null;
-            if (crafting) menu.requestGrid(slots.getSlotViews(RecipeIngredientRole.INPUT).stream().map(view -> options(keys, view)).toList(), false);
-            else menu.requestProcessing(samples(keys, slots.getSlotViews(RecipeIngredientRole.INPUT)), samples(keys, slots.getSlotViews(RecipeIngredientRole.OUTPUT)));
+            if (crafting) {
+                if (doTransfer) menu.requestGrid(slots.getSlotViews(RecipeIngredientRole.INPUT).stream().map(view -> options(keys, view)).toList(), false);
+                return null;
+            }
+            List<TerminalMenu.Sample> in = samples(keys, slots.getSlotViews(RecipeIngredientRole.INPUT)), out = samples(keys, slots.getSlotViews(RecipeIngredientRole.OUTPUT));
+            if (!TerminalMenu.fits(player.registryAccess(), in, out)) return helper.createUserErrorWithTooltip(Text.of("jei.too_large"));
+            if (doTransfer) menu.requestProcessing(in, out);
             return null;
         }
         if (!crafting) return helper.createUserErrorWithTooltip(Text.of("jei.use_pattern"));

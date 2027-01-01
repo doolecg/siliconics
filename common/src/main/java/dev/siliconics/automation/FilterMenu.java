@@ -173,6 +173,9 @@ public final class FilterMenu extends SyncedMenu {
     }
     /** An item, with the fluid it holds if it holds one. */
     private Filter.@Nullable Line line(ItemStack stack) {
+        // A fluid dragged from a recipe viewer that no bucket holds: the fluid alone.
+        ResKey marked = Keys.marked(stack);
+        if (marked != null) return Filter.Line.of(marked);
         ResKey item = Keys.in(player.registryAccess()).of(stack), fluid = Platform.GET.fluidIn(player.registryAccess(), stack);
         return item == null ? null : fluid == null ? Filter.Line.of(item) : Filter.Line.of(item, fluid);
     }
@@ -207,7 +210,8 @@ public final class FilterMenu extends SyncedMenu {
             }
             case ADD -> add(lines, read(buf.readUtf(Filter.LONGEST)));
             case ADD_EXAMPLE -> {
-                ResKey key = Keys.in(player.registryAccess()).of(example());
+                ResKey key = Keys.marked(example());
+                if (key == null) key = Keys.in(player.registryAccess()).of(example());
                 add(lines, key == null ? null : Filter.Line.of(key));
             }
             case SAMPLE -> {

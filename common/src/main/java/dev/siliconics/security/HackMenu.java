@@ -69,7 +69,7 @@ public final class HackMenu extends SyncedMenu {
         Keys keys = Keys.in(p.registryAccess());
         buf.writeVarInt(shown.size());
         for (var e : shown) {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.stack(e.getKey(), 1));
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, keys.shown(e.getKey()));
             ComponentSerialization.STREAM_CODEC.encode(buf, keys.name(e.getKey()));
             buf.writeVarLong(e.getValue());
             buf.writeInt(e.getKey().hashCode());

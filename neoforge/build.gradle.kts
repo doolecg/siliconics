@@ -31,6 +31,7 @@ dependencies {
     compileOnly(libs.curios)
     compileOnly(libs.cc.tweaked.api)
     compileOnly(libs.ae2)
+    compileOnly(libs.pipez)
     if (optionalMods) {
         runtimeOnly(libs.cc.tweaked.runtime)
         runtimeOnly(libs.jei.neoforge)
@@ -39,6 +40,9 @@ dependencies {
         runtimeOnly(libs.curios)
         runtimeOnly(libs.ae2)
         runtimeOnly(libs.guideme)
+        runtimeOnly(libs.sophisticated.storage)
+        runtimeOnly(libs.sophisticated.core)
+        runtimeOnly(libs.pipez)
     }
 }
 

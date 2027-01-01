@@ -5,8 +5,12 @@ import dev.siliconics.Siliconics;
 import dev.siliconics.block.BoxSource;
 import dev.siliconics.cable.Cables;
 import dev.siliconics.client.ClientReg;
+import dev.siliconics.client.KeyBinds;
 import dev.siliconics.client.SiliconicsClient;
+import dev.siliconics.client.ui.FitsPicture;
+import dev.siliconics.client.ui.FluidPicture;
 import dev.siliconics.making.LithographyRecipe;
+import dev.siliconics.menu.Fits;
 import dev.siliconics.nas.RecoveryRecipe;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.KeyMapping;
@@ -30,6 +34,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -47,12 +52,19 @@ import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneMod
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @Mod(value = Siliconics.ID, dist = Dist.CLIENT)
 public final class SiliconicsNeoForgeClient {
     public SiliconicsNeoForgeClient(IEventBus bus, ModContainer container) {
         SiliconicsClient.init();
+        // A fluid that carries data, such as a potion of another mod, may be tinted by it, which only this loader can ask.
+        var plain = FluidPicture.tint;
+        FluidPicture.tint = (fluid, patch) -> {
+            var source = patch.isEmpty() ? null : Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState()).fluidTintSource();
+            return source == null ? plain.applyAsInt(fluid, patch) : 0xFF000000 | source.colorAsStack(new FluidStack(fluid.builtInRegistryHolder(), 1_000, patch));
+        };
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         bus.addListener((RegisterBlockStateModels e) -> {
             e.registerModel(Siliconics.id("boxes"), BoxStateModel.Unbaked.CODEC);
@@ -61,6 +73,7 @@ public final class SiliconicsNeoForgeClient {
         });
         bus.addListener((RegisterMenuScreensEvent e) -> ClientReg.screens().forEach(view -> screen(e, view)));
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> ClientReg.renderers().forEach(r -> renderer(e, r)));
+        bus.addListener((RegisterClientTooltipComponentFactoriesEvent e) -> e.register(Fits.class, FitsPicture::new));
         bus.addListener((RegisterKeyMappingsEvent e) -> {
             ClientReg.KEYS.stream().map(KeyMapping::getCategory).distinct().forEach(e::registerCategory);
             ClientReg.KEYS.forEach(e::register);
@@ -68,6 +81,14 @@ public final class SiliconicsNeoForgeClient {
         bus.addListener((RegisterClientPayloadHandlersEvent e) ->
                 e.register(Packets.ToClient.TYPE, (message, context) -> Packets.receive(message, context.player().registryAccess())));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> ClientReg.TICK.forEach(Runnable::run));
+        KeyBinds.pressed = (mapping, key) -> mapping.isActiveAndMatches(key);
+        // Before a recipe viewer, so that a key of ours that does something is used up.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.KeyPressed.Pre e) -> {
+            if (e.getScreen() instanceof KeyBinds.Shortcuts screen && screen.shortcut(e.getKeyEvent())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ScreenEvent.MouseButtonPressed.Pre e) -> {
+            if (e.getScreen() instanceof KeyBinds.Shortcuts screen && screen.shortcut(e.getMouseButtonEvent())) e.setCanceled(true);
+        });
         // Before JEI reads them, which it does from the same event.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RecipesReceivedEvent e) -> {
             LithographyRecipe.received(e.getRecipeMap());

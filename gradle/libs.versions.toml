@@ -10,6 +10,10 @@ curios = "ocDAvbe8"
 ae2 = "26.2.1-alpha"
 guideme = "26.2.2-alpha"
 cc-tweaked = "1.120.2"
+# Sophisticated Storage with its core, and Pipez: only the tests use them.
+sophisticated-storage = "EzjU90r7"
+sophisticated-core = "hRdEkiXI"
+pipez = "dqAZDndt"
 
 [libraries]
 cc-tweaked-api = { module = "cc.tweaked:cc-tweaked-26.2-forge-api", version.ref = "cc-tweaked" }
@@ -26,6 +30,9 @@ jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 curios = { module = "maven.modrinth:curios", version.ref = "curios" }
 ae2 = { module = "maven.modrinth:ae2", version.ref = "ae2" }
 guideme = { module = "maven.modrinth:guideme", version.ref = "guideme" }
+sophisticated-storage = { module = "maven.modrinth:sophisticated-storage", version.ref = "sophisticated-storage" }
+sophisticated-core = { module = "maven.modrinth:sophisticated-core", version.ref = "sophisticated-core" }
+pipez = { module = "maven.modrinth:pipez", version.ref = "pipez" }
 
 [plugins]
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }

@@ -294,6 +294,8 @@ final class HardeningTests {
             b.energy(tower.at);
             b.energy(HUB.offset(5, 0, 5));
             if (began[0] == 0) {
+                // A new drive is only written once something changes on a drive. In the whole suite another test sees to that.
+                if (h.getTick() % 50 == 20) b.network(c).insert(null, 0, b.key(new ItemStack(Items.DIRT)), 1, true);
                 if (onDisk(h, b, from.at, key) != total || onDisk(h, b, to.at, key) != 0) return;
                 if (Storage.of(new SavedDataStorage(dataFolder(h), server.getFixerUpper(), h.getLevel().registryAccess())).vault().drive(id) == null) return;
                 plate(b, from).fit(card(only(Mode.IMPORT, key), 0));
@@ -310,7 +312,8 @@ final class HardeningTests {
             b.check(drive != null, "the drive is not in the files");
             b.same(drive.count(key) + barrels, total, "items after a kill at tick " + h.getTick() + ", " + barrels + " of them in the barrels");
             checks[0]++;
-            if (barrels != inBarrels) behind[0]++;
+            // Each barrel by itself, because the two together hold as much on disk as in the world while as much goes in as out.
+            if (onDisk(h, b, from.at, key) != held(left, b, key) || onDisk(h, b, to.at, key) != held(right, b, key)) behind[0]++;
         });
         h.runAfterDelay(20, () -> h.succeedWhen(() -> {
             b.check(began[0] > 0 && h.getTick() > began[0] + 600, "still running");

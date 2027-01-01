@@ -29,7 +29,7 @@ final class StationsTests {
         for (String stage : early.subList(1, early.size())) sequence.thenExecuteAfter(2, () -> street.stage(stage));
         sequence.thenExecuteAfter(120, () -> street.stage("fill"));
         for (String stage : List.of("stock", "wall", "show")) sequence.thenExecuteAfter(40, () -> street.stage(stage));
-        sequence.thenExecuteAfter(300, () -> street.stage("load"));
+        sequence.thenIdle(300).thenWaitUntil(() -> b.check(street.lit(), "it is dark over the field")).thenExecute(() -> street.stage("load"));
         sequence.thenExecuteAfter(400, street::askForBread);
         sequence.thenExecuteAfter(100, () -> {
             street.stage("check");
@@ -51,12 +51,16 @@ final class StationsTests {
             b.same(street.stored("sorting", b.key("minecraft:string")), 17, "string that no barrel wants");
             b.same(street.chest("messages", 13).countItem(net.minecraft.world.item.Items.BREAD), 16, "bread that was asked for by message");
             b.check(street.letters().getLast().equals("16 bread are in the chest"), "the mails: " + street.letters());
+            b.check(street.chest("endless", 8).countItem(net.minecraft.world.item.Items.COBBLESTONE) > 1_000, "the chest does not fill with cobblestone");
+            b.check(street.stored("endless", water) == dev.siliconics.core.storage.Drive.ENDLESS, "the water runs out");
+            b.check(street.stored("endless", b.key("minecraft:stone")) > 0, "the furnace made no stone");
+            b.check(street.powerAndTunnel().equals(List.of("RUNNING", "OPEN", "OPEN")), "the reactor and both ends of the tunnel: " + street.powerAndTunnel());
             String work = String.join(" ", street.atWork());
             b.check(work.matches("(GROWING|RIPE) READY DONE"), "the field, the jump pad and the sensor: " + work);
             street.stage("done");
             // The street makes plants grow fast, which other tests must not see.
             street.run("gamerule random_tick_speed 3");
-            h.getLevel().getEntitiesOfClass(Display.TextDisplay.class, new AABB(-100, -64, -80, 120, 0, 40)).forEach(net.minecraft.world.entity.Entity::discard);
+            h.getLevel().getEntitiesOfClass(Display.TextDisplay.class, new AABB(-110, -64, -90, 180, 0, 60)).forEach(net.minecraft.world.entity.Entity::discard);
             h.succeed();
         });
     }
