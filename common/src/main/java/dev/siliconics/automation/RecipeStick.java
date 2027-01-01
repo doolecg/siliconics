@@ -30,6 +30,8 @@ public final class RecipeStick extends Item {
     public static final String ENDING = ".rci";
     /** Letters in a file name without its ending. */
     static final int LONGEST = 32;
+    /** Ingredients that the tooltip names. More would not fit on a small screen. */
+    private static final int LISTED = 12;
     public static final Reg.Entry<DataComponentType<Recipe>> RECIPE = Reg.component("recipe", CODEC, ByteBufCodecs.fromCodecWithRegistries(CODEC));
     /** The name of the file without its ending, or absent for one named after what it makes. */
     public static final Reg.Entry<DataComponentType<String>> FILE = Reg.component("recipe_file", Codec.string(0, LONGEST), ByteBufCodecs.stringUtf8(LONGEST));
@@ -84,7 +86,8 @@ public final class RecipeStick extends Item {
         if (!(context.registries() instanceof net.minecraft.core.RegistryAccess registries)) return;
         lines.accept((r.fabricated() ? Text.of("recipe_stick.crafting") : Text.of("recipe_stick.processing", r.maker())).copy().withStyle(ChatFormatting.AQUA));
         lines.accept(Text.of("recipe_stick.makes", Text.count(r.result().amount()), Keys.in(registries).name(r.result().key())).copy().withStyle(ChatFormatting.GRAY));
-        r.inputs().forEach(i -> lines.accept(Text.of("recipe_stick.takes", Text.count(i.count()), Keys.in(registries).name(i.options().getFirst())).copy().withStyle(ChatFormatting.DARK_GRAY)));
+        r.inputs().stream().limit(LISTED).forEach(i -> lines.accept(Text.of("recipe_stick.takes", Text.count(i.count()), Keys.in(registries).name(i.options().getFirst())).copy().withStyle(ChatFormatting.DARK_GRAY)));
+        if (r.inputs().size() > LISTED) lines.accept(Text.of("recipe_stick.more", r.inputs().size() - LISTED).copy().withStyle(ChatFormatting.DARK_GRAY));
         lines.accept(Text.of("recipe_stick.wipe").copy().withStyle(ChatFormatting.GRAY));
     }
 }

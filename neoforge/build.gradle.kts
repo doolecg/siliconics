@@ -34,6 +34,7 @@ dependencies {
     compileOnly(libs.curios)
     compileOnly(libs.cc.tweaked.api)
     compileOnly(libs.ae2)
+    compileOnly(libs.pipez)
     // KubeJS carries this library inside its jar; its published metadata names it again from a repository it does not list.
     compileOnly(libs.kubejs) { exclude(group = "com.github.rtyley") }
     compileOnly(libs.pipe.connector)
@@ -55,6 +56,9 @@ dependencies {
         runtimeOnly(libs.nodeworks)
         runtimeOnly(libs.ae2)
         runtimeOnly(libs.guideme)
+        runtimeOnly(libs.sophisticated.storage)
+        runtimeOnly(libs.sophisticated.core)
+        runtimeOnly(libs.pipez)
         runtimeOnly(libs.kotlin.`for`.forge)
         runtimeOnly(libs.pipe.connector)
         runtimeOnly(libs.refined.storage)

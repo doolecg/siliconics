@@ -59,6 +59,8 @@ public final class SiliconicsNeoForge {
                 LoaderCardsTests.register(bus);
                 LoaderWifiTests.register();
                 dev.siliconics.test.AccessMoverTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedstorage")) dev.siliconics.test.SophisticatedStorageTests.register();
+                if (net.neoforged.fml.ModList.get().isLoaded("pipez")) dev.siliconics.test.PipezTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("pipe_connector")) dev.siliconics.test.PipeConnectorTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("refinedstorage")) dev.siliconics.test.RefinedStorageTests.register();
                 if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) dev.siliconics.test.KubeJSTests.register();

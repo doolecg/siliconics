@@ -126,11 +126,7 @@ final class NasScreen extends SyncedScreen<NasMenu> {
         return lines;
     }
 
-    /** Says what an empty bay takes. */
-    @Override protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        super.extractTooltip(g, mouseX, mouseY);
-        if (hoveredSlot != null && hoveredSlot.index < menu.bays && !hoveredSlot.hasItem()) g.setTooltipForNextFrame(font, Text.of("nas.empty_bay"), mouseX, mouseY);
-    }
+    @Override protected List<Component> emptySlot(Slot slot) { return slot.index < menu.bays ? List.of(Text.of("nas.empty_bay")) : List.of(); }
 
     // ------------------------------------------------------------------ what the view says
     private NasMenu.@Nullable BayView bay(int i) { return i < menu.view.size() ? menu.view.get(i) : null; }
