@@ -5,15 +5,17 @@ category: cards
 order: 8
 items: speed_module, efficiency_module, stack_module, fuzzy_module, extra_filter_module, card_holder
 ---
-Each card or machine takes up to four.
+Modules make a card or machine better. Each one takes up to four.
 
 ## In a card
+
+Open the card and click **More** to find the slots.
 
 | Module | What it does |
 |---|---|
 | [Speed](item:speed_module) | Moves more. A world or machine card runs more often |
 | [Stack](item:stack_module) | Moves more |
-| [Fuzzy](item:fuzzy_module) | Matches the kind and ignores damage |
+| [Fuzzy](item:fuzzy_module) | Lets you choose **Kind only**, which ignores damage and names |
 | [Extra Filter](item:extra_filter_module) | Nine more filter slots or recipe sticks |
 | [List or Advanced Filter](page:filters) | A long filter, with tags and mods |
 
@@ -34,6 +36,9 @@ They fit the lithography machine, recovery bench, matter condenser, scanner, rep
 
 {recipe:speed_module}
 {recipe:efficiency_module}
+{recipe:stack_module}
+{recipe:fuzzy_module}
+{recipe:extra_filter_module}
 
 ## Card Holder
 

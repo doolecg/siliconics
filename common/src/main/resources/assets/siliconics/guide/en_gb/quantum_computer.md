@@ -1,28 +1,63 @@
 ---
-title: Quantum computer
+title: Quantum Computer
 icon: quantum_casing
 category: quantum
 order: 2
 items: quantum_casing, quantum_glass, quantum_port
 ---
-A running quantum computer finds the lowest-cost route through your recipes. Every free qubit adds 40 operations a tick to craft jobs, with no limit on the bonus from qubits. It also holds [64 TB quantum drives](page:quantum_drives) and runs [stored worlds](page:pocket_worlds). Running worlds use qubits that would otherwise help with crafting.
+A quantum computer finds the cheapest way to craft, and makes crafting much faster. It also runs [stored worlds](page:pocket_worlds), [pads](page:pads), [jump pads](page:jump_pads), the [Quantum Sensor](page:quantum_sensor) and [tunnels](page:quantum_tunnel).
 
-Build a shell 3 blocks wide, 3 deep and 5 tall around a [cryostat](page:cryostat). It stands in a [clean room](page:clean_room) that is at least 7 blocks tall on the outside.
+{scene:quantum}
 
-- Lay a floor of 3 × 3.
-- Stand the cryostat in the middle of it, with a [Capacitor](item:capacitor) on top.
-- Close in all sides and the top with [Quantum Casing](item:quantum_casing) or [Quantum Glass](item:quantum_glass).
-- Put at least one [Quantum Port](item:quantum_port) anywhere in the shell.
+## Build it
 
-It turns into one machine once it is whole. If it does not, click the shell and it names the block that is missing. Windows appear on all four sides, whatever you used, and each port stays where you put it.
+It stands in a [clean room](page:clean_room) that is at least 7 blocks tall on the outside. The shell is 3 wide, 3 deep and 5 tall.
 
-Data cables and one heavy cable for each side plug into a port. A thin power cable does not fit. Put the QPU and the drives in through the screen, which any part of the shell opens.
+1. Lay a floor of 3 × 3.
+2. Stand a [Cryostat](item:cryostat) in the middle, with a [Capacitor](item:capacitor) on top.
+3. Close in all sides and the top with [Quantum Casing](item:quantum_casing) or [Quantum Glass](item:quantum_glass).
+4. Put at least one [Quantum Port](item:quantum_port) anywhere in the shell.
 
-It only cools inside the clean room and with water as its coolant. It uses two buckets to get cold, then about one every 17 minutes. Click the shell with a water bucket, pipe water into a port, or store it on the network and the tank fills itself.
+Once whole it turns into one machine. If it does not, click the shell, and it names the missing block.
 
-When it is cold it takes 2,000,000 FE from the capacitor in one burst and starts, which doubles the qubits of its QPU. A break in the cooling stops it, and the next start costs the same again.
+## Start it
 
-[Pads](page:pads), [jump pads](page:jump_pads), [Quantum Sensors](page:quantum_sensor) and [Portable Terminals](page:wifi) out of range hold qubits while they work. Point at the qubit count in the screen to see who holds them. Worlds come first, and one qubit always stays free.
+1. Plug a [Heavy Cable](item:heavy_cable) and a data cable into a port. Power Cable does not fit.
+2. Click the shell and put in the [QPU](item:qpu).
+3. Click the shell with water buckets. You can also pipe water into a port, or store it on the network.
+4. Wait about a minute until it is cold. It then starts by itself.
+
+| It needs | Amount |
+|---|---|
+| To cool | 2 buckets of water |
+| To stay cold | 2,000 W, and a bucket about every 17 minutes |
+| To start | 2,000,000 FE at once, from the Capacitor |
+
+If the cooling stops, so does the computer. The next start costs the same again.
+
+## Qubits
+
+A running computer doubles the 128 qubits of its QPU to 256. Point at the count in its screen to see who uses them. Worlds come first, and one qubit always stays free.
+
+| Use | Qubits |
+|---|---|
+| Crafting | Each free one adds 40 work a tick |
+| Stored world | 1 for every 16 blocks of space |
+| [Portable Terminal](page:wifi) out of range | 8 |
+| Jump pad | 16 |
+| Quantum Sensor | 16 for each chunk of range |
+| Quantum Tunnel | 32 for each Receiver |
+
+It has room for four [quantum drives](page:quantum_drives) and four world disks.
+
+## If it does not run
+
+| The screen says | What to do |
+|---|---|
+| Needs a clean room | The room must be at 90 or more |
+| Connect a heavy cable | Plug it into a port |
+| Needs water as coolant | Add water |
+| Charging to start | Wait, or give it more power |
 
 {recipe:quantum_casing}
 {recipe:quantum_glass}

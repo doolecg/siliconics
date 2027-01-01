@@ -172,7 +172,7 @@ public final class Network {
     private long limit(@Nullable NetDevice from, int port, Mount m, int vlan, long want) {
         if (want <= 0 || from == null || from == m.device()) return Math.max(0, want);
         Optional<Path> path = networks.graph().path(from.id, port, m.device().id, m.port(), vlan);
-        return path.isEmpty() ? 0 : held(networks.meter().allow(path.get(), want, now()), want);
+        return path.isEmpty() ? 0 : whole ? want : held(networks.meter().allow(path.get(), want, now()), want);
     }
 
     private long heldAt = -1;
@@ -188,7 +188,7 @@ public final class Network {
 
     private void charge(@Nullable NetDevice from, int port, Mount m, int vlan, long moved) {
         if (from == null || from == m.device()) return;
-        networks.graph().path(from.id, port, m.device().id, m.port(), vlan).ifPresent(p -> networks.meter().use(p, moved, now()));
+        networks.graph().path(from.id, port, m.device().id, m.port(), vlan).ifPresent(p -> networks.meter().use(p, whole ? networks.meter().allow(p, moved, now()) : moved, now()));
     }
 
     /**
@@ -229,6 +229,8 @@ public final class Network {
 
     /** Stores behind one link share what it can carry, so a dry run charges the links too and then takes that back. */
     private long trial(LongSupplier run) {
+        // A store of this network may be another network, which makes a trial of its own. The first one gives everything back.
+        if (networks.meter().trying()) return run.getAsLong();
         networks.meter().beginTrial();
         try { return run.getAsLong(); } finally { networks.meter().endTrial(); }
     }
@@ -264,7 +266,7 @@ public final class Network {
         long can = in ? m.store().insert(key, amount, false) : m.store().extract(key, amount, false);
         if (can <= 0) return 0;
         long items = limit(from, port, m, vlan, (can + unit - 1) / unit);
-        if (from != null && operationsLeft(m) < items) {
+        if (from != null && operationsLeft(m) < items && !whole) {
             items = operationsLeft(m);
             holds++;
         }
@@ -283,6 +285,18 @@ public final class Network {
             this.used.get(m)[1] += used;
         }
         return done;
+    }
+
+    // ------------------------------------------------------------------ all at once
+    private boolean whole;
+    /**
+     * Runs {@link #insert} or {@link #extract} for a block that does not ask again for what it did not get. The ways through the
+     * cables count as ever, but their speed and that of the drives do not: they carry what they can, and the rest goes along.
+     */
+    public long atOnce(LongSupplier move) {
+        boolean was = whole;
+        whole = true;
+        try { return move.getAsLong(); } finally { whole = was; }
     }
 
     // ------------------------------------------------------------------ direct moves

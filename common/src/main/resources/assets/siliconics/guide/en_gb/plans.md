@@ -5,22 +5,38 @@ category: crafting
 order: 4
 items: job_monitor
 ---
-A running [quantum computer](page:quantum_computer) searches for the lowest-cost route through your recipes. Every free qubit also adds 40 operations a tick to running craft jobs, with no limit on the bonus from qubits.
+Order an item at a terminal, and the network shows you a plan first. Nothing is used before you press Start.
 
-Click an item marked Craft in a terminal and pick an amount. If you already have some of it, point at it and press the craft key (middle-click unless you changed it). You get a plan before anything is used.
+1. Click an item marked **Craft** and choose an amount.
+2. If you already have some, point at it and middle-click.
+3. Read the plan and press **Start**.
 
 | Column | What it means |
 |---|---|
 | Available | Already in storage |
 | To craft | Will be made for you |
-| Missing | You need to get more |
+| Missing | You need to get more, or [save a recipe](page:recipe_sticks) for it |
 
-You can start when nothing is missing. Weak hardware slows the job, and so do too few [fabricators](page:fabricators). The plan shows about how long it takes with those you have.
+You can start when nothing is missing. The plan also shows about how long it takes.
 
-The [Job Monitor](item:job_monitor), or the Jobs button in a terminal, shows every running job. You can watch its progress or cancel it. A slow job names the part that is short.
+## Watch it
 
-A job uses 40 operations a tick at full speed. A dual-core computer runs one such job at a time, and more jobs share the speed. Spare CPU time can speed jobs up to eight times. A quantum computer plans at once when the recipe book has at most 256 different results. Larger books are planned in the background.
+The [Job Monitor](item:job_monitor), or the **Jobs** button in a terminal, lists every running job. You can cancel one there.
 
-A circuit or a mould that a recipe gives back after each run is needed only once, however often the recipe runs.
+| The job says | What to do |
+|---|---|
+| There is no fabricator | Join a [Fabricator](page:fabricators) |
+| All fabricators are busy | Build more |
+| Waiting for a machine | Check the machine and its [card](page:machine_card) |
+| Slowed by the CPU or memory | Fit better [parts](page:parts) |
+| Storage is full | Add a drive |
+
+## Speed
+- A job uses 40 CPU work a tick at full speed. A dual-core computer runs one such job, and more jobs share it.
+- Spare CPU time can speed a job up to eight times.
+- A running [quantum computer](page:quantum_computer) finds the route that costs least. Each free qubit adds 40 work a tick.
+- It plans at once if you have recipes for up to 256 different results. Larger books take a moment.
+
+Something that a recipe gives back, such as a mould, is needed only once.
 
 {recipe:job_monitor}

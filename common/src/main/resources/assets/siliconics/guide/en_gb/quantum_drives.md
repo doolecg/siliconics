@@ -5,7 +5,7 @@ category: quantum
 order: 3
 items: quantum_drive, quantum_drive_256, quantum_drive_1p, quantum_drive_4p, quantum_drive_16p
 ---
-The largest drives there are. They never wear out.
+These are the largest drives there are. They never wear out.
 
 | Drive | Items it holds | Items a tick |
 |---|---|---|
@@ -15,9 +15,14 @@ The largest drives there are. They never wear out.
 | [4 PB](item:quantum_drive_4p) | 4,000 million | 8,192 |
 | [16 PB](item:quantum_drive_16p) | 16,000 million | 16,384 |
 
-A [quantum computer](page:quantum_computer) holds four. They work while it is cold, go offline when it warms up and lose nothing.
+- They only work in a [quantum computer](page:quantum_computer), which holds four.
+- They work while it is cold. When it warms up they go offline, and lose nothing.
 
-Each is made from the size below it, in a lithography machine in a [clean room](page:clean_room). It must be empty, so move your items out first.
+## Make one
+
+Use a lithography machine in a [clean room](page:clean_room). Each drive is made from the size below it. The 64 TB is made from a [1 TB Enterprise](item:ssd_enterprise).
+
+The old drive must be empty, so move your items out first.
 
 {recipe:quantum_drive}
 {recipe:quantum_drive_256}
