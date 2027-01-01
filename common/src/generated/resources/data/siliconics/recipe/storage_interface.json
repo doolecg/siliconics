@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ipi",
+    "pnp",
+    "iri"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "p": "siliconics:port_plate",
+    "n": "siliconics:network_chip",
+    "r": "siliconics:rj45_plug"
+  },
+  "result": {
+    "id": "siliconics:storage_interface"
+  }
+}

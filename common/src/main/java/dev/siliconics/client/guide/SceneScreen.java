@@ -102,7 +102,6 @@ final class SceneScreen extends Screen {
             boolean right = mark[0] < width / 2.0 + 1;
             x = (int) Math.clamp(right ? mark[0] + width / 8.0 : mark[0] - width / 8.0 - w, MARGIN, width - MARGIN - w);
             y = (int) Math.clamp(mark[1] - height / 5.0 - h, HEAD + 4, height - FOOT - h - 4);
-            ScenePlayer.pointer(g, mark, right ? x : x + w, y + h - 1);
         }
         g.fill(x, y, x + w, y + h, BOX);
         g.outline(x, y, w, h, Theme.EDGE);

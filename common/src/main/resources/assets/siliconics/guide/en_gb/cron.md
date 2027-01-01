@@ -4,7 +4,7 @@ icon: minecraft:clock
 category: computers
 order: 7
 ---
-The first line of a job says when it runs:
+The first line of a [job](page:tasks) says when it runs:
 
 - `every 5 ticks do`
 - `every 10 seconds do`
@@ -23,4 +23,7 @@ The first line of a job says when it runs:
 
 The title bar shows day and time. Weeks have days 1 to 7, and the sun rises at about 6:00.
 
-If you sleep through a job, it runs once in the morning. A job that still runs is not started twice.
+- A job can run every 5 ticks at most.
+- If you sleep through a job, it runs once in the morning.
+- A job that still runs is not started twice.
+- A job only runs while its computer is on and loaded.

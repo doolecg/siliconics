@@ -49,8 +49,11 @@ public class MachineBlock extends Block implements EntityBlock {
         this.ticks = ticks;
         this.shapes = new VoxelShape[4];
         if (shape != null) for (Direction d : Direction.Plane.HORIZONTAL) shapes[d.get2DDataValue()] = turn(shape, d);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(facing(), Direction.NORTH).setValue(LIT, false));
     }
+
+    /** The property that holds its front. It is asked for while the block is made, so it may only name a constant. */
+    protected EnumProperty<Direction> facing() { return FACING; }
 
     /** Steel casing: pickaxe, quick to break, resists explosions like iron. */
     public static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().strength(2.5f, 6).sound(BlockSoundSets.METAL); }
@@ -79,10 +82,10 @@ public class MachineBlock extends Block implements EntityBlock {
     }
     public record Machine<E extends MachineEntity>(Reg.Entry<MachineBlock> block, Reg.Entry<BlockEntityType<E>> entity) {}
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(facing(), LIT); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
-    @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+    @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(facing(), r.rotate(s.getValue(facing()))); }
+    @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(facing()))); }
     @Override protected VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext context) {
         VoxelShape own = shapes[s.getValue(FACING).get2DDataValue()];
         return own == null ? super.getShape(s, level, pos, context) : own;

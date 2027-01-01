@@ -5,11 +5,19 @@ category: crafting
 order: 3
 items: fabricator, memory_reader
 ---
-A [Fabricator](item:fabricator) on your network makes every crafting recipe installed on the drives, from storage and back into it. Each works on one recipe at a time, so build more for large orders.
+A [Fabricator](item:fabricator) does the crafting for your network. It takes the items from storage and puts the results back.
+
+- It makes every crafting recipe that is installed on the drives.
+- Each one works on one recipe at a time. Build more for large orders.
+- It needs a data cable. It does not use power.
 
 ## Installing recipes
 
-Put up to nine sticks in a [Memory Reader](item:memory_reader) and press Install. You keep the sticks.
+A Pattern Terminal can [save straight to the drives](page:recipe_sticks). For sticks, use a [Memory Reader](item:memory_reader):
+
+1. Join it to your network.
+2. Put in up to nine written sticks.
+3. Press **Install**. You keep the sticks.
 
 | Light | What it means |
 |---|---|
@@ -17,15 +25,15 @@ Put up to nine sticks in a [Memory Reader](item:memory_reader) and press Install
 | Green | Installed |
 | Red | The drives have no room |
 
-The list at the right shows what is installed. Click a cross to remove it.
+The list at the right shows what is installed. Click a cross twice to remove a recipe.
 
 ## One order
 
-Put a stick in the fabricator, set an amount and press Start. Missing parts are made too, if their recipes are known.
+Put a stick in the fabricator, set an amount and press **Start**. Missing parts are made too, if their recipes are known.
 
 ## Speed
 
-A craft takes half a second. Four [Speed Modules](page:modules) make it five times faster, and [graphics cards](page:parts) make many at once.
+A craft takes half a second. Four [Speed Modules](page:modules) make it five times as fast. [Graphics cards](page:parts) make many at once.
 
 {recipe:fabricator}
 {recipe:memory_reader}

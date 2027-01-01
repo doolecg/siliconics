@@ -159,6 +159,8 @@ public final class PortPlate extends CablePart implements MenuProvider {
         device.changed();
         // A machine card opens the plate to what the machine pushes out.
         Platform.GET.facesChanged(level(), cable.getBlockPos());
+        // So does what a plate on the other side offers this one.
+        Platform.GET.facesChanged(level(), target());
         for (CardRun r : runs) r.due = 0;
         device.wake(1);
     }
@@ -240,7 +242,7 @@ public final class PortPlate extends CablePart implements MenuProvider {
     // ------------------------------------------------------------------ storage for the pipes of other mods
     @Override public Faces.@Nullable Access access(boolean fluid) {
         CardKind kind = fluid ? CardKind.FLUID : CardKind.ITEM;
-        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS)) return new PlateAccess(this, kind, false);
+        for (CardRun r : runs) if (r.is(kind, Mode.ACCESS)) return new PlateAccess(this, kind, false, false);
         return null;
     }
 

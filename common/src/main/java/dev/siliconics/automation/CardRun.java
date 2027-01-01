@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -535,11 +536,11 @@ final class CardRun {
     private final Held told = new Held(), back = new Held();
 
     /** What pipes have been promised and not yet taken or put, for all cards of a network. */
-    private static final class Held {
+    static final class Held {
         final Map<ResKey, Long> in = new HashMap<>(), out = new HashMap<>();
         Map<ResKey, Long> of(boolean put) { return put ? in : out; }
     }
-    private static Held held(Network network) { return network.memo(Held.class, n -> new Held()); }
+    static Held held(Network network) { return network.memo(Held.class, n -> new Held()); }
 
     private boolean ownerMay(Right right) { return device().networks().allows(plate.cable.owner(), device().id(), right); }
 
@@ -562,11 +563,15 @@ final class CardRun {
         return Math.max(0, each - used - held);
     }
 
-    /** @param ours for another mod's storage network, see {@link dev.siliconics.platform.Faces.Access#own} */
-    List<ResKey> offered(boolean ours) {
+    /**
+     * @param ours for another mod's storage network, see {@link dev.siliconics.platform.Faces.Access#own}
+     * @param whole for all of a set at once, see {@link dev.siliconics.platform.Faces.Access#whole}
+     */
+    List<ResKey> offered(boolean ours, boolean whole) {
         Network network = serves(Right.TAKE);
         if (network == null) return List.of();
         if (ours) return network.kinds().stream().filter(key -> passes(key) && network.ownCount(key) > 0).toList();
+        if (whole) return network.kinds().stream().filter(key -> passes(key) && network.count(key) > 0).toList();
         if (offeredAt != network.now()) {
             offeredAt = network.now();
             Set<ResKey> samples = samples();
@@ -602,13 +607,15 @@ final class CardRun {
         });
     }
 
-    long can(ResKey key, long amount, boolean in, boolean ours) {
+    long can(ResKey key, long amount, boolean in, boolean ours, boolean whole) {
         Network network = serves(in ? Right.INSERT : Right.TAKE);
         if (network == null || amount <= 0 || !passes(key)) return 0;
         long promised = held(network).of(in).getOrDefault(key, 0L);
         int vlan = settings().vlan();
-        long can = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false, ours)
+        LongSupplier ask = () -> PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, promised + amount, false, ours)
                 : network.extract(device(), port(), vlan, key, promised + amount, false, ours));
+        if (whole) return Math.clamp(network.atOnce(ask) - promised, 0, amount);
+        long can = ask.getAsLong();
         long free = Math.max(0, Math.min(Math.min(amount, can - promised), allowance(network)));
         long sure = Math.min(amount, told.of(in).getOrDefault(key, 0L) + back.of(in).getOrDefault(key, 0L) - promised);
         if (sure > free) {
@@ -624,13 +631,16 @@ final class CardRun {
     void hold(ResKey key, long amount, boolean in) {
         held = Math.max(0, held + amount);
         Network network = device().network();
-        if (network != null) held(network).of(in).compute(key, (k, had) -> {
+        if (network != null) hold(network, key, amount, in);
+    }
+    static void hold(Network network, ResKey key, long amount, boolean in) {
+        held(network).of(in).compute(key, (k, had) -> {
             long now = (had == null ? 0 : had) + amount;
             return now <= 0 ? null : now;
         });
     }
 
-    void move(ResKey key, long amount, boolean in, boolean ours) {
+    void move(ResKey key, long amount, boolean in, boolean ours, boolean whole) {
         hold(key, -amount, in);
         Network network = device().network();
         if (network == null) {
@@ -638,14 +648,15 @@ final class CardRun {
             return;
         }
         allowance(network);
-        used += amount;
+        if (!whole) used += amount;
         long returned = Math.min(amount, back.of(in).getOrDefault(key, 0L));
         back.of(in).merge(key, -returned, Long::sum);
         told.of(in).computeIfPresent(key, (k, n) -> Math.max(0, n - (amount - returned)));
         back.of(!in).merge(key, amount, Long::sum);
         int vlan = settings().vlan();
-        long done = PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true, ours)
+        LongSupplier run = () -> PlateStore.closed(plate, () -> in ? network.insert(device(), port(), vlan, key, amount, true, ours)
                 : network.extract(device(), port(), vlan, key, amount, true, ours));
+        long done = whole ? network.atOnce(run) : run.getAsLong();
         // The pipe has acted on the promise, so the rest moves whatever the links carry: it was counted when it was held.
         if (done < amount) {
             long rest = amount - done;

@@ -144,7 +144,7 @@ Any mod's FE will power it.
 | Applied Energistics 2 | All versions | Each network can use the other as storage |
 | Refined Storage | 1.12.2, 1.20.1, 1.21.1, 26.1.2 | Each network can use the other as storage |
 | Mekanism | 1.12.2, 1.20.1, 1.21.1 | Chemicals in our tanks, cards and orders |
-| GregTech CEu Modern | 1.20.1 (7.4.1), 1.21.1 (8, test build) | Circuit Module, Stocking Bus and Stocking Hatch |
+| GregTech CEu Modern | 1.20.1 (7.4.1), 1.21.1 (7.0.2) | Circuit Module, Stocking Bus and Stocking Hatch |
 | Create | 1.20.1, 1.21.1 | Stock Links and Packagers use your storage |
 | Sophisticated Storage | 1.20.1 to 26.4.1 | Cards fill and empty its barrels and chests |
 | JEI | All versions | Our recipes, and a button that fills in a recipe |

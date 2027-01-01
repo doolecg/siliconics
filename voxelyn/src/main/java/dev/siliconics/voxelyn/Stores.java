@@ -2,9 +2,11 @@ package dev.siliconics.voxelyn;
 
 import dev.siliconics.Keys;
 import dev.siliconics.Reg;
+import dev.siliconics.cable.CableEntity;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.platform.ResourcePort;
 import dev.siliconics.wifi.Wifi;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.LinkedHashMap;
@@ -14,6 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.server.level.ServerLevel;
@@ -63,7 +66,7 @@ final class Stores {
         Faces.Intake in = intake(be, side);
         if (in != null) return new IntakeItems(in, keys(be));
         Faces.Access access = access(be, side, false);
-        if (access != null) return new AccessItems(access, keys(be));
+        if (access != null) return new AccessItems(fed(be, side) ? access.whole() : access, keys(be));
         Container c = be instanceof Faces.Items f ? f.itemsAt(side) : null;
         return c == null ? null : c instanceof WorldlyContainer w ? Transfer.wrap(w, side) : Transfer.wrap(c);
     }
@@ -74,7 +77,7 @@ final class Stores {
         Faces.Intake in = intake(be, side);
         if (in != null) return new IntakeFluids(in, keys(be));
         Faces.Access access = access(be, side, true);
-        return access == null ? null : new AccessFluids(access, keys(be));
+        return access == null ? null : new AccessFluids(fed(be, side) ? access.whole() : access, keys(be));
     }
 
     private static @Nullable EnergyStorage energy(BlockEntity be, @Nullable Direction side) {
@@ -85,6 +88,12 @@ final class Stores {
 
     private static boolean server(BlockEntity be) { return be.getLevel() != null && !be.getLevel().isClientSide(); }
     private static Keys keys(BlockEntity be) { return Keys.in(be.getLevel().registryAccess()); }
+    /** Whether a plate with a machine card looks at this side. It puts in all of a recipe at once or nothing, so a card with a speed would never let a large one through. */
+    private static boolean fed(BlockEntity be, @Nullable Direction side) {
+        if (side == null) return false;
+        BlockPos at = be.getBlockPos().relative(side);
+        return be.getLevel().isLoaded(at) && be.getLevel().getBlockEntity(at) instanceof CableEntity c && c.intakeAt(side.getOpposite()) != null;
+    }
     private static Faces.@Nullable Intake intake(BlockEntity be, @Nullable Direction side) { return be instanceof Faces.Intakes i && server(be) ? i.intakeAt(side) : null; }
     private static Faces.@Nullable Access access(BlockEntity be, @Nullable Direction side, boolean fluid) { return be instanceof Faces.Accesses a && server(be) ? a.accessAt(side, fluid) : null; }
 
@@ -252,6 +261,9 @@ final class Stores {
         @Override public FluidStack drain(FluidStack fluid, boolean simulate) { return FluidStack.empty(); }
         @Override public FluidStack drain(long max, boolean simulate) { return FluidStack.empty(); }
     }
+
+    /** The way in for our own plates, if what this was made for has one. */
+    static @Nullable ResourcePort port(Object storage) { return storage instanceof Offered o ? o.access.port() : null; }
 
     /** One slot for each thing on offer and an empty one at the end to put into. */
     private abstract static class Offered extends Held {

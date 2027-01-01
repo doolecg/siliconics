@@ -3,6 +3,7 @@ package dev.siliconics.neoforge;
 import dev.siliconics.Keys;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.platform.Faces;
+import dev.siliconics.platform.ResourcePort;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,9 @@ final class AccessHandler<T extends Resource> extends SnapshotJournal<Map<ResKey
             return patch == null ? FluidResource.EMPTY : FluidResource.of(fluid, patch);
         }, FluidResource.EMPTY);
     }
+
+    /** The way in for our own plates, if what this was made for has one. */
+    static @Nullable ResourcePort port(ResourceHandler<?> handler) { return handler instanceof AccessHandler<?> a ? a.access.port() : null; }
 
     @Override protected Map<ResKey, Long> createSnapshot() { return pending; }
     @Override protected void revertToSnapshot(Map<ResKey, Long> snapshot) {

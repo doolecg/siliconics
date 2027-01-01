@@ -245,13 +245,13 @@ public final class VoxelynPlatform implements Platform {
             @Override public @Nullable ResourcePort items() {
                 if (gone()) return null;
                 ItemStorage now = items.find(side);
-                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : new Ports.Items(now, level.registryAccess()); }
+                if (now != lastItems) { lastItems = now; itemPort = now == null ? null : Stores.port(now) instanceof ResourcePort own ? own : new Ports.Items(now, level.registryAccess()); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 FluidStorage now = fluids.find(side);
-                if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : new Ports.Fluids(now, level.registryAccess()); }
+                if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : Stores.port(now) instanceof ResourcePort own ? own : new Ports.Fluids(now, level.registryAccess()); }
                 return fluidPort;
             }
             @Override public @Nullable EnergyPort energy() {

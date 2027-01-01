@@ -82,11 +82,12 @@ public final class CraftRunner {
                 for (boolean progress = true; progress && sent < runs;) {
                     progress = false;
                     List<Maker> turn = List.copyOf(rank);
-                    long left = runs - sent, each = left / turn.size(), over = left % turn.size();
                     for (int i = 0; i < turn.size(); i++) {
                         Maker m = turn.get(i);
-                        long share = each + (i < over ? 1 : 0);
-                        if (share <= 0) continue;
+                        // What one of them does not take goes on to the next, or the last run would wait for a card that only takes results.
+                        int others = turn.size() - i;
+                        long share = (runs - sent + others - 1) / others;
+                        if (share <= 0) break;
                         long got = m.send(n, recipe, share);
                         if (got <= 0) continue;
                         sent += got;
