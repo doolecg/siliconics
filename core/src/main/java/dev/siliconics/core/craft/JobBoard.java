@@ -22,6 +22,13 @@ public final class JobBoard {
     /** Whether a job waits for a machine to finish some of this. A cancelled job only takes in what comes back, so it does not hold machines up. */
     public boolean awaits(ResKey key) { return jobs.stream().anyMatch(j -> !j.isCancelled() && j.due().containsKey(key)); }
 
+    /** Call when something came back from a machine and went to storage by another way than through a job. Cancelled jobs wait for that much less. */
+    public void stored(ResKey key, long amount) {
+        for (Job job : jobs) if (amount > 0) amount -= job.stored(key, amount);
+    }
+
+    public void remove(Job job) { jobs.remove(job); }
+
     public List<Job> jobs() { return Collections.unmodifiableList(jobs); }
 
     /**

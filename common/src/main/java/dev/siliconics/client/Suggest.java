@@ -1,5 +1,6 @@
 package dev.siliconics.client;
 
+import dev.siliconics.platform.Platform;
 import net.minecraft.client.Minecraft;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.UnknownItem;
@@ -21,6 +22,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -139,7 +141,7 @@ public final class Suggest {
     /** Flowing water is no fluid of its own to a player. */
     private static Stream<Entry> fluids() {
         return BuiltInRegistries.FLUID.stream().filter(f -> f.defaultFluidState().isSource())
-                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), picture(ResKey.fluid(BuiltInRegistries.FLUID.getKey(f).toString())), f.defaultFluidState().createLegacyBlock().getBlock().getName()));
+                .map(f -> new Entry(shorter(BuiltInRegistries.FLUID.getKey(f)), picture(ResKey.fluid(BuiltInRegistries.FLUID.getKey(f).toString())), Platform.GET.fluidName(f, DataComponentPatch.EMPTY)));
     }
 
     private static ItemStack picture(ResKey fluid) { return Keys.in(Minecraft.getInstance().level.registryAccess()).shown(fluid); }

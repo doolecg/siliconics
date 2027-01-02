@@ -238,6 +238,8 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
             for (QuantumPort p : whole.ports()) p.core = this;
             whole.capacitor().core(this);
             Frame.show(level, getBlockPos(), true);
+            // The lamps that had come on with the cold before this was loaded or changed.
+            if (Glow.of(getBlockState()) == Glow.OFF) for (int step = 0; step < rising; step++) Frame.light(level, getBlockPos(), step, Glow.ON);
             chill();
             if (built && age > GRACE) Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
         }
@@ -280,7 +282,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         if (frame != null) free(frame);
         frame = null;
         started = powered = clean = pumping = false;
-        total = offering = calculating = 0;
+        total = offering = calculating = rising = 0;
         loans.clear();
         worlds.stop(level);
         keep(level, false);
@@ -375,7 +377,9 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         // Until the whole shell is loaded nothing is known about it, so everything stays as it is.
         if (frame == null && fault == null) return;
         boolean holding = holding();
-        if (!holding && temperature >= WARM && offering == 0) { started = false; total = 0; loans.clear(); worlds.tick(level, false, 0, null, null); keep(level, false); return; }
+        // Lamps and the pump still have to go off after the last thing was taken out.
+        boolean still = !powered && !pumping && rising == 0 && !sweep.busy() && Glow.of(getBlockState()) == Glow.OFF;
+        if (still && !holding && temperature >= WARM && offering == 0) { started = false; total = 0; loans.clear(); worlds.tick(level, false, 0, null, null); keep(level, false); return; }
         powered = frame != null && holding && draw();
         clean = CleanRooms.cleanRoom(level, getBlockPos(), getBlockPos().above()) != null;
 

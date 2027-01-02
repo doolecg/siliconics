@@ -23,9 +23,18 @@ public final class HandlerPort<T extends Resource> implements ResourcePort {
     private final Function<T, @Nullable ResKey> toKey;
     private final Function<ResKey, @Nullable T> fromKey;
 
+    /** Blocks of many parts, such as a vault, hand out one handler at each part. */
+    private record Same(Object handler) {
+        @Override public boolean equals(Object o) { return o instanceof Same s && s.handler == handler; }
+        @Override public int hashCode() { return System.identityHashCode(handler); }
+    }
+    private final Same source;
+
     private HandlerPort(ResourceHandler<T> handler, Function<T, @Nullable ResKey> toKey, Function<ResKey, @Nullable T> fromKey) {
         this.handler = handler; this.toKey = toKey; this.fromKey = fromKey;
+        source = new Same(handler);
     }
+    @Override public Object source() { return source; }
 
     public static HandlerPort<ItemResource> items(ResourceHandler<ItemResource> handler, RegistryAccess registries) {
         Keys keys = Keys.in(registries);

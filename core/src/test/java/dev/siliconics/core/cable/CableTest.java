@@ -219,5 +219,42 @@ class CableTest {
         assertEquals(0, looks[0], "an end that is shut in needs no search");
         assertTrue(RouteFinder.find(ORIGIN, new Cell(40, 0, 10), 1_000, c -> c.y() >= 0, c -> false, count).isPresent());
         assertTrue(looks[0] < 20_000, "looked " + looks[0] + " times");
+        // Told that there are no cables, it need not look for a way along one.
+        looks[0] = 0;
+        assertTrue(RouteFinder.find(ORIGIN, new Cell(40, 0, 10), 1_000, c -> c.y() >= 0, c -> false, count, List.of()).isPresent());
+        assertTrue(looks[0] < 2_500, "looked " + looks[0] + " times with all cables known");
+    }
+
+    /** Knowing where the cables lie makes the search shorter. It may not make the way any worse, nor miss one. */
+    @Test void knownCablesGiveAsGoodAWay() {
+        var random = new java.util.Random(5);
+        for (int world = 0; world < 25; world++) {
+            var solid = new java.util.HashSet<Cell>();
+            var cables = new java.util.LinkedHashSet<Cell>();
+            for (int i = 0; i < 90; i++) solid.add(new Cell(random.nextInt(24), random.nextInt(3), random.nextInt(16)));
+            for (int i = 0; i < world / 5 * 2; i++) {
+                int y = random.nextInt(3), z = random.nextInt(16);
+                for (int x = random.nextInt(12), end = x + 12; x < end; x++) cables.add(new Cell(x, y, z));
+            }
+            solid.removeAll(cables);
+            Cell from = new Cell(-1, 0, random.nextInt(16)), to = new Cell(24, random.nextInt(3), random.nextInt(16));
+            java.util.function.Predicate<Cell> open = c -> c.y() >= 0 && !solid.contains(c);
+            java.util.function.Predicate<Cell> touches = c -> java.util.Arrays.stream(Side.ALL).anyMatch(s -> !open.test(c.step(s)));
+            var before = RouteFinder.find(from, to, 80, open, cables::contains, touches).orElseThrow();
+            var now = RouteFinder.find(from, to, 80, open, cables::contains, touches, cables).orElseThrow();
+            assertEquals(to, now.getLast());
+            assertEquals(now.size(), new java.util.HashSet<>(now).size());
+            for (int i = 1; i < now.size(); i++) assertTrue(open.test(now.get(i)) && now.get(i - 1).toward(now.get(i)) != null);
+            int worst = cost(before, cables::contains, touches);
+            assertTrue(cost(now, cables::contains, touches) <= worst, "world " + world + ": " + cost(now, cables::contains, touches) + " where " + worst + " would do");
+        }
+    }
+    private static int cost(List<Cell> way, java.util.function.Predicate<Cell> cable, java.util.function.Predicate<Cell> touches) {
+        int cost = 0;
+        for (int i = 1; i < way.size(); i++) {
+            cost += cable.test(way.get(i)) ? 2 : touches.test(way.get(i)) ? 10 : 12;
+            if (i > 1 && way.get(i - 2).toward(way.get(i - 1)) != way.get(i - 1).toward(way.get(i))) cost++;
+        }
+        return cost;
     }
 }

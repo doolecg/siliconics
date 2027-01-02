@@ -244,14 +244,14 @@ public final class NeoForgePlatform implements Platform {
             @Override public @Nullable ResourcePort items() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
-                var now = items.getCapability();
+                var now = StandIn.through(items.getCapability());
                 if (now != lastItems) { lastItems = now; itemPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess()); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
-                var now = fluids.getCapability();
+                var now = StandIn.through(fluids.getCapability());
                 if (now != lastFluids) { lastFluids = now; fluidPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
                 return fluidPort;
             }
@@ -263,4 +263,5 @@ public final class NeoForgePlatform implements Platform {
             }
         };
     }
+    @Override public Component fluidName(Fluid fluid, DataComponentPatch data) { return new FluidStack(fluid.builtInRegistryHolder(), 1, data).getHoverName(); }
 }

@@ -28,7 +28,7 @@ public final class CraftCodecs {
             Codec.LONG.fieldOf("runs").forGetter(Job.Saved::totalRuns), GraphCodecs.AMOUNTS.optionalFieldOf("held", Map.of()).forGetter(Job.Saved::held),
             GraphCodecs.AMOUNTS.optionalFieldOf("due", Map.of()).forGetter(Job.Saved::due), Codec.DOUBLE.optionalFieldOf("operations", 0.0).forGetter(Job.Saved::operations),
             Codec.BOOL.optionalFieldOf("cancelled", false).forGetter(Job.Saved::cancelled),
-            Codec.LONG.optionalFieldOf("home", 0L).forGetter(Job.Saved::home)).apply(i, Job.Saved::new));
+            Codec.LONG.optionalFieldOf("home", 0L).forGetter(Job.Saved::home), Codec.LONG.optionalFieldOf("origin", 0L).forGetter(Job.Saved::origin)).apply(i, Job.Saved::new));
     static final Codec<JobBoard> BOARD = Saves.list(JOB).xmap(
             l -> { JobBoard b = new JobBoard(); l.forEach(s -> b.add(Job.load(s))); return b; }, b -> b.jobs().stream().map(Job::save).toList());
 }

@@ -6,6 +6,7 @@ import dev.siliconics.Config;
 import dev.siliconics.Hooks;
 import dev.siliconics.Saves;
 import dev.siliconics.Siliconics;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.core.net.Device;
 import dev.siliconics.core.net.LinkMeter;
 import dev.siliconics.core.net.NetGraph;
@@ -18,6 +19,7 @@ import dev.siliconics.core.craft.Job;
 import dev.siliconics.core.craft.JobBoard;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -56,13 +58,14 @@ public final class Networks extends Saves.Data {
                 Codec.STRING.optionalFieldOf("name", "").forGetter(Entry::name), UUIDUtil.CODEC.fieldOf("owner").forGetter(Entry::owner)).apply(i, Entry::new));
     }
 
-    private record Saved(long nextDevice, int nextRun, List<Entry> entries, List<RunInfo> runs, NetGraph.Snapshot graph, Map<Long, Access> access, Map<Long, JobBoard> jobs) {}
+    private record Saved(long nextDevice, int nextRun, List<Entry> entries, List<RunInfo> runs, NetGraph.Snapshot graph, Map<Long, Access> access, Map<Long, JobBoard> jobs, Map<UUID, JobBoard> waiting) {}
     private static final Codec<Networks> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
             Codec.LONG.fieldOf("next_device").forGetter(Saved::nextDevice), Codec.INT.fieldOf("next_run").forGetter(Saved::nextRun),
             Saves.list(Entry.CODEC).fieldOf("devices").forGetter(Saved::entries), Saves.list(RunInfo.CODEC).fieldOf("runs").forGetter(Saved::runs),
             GraphCodecs.SNAPSHOT.fieldOf("graph").forGetter(Saved::graph),
             Codec.unboundedMap(GraphCodecs.ID, GraphCodecs.ACCESS).optionalFieldOf("access", Map.of()).forGetter(Saved::access),
-            Codec.unboundedMap(GraphCodecs.ID, CraftCodecs.BOARD).optionalFieldOf("jobs", Map.of()).forGetter(Saved::jobs)
+            Codec.unboundedMap(GraphCodecs.ID, CraftCodecs.BOARD).optionalFieldOf("jobs", Map.of()).forGetter(Saved::jobs),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, CraftCodecs.BOARD).optionalFieldOf("waiting", Map.of()).forGetter(Saved::waiting)
     ).apply(i, Saved::new)).xmap(Networks::new, Networks::toSave);
     private static final Saves.File<Networks> FILE = Saves.file("networks", Networks::new, CODEC);
 
@@ -75,6 +78,8 @@ public final class Networks extends Saves.Data {
     private final Map<Integer, RunInfo> runs = new HashMap<>();
     private final Map<Long, Access> access = new HashMap<>();
     private final Map<Long, JobBoard> jobs = new HashMap<>();
+    /** What is left of orders whose whole network was taken away and cannot drop, such as fluids. By the owner, until they place a device again. */
+    private final Map<UUID, JobBoard> waiting = new HashMap<>();
     private final NetGraph graph;
 
     private final Map<Long, NetDevice> live = new HashMap<>();
@@ -100,6 +105,7 @@ public final class Networks extends Saves.Data {
         s.runs.forEach(r -> runs.put(r.id(), r));
         access.putAll(s.access);
         jobs.putAll(s.jobs);
+        waiting.putAll(s.waiting);
         // Nothing is loaded yet. Each device comes up again as its chunk loads.
         graph = NetGraph.fromSnapshot(s.graph);
         graph.limitFibre(this::acceptsFibre);
@@ -109,7 +115,8 @@ public final class Networks extends Saves.Data {
 
     private Saved toSave() {
         jobs.values().removeIf(b -> b.jobs().isEmpty());
-        return new Saved(nextDevice, nextRun, List.copyOf(entries.values()), List.copyOf(runs.values()), graph.snapshot(), Map.copyOf(access), Map.copyOf(jobs));
+        waiting.values().removeIf(b -> b.jobs().isEmpty());
+        return new Saved(nextDevice, nextRun, List.copyOf(entries.values()), List.copyOf(runs.values()), graph.snapshot(), Map.copyOf(access), Map.copyOf(jobs), Map.copyOf(waiting));
     }
 
     public static void register() {
@@ -217,6 +224,12 @@ public final class Networks extends Saves.Data {
         power.changed();
         d.attached();
         watch.changed(this, d);
+        // Only a device that is new takes them, not one that comes back with its chunk.
+        JobBoard kept = known == null ? waiting.remove(entries.get(d.id).owner) : null;
+        if (kept != null) {
+            jobs(d.id).takeAll(kept);
+            setDirty();
+        }
     }
 
     /** Whether a device has gone from a place that can be looked at: the block was moved, not copied. */
@@ -260,7 +273,13 @@ public final class Networks extends Saves.Data {
         for (NetDevice d : going) {
             if (d.id == 0 || !ids.containsAll(graph.networkOf(d.id))) continue;
             JobBoard board = jobs.remove(graph.networkId(d.id));
-            if (board != null) for (Job job : List.copyOf(board.jobs())) craft().abandon(d.network, job, d.level(), d.pos());
+            if (board == null) continue;
+            UUID owner = entries.get(d.id).owner;
+            for (Job job : List.copyOf(board.jobs())) {
+                Job rest = craft().abandon(d.network, job, d.level(), d.pos());
+                if (rest != null) waiting.computeIfAbsent(owner, k -> new JobBoard()).add(rest);
+            }
+            setDirty();
         }
     }
 
@@ -286,7 +305,10 @@ public final class Networks extends Saves.Data {
             if (rights != null) access.putIfAbsent(next, rights);
             if (board != null) jobs.computeIfAbsent(next, k -> new JobBoard()).takeAll(board);
         });
-        for (long id : before) if (id != d.id) touched(id);
+        List<Long> rest = before.stream().filter(id -> id != d.id).sorted().toList();
+        // A job whose computer is gone stays in the part that it was listed under.
+        if (!rest.isEmpty()) sendHome(rest.getFirst());
+        for (long id : rest) touched(id);
         power.changed();
         setDirty();
         watch.removed(this, d.id);
@@ -338,7 +360,10 @@ public final class Networks extends Saves.Data {
     public void bridgeSpeed(int id, NetDevice a, double gb) { graph.setBridgeSpeed(id, gb); touched(a.id); }
     public void unbridge(int id, NetDevice... ends) {
         for (NetDevice d : ends) touched(d.id);
+        NetGraph.Bridge bridge = graph.bridge(id);
+        long network = bridge == null ? 0 : graph.networkId(bridge.a());
         graph.removeBridge(id);
+        sendHome(network);
         for (NetDevice d : ends) touched(d.id);
     }
 
@@ -421,7 +446,40 @@ public final class Networks extends Saves.Data {
         long now = graph.networkId(old);
         if (now == old) return;
         JobBoard board = jobs.remove(old);
-        if (board != null) jobs.computeIfAbsent(now, k -> new JobBoard()).takeAll(board);
+        if (board == null) return;
+        // One from before origins were noted.
+        for (Job job : board.jobs()) if (job.origin() == 0) job.origin(computerNear(old));
+        jobs.computeIfAbsent(now, k -> new JobBoard()).takeAll(board);
+    }
+
+    /** The computer that the orders given at a device belong to: the nearest one that works, or 0. */
+    long computerNear(long device) {
+        return graph.networkOf(device).stream().map(live::get).filter(d -> d != null && d.compute().operations() > 0)
+                .min(Comparator.<NetDevice>comparingInt(d -> graph.path(device, d.id).map(p -> p.hops().size()).orElse(Integer.MAX_VALUE)).thenComparingLong(d -> d.id))
+                .map(d -> d.id).orElse(0L);
+    }
+
+    /** Whether this part of the world has a machine for what a job still waits for. */
+    private boolean works(long device, Job job) {
+        Set<ResKey> wanted = job.fromMachines();
+        return graph.networkOf(device).stream().map(live::get).anyMatch(d -> d instanceof CraftRunner.Bench && job.needsWorkers()
+                || d instanceof CraftRunner.Maker m && !wanted.isEmpty() && m.known().stream().anyMatch(r -> !r.fabricated() && (wanted.contains(r.result().key()) || r.extras().stream().anyMatch(e -> wanted.contains(e.key())))));
+    }
+
+    /**
+     * Networks came apart. Each job goes on where its computer is, or it would be lost to the base that ordered it. One whose
+     * machines are all in the part that it is listed under stays there, as their results come back there. So does one whose
+     * computer is left alone, which may be on its way out of a rack.
+     */
+    private void sendHome(long network) {
+        JobBoard board = jobs.get(network);
+        if (board == null) return;
+        for (Job job : List.copyOf(board.jobs())) {
+            if (job.origin() == 0 || graph.device(job.origin()) == null || graph.networkId(job.origin()) == network) continue;
+            if (graph.networkOf(job.origin()).size() == 1 || works(network, job) && !works(job.origin(), job)) continue;
+            board.remove(job);
+            jobs(job.origin()).add(job);
+        }
     }
 
     /**
@@ -449,6 +507,7 @@ public final class Networks extends Saves.Data {
         }
         mergeFrom(apart);
         mergeFrom(other);
+        sendHome(graph.networkId(far));
         RunInfo next = info.withPlugs(info.plugs().stream().map(p -> p.device() == from ? new RunInfo.Plug(to.device(), p.cell(), p.side()) : p).toList());
         runs.put(run, next);
         touched(from);
@@ -480,7 +539,9 @@ public final class Networks extends Saves.Data {
         RunInfo info = runs.get(run);
         if (info == null) return;
         touched(device);
+        long network = graph.networkId(device);
         graph.removeTap(device);
+        sendHome(network);
         runs.put(run, info.withPlugs(info.plugs().stream().filter(p -> p.device() != device).toList()));
         touched(device);
         touched(info.plugs().getFirst().device());
@@ -503,7 +564,8 @@ public final class Networks extends Saves.Data {
         RunInfo info = runs.remove(run);
         Run joined = graph.run(run);
         if (joined != null) {
-            Access rights = access.get(graph.networkId(joined.a().device()));
+            long network = graph.networkId(joined.a().device());
+            Access rights = access.get(network);
             for (PortRef p : List.of(joined.a(), joined.b())) touched(p.device());
             joined.taps().forEach(this::touched);
             graph.removeRun(run);
@@ -513,6 +575,7 @@ public final class Networks extends Saves.Data {
                 if (rights != null) access.putIfAbsent(graph.networkId(p.device()), rights);
             }
             joined.taps().forEach(this::touched);
+            sendHome(network);
         }
         power.changed();
         setDirty();

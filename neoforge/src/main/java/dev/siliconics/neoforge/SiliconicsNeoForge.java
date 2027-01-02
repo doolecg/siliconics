@@ -12,6 +12,8 @@ import dev.siliconics.quantum.MatterCost;
 import dev.siliconics.test.LoaderCardsTests;
 import dev.siliconics.test.LoaderWifiTests;
 import dev.siliconics.test.SharedGameTests;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.TestData;
@@ -143,11 +145,10 @@ public final class SiliconicsNeoForge {
     }
 
     private static void gameTests(RegisterGameTestsEvent e) {
-        var environment = e.registerEnvironment(Siliconics.id("default"));
-        // Tests of one environment run side by side in one world, so a test that must be alone gets its own.
-        var alone = e.registerEnvironment(Siliconics.id("alone"));
+        // Tests of one environment run side by side in one world, so a test that must be alone gets another.
+        var environments = Stream.of("default", "alone", "quiet").collect(Collectors.toMap(name -> name, name -> e.registerEnvironment(Siliconics.id(name))));
         for (SharedGameTests.Test t : SharedGameTests.all()) {
-            e.registerTest(t.id(), new FunctionGameTestInstance(t.function(), new TestData<>(t.alone() ? alone : environment, Siliconics.id(t.structure()), t.ticks(), 0, true)));
+            e.registerTest(t.id(), new FunctionGameTestInstance(t.function(), new TestData<>(environments.get(t.environment()), Siliconics.id(t.structure()), t.ticks(), 0, true)));
         }
     }
 }
