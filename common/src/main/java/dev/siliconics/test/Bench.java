@@ -40,6 +40,8 @@ import org.jspecify.annotations.Nullable;
 final class Bench {
     final GameTestHelper h;
     final ServerPlayer player;
+    /** Everything the server sends to the player ends up here. */
+    final EmbeddedChannel channel;
     /** What the player was last told above the hotbar. */
     private Component told = Component.empty();
 
@@ -62,6 +64,12 @@ final class Bench {
         void after(int ticks, Runnable step) { steps.computeIfAbsent(h.getTick() + Math.max(1, ticks), k -> new ArrayList<>()).add(step); }
     }
 
+    /** Everything a player carries. */
+    static List<ItemStack> held(ServerPlayer player) {
+        var bag = player.getInventory();
+        return java.util.stream.IntStream.range(0, bag.getContainerSize()).mapToObj(bag::getItem).toList();
+    }
+
     Bench(GameTestHelper h) {
         this.h = h;
         // The mock player of the game is always in creative mode, and some tests need survival.
@@ -71,7 +79,7 @@ final class Bench {
             @Override public void sendOverlayMessage(Component message) { told = message; super.sendOverlayMessage(message); }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        channel = new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.CREATIVE);

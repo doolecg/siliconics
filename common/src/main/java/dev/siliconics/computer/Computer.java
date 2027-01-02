@@ -69,6 +69,8 @@ public class Computer extends NetDevice implements Slots {
     private long lastWork;
     private int hum, broken = -1;
     private boolean spinning;
+    /** Whether the block has shown how this is since it loaded. It may have been saved while it ran, and have no power now. */
+    private boolean looked, loading;
     /** What was in the slots that cannot be changed while the computer runs, at the last look. Null until the first. */
     private Item @Nullable [] seated;
     /** The kind of slot whose part was pulled out of the running computer, or empty. */
@@ -258,10 +260,12 @@ public class Computer extends NetDevice implements Slots {
         check();
         changed();
         boolean disks = hardDrives();
-        if (disks != spinning) { spinning = disks; look.run(); }
+        if (disks != spinning) { spinning = disks; show(); }
         List<Boolean> now = filled();
-        if (!now.equals(shown)) { shown = now; look.run(); }
+        if (!now.equals(shown)) { shown = now; show(); }
     }
+    /** Shows a change. While it loads nobody knows yet whether there is power, and what was saved while it ran would be heard to go off and on again. */
+    private void show() { if (!loading || wants() <= 0) look.run(); }
 
     @Override public void simulationChanged() {
         List<PartSpec> all = new ArrayList<>();
@@ -370,7 +374,10 @@ public class Computer extends NetDevice implements Slots {
         // In a dip it stays on, so that the network is not built again, but it gets no work done on power it did not have.
         boolean held = holds(watts, this.watts > 0);
         if (watts > 0 || !held) this.watts = watts;
+        boolean first = !looked, was = running;
+        looked = true;
         if (this.watts > 0 != running) check();
+        if (first && was == running) look.run();
     }
     @Override public Compute compute() {
         if (!running) return Compute.NONE;
@@ -429,7 +436,10 @@ public class Computer extends NetDevice implements Slots {
             Sounds.driveFailed(level(), pos());
             dev.siliconics.api.Fire.driveFailed(this);
         }
+        // The lamp of a server in a rack shows a fault.
+        boolean other = failed != broken;
         broken = failed;
+        if (other) look.run();
         int step = Hums.step(hum, load);
         if (step != hum) { hum = step; look.run(); }
         host.setChanged();
@@ -437,7 +447,9 @@ public class Computer extends NetDevice implements Slots {
 
     @Override public void attached() {
         moveOldJobs();
+        loading = true;
         refit();
+        loading = false;
     }
 
     /** What a cable tester or tooltip reports as held, in KB. */
