@@ -71,6 +71,7 @@ final class PocketTests {
         SharedGameTests.add("worldTakesOrders", 1_500, PocketTests::worldTakesOrders);
         SharedGameTests.add("urgentWorldComesFirst", 800, PocketTests::urgentWorldComesFirst);
         SharedGameTests.add("portWorksOnItsPad", 200, PocketTests::portWorksOnItsPad);
+        SharedGameTests.add("portTakesALargeRecipe", 200, PocketTests::portTakesALargeRecipe);
         SharedGameTests.add("portGivesEnergy", 200, PocketTests::portGivesEnergy);
         SharedGameTests.add("worldGivesEnergy", 400, PocketTests::worldGivesEnergy);
         SharedGameTests.add("oreDiskFillsPad", 700, PocketTests::oreDiskFillsPad);
@@ -605,6 +606,26 @@ final class PocketTests {
                 b.same(b.entity(barrel, ChestBlockEntity.class).countItem(Items.DIRT), 5, "dirt left alone");
                 h.succeed();
             });
+        });
+    }
+
+    /** One run of a recipe may take more of a thing than a port holds at a time. */
+    private static void portTakesALargeRecipe(GameTestHelper h) {
+        Bench b = new Bench(h);
+        BlockPos at = new BlockPos(6, 2, 4), chest = at.above();
+        Computer host = b.computer(HOST, "ssd");
+        h.setBlock(chest, Blocks.CHEST);
+        port(b, at, Direction.UP, PortMode.INPUT, "press");
+        lay(b, CableType.CAT5E, b.point(HOST, Direction.EAST), on(b, at, Direction.UP));
+        h.runAfterDelay(20, () -> {
+            Network n = b.network(host);
+            n.insert(null, 0, b.key("minecraft:cobblestone"), 300, true);
+            b.check(RecipeFiles.save(n, h.getLevel().registryAccess(), CardsTests.stick(b, "minecraft:diamond", 1, false, "press", List.of(), "minecraft:cobblestone", 100)), "the recipe was not saved");
+            CardsTests.start(b, n, b.key("minecraft:diamond"), 2);
+        });
+        h.runAfterDelay(100, () -> {
+            b.same(b.entity(chest, ChestBlockEntity.class).countItem(Items.COBBLESTONE), 200, "cobblestone in the chest");
+            h.succeed();
         });
     }
 

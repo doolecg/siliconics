@@ -33,6 +33,12 @@ final class Ports {
         @Override public long extract(long amount, boolean commit) { return amount <= 0 ? 0 : storage.extract(amount, !commit); }
     }
 
+    /** Blocks of many parts, such as a vault, hand out one storage at each part. */
+    private record Same(Object storage) {
+        @Override public boolean equals(Object o) { return o instanceof Same s && s.storage == storage; }
+        @Override public int hashCode() { return System.identityHashCode(storage); }
+    }
+
     /** Slots or tanks of another block. Each kind of thing moves completely or not at all, even if the other block misbehaves. */
     private abstract static class Slots implements ResourcePort {
         abstract int size();
@@ -94,7 +100,10 @@ final class Ports {
         private final ItemStorage storage;
         private final Keys keys;
 
-        Items(ItemStorage storage, RegistryAccess registries) { this.storage = storage; keys = Keys.in(registries); }
+        private final Same source;
+
+        Items(ItemStorage storage, RegistryAccess registries) { this.storage = storage; keys = Keys.in(registries); source = new Same(storage); }
+        @Override public Object source() { return source; }
 
         @Override int size() { return storage.size(); }
         @Override @Nullable ResKey key(int slot) { return keys.of(storage.get(slot)); }
@@ -130,7 +139,10 @@ final class Ports {
         private final FluidStorage storage;
         private final Keys keys;
 
-        Fluids(FluidStorage storage, RegistryAccess registries) { this.storage = storage; keys = Keys.in(registries); }
+        private final Same source;
+
+        Fluids(FluidStorage storage, RegistryAccess registries) { this.storage = storage; keys = Keys.in(registries); source = new Same(storage); }
+        @Override public Object source() { return source; }
 
         private FluidStack fluid(ResKey key, long amount) { return Stores.fluid(keys, key, amount); }
 

@@ -294,10 +294,10 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
     /** Takes a part off. Its device leaves the network. */
     public void remove(CablePart part, boolean careful, boolean drop) {
         if (!(level instanceof ServerLevel server) || parts.get(part.side) != part) return;
-        List<ItemStack> drops = drop ? part.drops(careful) : part.contents();
         parts.remove(part.side);
+        // Before its things are counted, as orders that end with it take theirs out of it first.
         Networks.of(server.getServer()).remove(part.device());
-        for (ItemStack s : drops) Block.popResource(server, getBlockPos(), s);
+        for (ItemStack s : drop ? part.drops(careful) : part.contents()) Block.popResource(server, getBlockPos(), s);
         if (bare()) vanish(); else lookChanged();
     }
 
@@ -315,8 +315,8 @@ public final class CableEntity extends BlockEntity implements DeviceHost, BoxSou
         for (Strand s : cut) n.cut(s.run(), server, pos, true);
         apart.forEach(n::remove);
         for (CablePart p : off) {
-            for (ItemStack s : p.drops(false)) Block.popResource(server, pos, s);
             n.remove(p.device());
+            for (ItemStack s : p.drops(false)) Block.popResource(server, pos, s);
         }
         if (conduit) Block.popResource(server, pos, new ItemStack(Cables.CONDUIT.get()));
         dropFrame(server, pos);

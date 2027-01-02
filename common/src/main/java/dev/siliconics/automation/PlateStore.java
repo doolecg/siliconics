@@ -5,11 +5,15 @@ import dev.siliconics.core.storage.Store;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.ResourcePort;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -30,6 +34,11 @@ final class PlateStore implements Store {
     /** What was read last, and how it stood then. While neither changes there is nothing new to read. */
     private @Nullable ResourcePort seen;
     private long seenVersion = -1;
+    /** What this card was last noted as the reader of. */
+    private @Nullable Object readSource, readPlace;
+    /** The blocks that the controller read leads to, as last noted, and where that controller is. */
+    private List<Place> leading = List.of();
+    private @Nullable Place leadsFrom;
 
     PlateStore(CardRun card, PortPlate plate, Supplier<@Nullable ResourcePort> port, long opsPerTick) {
         this.card = card;
@@ -60,22 +69,69 @@ final class PlateStore implements Store {
         return closedNetwork != null && port.get() instanceof ResourcePort to && to.source() instanceof InterfacePort.Behind s && s.network() == closedNetwork.id;
     }
 
-    /** Which card reads each of the networks of other mods, for all cards of one of ours. */
-    private static final class Readers { final Map<Object, PlateStore> by = new HashMap<>(); }
+    /** Which card reads each block and each network of another mod, for all cards of one of ours. */
+    private static final class Readers {
+        final Map<Object, PlateStore> by = new HashMap<>();
+        /** The card that reads the controller which leads to a block. */
+        final Map<Place, PlateStore> led = new HashMap<>();
+    }
+    private record Place(GlobalPos at, @Nullable CardKind kind) {}
 
-    /** The block, unless it leads to a network that another card of ours reads already. */
+    /**
+     * The block, unless another card of ours reads the same things already: through a link, at another part of it, in the same network,
+     * or by way of a controller that leads to it.
+     */
     private @Nullable ResourcePort at() {
         ResourcePort now = port.get();
-        Object source = now == null ? null : now.source();
-        Network network = source == null ? null : plate.device().network();
+        Network network = now == null ? null : plate.device().network();
         if (network == null) return now;
         Map<Object, PlateStore> readers = network.memo(Readers.class, n -> new Readers()).by;
-        PlateStore reader = readers.get(source);
-        if (reader == this) return now;
-        ResourcePort theirs = reader == null ? null : reader.port.get();
-        if (theirs != null && source.equals(theirs.source())) return null;
-        readers.put(source, this);
+        Object source = now.source();
+        Place place = place();
+        if (taken(readers, place) || taken(readers, source) || led(network, place)) return null;
+        reads(readers, place, source);
         return now;
+    }
+
+    private @Nullable Place place() { return card.seen() instanceof GlobalPos at ? new Place(at, card.kind()) : null; }
+
+    private boolean taken(Map<Object, PlateStore> readers, @Nullable Object what) {
+        PlateStore reader = what == null ? null : readers.get(what);
+        if (reader == null || reader == this) return false;
+        ResourcePort theirs = reader.port.get();
+        return theirs != null && (what.equals(theirs.source()) || what.equals(reader.place()));
+    }
+
+    /** Whether a card that still offers a controller to this network reaches this block through it. The controller always wins. */
+    private boolean led(Network network, @Nullable Place place) {
+        PlateStore reader = place == null ? null : network.memo(Readers.class, n -> new Readers()).led.get(place);
+        return reader != null && reader != this && reader.card.offers(reader, network, card)
+                && reader.port.get() != null && reader.leadsFrom != null && reader.leadsFrom.equals(reader.place());
+    }
+
+    /** Notes what the block just read leads to. Only with a look at all it holds, as a controller can have many blocks. */
+    private void lead(boolean reading) {
+        Network network = plate.device().network();
+        if (network == null) return;
+        Map<Place, PlateStore> led = network.memo(Readers.class, n -> new Readers()).led;
+        for (Place p : leading) led.remove(p, this);
+        leading = List.of();
+        leadsFrom = reading ? place() : null;
+        if (leadsFrom == null) return;
+        ServerLevel level = plate.level().getServer().getLevel(leadsFrom.at().dimension());
+        if (level == null) return;
+        leading = Controllers.leads(level, leadsFrom.at().pos()).stream().filter(p -> !p.equals(leadsFrom.at().pos()))
+                .map(p -> new Place(GlobalPos.of(level.dimension(), p), leadsFrom.kind())).toList();
+        for (Place p : leading) led.put(p, this);
+    }
+
+    private void reads(Map<Object, PlateStore> readers, @Nullable Place place, @Nullable Object source) {
+        if (!Objects.equals(source, readSource) && readSource != null) readers.remove(readSource, this);
+        if (!Objects.equals(place, readPlace) && readPlace != null) readers.remove(readPlace, this);
+        if (place != null) readers.put(place, this);
+        if (source != null) readers.put(source, this);
+        readPlace = place;
+        readSource = source;
     }
 
     @Override public long insert(ResKey key, long amount, boolean commit) {
@@ -118,6 +174,7 @@ final class PlateStore implements Store {
         seenVersion = at == null ? -1 : at.version();
         if (at != null) at.each((key, n) -> out.merge(key, n, Long::sum));
         knownForeign = at != null && at.foreign();
+        lead(at != null);
         return out;
     }
 

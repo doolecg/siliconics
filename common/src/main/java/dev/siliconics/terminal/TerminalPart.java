@@ -25,6 +25,7 @@ public final class TerminalPart extends CablePart {
     }
 
     private void lit(boolean on) {
+        if (lit == on) return;
         lit = on;
         sync();
     }

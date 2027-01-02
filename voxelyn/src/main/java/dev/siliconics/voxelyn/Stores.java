@@ -386,6 +386,10 @@ final class Stores {
         }
     }
 
+    /** The far storage itself, or what was given if it is the block's own. Plates look through a link, as the block behind it may be one that they know. */
+    static @Nullable ItemStorage through(@Nullable ItemStorage storage) { return storage instanceof FarItems f ? f.far.get() : storage; }
+    static @Nullable FluidStorage through(@Nullable FluidStorage storage) { return storage instanceof FarFluids f ? f.far.get() : storage; }
+
     private record FarEnergy(Far<EnergyStorage> far) implements EnergyStorage {
         static @Nullable EnergyStorage of(Faces.Proxy proxy, @Nullable Direction side) {
             Far<EnergyStorage> far = new Far<>(TransferLookups.ENERGY_STORAGE, proxy, side);

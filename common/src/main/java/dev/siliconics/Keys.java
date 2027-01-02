@@ -3,12 +3,12 @@ package dev.siliconics;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import dev.siliconics.core.ResKey;
+import dev.siliconics.platform.Platform;
 import dev.siliconics.terminal.Ghost;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
@@ -30,21 +30,26 @@ import org.jspecify.annotations.Nullable;
 /** Turns items and fluids into network keys and back. Both ways are cached, because cards and terminals ask all the time. */
 public final class Keys {
     private static final int CACHE = 8_192;
-    private static final Map<RegistryAccess, Keys> BY_REGISTRIES = new WeakHashMap<>();
+    /**
+     * One for the server and one for the client, and room for a change from one world to the next. What is kept here holds on to
+     * the world's registries, so without a limit every world that was opened would stay in memory until the game closes.
+     */
+    private static final int WORLDS = 4;
+    private static final Map<RegistryAccess, Keys> BY_REGISTRIES = lru(WORLDS);
 
     private record Patched(Object type, DataComponentPatch patch) {}
 
     private final DynamicOps<Tag> ops;
     private final Map<Object, ResKey> plain = new IdentityHashMap<>();
-    private final Map<Patched, ResKey> patched = lru();
-    private final Map<ResKey, ItemStack> stacks = lru();
-    private final Map<ResKey, DataComponentPatch> patches = lru();
+    private final Map<Patched, ResKey> patched = lru(CACHE);
+    private final Map<ResKey, ItemStack> stacks = lru(CACHE);
+    private final Map<ResKey, DataComponentPatch> patches = lru(CACHE);
 
     private Keys(RegistryAccess registries) { ops = registries.createSerializationContext(NbtOps.INSTANCE); }
 
-    private static <K, V> Map<K, V> lru() {
-        return new LinkedHashMap<>(256, 0.75f, true) {
-            @Override protected boolean removeEldestEntry(Map.Entry<K, V> eldest) { return size() > CACHE; }
+    private static <K, V> Map<K, V> lru(int most) {
+        return new LinkedHashMap<>(16, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<K, V> eldest) { return size() > most; }
         };
     }
 
@@ -187,7 +192,10 @@ public final class Keys {
 
     public Component name(ResKey key) {
         Fluid fluid = fluid(key);
-        if (fluid != null) return fluid.defaultFluidState().createLegacyBlock().getBlock().getName();
+        if (fluid != null) {
+            DataComponentPatch data = patch(key);
+            return Platform.GET.fluidName(fluid, data == null ? DataComponentPatch.EMPTY : data);
+        }
         ItemStack stack = stack(key, 1);
         return stack.isEmpty() ? Component.literal(key.id()) : stack.getHoverName();
     }

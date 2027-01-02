@@ -66,13 +66,20 @@ public final class Packets {
         else handler.accept(unpack(registries, message.data()));
     }
 
+    /** The game throws a plain RuntimeException for a number that is too long. */
+    private static boolean unreadable(RuntimeException e) {
+        return e instanceof IndexOutOfBoundsException || e instanceof IllegalArgumentException || e instanceof DecoderException || e instanceof NbtException || e instanceof ReportedNbtException
+                || e.getClass() == RuntimeException.class;
+    }
+
     /** Runs on the server thread. A player can send anything, so a message that cannot be read is dropped rather than crashing the server. */
     public static void receive(ToServer message, ServerPlayer from) {
         var handler = SERVER.get(message.channel());
         if (handler == null) return;
         try {
             handler.accept(from, unpack(from.registryAccess(), message.data()));
-        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException | NbtException | ReportedNbtException e) {
+        } catch (RuntimeException e) {
+            if (!unreadable(e)) throw e;
             Siliconics.LOG.warn("Ignored a malformed {} message from {}: {}", message.channel(), from.getScoreboardName(), e.toString());
         }
     }

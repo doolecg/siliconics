@@ -34,7 +34,7 @@ public final class VoxelynTests implements GameTestInitializer {
         Map<Identifier, Consumer<GameTestHelper>> bodies = new HashMap<>();
         for (Reg.Entry<?> e : Reg.entries()) if (e.registry.equals(Registries.TEST_FUNCTION)) bodies.put(e.id, (Consumer<GameTestHelper>) e.create());
         for (SharedGameTests.Test t : SharedGameTests.all()) {
-            tests.test(t.id().getPath(), o -> o.structure(t.structure()).maxTicks(t.ticks()).environment(Siliconics.id(t.alone() ? "alone" : "default")), bodies.get(t.id()));
+            tests.test(t.id().getPath(), o -> o.structure(t.structure()).maxTicks(t.ticks()).environment(Siliconics.id(t.environment())), bodies.get(t.id()));
         }
     }
 }

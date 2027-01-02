@@ -5,6 +5,7 @@ import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Saves;
 import dev.siliconics.Siliconics;
+import dev.siliconics.core.ResAmount;
 import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.network.GraphCodecs;
@@ -20,12 +21,19 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
 
@@ -36,8 +44,28 @@ final class SaveTests {
     static void register() {
         SharedGameTests.add("unknownNamesAreLeftOut", 20, SaveTests::unknownNamesAreLeftOut);
         SharedGameTests.add("unreadableFileIsKept", 20, SaveTests::unreadableFileIsKept);
+        SharedGameTests.add("waitingOrdersAreSaved", 20, SaveTests::waitingOrdersAreSaved);
         SharedGameTests.add("olderSaveIsBroughtUpToDate", 20, SaveTests::olderSaveIsBroughtUpToDate);
         if (!Platform.GET.swapsSavedData()) SharedGameTests.add("cutOffFileComesBack", 20, SaveTests::cutOffFileComesBack);
+        SharedGameTests.add("oldWorldsAreLetGo", 20, SaveTests::oldWorldsAreLetGo);
+    }
+
+    /** What the mod remembers of items belongs to one world, and would hold on to all of it after the player has left. */
+    private static void oldWorldsAreLetGo(GameTestHelper h) {
+        List<java.lang.ref.WeakReference<RegistryAccess>> worlds = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            RegistryAccess world = new RegistryAccess.ImmutableRegistryAccess(h.getLevel().registryAccess().registries()).freeze();
+            // Not a name: the game itself keeps the last few hundred names it has saved, and with them the world.
+            ItemStack used = new ItemStack(Items.PAPER);
+            used.set(DataComponents.REPAIR_COST, i + 1);
+            h.assertTrue(dev.siliconics.Keys.in(world).of(used) != null, "no key");
+            worlds.add(new java.lang.ref.WeakReference<>(world));
+        }
+        h.succeedWhen(() -> {
+            System.gc();
+            long left = worlds.stream().filter(w -> w.get() != null).count();
+            h.assertTrue(left <= 4, left + " of 12 worlds are still in memory");
+        });
     }
 
     /** A file of two formats: the first called its text "words". */
@@ -121,6 +149,33 @@ final class SaveTests {
             b.check(note.rights.equals(List.of(Right.TAKE, Right.CRAFT)), "rights are " + note.rights);
             b.check(Files.exists(file.resolveSibling("test_note.dat.broken")), "no copy was kept of a file that lost an entry");
         });
+    }
+
+    private static void waitingOrdersAreSaved(GameTestHelper h) {
+        run(h, b -> {
+            Map<ResKey, Long> water = Map.of(ResKey.fluid("minecraft:water"), 3_000L);
+            String owner = UUID.randomUUID().toString(), empty = "next_device:5L,next_run:1,devices:[],runs:[],graph:{devices:[],runs:[]}";
+            String job = "{want:" + GraphCodecs.AMOUNT.encodeStart(NbtOps.INSTANCE, new ResAmount(b.key("minecraft:stone"), 1)).getOrThrow()
+                    + ",left:[],runs:0L,held:" + GraphCodecs.AMOUNTS.encodeStart(NbtOps.INSTANCE, water).getOrThrow() + ",cancelled:1b}";
+            CompoundTag kept = resave(h, b, "waiting", empty + ",waiting:{\"" + owner + "\":[" + job + "]}");
+            ListTag jobs = kept.getCompoundOrEmpty("waiting").getListOrEmpty(owner);
+            b.same(jobs.size(), 1, "waiting orders after saving");
+            b.check(GraphCodecs.AMOUNTS.parse(NbtOps.INSTANCE, jobs.getCompoundOrEmpty(0).get("held")).getOrThrow().equals(water), "saved as " + jobs);
+            // From before anything could wait.
+            b.check(!resave(h, b, "no_waiting", empty).contains("waiting"), "nothing waits, but something was saved");
+        });
+    }
+
+    /** Reads a file of the networks with this body, saves it again and returns the body of what was saved. */
+    private static CompoundTag resave(GameTestHelper h, Bench b, String name, String body) throws IOException {
+        Path folder = folder(h, name), file = folder.resolve(Siliconics.ID + "_networks.dat");
+        write(file, "{format:1,game:" + game() + ",body:{" + body + "}}");
+        SavedDataStorage files = storage(h, folder);
+        Networks networks = Networks.saved(files);
+        b.check(!networks.refused(), "the file was refused");
+        networks.setDirty();
+        files.saveAndJoin();
+        return data(file).getCompoundOrEmpty("body");
     }
 
     private static void unreadableFileIsKept(GameTestHelper h) {
