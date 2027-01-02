@@ -301,14 +301,14 @@ public final class ForgePlatform implements Platform {
             @Override public @Nullable ResourcePort items() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) { ResourcePort all = l.items(); if (all != null) return all; }
-                var now = items.get();
+                var now = StandIn.through(items.get());
                 if (now != lastItems) { lastItems = now; itemPort = now == null ? null : (Object) AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess(), spill); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) { ResourcePort all = l.fluids(); if (all != null) return all; }
-                var now = fluids.get();
+                var now = StandIn.through(fluids.get());
                 if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : (Object) AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
                 // One that is a whole network has the chemicals in it.
                 return chemicals == null || fluidPort != null && fluidPort.foreign() ? fluidPort : withChemicals();
@@ -378,4 +378,5 @@ public final class ForgePlatform implements Platform {
             }
         };
     }
+    @Override public Component fluidName(Fluid fluid, DataComponentPatch data) { return new FluidStack(fluid, 1, data.tag()).getDisplayName(); }
 }

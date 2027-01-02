@@ -249,12 +249,24 @@ public final class CraftRunner {
     }
 
     /** Takes the ingredients out of the network and starts. Returns null and changes nothing if something has gone since the plan was made. */
-    public @Nullable Job start(Network n, Plan plan) {
+    public @Nullable Job start(Network n, Plan plan) { return start(n, plan, n.id); }
+
+    /** @param from the device that the order is given at */
+    public @Nullable Job start(Network n, Plan plan, long from) {
         if (!plan.canStart()) return null;
         for (var e : plan.used().entrySet()) if (n.extract(null, 0, e.getKey(), e.getValue(), false) < e.getValue()) return null;
         Map<ResKey, Long> held = new HashMap<>();
         plan.used().forEach((k, amount) -> held.put(k, n.extract(null, 0, k, amount, true)));
+        // A block of another mod may give less than it said. What did come out goes back, and the plan is made again.
+        if (plan.used().entrySet().stream().anyMatch(e -> held.get(e.getKey()) < e.getValue())) {
+            held.forEach((key, amount) -> {
+                long back = n.insert(null, 0, key, amount, true);
+                if (back < amount) Siliconics.LOG.error("{} of {} found no room in network {} after an order that could not start", amount - back, key, n.id);
+            });
+            return null;
+        }
         Job job = new Job(plan, held);
+        job.origin(networks.computerNear(from));
         n.jobs().add(job);
         networks.setDirty();
         dev.siliconics.api.Fire.jobStarted(n, job);
@@ -283,18 +295,25 @@ public final class CraftRunner {
         networks.setDirty();
     }
 
-    /** Ends a job that no machine can carry on. What it holds goes back to storage, and to the ground where that has no room. */
-    void abandon(@Nullable Network n, Job job, ServerLevel level, BlockPos pos) {
+    /**
+     * Ends a job that no machine can carry on. What it holds goes back to storage, and to the ground where that has no room.
+     * What cannot lie on the ground, such as a fluid, comes back as a cancelled job that still holds it, or null.
+     */
+    @Nullable Job abandon(@Nullable Network n, Job job, ServerLevel level, BlockPos pos) {
         ordered.remove(job);
         if (n != null) cancel(n, job);
         Keys keys = Keys.in(level.registryAccess());
         // As it would be saved, which counts what a fabricator has on its bed.
-        job.save().held().forEach((key, amount) -> {
-            if (key.kind() != ResKey.Kind.ITEM) return;
-            ItemStack one = keys.stack(key, 1);
-            for (long left = one.isEmpty() ? 0 : amount; left > 0; left -= one.getMaxStackSize())
+        Job.Saved was = job.save();
+        Map<ResKey, Long> rest = new HashMap<>();
+        was.held().forEach((key, amount) -> {
+            ItemStack one = key.kind() == ResKey.Kind.ITEM ? keys.stack(key, 1) : ItemStack.EMPTY;
+            // An item of a mod that was taken out cannot lie on the ground either.
+            if (one.isEmpty()) rest.put(key, amount);
+            else for (long left = amount; left > 0; left -= one.getMaxStackSize())
                 Block.popResource(level, pos, one.copyWithCount((int) Math.min(left, one.getMaxStackSize())));
         });
+        return rest.isEmpty() ? null : Job.load(new Job.Saved(was.want(), List.of(), was.totalRuns(), rest, Map.of(), 0, true, 0, 0));
     }
 
     void advance(Network n) {

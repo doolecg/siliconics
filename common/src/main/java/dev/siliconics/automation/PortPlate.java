@@ -198,7 +198,8 @@ public final class PortPlate extends CablePart implements MenuProvider {
     }
     boolean stopped(CardRun r) { return (broken & 1L << r.slot) != 0; }
 
-    Platform.Neighbour neighbour(CardSettings settings) { return neighbour(settings.side().orElse(direction().getOpposite())); }
+    Direction side(CardSettings settings) { return settings.side().orElse(direction().getOpposite()); }
+    Platform.Neighbour neighbour(CardSettings settings) { return neighbour(side(settings)); }
 
     /** The redstone signal around the plate and its block, leaving out what cables give, so that loops cannot hold themselves. */
     int inputSignal() {
@@ -288,7 +289,10 @@ public final class PortPlate extends CablePart implements MenuProvider {
     /** Stores what no job waits for. */
     private void emptyTray(Network network) {
         for (ResKey key : List.copyOf(tray.keySet())) {
-            if (!network.jobs().awaits(key)) leave(key, network.insert(device, 0, key, tray.get(key), true));
+            if (network.jobs().awaits(key)) continue;
+            long in = network.insert(device, 0, key, tray.get(key), true);
+            network.jobs().stored(key, in);
+            leave(key, in);
         }
     }
     private List<ItemStack> trayItems(ItemStack plate) {

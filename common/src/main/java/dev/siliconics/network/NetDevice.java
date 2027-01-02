@@ -44,6 +44,9 @@ public abstract class NetDevice {
     double power;
     /** Watts it gets this tick. Only the power grid uses this. */
     double got;
+    int plans;
+    /** When it last had energy to give. Only the power grid uses this. */
+    long gave = Long.MIN_VALUE / 2;
     private String name = "";
     /** Translation key of the error that stopped this device, or null. Whether the log has said so already. */
     private @Nullable String crash;

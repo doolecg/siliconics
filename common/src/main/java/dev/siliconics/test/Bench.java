@@ -39,6 +39,8 @@ import org.jspecify.annotations.Nullable;
 final class Bench {
     final GameTestHelper h;
     final ServerPlayer player;
+    /** Everything the server sends to the player ends up here. */
+    final EmbeddedChannel channel;
     /** What the player was last told above the hotbar. */
     private Component told = Component.empty();
 
@@ -76,7 +78,7 @@ final class Bench {
             @Override public void displayClientMessage(Component message, boolean overlay) { if (overlay) told = message; super.displayClientMessage(message, overlay); }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        channel = new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
         server.getPlayerList().placeNewPlayer(connection, player);
         player.setGameMode(GameType.CREATIVE);

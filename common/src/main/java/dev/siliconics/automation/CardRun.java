@@ -17,6 +17,7 @@ import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Network;
 import dev.siliconics.platform.EnergyPort;
 import dev.siliconics.platform.MachineSettings;
+import dev.siliconics.platform.Faces;
 import dev.siliconics.platform.Platform;
 import dev.siliconics.platform.ResourcePort;
 import java.util.ArrayList;
@@ -105,15 +106,21 @@ final class CardRun {
     /** The port whose cable this card keeps to. */
     int port() { return PortPlate.port(slot / PortPlate.CARDS); }
     /** The block this card works on. */
-    GlobalPos at() {
-        BlockPos at = plate.target();
+    GlobalPos at() { return block(plate.level(), plate.target()); }
+    /** The block whose things this card sees, which is another one where a link stands in for it. Null while that cannot be reached. */
+    @Nullable GlobalPos seen() {
+        if (!plate.level().isLoaded(plate.target()) || !(plate.level().getBlockEntity(plate.target()) instanceof Faces.Proxy link)) return at();
+        Faces.Target far = link.proxyAt(plate.side(settings()));
+        return far == null ? null : block(far.level(), far.pos());
+    }
+    private static GlobalPos block(ServerLevel level, BlockPos at) {
         // Both halves of a double chest show all of it, so they count as one block.
-        BlockState state = plate.level().isLoaded(at) ? plate.level().getBlockState(at) : null;
+        BlockState state = level.isLoaded(at) ? level.getBlockState(at) : null;
         if (state != null && state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             BlockPos other = at.relative(ChestBlock.getConnectedDirection(state));
             if (other.compareTo(at) < 0) at = other;
         }
-        return GlobalPos.of(plate.level().dimension(), at);
+        return GlobalPos.of(level.dimension(), at);
     }
     private @Nullable CardRule rule;
     private CardRule rule() {
@@ -513,6 +520,12 @@ final class CardRun {
             store = new PlateStore(this, plate, () -> port(plate.neighbour(settings())), Automation.ITEMS_MOST.get());
         }
         out.add(new Mount(plate.device(), store, settings().priority(), settings().take(), this::passes, settings().vlan(), port(), false));
+    }
+
+    /** Whether this card still offers all of that store to the cables that another card keeps to. One with a filter does not, and what it leaves out is for other cards. */
+    boolean offers(PlateStore offered, Network network, CardRun other) {
+        return store == offered && of == card() && plate.device().network() == network && settings().mode() == Mode.STORE
+                && (settings().vlan() == 0 || settings().vlan() == other.settings().vlan()) && rule().open() && may() && !plate.stopped(this);
     }
 
     private boolean rescan(Network network) {
@@ -1113,7 +1126,10 @@ final class CardRun {
             if (left[0] <= 0) break;
             left[0] -= PlateStore.closed(plate, () -> port.take(done, left[0], (key, n, commit) -> {
                 long in = network.insert(device(), port(), 0, key, n, commit);
-                if (commit) returned(key, in);
+                if (commit) {
+                    network.jobs().stored(key, in);
+                    returned(key, in);
+                }
                 return in;
             }));
         }

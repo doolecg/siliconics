@@ -805,14 +805,14 @@ public final class TerminalMenu extends SyncedMenu {
             Sounds.tell(p, Sounds.BOOP);
             return;
         }
-        Job job = n.networks.craft().start(n, plan);
+        NetDevice at = access.device();
+        Job job = n.networks.craft().start(n, plan, at == null ? n.id : at.id());
         if (job == null) {
             Sounds.tell(p, Sounds.BOOP);
             stockChanged = true;
             replan(n);
         } else {
             Sounds.tell(p, Sounds.BEEP);
-            NetDevice at = access.device();
             if (at != null) n.networks.craft().ordered(job, p, at.level(), at.pos());
             plan = null;
             stockChanged = false;

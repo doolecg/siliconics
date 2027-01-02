@@ -78,6 +78,7 @@ public final class SharedGameTests {
         RackTests.register();
         WifiTests.register();
         PolishTests.register();
+        LooksTests.register();
         PracticeTests.register();
         StationsTests.register();
         EnergyTests.register();
@@ -88,6 +89,7 @@ public final class SharedGameTests {
         PadTests.register();
         SensorTests.register();
         ApiTests.register();
+        PlayTests.register();
     }
 
     public static void add(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, false); }

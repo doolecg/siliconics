@@ -30,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -141,6 +142,10 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         pose.popPose();
     }
 
+    // What is drawn in a whole quantum computer reaches up through its cooling tower, and it is as large as the other large models.
+    private static boolean formed(BlockEntity entity) { return entity.getBlockState().hasProperty(ShellBlocks.FORMED) && entity.getBlockState().getValue(ShellBlocks.FORMED); }
+    @Override public boolean shouldRenderOffScreen(E entity) { return formed(entity); }
+    @Override public int getViewDistance() { return kind == Kind.CRYOSTAT ? 256 : BlockEntityRenderer.super.getViewDistance(); }
     private static void renderLithography(PoseStack pose, MultiBufferSource out, int light, float t, boolean active) {
         float hx = active ? 8.0f + 2.6f * (float) Math.sin(t * 0.14f) : 8.0f;
         float hz = active ? 8.0f + 1.8f * (float) Math.cos(t * 0.09f) : 8.0f;

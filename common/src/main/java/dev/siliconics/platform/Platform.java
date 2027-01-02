@@ -1,5 +1,9 @@
 package dev.siliconics.platform;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import dev.siliconics.core.ResKey;
@@ -133,6 +137,13 @@ public interface Platform {
 
     /** Keeps the game from asking whether this world is safe to open. It asks once for every world with a dimension from a mod. */
     void trust(MinecraftServer server);
+
+    /** What a fluid is called. Not every one can lie in the world, so its block may say nothing. */
+    default Component fluidName(Fluid fluid, DataComponentPatch data) {
+        Block block = fluid.defaultFluidState().createLegacyBlock().getBlock();
+        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
+        return block == Blocks.AIR ? Component.translatableWithFallback(id.toLanguageKey("block"), id.toString()) : block.getName();
+    }
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

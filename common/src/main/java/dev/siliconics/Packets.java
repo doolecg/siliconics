@@ -3,6 +3,8 @@ package dev.siliconics;
 import dev.siliconics.platform.Platform;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -65,13 +67,21 @@ public final class Packets {
         else handler.accept(unpack(registries, message.data()));
     }
 
+    /** The game throws a plain RuntimeException for a number that is too long, and this version wraps a tag that cannot be read as if it were writing it. */
+    private static boolean unreadable(RuntimeException e) {
+        return e instanceof IndexOutOfBoundsException || e instanceof IllegalArgumentException || e instanceof DecoderException || e instanceof ReportedException
+                || e instanceof EncoderException && e.getCause() instanceof IOException
+                || e.getClass() == RuntimeException.class;
+    }
+
     /** Runs on the server thread. A player can send anything, so a message that cannot be read is dropped rather than crashing the server. */
     public static void receive(ToServer message, ServerPlayer from) {
         var handler = SERVER.get(message.channel());
         if (handler == null) return;
         try {
             handler.accept(from, unpack(from.level().registryAccess(), message.data()));
-        } catch (IndexOutOfBoundsException | IllegalArgumentException | DecoderException | ReportedException e) {
+        } catch (RuntimeException e) {
+            if (!unreadable(e)) throw e;
             Siliconics.LOG.warn("Ignored a malformed {} message from {}: {}", message.channel(), from.getScoreboardName(), e.toString());
         }
     }

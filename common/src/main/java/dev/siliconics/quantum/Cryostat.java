@@ -61,6 +61,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -113,6 +114,12 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
     private int offering, age;
 
     public Cryostat(BlockPos pos, BlockState state) { super(Quantum.CRYOSTAT.get(), pos, state); }
+
+    /** Forge calls this by its name, as in CoreEntity. A whole computer is drawn up through its cooling tower. */
+    public AABB getRenderBoundingBox() {
+        AABB own = new AABB(getBlockPos());
+        return getBlockState().getValue(ShellBlocks.FORMED) ? own.inflate(1, 0, 1).expandTowards(0, 2, 0) : own;
+    }
 
     private final class Link extends PowerFeed implements Pockets.Seat {
         @Override public Pockets.Keeper keeper() { return Cryostat.this; }
@@ -237,6 +244,8 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
             for (QuantumPort p : whole.ports()) p.core = this;
             whole.capacitor().core(this);
             Frame.show(level, getBlockPos(), true);
+            // The lamps that had come on with the cold before this was loaded or changed.
+            if (Glow.of(getBlockState()) == Glow.OFF) for (int step = 0; step < rising; step++) Frame.light(level, getBlockPos(), step, Glow.ON);
             chill();
             if (built && age > GRACE) Sounds.play(level, getBlockPos(), Sounds.QUANTUM_LINK);
         }
@@ -279,7 +288,7 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         if (frame != null) free(frame);
         frame = null;
         started = powered = clean = pumping = false;
-        total = offering = calculating = 0;
+        total = offering = calculating = rising = 0;
         loans.clear();
         worlds.stop(level);
         keep(level, false);
@@ -374,7 +383,9 @@ public final class Cryostat extends MachineEntity implements MenuProvider, Faces
         // Until the whole shell is loaded nothing is known about it, so everything stays as it is.
         if (frame == null && fault == null) return;
         boolean holding = holding();
-        if (!holding && temperature >= WARM && offering == 0) { started = false; total = 0; loans.clear(); worlds.tick(level, false, 0, null, null); keep(level, false); return; }
+        // Lamps and the pump still have to go off after the last thing was taken out.
+        boolean still = !powered && !pumping && rising == 0 && !sweep.busy() && Glow.of(getBlockState()) == Glow.OFF;
+        if (still && !holding && temperature >= WARM && offering == 0) { started = false; total = 0; loans.clear(); worlds.tick(level, false, 0, null, null); keep(level, false); return; }
         powered = frame != null && holding && draw();
         clean = CleanRooms.cleanRoom(level, getBlockPos(), getBlockPos().above()) != null;
 

@@ -41,6 +41,12 @@ public abstract class HandlerPort implements ResourcePort {
 
     static int clamp(long n) { return (int) Math.max(0, Math.min(Integer.MAX_VALUE, n)); }
 
+    /** Blocks of many parts, such as a vault, hand out one handler at each part. */
+    private record Same(Object handler, boolean items) {
+        @Override public boolean equals(Object o) { return o instanceof Same s && s.handler == handler && s.items == items; }
+        @Override public int hashCode() { return System.identityHashCode(handler); }
+    }
+
     abstract int slots();
     abstract @Nullable ResKey keyAt(int slot);
     abstract long amountAt(int slot);
@@ -175,13 +181,16 @@ public abstract class HandlerPort implements ResourcePort {
     // ------------------------------------------------------------------ items
     private static final class Items extends HandlerPort {
         private final IItemHandler handler;
+        private final Same source;
         private final Consumer<ItemStack> spill;
 
         Items(IItemHandler handler, RegistryAccess registries, Consumer<ItemStack> spill) {
             super(registries);
             this.handler = handler;
+            source = new Same(handler, true);
             this.spill = spill;
         }
+        @Override public Object source() { return source; }
 
         @Override int slots() { return handler.getSlots(); }
         @Override @Nullable ResKey keyAt(int slot) { return keys.of(handler.getStackInSlot(slot)); }
@@ -278,11 +287,14 @@ public abstract class HandlerPort implements ResourcePort {
     // ------------------------------------------------------------------ fluids
     private static final class Fluids extends HandlerPort {
         private final IFluidHandler handler;
+        private final Same source;
 
         Fluids(IFluidHandler handler, RegistryAccess registries) {
             super(registries);
             this.handler = handler;
+            source = new Same(handler, false);
         }
+        @Override public Object source() { return source; }
 
         private @Nullable ResKey key(FluidStack stack) { return stack.isEmpty() ? null : keys.of(stack.getFluid(), DataComponentPatch.ofTag(stack.getTag())); }
 
@@ -371,6 +383,7 @@ public abstract class HandlerPort implements ResourcePort {
         @Override public long fill(ResKey key, long max, Source from) { return of(key).fill(key, max, from); }
         @Override public long count(ResKey key) { return of(key).count(key); }
         @Override public void each(BiConsumer<ResKey, Long> seen) { fluids.each(seen); chemicals.each(seen); }
+        @Override public @Nullable Object source() { return fluids.source(); }
         @Override public long move(ResourcePort to, Predicate<ResKey> filter, long max) {
             long moved = fluids.move(to, filter, max);
             return moved < max ? moved + chemicals.move(to, filter, max - moved) : moved;

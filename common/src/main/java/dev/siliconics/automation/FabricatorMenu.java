@@ -128,7 +128,7 @@ public final class FabricatorMenu extends SyncedMenu {
             order = Order.NONE;
             return;
         }
-        Job job = n.networks.craft().start(n, plan);
+        Job job = n.networks.craft().start(n, plan, fabricator.device().id());
         if (job != null) {
             job.home(fabricator.device().id());
             n.networks.craft().ordered(job, by, fabricator.device().level(), fabricator.device().pos());

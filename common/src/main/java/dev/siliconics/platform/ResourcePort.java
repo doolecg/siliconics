@@ -33,7 +33,7 @@ public interface ResourcePort {
 
     /** Whether this is the whole storage of another mod's network and not only what one block holds. */
     default boolean foreign() { return false; }
-    /** What a {@link #foreign} port reads, equal for two ports into one network, which would otherwise count it twice. Null if it cannot tell. */
+    /** What this port reads, equal for two ports into one network or one block of many, which would otherwise count it twice. Null if it cannot tell. */
     default @Nullable Object source() { return null; }
 
     default long count(ResKey key) {

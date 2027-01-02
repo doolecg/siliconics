@@ -36,7 +36,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
 
 /** Works out where a cable goes, the same way for the preview and for the server, and then lays it. */
@@ -64,14 +66,17 @@ public final class Laying {
 
     /** @param finish true to demand a plug at the end */
     public static Result route(Level level, CableType type, LayState state, boolean finish) {
-        Result joined = route(level, type, state, finish, true);
+        Result joined = route(level, type, state, finish, true, true);
         if (!"siliconics.lay.full".equals(joined.problem())) return joined;
         // Cables that turn in the same block can be in each other's way even when there is room left, so try a way beside them.
-        Result apart = route(level, type, state, finish, false);
-        return apart.problem() == null ? apart : joined;
+        Result apart = route(level, type, state, finish, false, false);
+        if (apart.problem() == null) return apart;
+        // The long search may come upon another way that is as good, and there may be room in that one.
+        Result other = route(level, type, state, finish, true, false);
+        return other.problem() == null ? other : joined;
     }
 
-    private static Result route(Level level, CableType type, LayState state, boolean finish, boolean join) {
+    private static Result route(Level level, CableType type, LayState state, boolean finish, boolean join, boolean quick) {
         List<LayState.Point> points = state.points();
         if (finish && !Seq.last(points).ends()) return Result.no("no_port");
         // Cables that meet at a joint are not in each other's way there.
@@ -94,8 +99,9 @@ public final class Laying {
             if (i == 0) { if (!open.test(to)) return Result.no("blocked"); cells.add(to); seen.add(to); continue; }
             Cell from = Seq.last(cells);
             if (from.equals(to)) continue;
-            Optional<List<Cell>> leg = RouteFinder.find(from, to, type.maxLength - cells.size() + 1, c -> (c.equals(from) || !seen.contains(c)) && open.test(c),
-                    c -> strands(level, c) > 0 == join, c -> touches(level, c));
+            int most = type.maxLength - cells.size() + 1;
+            Optional<List<Cell>> leg = RouteFinder.find(from, to, most, c -> (c.equals(from) || !seen.contains(c)) && open.test(c),
+                    c -> strands(level, c) > 0 == join, c -> touches(level, c), quick ? cables(level, from, to, most) : null);
             if (leg.isEmpty()) return Result.no(distance(from, to) + cells.size() > type.maxLength ? "too_long" : "blocked");
             for (Cell c : leg.get().subList(1, leg.get().size())) { cells.add(c); seen.add(c); }
         }
@@ -121,6 +127,21 @@ public final class Laying {
         };
         int place = Places.pick(route, taken, like, fits);
         return place < 0 ? new Result(route, -1, "siliconics.lay.full") : new Result(route, place, null);
+    }
+
+    /** The blocks with a cable that a way between two blocks could go through. */
+    private static List<Cell> cables(Level level, Cell from, Cell to, int most) {
+        // Longer ways along cables cost more than one through nothing but air.
+        long direct = distance(from, to), far = Math.min(most - 1, 6 * direct + 20);
+        int round = (int) (far - direct) / 2;
+        List<Cell> out = new ArrayList<>();
+        if (round < 0) return out;
+        for (int x = Math.min(from.x(), to.x()) - round >> 4; x <= Math.max(from.x(), to.x()) + round >> 4; x++) for (int z = Math.min(from.z(), to.z()) - round >> 4; z <= Math.max(from.z(), to.z()) + round >> 4; z++) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+            if (chunk == null) continue;
+            for (BlockEntity be : chunk.getBlockEntities().values()) if (be instanceof CableEntity e && !e.strands().isEmpty() && distance(from, e.cell()) + distance(e.cell(), to) <= far) out.add(e.cell());
+        }
+        return out;
     }
 
     private static long distance(Cell a, Cell b) { return Math.abs((long) a.x() - b.x()) + Math.abs((long) a.y() - b.y()) + Math.abs((long) a.z() - b.z()); }

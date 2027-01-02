@@ -1,6 +1,7 @@
 package dev.siliconics.test;
 
 import dev.siliconics.Text;
+import dev.siliconics.whole.Glow;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.block.MachineBlock;
 import dev.siliconics.core.CableType;
@@ -52,6 +53,8 @@ final class QuantumTests {
         SharedGameTests.add("suitKeepsItClean", 300, QuantumTests::suitKeepsItClean);
         SharedGameTests.add("doorLowersCleanliness", 300, QuantumTests::doorLowersCleanliness);
         SharedGameTests.add("quantumLampsClimbWithTheCold", 400, QuantumTests::lampsClimbWithTheCold);
+        SharedGameTests.add("faultLampsGoOutWithTheQpu", 200, QuantumTests::faultLampsGoOutWithTheQpu);
+        SharedGameTests.add("climbedLampsStayAfterALoad", 200, QuantumTests::climbedLampsStayAfterALoad);
         SharedGameTests.add("batteryPreventsLoss", 800, QuantumTests::batteryPreventsLoss);
         SharedGameTests.add("faultTakesQubitsOnce", 500, QuantumTests::faultTakesQubitsOnce);
         SharedGameTests.add("warmDriveKeepsItems", 300, QuantumTests::warmDriveKeepsItems);
@@ -276,6 +279,47 @@ final class QuantumTests {
                         h.succeed();
                     });
                 });
+            });
+        });
+    }
+
+    /** Without a clean room it never gets cold. Its lamps say so, and stop saying so when there is nothing left to cool. */
+    private static void faultLampsGoOutWithTheQpu(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Cryostat c = computer(b);
+        c.temperature(Double.MAX_VALUE);
+        h.onEachTick(() -> b.energy(CORE));
+        java.util.function.BooleanSupplier warns = () -> h.getBlockState(CORE).getValue(Glow.WARN) || h.getBlockState(CORE.offset(1, 0, 1)).getValue(Glow.WARN);
+        h.runAfterDelay(90, () -> {
+            b.check(c.formed() && warns.getAsBoolean() && c.powered(), "nothing warns of the missing room");
+            c.clearContent();
+            h.runAfterDelay(60, () -> {
+                b.check(!warns.getAsBoolean(), "its lamps warn although it is empty");
+                b.check(!c.powered(), "it still counts as powered");
+                h.succeed();
+            });
+        });
+    }
+
+    /** The lamps that came on while it cools down are still on after its chunk was loaded again. */
+    private static void climbedLampsStayAfterALoad(GameTestHelper h) {
+        Bench b = new Bench(h);
+        room(b);
+        Cryostat c = computer(b);
+        h.onEachTick(() -> { b.energy(CONTROLLER); b.energy(CORE); });
+        c.temperature(150);
+        java.util.function.IntPredicate lit = y -> h.getBlockState(CORE.offset(1, y, 1)).getValue(MachineBlock.LIT);
+        h.runAfterDelay(70, () -> {
+            b.check(!c.cold() && lit.test(-1) && lit.test(0) && !lit.test(3), "the lamps do not climb from the floor");
+            BlockPos at = h.absolutePos(CORE);
+            var level = h.getLevel();
+            var saved = c.saveWithFullMetadata();
+            level.removeBlockEntity(at);
+            level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, level.getBlockState(at), saved));
+            h.runAfterDelay(10, () -> {
+                b.check(((Cryostat) level.getBlockEntity(at)).formed(), "it has not come together again");
+                b.check(lit.test(-1) && lit.test(0) && !lit.test(3), "the lamps it had reached went out");
+                h.succeed();
             });
         });
     }

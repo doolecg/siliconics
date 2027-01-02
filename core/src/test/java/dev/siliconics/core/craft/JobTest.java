@@ -187,6 +187,24 @@ class JobTest {
         assertEquals(4, host.stored.getOrDefault(key("planks"), 0L) + host.stored.getOrDefault(key("log"), 0L) * 4);
     }
 
+    @Test void cancelledJobEndsWhenItsResultsReachStorageByAnotherWay() {
+        Job job = job(windows(), "window", 4, "log", 1, "sand", 8);
+        TestHost host = new TestHost();
+        JobBoard board = new JobBoard();
+        board.add(job);
+        for (int tick = 0; tick < 3; tick++) host.advance(job, 20, 1);
+        ResKey glass = key("glass");
+        long due = job.due().get(glass);
+        board.stored(glass, due);
+        assertEquals(due, job.due().get(glass), "a running job still gets its own");
+        job.cancel(host);
+        board.stored(glass, due - 1);
+        assertEquals(1, job.due().get(glass));
+        board.stored(glass, 5);
+        board.advance(0, 1, host);
+        assertTrue(board.jobs().isEmpty());
+    }
+
     @Test void cancellingAgainWritesOffResultsThatNeverReturn() {
         Job job = job(windows(), "window", 4, "log", 1, "sand", 8);
         TestHost host = new TestHost();

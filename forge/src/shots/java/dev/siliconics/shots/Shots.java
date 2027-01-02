@@ -54,6 +54,26 @@ public final class Shots {
         // A narrow view from far off draws blocks with almost no perspective, like a plain render of the model; the game's
         // own setting stops at 30 degrees.
         MinecraftForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> { if (fov > 0) e.setFOV(fov); });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent e) -> {
+            if (e.phase != TickEvent.Phase.END) return;
+            long now = System.nanoTime();
+            if (counting != null) frames.add(now - frame);
+            frame = now;
+        });
+    }
+
+    /** How long each frame took while a {@code frames} step counts them, from the end of one to the end of the next. */
+    private final List<Long> frames = new ArrayList<>();
+    private long frame;
+    private String counting;
+    private float pan;
+    private void counted() {
+        List<Long> all = frames.stream().sorted().toList();
+        double sum = all.stream().mapToLong(Long::longValue).sum() / 1e6;
+        System.out.printf(java.util.Locale.ROOT, "FRAMES %-24s %6d frames, %7.1f a second, middle %.3f, 99%% %.3f, worst %.3f ms, over 25 ms: %d%n", counting, all.size(), all.size() * 1000 / sum,
+                all.get(all.size() / 2) / 1e6, all.get(all.size() * 99 / 100) / 1e6, all.get(all.size() - 1) / 1e6, all.stream().filter(n -> n > 25_000_000).count());
+        counting = null;
+        pan = 0;
     }
 
     private double fov = -1;
@@ -68,7 +88,9 @@ public final class Shots {
         // This version starts no sound at volume 0. To count sounds, run with ALSOFT_DRIVERS=null: full volume into no device.
         if (!muted) { muted = true; mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set("null".equals(System.getenv("ALSOFT_DRIVERS")) ? 1.0 : 0.0); }
         if (started && mc.player != null && mc.level != null) server(p -> { for (BlockPos at : fed) if (p.level().getBlockEntity(at) instanceof Faces.Energy e) e.energyAt(null).insert(Long.MAX_VALUE / 4, true); });
+        if (pan != 0 && mc.player != null) mc.player.turn(pan / 0.15, 0);
         if (wait-- > 0) return;
+        if (counting != null) counted();
         if (!started) {
             if (!(mc.screen instanceof TitleScreen)) return;
             // practice: only as the first step, to go to the practice world by way of its button
@@ -131,6 +153,31 @@ public final class Shots {
             // world <name>: only as the first step, to call the world something else
             // wait <ticks>
             case "wait" -> wait = Integer.parseInt(a[1]);
+            // frames <name> <ticks> [degrees to turn each tick]: counts frames without a limit on them
+            case "frames" -> {
+                mc.options.enableVsync().set(false);
+                mc.options.framerateLimit().set(260);
+                mc.getWindow().updateVsync(false);
+                wait = Integer.parseInt(a[2]);
+                pan = a.length > 3 ? f(a[3]) : 0;
+                frames.clear();
+                frame = System.nanoTime();
+                counting = a[1];
+            }
+            // kinds <x> <y> <z> <number>: as many named things into the storage that this machine reaches
+            case "kinds" -> server(p -> {
+                var d = ((dev.siliconics.network.DeviceHost) p.level().getBlockEntity(pos(a, 1))).deviceAt(Direction.UP, 0);
+                var keys = dev.siliconics.Keys.in(p.level().registryAccess());
+                long in = 0;
+                for (int i = 0; i < Integer.parseInt(a[4]); i++) {
+                    var s = stack(i % 2 == 0 ? "minecraft:paper" : "minecraft:iron_pickaxe", 1);
+                    s.setHoverName(net.minecraft.network.chat.Component.literal("kind " + i));
+                    in += d.network().insert(null, 0, keys.of(s), 1, true);
+                }
+                System.out.println("KINDS " + in);
+            });
+            // noscreen: back to the game from whatever is open
+            case "noscreen" -> mc.setScreen(null);
             case "fov" -> fov = a[1].equals("off") ? -1 : Double.parseDouble(a[1]);
             // cmd <command>: run as the player with full permissions
             case "cmd" -> server(p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_OWNERS), line.substring(4)));
@@ -331,6 +378,15 @@ public final class Shots {
                     }
                     System.out.println("WIRES " + line.substring(6) + ": " + all + " blocks, " + lost + " without their cables, " + stale.size() + " drawn wrong " + stale);
                 });
+            }
+            // drawn <x y z>: stops if the block there has no face to draw, so that it cannot be seen
+            case "drawn" -> {
+                var model = mc.getBlockRenderer().getBlockModel(mc.level.getBlockState(pos(a, 1)));
+                var known = mc.level.getModelDataManager().getAt(pos(a, 1));
+                var data = model.getModelData(mc.level, pos(a, 1), mc.level.getBlockState(pos(a, 1)), known == null ? net.minecraftforge.client.model.data.ModelData.EMPTY : known);
+                int faces = model.getQuads(mc.level.getBlockState(pos(a, 1)), null, net.minecraft.util.RandomSource.create(1), data, null).size();
+                for (Direction d : Direction.values()) faces += model.getQuads(mc.level.getBlockState(pos(a, 1)), d, net.minecraft.util.RandomSource.create(1), data, null).size();
+                if (faces == 0) throw new IllegalStateException(mc.level.getBlockState(pos(a, 1)) + " is not drawn");
             }
             // shot <name>
             case "shot" -> {
