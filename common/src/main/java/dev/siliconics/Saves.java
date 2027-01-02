@@ -20,6 +20,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import dev.siliconics.mc.ValueInput;
 import dev.siliconics.mc.ValueOutput;
+import dev.siliconics.platform.Platform;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -70,6 +72,28 @@ public final class Saves {
         @Override public final CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             if (file == null) throw new IllegalStateException("Saved data written before it was given its file");
             return file.write(this, tag, registries);
+        }
+
+        /**
+         * The body of the file as it is now, for data that grows large: taken in a form that no longer changes, and turned into
+         * tags later on the thread that writes files, so that the server does not stand still for it. Null to do all of it at once.
+         */
+        protected @Nullable Supplier<DataResult<Tag>> frozen(DynamicOps<Tag> ops) { return null; }
+
+        @Override public void save(java.io.File to, HolderLookup.Provider registries) {
+            DynamicOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+            Supplier<DataResult<Tag>> body = isDirty() && file != null ? frozen(ops) : null;
+            if (body == null) {
+                super.save(to, registries);
+                return;
+            }
+            setDirty(false);
+            File<?> form = file;
+            Platform.GET.writeLater(to.toPath(), () -> {
+                CompoundTag all = new CompoundTag();
+                all.put("data", form.wrap(ops, body.get().getOrThrow()).getOrThrow());
+                return NbtUtils.addCurrentDataVersion(all);
+            });
         }
 
         private void refuse(String why) {
@@ -193,8 +217,13 @@ public final class Saves {
         @SuppressWarnings("unchecked")
         private CompoundTag write(Data data, CompoundTag tag, HolderLookup.Provider registries) {
             Tag out = new Versioned().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), (T) data).getOrThrow();
-            if (out instanceof CompoundTag c) tag.merge(c);
+            // Merging would copy all of it once more.
+            if (out instanceof CompoundTag c) for (String key : c.getAllKeys()) tag.put(key, c.get(key));
             return tag;
+        }
+
+        private <O> DataResult<O> wrap(DynamicOps<O> ops, O body) {
+            return ops.mapBuilder().add(FORMAT, ops.createInt(format())).add(GAME, ops.createInt(currentGame())).add(BODY, body).build(ops.empty());
         }
 
         private int format() { return steps.length + 1; }
@@ -250,8 +279,7 @@ public final class Saves {
         /** The form in the file: the format, the version of the game, and the data itself. */
         private final class Versioned implements Codec<T> {
             @Override public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix) {
-                return codec.encodeStart(ops, input).flatMap(body -> ops.mapBuilder()
-                        .add(FORMAT, ops.createInt(format())).add(GAME, ops.createInt(currentGame())).add(BODY, body).build(prefix));
+                return codec.encodeStart(ops, input).flatMap(body -> wrap(ops, body));
             }
 
             @Override public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input) {

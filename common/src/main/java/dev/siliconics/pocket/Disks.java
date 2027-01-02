@@ -4,12 +4,14 @@ import dev.siliconics.Text;
 import dev.siliconics.block.HandTool;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.mc.Results;
+import dev.siliconics.platform.Platform;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -186,7 +188,7 @@ public final class Disks {
         ResourceLocation id = dimension.location();
         return Component.translatableWithFallback("dimension." + id.getNamespace() + "." + id.getPath(), id.getPath());
     }
-    private static Component name(Fluid fluid) { return fluid.defaultFluidState().createLegacyBlock().getBlock().getName(); }
+    private static Component name(Fluid fluid) { return Platform.GET.fluidName(fluid, DataComponentPatch.EMPTY); }
 
     /** The ore an ore disk favours, or null if it has none or its mod is gone. */
     static @Nullable Block ore(ItemStack disk) {

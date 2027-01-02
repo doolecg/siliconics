@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.siliconics.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["CrafterBlockMixin", "PipeConnectorMixin"],
+  "mixins": ["CrafterBlockMixin", "PipeConnectorMixin", "SyncMixin"],
   "client": ["EmiKeysMixin"],
   "injectors": {"defaultRequire": 1}
 }

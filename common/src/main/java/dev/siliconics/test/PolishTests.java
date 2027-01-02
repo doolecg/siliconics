@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import dev.siliconics.Config;
+import dev.siliconics.Keys;
 import dev.siliconics.Packets;
 import dev.siliconics.Reg;
 import dev.siliconics.Siliconics;
@@ -18,6 +19,7 @@ import dev.siliconics.cable.PartKind;
 import dev.siliconics.computer.Computer;
 import dev.siliconics.computer.ComputerMenu;
 import dev.siliconics.computer.TowerCase;
+import dev.siliconics.core.ResKey;
 import dev.siliconics.core.security.Right;
 import dev.siliconics.gear.MapMenu;
 import dev.siliconics.gear.Switch;
@@ -48,6 +50,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -71,6 +74,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
@@ -87,9 +91,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Checks that the whole mod hangs together, and the sounds and overlay lines. The completeness tests walk the registries,
@@ -122,6 +129,7 @@ public final class PolishTests {
         SharedGameTests.add("everyBlockDropsItself", 40, PolishTests::everyBlockDropsItself);
         SharedGameTests.add("emptySlotsShowWhatFits", 20, PolishTests::emptySlotsShowWhatFits);
         SharedGameTests.add("everyScreenOpens", 60, PolishTests::everyScreenOpens);
+        SharedGameTests.add("fluidsHaveNames", 20, PolishTests::fluidsHaveNames);
         SharedGameTests.add("soundsFollowWhatHappens", 200, PolishTests::soundsFollowWhatHappens);
         SharedGameTests.add("everyMachineHasItsOwnHum", 20, PolishTests::everyMachineHasItsOwnHum);
         SharedGameTests.add("speakerSilencesOneBlock", 40, PolishTests::speakerSilencesOneBlock);
@@ -461,7 +469,8 @@ public final class PolishTests {
 
     // ------------------------------------------------------------------ screens
     private static void everyScreenOpens(GameTestHelper h) {
-        ServerPlayer player = join(h, GameType.CREATIVE);
+        List<MenuProvider> bare = new ArrayList<>();
+        ServerPlayer player = join(h, GameType.CREATIVE, bare);
         Bench b = new Bench(h);
         Computer computer = b.computer(A, "ssd");
         h.runAfterDelay(30, () -> {
@@ -497,8 +506,11 @@ public final class PolishTests {
                 String name = BuiltInRegistries.ITEM.getKey(held.getItem()).getPath();
                 if (!(held.getItem() instanceof BlockItem)) opens(player, () -> held.use(level, player, InteractionHand.MAIN_HAND), name, wrong);
             });
-            opens(player, () -> AccessMenu.open(player, computer), "access rights", wrong);
-            opens(player, () -> MapMenu.open(player, computer), "network map", wrong);
+            // Only those with rights on the network get these two.
+            b.networks().setAccess(computer.id(), b.networks().access(computer.id()).withPlayer(player.getUUID(), EnumSet.allOf(Right.class)));
+            opens(player, () -> { if (!AccessMenu.open(player, computer)) wrong.add("access rights were refused"); }, "access rights", wrong);
+            opens(player, () -> { if (!MapMenu.open(player, computer)) wrong.add("network map was refused"); }, "network map", wrong);
+            for (MenuProvider menu : bare) wrong.add(menu.getDisplayName().getString() + " was not opened through the platform");
             h.assertTrue(wrong.isEmpty(), wrong.toString());
             h.succeed();
         });
@@ -805,10 +817,17 @@ public final class PolishTests {
 
     // ------------------------------------------------------------------ players
     /** A player with a name of their own who takes the mod's messages. */
-    private static ServerPlayer join(GameTestHelper h, GameType mode) {
+    private static ServerPlayer join(GameTestHelper h, GameType mode) { return join(h, mode, new ArrayList<>()); }
+    /** @param bare gets each window that is opened without its data. A loader wraps those it opens, and Voxelyn throws the player out over any other. */
+    private static ServerPlayer join(GameTestHelper h, GameType mode, List<MenuProvider> bare) {
         var server = h.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "p" + UUID.randomUUID().toString().substring(0, 8)), false);
-        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+            @Override public OptionalInt openMenu(@Nullable MenuProvider menu) {
+                if (menu instanceof SimpleMenuProvider || menu instanceof BlockEntity) bare.add(menu);
+                return super.openMenu(menu);
+            }
+        };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         SharedGameTests.mockConnection.accept(connection);
@@ -816,5 +835,19 @@ public final class PolishTests {
         player.setGameMode(mode);
         player.setPos(Vec3.atCenterOf(h.absolutePos(new BlockPos(16, 2, 30))));
         return player;
+    }
+
+    /** Gases and acids of other mods cannot lie in the world. They once were called "Air". */
+    private static void fluidsHaveNames(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Keys keys = Keys.in(h.getLevel().registryAccess());
+        String air = Blocks.AIR.getName().getString();
+        for (Fluid fluid : BuiltInRegistries.FLUID) {
+            // GregTech has air as a gas.
+            if (fluid == Fluids.EMPTY || !fluid.defaultFluidState().isSource() || BuiltInRegistries.FLUID.getKey(fluid).getPath().equals("air")) continue;
+            String id = BuiltInRegistries.FLUID.getKey(fluid).toString(), name = keys.name(ResKey.fluid(id)).getString();
+            b.check(!name.isBlank() && !name.equals(air), id + " is called " + name);
+        }
+        h.succeed();
     }
 }

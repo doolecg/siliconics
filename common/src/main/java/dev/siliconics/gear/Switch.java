@@ -63,6 +63,8 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     private final NonNullList<ItemStack> items;
     private final Map<Integer, String> labels = new HashMap<>();
     private boolean running;
+    /** Whether the block has shown how this is since it loaded. It may have been saved while it ran, and have no power now. */
+    private boolean looked;
 
     /** @param look called on the server when the switch turns on or off, and once when it loads */
     public Switch(BlockEntity host, int slot, Model model, Runnable look) {
@@ -92,12 +94,15 @@ public class Switch extends NetDevice implements Slots, MenuProvider {
     @Override public double wants() { return model.watts.get(); }
     @Override public void powered(double watts) {
         boolean now = holds(watts, running);
-        if (now == running) return;
+        if (now == running && looked) return;
+        boolean other = now != running;
         running = now;
+        looked = true;
         look.run();
-        changed();
+        if (other) changed();
     }
-    @Override public void attached() { look.run(); }
+    // One that needs no power is never told of any.
+    @Override public void attached() { if (wants() <= 0) look.run(); }
 
     /** The VLAN of a port, 0 for any. */
     public int vlan(int port) { return networks().graph().portVlan(new PortRef(id(), port)); }

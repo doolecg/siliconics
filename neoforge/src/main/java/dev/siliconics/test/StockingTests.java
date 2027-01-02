@@ -14,6 +14,10 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachi
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.lowdragmc.lowdraglib.gui.modular.ModularUIContainer;
+import com.lowdragmc.lowdraglib.syncdata.AccessorOp;
+import com.lowdragmc.lowdraglib.syncdata.accessor.ObjectTypedPayloadAccessor;
+import com.lowdragmc.lowdraglib.syncdata.managed.ManagedHolder;
+import com.lowdragmc.lowdraglib.syncdata.payload.BlockPosPayload;
 import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.MachineSetup;
 import dev.siliconics.automation.Mode;
@@ -65,11 +69,13 @@ public final class StockingTests {
     private StockingTests() {}
 
     public static void register() {
+        SpeedTest.MORE.add(StockingTests::many);
         SharedGameTests.add("stockingFeedsAMultiblock", 600, StockingTests::feeds);
         SharedGameTests.add("stockingKeepsSomeBack", 400, StockingTests::keeps);
         SharedGameTests.add("stockingCountsNothingTwice", 400, StockingTests::notTwice);
         SharedGameTests.add("stockingStartsWhenGoodsArrive", 400, StockingTests::arrives);
         SharedGameTests.add("stockingTakesTheCasing", 200, StockingTests::casing);
+        SharedGameTests.add("machinesSendTheirOwnLook", 20, StockingTests::ownLook);
         SharedGameTests.add("stockingTakesAWireInFrontOnly", 100, StockingTests::wire);
         SharedGameTests.add("stockingNeedsTheRightToTake", 200, StockingTests::rights);
         SharedGameTests.add("stockingSavesAndLoads", 100, StockingTests::saved);
@@ -86,6 +92,22 @@ public final class StockingTests {
         SharedGameTests.add("stockingThroughAStorageInterface", 1_200, StockingTests::throughInterface);
         SharedGameTests.add("stockingSmallNetworkIsFull", 600, StockingTests::smallIsFull);
         SharedGameTests.add("stockingSmallNetworkIsOff", 600, StockingTests::smallIsOff);
+    }
+
+    /** Parts without a multiblock, on a network that holds thousands of kinds: each second one chooses for itself. */
+    private static void many(Bench b, List<BlockPos> switches) {
+        var level = b.h.getLevel();
+        for (int i = 0; i < 24; i++) {
+            BlockPos sw = switches.get(i), at = sw.south(3);
+            BlockState s = block("siliconics:stocking_" + (i % 4 < 3 ? "bus" : "hatch")).setValue(BlockStateProperties.FACING, Direction.NORTH);
+            level.setBlockAndUpdate(at, s);
+            s.getBlock().setPlacedBy(level, at, s, b.player, ItemStack.EMPTY);
+            b.networks().attach(level.getBlockEntity(at));
+            b.fine(Laying.lay(b.player, CableType.CAT6A, 7, new LayState(level.dimension(), List.of(dev.siliconics.practice.Builder.side(sw, Direction.SOUTH), dev.siliconics.practice.Builder.side(at, Direction.NORTH))), true));
+            MetaMachine part = ((IMachineBlockEntity) level.getBlockEntity(at)).getMetaMachine();
+            if (i % 2 == 0) StockTestAccess.auto(part, true);
+            else for (int k = 0; k < 16; k++) StockTestAccess.want(part, k, b.key("minecraft:" + List.of("iron_ingot", "gold_ingot", "stick", "oak_planks", "cobblestone", "coal", "bread", "diamond").get(k % 8)));
+        }
     }
 
     private static final String DUST = "gtceu:sulfur_dust";
@@ -255,6 +277,17 @@ public final class StockingTests {
         h.runAfterDelay(200, () -> h.succeedWhen(() -> b.same(r.smoke(), 1_000, "sulphur dioxide")));
     }
 
+    /** Two machines that change in one tick each send their own look, or a part is sent that of its controller and is not drawn. */
+    private static void ownLook(GameTestHelper h) {
+        Bench b = new Bench(h);
+        var looks = new ObjectTypedPayloadAccessor<>(BlockPos.class, false, BlockPosPayload::new);
+        var first = ManagedHolder.of(new BlockPos(1, 1, 1));
+        var second = ManagedHolder.of(new BlockPos(2, 2, 2));
+        var sent = looks.readManagedField(AccessorOp.SYNCED, first, h.getLevel().registryAccess());
+        looks.readManagedField(AccessorOp.SYNCED, second, h.getLevel().registryAccess());
+        b.check(first.value().equals(sent.getPayload()), "the first machine sent " + sent.getPayload());
+        h.succeed();
+    }
     /** In a formed multiblock a part looks like its casing, and the lamp shows the network. */
     private static void casing(GameTestHelper h) {
         Bench b = new Bench(h);

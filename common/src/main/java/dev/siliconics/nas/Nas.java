@@ -76,6 +76,8 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
     private Schedule schedule = Schedule.OFF;
     private long target, lastSnapshot, lastWork;
     private boolean running, spinning, rebuilding;
+    /** Whether the block has shown how this is since it loaded. It may have been saved while it ran, and have no power now. */
+    private boolean looked, loading;
     private @Nullable Job job;
     private @Nullable UUID packedBackups;
     private String note = "";
@@ -156,7 +158,7 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         for (int i = 0; i < bays; i++) now.add(light(i));
         if (now.equals(lights)) return;
         lights = List.copyOf(now);
-        look.run();
+        show();
     }
 
     public Light light(int slot) {
@@ -300,9 +302,11 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         if (ports() != ports) portsChanged();
         shape = shape();
         boolean disks = hardDrives();
-        if (disks != spinning) { spinning = disks; look.run(); }
+        if (disks != spinning) { spinning = disks; show(); }
         relight();
     }
+    /** Shows a change. While it loads nobody knows yet whether there is power, and what was saved while it ran would be heard to go off and on again. */
+    private void show() { if (!loading || wants() <= 0) look.run(); }
 
     /** What the network has to be told about: which stores this NAS offers. */
     private String shape() {
@@ -544,11 +548,13 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
     }
     @Override public void powered(double watts) {
         boolean now = holds(watts, running);
-        if (now == running) return;
+        if (now == running && looked) return;
+        boolean other = now != running;
         running = now;
-        lastWork = 0;
+        looked = true;
+        if (other) lastWork = 0;
         look.run();
-        changed();
+        if (other) changed();
     }
 
     /** Which storage fills first. Higher goes first. */
@@ -604,7 +610,9 @@ public class Nas extends NetDevice implements Slots, BackupTarget {
         for (ItemStack stack : items) if (DriveItem.id(stack) != null) there.add(DriveItem.id(stack));
         // Drives that were already in when the chunk loaded were not just put there.
         known = there;
+        loading = true;
         refit();
+        loading = false;
     }
     @Override public void joined(Network network) { wake(1); }
 

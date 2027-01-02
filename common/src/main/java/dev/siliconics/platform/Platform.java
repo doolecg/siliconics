@@ -10,10 +10,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +29,8 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -117,11 +121,20 @@ public interface Platform {
     int burnTime(ItemStack stack);
     /** Waits until saved data handed to the game has reached its files. The loader writes them on another thread. */
     void waitForSaves();
+    /** Makes this tag on that other thread and writes it to a file of saved data, in turn with the others. */
+    void writeLater(java.nio.file.Path file, Supplier<net.minecraft.nbt.CompoundTag> tag);
     /** Runs this on that other thread, once all saved data handed over until now has reached its files. */
     void afterSaves(Runnable then);
 
     /** Keeps the game from asking whether this world is safe to open. It asks once for every world with a dimension from a mod. */
     void trust(MinecraftServer server);
+
+    /** What a fluid is called. Not every one can lie in the world, so its block may say nothing. */
+    default Component fluidName(Fluid fluid, DataComponentPatch data) {
+        Block block = fluid.defaultFluidState().createLegacyBlock().getBlock();
+        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
+        return block == Blocks.AIR ? Component.translatableWithFallback(id.toLanguageKey("block"), id.toString()) : block.getName();
+    }
 
     /** The game keeps the output of a creative tab to itself, so each loader has to build the tab. */
     CreativeModeTab tab(Component title, Supplier<ItemStack> icon, Consumer<Consumer<ItemStack>> items);

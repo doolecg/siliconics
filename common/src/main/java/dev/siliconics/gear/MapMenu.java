@@ -6,6 +6,7 @@ import dev.siliconics.core.security.Right;
 import dev.siliconics.menu.SyncedMenu;
 import dev.siliconics.network.NetDevice;
 import dev.siliconics.network.Remote;
+import dev.siliconics.platform.Platform;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -52,7 +53,7 @@ public final class MapMenu extends SyncedMenu {
             player.displayClientMessage(Component.translatable("siliconics.refused.view"), true);
             return false;
         }
-        player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new MapMenu(id, inventory, d), Text.of("map.title")));
+        Platform.GET.openMenu(player, new SimpleMenuProvider((id, inventory, who) -> new MapMenu(id, inventory, d), Text.of("map.title")), buf -> {});
         return true;
     }
 

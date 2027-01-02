@@ -6,6 +6,7 @@ import dev.siliconics.automation.CardItem;
 import dev.siliconics.automation.CardSettings;
 import dev.siliconics.automation.Crontab;
 import dev.siliconics.automation.Fabricator;
+import dev.siliconics.automation.MachineSetup;
 import dev.siliconics.automation.Mode;
 import dev.siliconics.automation.PortPlate;
 import dev.siliconics.automation.RecipeStick;
@@ -25,6 +26,7 @@ import dev.siliconics.core.craft.Recipe;
 import dev.siliconics.core.net.PortRef;
 import dev.siliconics.core.net.Run;
 import dev.siliconics.core.storage.VaultSave;
+import dev.siliconics.energy.EnergyStore;
 import dev.siliconics.gear.Switch;
 import dev.siliconics.gear.SwitchEntity;
 import dev.siliconics.network.NetDevice;
@@ -34,10 +36,13 @@ import dev.siliconics.network.RunInfo;
 import dev.siliconics.network.Storage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -62,6 +67,14 @@ final class HardeningTests {
 
     static void register() {
         SharedGameTests.add("totalsNeverChange", 1_400, HardeningTests::totalsNeverChange);
+        for (int seed = 1; seed <= 4; seed++) {
+            int now = seed;
+            SharedGameTests.add("machinesKeepTotals_" + now, 2_600, h -> machinesKeepTotals(h, now));
+        }
+        for (int seed = 1; seed <= 4; seed++) {
+            int now = seed;
+            SharedGameTests.add("energyKeepsTotals_" + now, 1_000, h -> energyKeepsTotals(h, now));
+        }
         SharedGameTests.add("killedServerKeepsTotals", 600, HardeningTests::killedServerKeepsTotals);
         // This version of the game saves a chunk again only after ten real seconds, which are far more ticks than usual on a test server.
         SharedGameTests.add("killedAtAnyTickKeepsTotals", 12_000, HardeningTests::killedAtAnyTickKeepsTotals);
@@ -187,8 +200,256 @@ final class HardeningTests {
         });
     }
 
+    /** Energy goes round between three banks through power cards and a power cable, while cards change, cables are cut and plates are saved and read again. */
+    private static void energyKeepsTotals(GameTestHelper h, int seed) {
+        Bench b = new Bench(h);
+        Random random = new Random(seed);
+        Arm first = Arm.of(Direction.WEST);
+        List<Arm> banks = List.of(Arm.of(Direction.EAST), Arm.of(Direction.SOUTH), Arm.of(Direction.UP));
+        List<Arm> arms = List.of(first, banks.get(0), banks.get(1), banks.get(2));
+        Switch hub = ((SwitchEntity) b.machine("switch_8", HUB, Direction.NORTH)).unit();
+        supply(b, HUB.offset(5, 0, 5), hub);
+        Computer one = b.computer(first.at, "ssd");
+        for (Arm a : banks) {
+            b.machine("battery_bank", a.at, Direction.NORTH);
+            b.fine(Laying.place(b.player, h.absolutePos(a.at.relative(a.side.getOpposite())), a.side, Automation.PLATE, Bench.stack("port_plate", 1), 0));
+        }
+        for (Arm a : arms) b.fine(b.cable(a.at, a.side.getOpposite(), HUB, a.side));
+        java.util.function.Function<Arm, EnergyStore> bank = a -> (EnergyStore) h.getLevel().getBlockEntity(h.absolutePos(a.at));
+        bank.apply(banks.get(0)).energy().insert(3_000_000, true);
+        java.util.function.Consumer<Arm> fit = a -> {
+            PortPlate plate = plate(b, a);
+            if (plate == null) return;
+            ItemStack card = Bench.stack("power_card", 1);
+            CardItem.set(card, CardSettings.DEFAULT.withMode(random.nextBoolean() ? Mode.IMPORT : Mode.EXPORT).withAmount(random.nextInt(3) == 0 ? 500_000 : 0));
+            plate.cards().setItem(random.nextInt(2), random.nextInt(4) == 0 ? ItemStack.EMPTY : card);
+        };
+        List<NetDevice> devices = new ArrayList<>(List.of(one));
+        for (Arm a : banks) devices.add(plate(b, a).device());
+        Set<NetDevice> away = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Long> seen = new java.util.HashSet<>();
+        h.onEachTick(() -> {
+            b.energy(first.at);
+            b.energy(HUB.offset(5, 0, 5));
+            if (h.getTick() > 900) return;
+            int what = random.nextInt(30);
+            switch (what) {
+                case 0, 1, 2, 3 -> fit.accept(banks.get(random.nextInt(3)));
+                case 4 -> {
+                    List<Run> runs = data(b, hub);
+                    if (!runs.isEmpty()) b.networks().cut(runs.get(random.nextInt(runs.size())).id(), null, null, false);
+                }
+                case 5, 6 -> arms.forEach(a -> { if (!joined(b, a, hub)) a.lay(b); });
+                case 7 -> { NetDevice d = devices.get(random.nextInt(devices.size())); if (d.id() != 0 && away.add(d)) b.networks().detach(d); }
+                case 8, 9 -> { for (NetDevice d : List.copyOf(away)) { away.remove(d); b.networks().attach(d); } }
+                case 10 -> {
+                    // As when its chunk unloads and loads again.
+                    Arm a = banks.get(random.nextInt(3));
+                    BlockPos pos = h.absolutePos(a.at);
+                    var tag = h.getLevel().getBlockEntity(pos).saveWithFullMetadata(h.getLevel().registryAccess());
+                    var state = h.getLevel().getBlockState(pos);
+                    h.getLevel().removeBlockEntity(pos);
+                    h.getLevel().setBlockEntity(BlockEntity.loadStatic(pos, state, tag, h.getLevel().registryAccess()));
+                    b.networks().attach(h.getLevel().getBlockEntity(pos));
+                }
+                default -> {}
+            }
+            long total = 0;
+            for (Arm a : banks) {
+                long in = bank.apply(a).energy().stored();
+                seen.add(in);
+                total += in + (plate(b, a) == null ? 0 : stored(plate(b, a), "pushed") + stored(plate(b, a), "power"));
+            }
+            b.check(total == 3_000_000, "seed " + seed + ", after step " + what + " at tick " + h.getTick() + " there are " + total + " FE");
+        });
+        h.runAfterDelay(910, () -> {
+            b.check(seen.size() > 50, "hardly any energy moved");
+            h.succeed();
+        });
+    }
+
+    private static long stored(PortPlate plate, String buffer) {
+        try {
+            var field = PortPlate.class.getDeclaredField(buffer);
+            field.setAccessible(true);
+            return ((dev.siliconics.platform.EnergyPort) field.get(plate)).stored();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** What goes round in {@link #machinesKeepTotals}, and how much sand each is worth. */
+    private static final Map<String, Integer> WORTH = Map.of("sand", 1, "glass", 1, "bricks", 3);
+
+    /**
+     * Two ovens and a press work on orders while their cards change, cables are cut, devices unload, drives are pulled and orders
+     * are called off and read from a save. Nothing may be lost or doubled, and once all is well again every order must end.
+     */
+    private static void machinesKeepTotals(GameTestHelper h, int seed) {
+        Bench b = new Bench(h);
+        Random random = new Random(seed);
+        Arm first = Arm.of(Direction.WEST), second = Arm.of(Direction.NORTH), press = Arm.of(Direction.UP);
+        List<Arm> ovens = List.of(Arm.of(Direction.EAST), Arm.of(Direction.SOUTH)), machines = List.of(ovens.get(0), ovens.get(1), press);
+        List<Arm> arms = List.of(first, second, ovens.get(0), ovens.get(1), press);
+        Switch hub = ((SwitchEntity) b.machine("switch_8", HUB, Direction.NORTH)).unit();
+        supply(b, HUB.offset(5, 0, 5), hub);
+        Computer one = b.computer(first.at, "ssd"), two = b.computer(second.at, "ssd");
+        Set<UUID> drives = Set.of(DriveItem.id(one.getItem(Computer.SATA)), DriveItem.id(two.getItem(Computer.SATA)));
+        // Smokers, as sand and glass do not cook in them by themselves.
+        for (Arm a : machines) h.setBlock(a.at, Blocks.SMOKER);
+        for (Arm a : arms) b.fine(b.cable(a.at, a.side.getOpposite(), HUB, a.side));
+        ItemStack bake = CardsTests.stick(b, "minecraft:glass", 2, false, "Oven", List.of(new ResAmount(b.key("minecraft:bucket"), 1)), "minecraft:sand", 2, "minecraft:lava_bucket", 1);
+        ItemStack fill = CardsTests.stick(b, "minecraft:lava_bucket", 1, false, "Press", List.of(), "minecraft:bucket", 1);
+        ItemStack pack = CardsTests.stick(b, "minecraft:bricks", 1, false, "Press", List.of(), "minecraft:glass", 3);
+        Map<Arm, MachineSetup> setups = new HashMap<>();
+        java.util.function.BiConsumer<Arm, MachineSetup> fit = (a, setup) -> {
+            PortPlate plate = plate(b, a);
+            if (plate == null) return;
+            ItemStack card = Bench.stack("machine_card", 1);
+            CardItem.set(card, CardSettings.DEFAULT.withMode(Mode.IMPORT).withMaker(a == press ? "Press" : "Oven").withMachine(a == press ? new MachineSetup(List.of(MachineSetup.Use.OUT, MachineSetup.Use.IN, MachineSetup.Use.OFF, MachineSetup.Use.OFF, MachineSetup.Use.OFF, MachineSetup.Use.OFF), setup.push(), setup.pull(), setup.blocking()) : setup));
+            CardItem.setSticks(card, a == press ? List.of(fill, pack) : List.of(bake));
+            plate.cards().setItem(0, card);
+            setups.put(a, setup);
+        };
+        var in = MachineSetup.Use.IN;
+        var off = MachineSetup.Use.OFF;
+        MachineSetup plain = new MachineSetup(List.of(MachineSetup.Use.OUT, in, in, off, off, off), true, MachineSetup.Pull.JOBS, MachineSetup.Blocking.OFF);
+        for (Arm a : machines) fit.accept(a, plain);
+
+        List<NetDevice> devices = new ArrayList<>(List.of(one, two, hub));
+        for (Arm a : machines) devices.add(plate(b, a).device());
+        Set<NetDevice> away = Collections.newSetFromMap(new IdentityHashMap<>());
+        ItemStack[] pulled = {ItemStack.EMPTY};
+        int[] done = new int[8];
+        java.util.function.Supplier<Map<String, Long>> count = () -> {
+            Map<String, Long> out = new TreeMap<>();
+            java.util.function.BiConsumer<ResKey, Long> add = (key, n) -> out.merge(key.id().replace("minecraft:", ""), n, Long::sum);
+            for (UUID id : drives) b.networks().storage().vault().drive(id).each(add);
+            for (Arm a : machines) {
+                Container c = barrel(h, a.at);
+                for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) add.accept(b.key(c.getItem(i)), (long) c.getItem(i).getCount());
+                if (plate(b, a) != null) tray(plate(b, a)).forEach(add);
+            }
+            Set<JobBoard> boards = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (NetDevice d : devices) if (d.id() != 0) boards.add(b.networks().jobs(d.id()));
+            for (JobBoard board : boards) for (Job j : board.jobs()) j.held().forEach(add);
+            return out;
+        };
+        java.util.function.Consumer<String> check = after -> {
+            Map<String, Long> now = count.get();
+            long sand = 0, buckets = now.getOrDefault("bucket", 0L) + now.getOrDefault("lava_bucket", 0L);
+            for (var e : WORTH.entrySet()) sand += e.getValue() * now.getOrDefault(e.getKey(), 0L);
+            b.check(sand == 300 && buckets == 5, "seed " + seed + ", after " + after + " at tick " + h.getTick() + " there is " + now);
+        };
+        h.runAfterDelay(5, () -> {
+            b.network(one).insert(null, 0, b.key("minecraft:sand"), 300, true);
+            b.network(one).insert(null, 0, b.key("minecraft:bucket"), 5, true);
+        });
+        h.onEachTick(() -> {
+            for (Arm a : List.of(first, second)) b.energy(a.at);
+            b.energy(HUB.offset(5, 0, 5));
+            if (h.getTick() < 10) return;
+            for (Arm a : machines) if (random.nextInt(8) == 0) run(b, a, a == press, setups.get(a));
+            check.accept("the machines");
+            if (h.getTick() > 1_500) return;
+            int what = random.nextInt(40);
+            switch (what) {
+                case 0 -> {
+                    List<Run> runs = data(b, hub);
+                    if (runs.isEmpty()) return;
+                    b.networks().cut(runs.get(random.nextInt(runs.size())).id(), null, null, false);
+                    done[0]++;
+                }
+                case 1, 2, 3 -> arms.forEach(a -> { if (!joined(b, a, hub)) a.lay(b); });
+                case 4 -> {
+                    NetDevice d = devices.get(random.nextInt(devices.size()));
+                    if (d.id() != 0 && away.add(d)) { b.networks().detach(d); done[1]++; }
+                }
+                case 5, 6 -> { for (NetDevice d : List.copyOf(away)) { away.remove(d); b.networks().attach(d); } }
+                case 7 -> {
+                    if (pulled[0].isEmpty()) { pulled[0] = two.removeItem(Computer.SATA, 1); done[2]++; }
+                    else { two.setItem(Computer.SATA, pulled[0]); pulled[0] = ItemStack.EMPTY; }
+                }
+                case 8, 9, 10, 11 -> {
+                    Network n = one.network();
+                    if (n == null || n.jobs().jobs().size() > 3) return;
+                    Plan plan = b.networks().craft().plan(n, b.key(random.nextBoolean() ? "minecraft:bricks" : "minecraft:glass"), 1 + random.nextInt(8)).join();
+                    if (b.networks().craft().start(n, plan) != null) done[3]++;
+                }
+                case 12 -> {
+                    Network n = one.network();
+                    // Called off twice, an order gives up what is still in a machine, which then fills its output.
+                    Job job = n == null ? null : n.jobs().jobs().stream().filter(j -> !j.isCancelled()).findAny().orElse(null);
+                    if (job == null) return;
+                    b.networks().craft().cancel(n, job);
+                    done[4]++;
+                }
+                case 13, 14, 15 -> {
+                    MachineSetup.Blocking[] rules = {MachineSetup.Blocking.OFF, MachineSetup.Blocking.INGREDIENTS, MachineSetup.Blocking.EMPTY, MachineSetup.Blocking.RESULTS};
+                    fit.accept(machines.get(random.nextInt(3)), new MachineSetup(plain.sides(), random.nextInt(4) > 0, MachineSetup.Pull.values()[random.nextInt(3)], rules[random.nextInt(4)]));
+                    done[5]++;
+                }
+                case 16 -> {
+                    JobBoard board = b.networks().jobs(one.id());
+                    for (Job j : List.copyOf(board.jobs())) { board.remove(j); board.add(Job.load(j.save())); done[6]++; }
+                }
+                default -> { return; }
+            }
+            check.accept("step " + what);
+        });
+        h.runAfterDelay(1_501, () -> {
+            for (NetDevice d : List.copyOf(away)) b.networks().attach(d);
+            if (!pulled[0].isEmpty()) two.setItem(Computer.SATA, pulled[0]);
+            arms.forEach(a -> { if (!joined(b, a, hub)) a.lay(b); });
+            // Everything a player can choose stays as it is, but each group must have a card that puts things in.
+            for (Arm a : machines) fit.accept(a, new MachineSetup(plain.sides(), true, setups.get(a).pull(), setups.get(a).blocking()));
+        });
+        h.runAfterDelay(2_500, () -> {
+            for (int i = 0; i < 7; i++) b.check(done[i] > 3, "step " + i + " ran only " + done[i] + " times");
+            var left = one.network().jobs().jobs();
+            b.check(left.isEmpty(), "seed " + seed + ": " + left.size() + " orders did not end: " + left.stream().map(j -> j.save() + " " + j.status(Job.Shortage.NONE)).toList() + " with " + count.get()
+                    + " machines " + machines.stream().map(a -> setups.get(a) + " " + List.of(barrel(h, a.at).getItem(0), barrel(h, a.at).getItem(1), barrel(h, a.at).getItem(2)) + tray(plate(b, a))).toList());
+            h.succeed();
+        });
+    }
+
+    /** One step of a machine: an oven makes two glass from two sand and the lava, a press fills a bucket or packs three glass. */
+    private static void run(Bench b, Arm a, boolean press, MachineSetup setup) {
+        Container c = barrel(b.h, a.at);
+        ItemStack in = c.getItem(0), out = c.getItem(2);
+        if (press) {
+            if (in.is(Items.BUCKET) && out.isEmpty()) { in.shrink(1); c.setItem(2, new ItemStack(Items.LAVA_BUCKET)); }
+            else if (in.is(Items.GLASS) && in.getCount() >= 3 && (out.isEmpty() || out.is(Items.BRICKS) && out.getCount() < 64)) { in.shrink(3); c.setItem(2, new ItemStack(Items.BRICKS, out.getCount() + 1)); }
+        } else if (in.is(Items.SAND) && in.getCount() >= 2 && c.getItem(1).is(Items.LAVA_BUCKET) && out.getCount() < 62) {
+            in.shrink(2);
+            c.setItem(1, new ItemStack(Items.BUCKET));
+            c.setItem(2, new ItemStack(Items.GLASS, out.getCount() + 2));
+        }
+        c.setItem(0, in);
+        PortPlate plate = plate(b, a);
+        if (setup.pull() != MachineSetup.Pull.NEVER || plate == null || plate.intake() == null) return;
+        for (int i = 1; i < 3; i++) {
+            ItemStack made = c.getItem(i);
+            if (made.isEmpty() || made.is(Items.LAVA_BUCKET) && !press) continue;
+            long took = plate.intake().insert(b.key(made), made.getCount(), false);
+            if (took > 0) took = plate.intake().insert(b.key(made), took, true);
+            c.setItem(i, made.copyWithCount(made.getCount() - (int) took));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<ResKey, Long> tray(PortPlate plate) {
+        try {
+            var field = PortPlate.class.getDeclaredField("tray");
+            field.setAccessible(true);
+            return (Map<ResKey, Long>) field.get(plate);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private static Container barrel(GameTestHelper h, BlockPos at) { return (Container) h.getLevel().getBlockEntity(h.absolutePos(at)); }
-    private static PortPlate plate(Bench b, Arm a) { return (PortPlate) b.bundle(a.at.relative(a.side.getOpposite())).part(a.side); }
+    private static PortPlate plate(Bench b, Arm a) { return b.bundle(a.at.relative(a.side.getOpposite())) instanceof CableEntity c ? (PortPlate) c.part(a.side) : null; }
     private static List<Run> data(Bench b, Switch hub) { return b.networks().graph().runsOf(hub.id()).stream().filter(r -> r.type().carriesData()).toList(); }
     private static boolean joined(Bench b, Arm a, Switch hub) {
         Side side = Side.ALL[a.side.getOpposite().ordinal()];

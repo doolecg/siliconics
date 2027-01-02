@@ -77,7 +77,6 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.jspecify.annotations.Nullable;
 
 public final class NeoForgePlatform implements Platform {
@@ -149,7 +148,7 @@ public final class NeoForgePlatform implements Platform {
      */
     public static boolean gregTech() {
         return ModList.get().getModContainerById("gtceu").map(m -> m.getModInfo().getVersion())
-                .filter(v -> v.getMajorVersion() == 7 && v.compareTo(new DefaultArtifactVersion("7.0.2")) >= 0).isPresent();
+                .filter(v -> v.getMajorVersion() == 7).isPresent();
     }
     /** The class behind this is only loaded when GregTech is there. */
     private static final class Gt { static final MachineSettings SETTINGS = gregTech() ? new SiliconicsGregTech() : MachineSettings.NONE; }
@@ -282,14 +281,14 @@ public final class NeoForgePlatform implements Platform {
             @Override public @Nullable ResourcePort items() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.items() instanceof ResourcePort all) return all;
-                var now = items.getCapability();
+                var now = StandIn.through(items.getCapability());
                 if (now != lastItems) { lastItems = now; itemPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.items(now, level.registryAccess(), spill); }
                 return itemPort;
             }
             @Override public @Nullable ResourcePort fluids() {
                 if (gone()) return null;
                 for (StorageNetworks.Link l : links) if (l.fluids() instanceof ResourcePort all) return all;
-                var now = fluids.getCapability();
+                var now = StandIn.through(fluids.getCapability());
                 if (now != lastFluids) { lastFluids = now; both = null; fluidPort = now == null ? null : AccessHandler.port(now) instanceof ResourcePort own ? own : HandlerPort.fluids(now, level.registryAccess()); }
                 // One that is a whole network has the chemicals in it.
                 return chemicals == null || fluidPort != null && fluidPort.foreign() ? fluidPort : withChemicals();
@@ -316,5 +315,15 @@ public final class NeoForgePlatform implements Platform {
     }
     @Override public int burnTime(ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
     @Override public void waitForSaves() { IOUtilities.waitUntilIOWorkerComplete(); }
+    @Override public void writeLater(java.nio.file.Path file, java.util.function.Supplier<net.minecraft.nbt.CompoundTag> tag) {
+        IOUtilities.withIOWorker(() -> {
+            try {
+                IOUtilities.writeNbtCompressed(tag.get(), file);
+            } catch (java.io.IOException | RuntimeException e) {
+                Siliconics.LOG.error("Could not save {}", file, e);
+            }
+        });
+    }
     @Override public void afterSaves(Runnable then) { IOUtilities.withIOWorker(then); }
+    @Override public Component fluidName(Fluid fluid, DataComponentPatch data) { return new FluidStack(fluid.builtInRegistryHolder(), 1, data).getHoverName(); }
 }

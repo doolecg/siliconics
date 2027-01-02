@@ -36,12 +36,12 @@ final class Tray implements ResourcePort {
         held.merge(key, amount, Long::sum);
         changed.run();
     }
-    /** Takes in all of these or none of them. */
+    /** Takes in all of these or none of them. While it is empty a set may be larger than its room, or one that large would never get through. */
     boolean addAll(List<ResAmount> all) {
         Map<ResKey, Long> sum = new LinkedHashMap<>();
         all.forEach(a -> sum.merge(a.key(), a.amount(), Long::sum));
         long fresh = sum.keySet().stream().filter(k -> !held.containsKey(k)).count();
-        if (held.size() + fresh > KINDS || sum.entrySet().stream().anyMatch(e -> room(e.getKey()) < e.getValue())) return false;
+        if (!held.isEmpty() && (held.size() + fresh > KINDS || sum.entrySet().stream().anyMatch(e -> room(e.getKey()) < e.getValue()))) return false;
         sum.forEach(this::add);
         return true;
     }

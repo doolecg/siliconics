@@ -29,7 +29,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Animates the moving mechanical parts and layered glowing beams inside the hollow working bays
@@ -138,6 +140,16 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         }
 
         pose.popPose();
+    }
+
+    // What is drawn in a whole quantum computer reaches up through its cooling tower, and it is as large as the other large models.
+    private static boolean formed(BlockEntity entity) { return entity.getBlockState().hasProperty(ShellBlocks.FORMED) && entity.getBlockState().getValue(ShellBlocks.FORMED); }
+    @Override public boolean shouldRenderOffScreen(E entity) { return formed(entity); }
+    @Override public int getViewDistance() { return kind == Kind.CRYOSTAT ? 256 : BlockEntityRenderer.super.getViewDistance(); }
+    /** NeoForge calls this by its name, as in {@link WholeRenderer}. */
+    public AABB getRenderBoundingBox(BlockEntity entity) {
+        AABB own = new AABB(entity.getBlockPos());
+        return formed(entity) ? own.inflate(1, 0, 1).expandTowards(0, 2, 0) : own;
     }
 
     private static void renderLithography(PoseStack pose, MultiBufferSource out, int light, float t, boolean active) {

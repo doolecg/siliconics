@@ -20,10 +20,18 @@ import org.jspecify.annotations.Nullable;
 final class StandIn {
     private StandIn() {}
 
+    /** A handler that stands in for another. */
+    private interface Lead { Far<?> far(); }
+
+    /** The far handler itself, or what was given if it is the block's own. Plates look through a link, as the block behind it may be one that they know. */
+    @SuppressWarnings("unchecked")
+    static <H> @Nullable H through(@Nullable H handler) { return handler instanceof Lead l ? (H) l.far().get() : handler; }
+
     static @Nullable IItemHandler items(BlockCapability<IItemHandler, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
         Far<IItemHandler> far = new Far<>(what, proxy, side);
         if (far.get() == null) return null;
-        return new IItemHandler() {
+        class Slots implements IItemHandler, Lead {
+            @Override public Far<?> far() { return far; }
             private <R> R slot(int index, Function<IItemHandler, R> ask, R otherwise) {
                 return far.ask(h -> index >= 0 && index < h.getSlots() ? ask.apply(h) : otherwise, () -> otherwise);
             }
@@ -33,13 +41,15 @@ final class StandIn {
             @Override public ItemStack extractItem(int index, int amount, boolean simulate) { return slot(index, h -> h.extractItem(index, amount, simulate), ItemStack.EMPTY); }
             @Override public int getSlotLimit(int index) { return slot(index, h -> h.getSlotLimit(index), 0); }
             @Override public boolean isItemValid(int index, ItemStack stack) { return slot(index, h -> h.isItemValid(index, stack), false); }
-        };
+        }
+        return new Slots();
     }
 
     static @Nullable IFluidHandler fluids(BlockCapability<IFluidHandler, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {
         Far<IFluidHandler> far = new Far<>(what, proxy, side);
         if (far.get() == null) return null;
-        return new IFluidHandler() {
+        class Tanks implements IFluidHandler, Lead {
+            @Override public Far<?> far() { return far; }
             private <R> R tank(int index, Function<IFluidHandler, R> ask, R otherwise) {
                 return far.ask(h -> index >= 0 && index < h.getTanks() ? ask.apply(h) : otherwise, () -> otherwise);
             }
@@ -50,7 +60,8 @@ final class StandIn {
             @Override public int fill(FluidStack resource, FluidAction action) { return far.ask(h -> h.fill(resource, action), () -> 0); }
             @Override public FluidStack drain(FluidStack resource, FluidAction action) { return far.ask(h -> h.drain(resource, action), () -> FluidStack.EMPTY); }
             @Override public FluidStack drain(int maxDrain, FluidAction action) { return far.ask(h -> h.drain(maxDrain, action), () -> FluidStack.EMPTY); }
-        };
+        }
+        return new Tanks();
     }
 
     static @Nullable IEnergyStorage energy(BlockCapability<IEnergyStorage, @Nullable Direction> what, Faces.Proxy proxy, @Nullable Direction side) {

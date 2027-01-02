@@ -35,6 +35,9 @@ final class TankRenderer implements BlockEntityRenderer<TankEntity> {
 
     TankRenderer(BlockEntityRendererProvider.Context context) {}
 
+    /** As far as the level of a power bank. With the 64 blocks of the game a tank looks empty from further away. */
+    @Override public int getViewDistance() { return 192; }
+
     @Override public void render(TankEntity tank, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         State state = new State();
         read(tank, state);

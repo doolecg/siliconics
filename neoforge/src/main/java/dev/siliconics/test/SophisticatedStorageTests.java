@@ -33,6 +33,8 @@ public final class SophisticatedStorageTests {
         store("sophisticatedstorage:shulker_box", 1_000);
         SharedGameTests.add("sophisticatedControllerStore", 200, SophisticatedStorageTests::controller);
         SharedGameTests.add("sophisticatedImportExport", 300, SophisticatedStorageTests::importExport);
+        SharedGameTests.add("sophisticatedControllerFirst", 400, h -> countedOnce(h, true));
+        SharedGameTests.add("sophisticatedStorageFirst", 400, h -> countedOnce(h, false));
     }
 
     /** A Store card on this block, which holds {@code amount} of stone to begin with. */
@@ -134,6 +136,57 @@ public final class SophisticatedStorageTests {
         h.runAfterDelay(140, () -> {
             b.same(b.network(c).count(stone), 600, "stone at the end");
             b.same(b.network(c).count(dirt), 1_100, "dirt at the end");
+            h.succeed();
+        });
+    }
+
+    /**
+     * A card on a controller, one on a barrel that it leads to and one on a barrel that it does not: each thing is counted once,
+     * whichever card went in first, and the barrel counts by its own card once the controller or its card is gone.
+     */
+    private static void countedOnce(GameTestHelper h, boolean controllerFirst) {
+        Bench b = new Bench(h);
+        Computer c = b.computer(COMPUTER, "ssd");
+        BlockPos hub = new BlockPos(5, 1, 13), one = STORE.east(), two = STORE.west(), lone = STORE.east(5);
+        b.machine("switch_8", hub, Direction.NORTH);
+        b.energy(hub);
+        b.fine(b.cable(COMPUTER, Direction.SOUTH, hub, Direction.NORTH));
+        for (BlockPos p : List.of(one, two, lone)) place(h, p, ResourceLocation.parse("sophisticatedstorage:barrel"));
+        place(h, STORE, ResourceLocation.parse("sophisticatedstorage:controller"));
+        b.fine(b.cable(hub, Direction.SOUTH, STORE, Direction.NORTH));
+        b.fine(b.cable(hub, Direction.EAST, one, Direction.NORTH));
+        b.fine(b.cable(hub, Direction.WEST, lone, Direction.NORTH));
+        ResKey stone = b.key("minecraft:stone"), dirt = b.key("minecraft:dirt");
+        Runnable controllerCard = () -> CardsTests.fit(b, CardsTests.plate(b, STORE, Direction.NORTH), CardsTests.card("item_card", CardsTests.mode(Mode.STORE)));
+        Runnable barrelCards = () -> {
+            for (BlockPos p : List.of(one, lone)) CardsTests.fit(b, CardsTests.plate(b, p, Direction.NORTH), CardsTests.card("item_card", CardsTests.mode(Mode.STORE)));
+        };
+        h.runAfterDelay(5, () -> {
+            fill(b, handler(h, one), Items.STONE, 700);
+            fill(b, handler(h, two), Items.DIRT, 900);
+            fill(b, handler(h, lone), Items.STONE, 300);
+            (controllerFirst ? controllerCard : barrelCards).run();
+        });
+        h.runAfterDelay(50, controllerFirst ? barrelCards : controllerCard);
+        h.runAfterDelay(140, () -> {
+            Network n = b.network(c);
+            b.same(n.count(stone), 1_000, "stone shown");
+            b.same(n.count(dirt), 900, "dirt shown");
+            b.same(n.extract(null, 0, stone, 800, true), 800, "stone taken");
+            b.same(n.insert(null, 0, dirt, 200, true), 200, "dirt put in");
+            b.same(held(handler(h, one), Items.STONE) + held(handler(h, two), Items.STONE) + held(handler(h, lone), Items.STONE), 200, "stone left in the barrels");
+            b.same(held(handler(h, one), Items.DIRT) + held(handler(h, two), Items.DIRT) + held(handler(h, lone), Items.DIRT), 1_100, "dirt in the barrels");
+        });
+        h.runAfterDelay(220, () -> {
+            b.same(b.network(c).count(stone), 200, "stone shown after moving");
+            b.same(b.network(c).count(dirt), 1_100, "dirt shown after moving");
+            if (controllerFirst) h.setBlock(STORE, Blocks.AIR);
+            else CardsTests.plate(b, STORE, Direction.NORTH).takeLast();
+        });
+        h.runAfterDelay(320, () -> {
+            Network n = b.network(c);
+            b.same(n.count(stone), held(handler(h, one), Items.STONE) + held(handler(h, lone), Items.STONE), "stone by the barrels' own cards");
+            b.same(n.count(dirt), held(handler(h, one), Items.DIRT) + held(handler(h, lone), Items.DIRT), "dirt by the barrels' own cards");
             h.succeed();
         });
     }

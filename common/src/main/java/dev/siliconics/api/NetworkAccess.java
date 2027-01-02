@@ -223,7 +223,7 @@ public final class NetworkAccess {
      */
     public Optional<JobInfo> start(CraftPlan plan) {
         Network n = network(Permission.CRAFT);
-        Job job = n == null ? null : n.networks.craft().start(n, plan.plan);
+        Job job = n == null ? null : n.networks.craft().start(n, plan.plan, device);
         return job == null ? Optional.empty() : Optional.of(Fire.info(n, job));
     }
 

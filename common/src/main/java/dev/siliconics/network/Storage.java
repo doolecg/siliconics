@@ -2,6 +2,7 @@ package dev.siliconics.network;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.siliconics.Config;
@@ -42,6 +43,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -71,6 +73,12 @@ public final class Storage extends Saves.Data {
         static final Saves.Step NAMED = new Saves.Step() {
             @Override public <T> Dynamic<T> apply(Dynamic<T> body) { return body.emptyMap().set("held", body); }
         };
+        @Override protected Supplier<DataResult<Tag>> frozen(DynamicOps<Tag> ops) {
+            Held now = new Held();
+            now.counts = new HashMap<>(counts);
+            now.journal = journal;
+            return () -> CODEC.encodeStart(ops, now);
+        }
         static Saves.File<Held> file(UUID volume) { return Saves.file("volume/" + volume, Held::new, CODEC, NAMED); }
     }
 
@@ -136,6 +144,11 @@ public final class Storage extends Saves.Data {
     private long nextCheckpoint;
     /** The entry of the journal that the files on disk are known to include. Raised by the thread that writes them. */
     private volatile long durable;
+
+    @Override protected Supplier<DataResult<Tag>> frozen(DynamicOps<Tag> ops) {
+        VaultSave now = vault.save(false);
+        return () -> SAVE.encodeStart(ops, now);
+    }
 
     private Storage() {}
     private Storage(VaultSave save) { loaded = save; }

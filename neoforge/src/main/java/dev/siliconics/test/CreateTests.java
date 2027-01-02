@@ -41,6 +41,7 @@ public final class CreateTests {
 
     public static void register() {
         SophisticatedStorageTests.store("create:item_vault", 1_000);
+        SharedGameTests.add("createVaultCountsOnce", 200, CreateTests::vaultCountsOnce);
         SharedGameTests.add("createFunnelTakesFromAccess", 220, CreateTests::funnelOut);
         SharedGameTests.add("createFunnelPutsIntoAccess", 160, CreateTests::funnelIn);
         SharedGameTests.add("createChuteTakesFromAccess", 300, CreateTests::chuteOut);
@@ -77,6 +78,28 @@ public final class CreateTests {
     private static long lying(GameTestHelper h, Item item) {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(6)).stream().map(ItemEntity::getItem)
                 .filter(s -> s.is(item)).mapToLong(ItemStack::getCount).sum();
+    }
+
+    /** Two blocks of one Item Vault, with a Store card on each. */
+    private static void vaultCountsOnce(GameTestHelper h) {
+        Bench b = new Bench(h);
+        Computer c = b.computer(COMPUTER, "ssd");
+        c.setItem(Computer.PCIE, Bench.stack("nic_10g", 1));
+        b.h.onEachTick(() -> b.energy(COMPUTER));
+        BlockPos one = AT, two = AT.east();
+        for (BlockPos at : List.of(one, two)) h.setBlock(at, block("item_vault").setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
+        h.runAfterDelay(20, () -> {
+            SophisticatedStorageTests.fill(b, SophisticatedStorageTests.handler(h, one), Items.STONE, 100);
+            b.same(SophisticatedStorageTests.held(SophisticatedStorageTests.handler(h, two), Items.STONE), 100, "stone in the other half, so the two are one vault");
+            b.fine(b.cable(COMPUTER, Direction.SOUTH, one, Direction.NORTH));
+            b.fine(b.cable(COMPUTER, Direction.EAST, two, Direction.NORTH));
+            for (BlockPos at : List.of(one, two)) CardsTests.fit(b, CardsTests.plate(b, at, Direction.NORTH), CardsTests.card("item_card", CardsTests.mode(Mode.STORE)));
+        });
+        h.runAfterDelay(90, () -> {
+            b.same(stored(b, c, Items.STONE), 100, "stone shown");
+            b.same(b.network(c).extract(null, 0, b.key("minecraft:stone"), 1_000, false), 100, "stone promised");
+            h.succeed();
+        });
     }
 
     private static BlockState funnel(boolean extracting) {

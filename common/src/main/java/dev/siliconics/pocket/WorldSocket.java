@@ -313,7 +313,12 @@ public final class WorldSocket extends CablePart implements Overlay, MenuProvide
     }
     /** Stores what no order waits for. Orders fetch the rest themselves. */
     private void unload(Network n) {
-        for (ResKey key : tray.kinds()) if (!n.jobs().awaits(key)) tray.extract(key, n.insert(device, 0, key, tray.count(key), true), true);
+        for (ResKey key : tray.kinds()) {
+            if (n.jobs().awaits(key)) continue;
+            long in = n.insert(device, 0, key, tray.count(key), true);
+            n.jobs().stored(key, in);
+            tray.extract(key, in, true);
+        }
         if (tray.isEmpty()) CraftRunner.holdsNothing(n, device);
     }
 

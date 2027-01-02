@@ -57,7 +57,7 @@ public final class Job {
      * is saved as if it had not begun, so that no item hangs on a worker that may not be there after the reload.
      */
     public record Saved(ResAmount want, List<Step> left, long totalRuns, Map<ResKey, Long> held,
-            Map<ResKey, Long> due, double operations, boolean cancelled, long home) { }
+            Map<ResKey, Long> due, double operations, boolean cancelled, long home, long origin) { }
 
     /** Equal crafts that one worker makes together. */
     public static final class Batch {
@@ -110,6 +110,8 @@ public final class Job {
     private final List<Batch> batches = new ArrayList<>();
     /** The worker that gets this job's batches first, or 0. */
     private long home;
+    /** The device that the job belongs to, or 0. */
+    private long origin;
     /** For the board: when this job last got a worker. */
     long served;
     private double operations;
@@ -142,6 +144,7 @@ public final class Job {
         this.operations = saved.operations();
         this.cancelled = saved.cancelled();
         this.home = saved.home();
+        this.origin = saved.origin();
         saved.held().forEach((key, n) -> add(held, key, n));
         saved.due().forEach((key, n) -> add(due, key, n));
         saved.left().forEach(this::addStep);
@@ -153,7 +156,7 @@ public final class Job {
         Map<ResKey, Long> all = new HashMap<>(held);
         for (Batch b : batches) b.work.in.forEach((key, n) -> add(all, key, n * b.runs));
         List<Step> left = work.stream().map(w -> new Step(w.recipe, w.left + inWork(w))).toList();
-        return new Saved(want, left, totalRuns, Map.copyOf(all), Map.copyOf(due), operations, cancelled, home);
+        return new Saved(want, left, totalRuns, Map.copyOf(all), Map.copyOf(due), operations, cancelled, home, origin);
     }
 
     private void addStep(Step step) {
@@ -177,6 +180,11 @@ public final class Job {
 
     public void home(long worker) { home = worker; }
 
+    /** The device whose network carries the job on when networks come apart, or 0 if it stays where it is. */
+    public long origin() { return origin; }
+
+    public void origin(long device) { origin = device; }
+
     /** What workers are making for this job now. */
     public List<Batch> batches() { return Collections.unmodifiableList(batches); }
 
@@ -194,6 +202,16 @@ public final class Job {
 
     /** Items machines still have to hand back. */
     public Map<ResKey, Long> due() { return Collections.unmodifiableMap(due); }
+
+    /** What machines still have to hand back, now or in a later step. */
+    public Set<ResKey> fromMachines() {
+        Set<ResKey> out = new HashSet<>(due.keySet());
+        for (Work w : work) if (w.left > 0 && !w.recipe.fabricated()) out.addAll(w.out.keySet());
+        return out;
+    }
+
+    /** Whether a step for a fabricator is in work or still to come. */
+    public boolean needsWorkers() { return !batches.isEmpty() || work.stream().anyMatch(w -> w.left > 0 && w.recipe.fabricated()); }
 
     /** True once nothing is left to run, to wait for or to hand back. */
     public boolean isDone() {
@@ -240,6 +258,13 @@ public final class Job {
         work.forEach(w -> w.left = 0);
         collect(host);
         flush(host);
+    }
+
+    /** Writes off what a cancelled job no longer has to pass on, and returns how much that was. */
+    long stored(ResKey key, long amount) {
+        long less = cancelled ? Math.min(amount, due.getOrDefault(key, 0L)) : 0;
+        add(due, key, -less);
+        return less;
     }
 
     /** One tick of the work on batches. Done before any job of the network takes new workers. */
