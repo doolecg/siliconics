@@ -467,7 +467,7 @@ public final class Crontab {
             if (!plan.isDone()) return Result.WAIT;
             Plan p = plan.isCompletedExceptionally() ? null : plan.join();
             Component name = name(key(c.what()));
-            if (p != null && n.networks.craft().start(n, p) != null) return done(Text.of("tasks.log.craft", Text.count(c.amount()), name));
+            if (p != null && n.networks.craft().start(n, p, computer.id()) != null) return done(Text.of("tasks.log.craft", Text.count(c.amount()), name));
             ResKey lacks = p == null ? null : p.missing().keySet().stream().findFirst().orElse(null);
             return fail(lacks == null ? Text.of("tasks.log.cannot", name) : Text.of("tasks.log.lacks", name, name(lacks)));
         }

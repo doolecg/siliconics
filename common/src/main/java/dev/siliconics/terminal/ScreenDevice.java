@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 abstract class ScreenDevice extends NetDevice {
     private final Consumer<Boolean> look;
     private boolean lit;
+    /** Whether the block has shown how this is since it loaded. It may have been saved while it was lit, and have no power now. */
+    private boolean looked;
 
     ScreenDevice(BlockEntity host, int slot, Consumer<Boolean> look) {
         super(host, slot);
@@ -26,9 +28,11 @@ abstract class ScreenDevice extends NetDevice {
     @Override public double wants() { return Terminals.WATTS.get(); }
     @Override public void powered(double watts) {
         boolean now = holds(watts, lit);
-        if (now == lit) return;
+        if (now == lit && looked) return;
+        boolean other = now != lit;
         lit = now;
-        changed();
+        looked = true;
+        if (other) changed();
         look.accept(now);
     }
 

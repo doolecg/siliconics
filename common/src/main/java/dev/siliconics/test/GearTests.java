@@ -55,6 +55,7 @@ final class GearTests {
         SharedGameTests.add("quickMoveRespectsPickup", 80, GearTests::quickMoveRespectsPickup);
         SharedGameTests.add("cableTesterNamesSlowestHop", 80, GearTests::cableTesterNamesSlowestHop);
         SharedGameTests.add("powerDipsChangeNothing", 160, GearTests::powerDipsChangeNothing);
+        SharedGameTests.add("everyOtherTickIsEnoughPower", 160, GearTests::everyOtherTickIsEnoughPower);
     }
 
     private static final BlockPos SW = new BlockPos(8, 1, 8), SW2 = new BlockPos(16, 1, 8),
@@ -153,6 +154,26 @@ final class GearTests {
                 });
             });
         });
+    }
+
+    /** Some of these give on even ticks and some on odd ones. The grid may not look at any of them only when it is empty. */
+    private static void everyOtherTickIsEnoughPower(GameTestHelper h) {
+        Bench b = new Bench(h);
+        List<BlockPos> places = new java.util.ArrayList<>();
+        List<Switch> switches = new java.util.ArrayList<>();
+        for (int x = 4; x < 28; x += 6) for (int z : new int[] {8, 14}) {
+            places.add(new BlockPos(x, 1, z));
+            switches.add(powered(b, "switch_8", places.getLast()));
+        }
+        h.onEachTick(() -> {
+            for (int i = 0; i < places.size(); i++) {
+                BlockPos at = supply(places.get(i));
+                if (h.getLevel().getGameTime() % 2 == i / 2 % 2) b.energy(at);
+                else b.drain(b.entity(at, dev.siliconics.computer.TowerCase.class).computer());
+                if (h.getTick() > 40) b.check(switches.get(i).on(), "switch " + i + " went off");
+            }
+        });
+        h.runAfterDelay(140, h::succeed);
     }
 
     private static void switchMovesSlowly(GameTestHelper h) {

@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Shares out energy. Power cables carry any amount. Copper data runs carry a little, enough for small devices.
- * The plan of who feeds whom is worked out when something changes and twice a second, and then only applied each tick.
+ * The plan of who feeds whom is worked out when something changes, which is looked for about three times a second, and then only applied each tick.
  */
 public final class PowerGrid {
     public static final Config.Option<Double> COPPER_WATTS = Config.number("power.copperWatts", 60.0, 0, 100_000, "Watts one copper data run can carry.");
@@ -40,44 +40,152 @@ public final class PowerGrid {
     }
     private record Step(NetDevice device, List<Integer> runs) {}
 
+    /** Devices that any kind of cable or link joins. Nothing outside can change who feeds whom in here, so each has a plan of its own. */
+    private static final class Island {
+        /** In the order the networks list them. */
+        final List<NetDevice> devices = new ArrayList<>();
+        /** What each of them said of itself when the plan was made. */
+        List<Said> said = List.of();
+        List<Group> groups = List.of();
+        /** Devices that want power and have nothing to get it from. */
+        List<NetDevice> dark = List.of();
+        /** Every device that gets power, which may come from more than one group. */
+        List<NetDevice> lit = List.of();
+
+    }
+    /** All that a plan goes by, beside the cables. */
+    private record Said(double wants, double boost, boolean source, int order, int ports, boolean waits, boolean stores, boolean passes, boolean fed, List<NetDevice> links) {
+        static Said of(NetDevice d, boolean source) {
+            return new Said(d.wants(), d.copperBoost(), source, d.sourceOrder(), d.powerPorts(), d.canWait(), d.stores(), d.passesPower(), d.copperFed(), d.powerLinks());
+        }
+    }
+
+    /** An odd number, so that a supply that gives every other tick is not found empty each time. */
+    private static final int LOOK_EVERY = 7;
+    /** Ticks for which a supply that has run empty still counts as one. Some are filled only now and then. */
+    private static final int KEEP = 10;
+
     private final Networks networks;
-    private List<Group> groups = List.of();
-    /** Devices that want power and have nothing to get it from. */
-    private List<NetDevice> dark = List.of();
-    /** Every device that gets power, which may come from more than one group. */
-    private List<NetDevice> lit = List.of();
+    private List<Island> islands = List.of();
     private boolean changed = true;
+    /** What a copper run carried when the plans were made. The setting can change while the game runs. */
+    private double copper;
+    private long now;
 
     PowerGrid(Networks networks) { this.networks = networks; }
 
     void changed() { changed = true; }
+    /** How often it was planned who feeds this device. At rest that stands still. */
+    public int plans(NetDevice d) { return d.plans; }
 
     void tick(long now) {
-        if (changed || now % 10 == 0) plan();
-        for (NetDevice d : dark) d.powered(0);
-        for (NetDevice d : lit) d.got = 0;
-        for (Group g : groups) {
-            double fe = g.watts / WATTS_PER_FE.get();
-            long need = (long) Math.ceil(Math.max(0, fe - g.carry)), taken = 0;
-            for (NetDevice s : g.sources) {
-                if (taken >= need) break;
-                EnergyPort port = s.source();
-                if (port != null) {
-                    long paid = port.extract(need - taken, true);
-                    if (paid > 0) g.paidBy = s;
-                    taken += paid;
-                }
-            }
-            double have = taken + g.carry, first = g.first / WATTS_PER_FE.get(), later = fe - first;
-            double share = first <= 0 ? 1 : Math.min(1, have / first), rest = later <= 0 ? 0 : Math.clamp((have - first) / later, 0, 1);
-            g.carry = Math.max(0, have - fe);
-            for (var draw : g.draws.entrySet()) draw.getKey().got += draw.getValue() * (draw.getKey().canWait() ? rest : share);
-            if (g.filling > 0) fill(g);
-        }
-        for (NetDevice d : lit) {
+        this.now = now;
+        if (copper != COPPER_WATTS.get()) changed = true;
+        // Not all in the same tick, so that a server with many bases has no longer one twice a second.
+        for (int i = (int) (now % LOOK_EVERY); i < islands.size() && !changed; i += LOOK_EVERY) look(islands.get(i));
+        if (changed) planAll();
+        for (Island i : islands) for (NetDevice d : i.dark) d.powered(0);
+        for (Island i : islands) for (NetDevice d : i.lit) d.got = 0;
+        for (Island i : islands) for (Group g : i.groups) share(g);
+        for (Island i : islands) for (NetDevice d : i.lit) {
             double wanted = d.wants();
             d.power = wanted <= 0 ? 1 : Math.min(1, d.got / wanted);
             d.powered(d.got);
+        }
+    }
+
+    private void share(Group g) {
+        double fe = g.watts / WATTS_PER_FE.get();
+        long need = (long) Math.ceil(Math.max(0, fe - g.carry)), taken = 0;
+        for (NetDevice s : g.sources) {
+            if (taken >= need) break;
+            EnergyPort port = s.source();
+            if (port != null) {
+                s.gave = now;
+                long paid = port.extract(need - taken, true);
+                if (paid > 0) g.paidBy = s;
+                taken += paid;
+            }
+        }
+        double have = taken + g.carry, first = g.first / WATTS_PER_FE.get(), later = fe - first;
+        double share = first <= 0 ? 1 : Math.min(1, have / first), rest = later <= 0 ? 0 : Math.clamp((have - first) / later, 0, 1);
+        g.carry = Math.max(0, have - fe);
+        for (var draw : g.draws.entrySet()) draw.getKey().got += draw.getValue() * (draw.getKey().canWait() ? rest : share);
+        if (g.filling > 0) fill(g);
+    }
+
+    private List<Said> ask(Island i) {
+        List<Said> out = new ArrayList<>(i.devices.size());
+        for (NetDevice d : i.devices) out.add(Said.of(d, gives(d)));
+        return out;
+    }
+
+    private boolean gives(NetDevice d) {
+        if (d.source() != null) d.gave = now;
+        return now - d.gave <= KEEP;
+    }
+
+    /** Plans for an island again if one of its devices says something else than it did. */
+    private void look(Island i) {
+        List<Said> says = ask(i);
+        if (says.equals(i.said)) return;
+        // A new link may lead to another island.
+        for (int d = 0; d < says.size(); d++) if (!says.get(d).links.equals(i.said.get(d).links)) { changed = true; return; }
+        plan(List.of(i), i.groups);
+    }
+
+    private void planAll() {
+        changed = false;
+        copper = COPPER_WATTS.get();
+        List<Group> before = new ArrayList<>();
+        for (Island i : islands) before.addAll(i.groups);
+        Map<NetDevice, Island> on = new HashMap<>();
+        List<Island> all = new ArrayList<>();
+        for (NetDevice start : networks.loaded()) {
+            if (on.containsKey(start)) continue;
+            Island made = new Island();
+            all.add(made);
+            ArrayDeque<NetDevice> todo = new ArrayDeque<>(List.of(start));
+            on.put(start, made);
+            while (!todo.isEmpty()) {
+                NetDevice d = todo.remove();
+                for (NetDevice o : d.powerLinks()) if (on.putIfAbsent(o, made) == null) todo.add(o);
+                for (Run r : networks.graph().runsOf(d.id())) for (NetDevice o : ends(r)) if (on.putIfAbsent(o, made) == null) todo.add(o);
+            }
+        }
+        for (NetDevice d : networks.loaded()) on.get(d).devices.add(d);
+        islands = all;
+        plan(all, before);
+    }
+
+    private void plan(List<Island> these, List<Group> before) {
+        Map<NetDevice, Group> placed = new HashMap<>();
+        for (Island i : these) {
+            i.said = ask(i);
+            for (NetDevice d : i.devices) d.plans++;
+            i.groups = groups(i.devices, placed);
+        }
+        // A split keeps the unused fraction with the group of the source that paid for it.
+        for (Group old : before) {
+            Group next = placed.get(old.paidBy);
+            if (old.carry <= 0 || next == null) continue;
+            next.carry += old.carry;
+            next.paidBy = old.paidBy;
+        }
+        for (Island i : these) {
+            i.groups.removeIf(g -> g.carry == 0 && (g.draws.isEmpty() && g.fills.isEmpty() || g.sources.isEmpty()));
+            Set<NetDevice> powered = new LinkedHashSet<>();
+            for (Group g : i.groups) {
+                g.draws.forEach((d, w) -> {
+                    g.watts += w;
+                    if (!d.canWait()) g.first += w;
+                });
+                for (double w : g.fills.values()) g.filling += w;
+                powered.addAll(g.draws.keySet());
+                powered.addAll(g.fills.keySet());
+            }
+            i.lit = List.copyOf(powered);
+            i.dark = i.devices.stream().filter(d -> d.wants() > 0 && !powered.contains(d)).toList();
         }
     }
 
@@ -101,21 +209,20 @@ public final class PowerGrid {
         for (var fill : wanted.entrySet()) fill.getKey().got += fill.getValue() * share;
     }
 
-    private void plan() {
-        changed = false;
-        Map<NetDevice, Group> placed = new HashMap<>();
+    /** Who feeds whom among the devices of an island. */
+    private List<Group> groups(List<NetDevice> devices, Map<NetDevice, Group> placed) {
         List<Group> all = new ArrayList<>();
-        for (NetDevice d : networks.loaded()) d.power = 0;
+        for (NetDevice d : devices) d.power = 0;
         // Everything joined by power cables is one group.
-        for (NetDevice start : networks.loaded()) {
-            if (placed.containsKey(start) || start.powerPorts() == 0 && start.source() == null) continue;
+        for (NetDevice start : devices) {
+            if (placed.containsKey(start) || start.powerPorts() == 0 && !gives(start)) continue;
             Group g = new Group();
             ArrayDeque<NetDevice> todo = new ArrayDeque<>(List.of(start));
             placed.put(start, g);
             while (!todo.isEmpty()) {
                 NetDevice d = todo.remove();
                 g.members.add(d);
-                if (d.source() != null) g.sources.add(d);
+                if (gives(d)) g.sources.add(d);
                 if (d.wants() > 0) (d.stores() ? g.fills : g.draws).put(d, d.wants());
                 for (NetDevice o : d.powerLinks()) if (placed.putIfAbsent(o, g) == null) todo.add(o);
                 for (Run r : networks.graph().runsOf(d.id())) {
@@ -164,26 +271,7 @@ public final class PowerGrid {
             if (g.sources.isEmpty()) continue;
             for (NetDevice injector : g.members) if (injector.copperBoost() > 0) boost(g, injector, given);
         }
-        // A split keeps the unused fraction with the group of the source that paid for it.
-        for (Group old : groups) {
-            Group next = placed.get(old.paidBy);
-            if (old.carry <= 0 || next == null) continue;
-            next.carry += old.carry;
-            next.paidBy = old.paidBy;
-        }
-        all.removeIf(g -> g.carry == 0 && (g.draws.isEmpty() && g.fills.isEmpty() || g.sources.isEmpty()));
-        for (Group g : all) {
-            g.draws.forEach((d, w) -> {
-                g.watts += w;
-                if (!d.canWait()) g.first += w;
-            });
-            for (double w : g.fills.values()) g.filling += w;
-        }
-        groups = all;
-        Set<NetDevice> powered = new LinkedHashSet<>();
-        for (Group g : all) { powered.addAll(g.draws.keySet()); powered.addAll(g.fills.keySet()); }
-        lit = List.copyOf(powered);
-        dark = networks.loaded().stream().filter(d -> d.wants() > 0 && !powered.contains(d)).toList();
+        return all;
     }
 
     private void boost(Group g, NetDevice injector, Map<NetDevice, Double> given) {

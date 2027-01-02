@@ -31,7 +31,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -162,6 +164,17 @@ public final class HollowMachineRenderer<E extends MachineEntity> implements Blo
         }
 
         pose.popPose();
+    }
+
+    // What is drawn in a whole quantum computer reaches up through its cooling tower, and it is as large as the other large models.
+    private static boolean formed(BlockEntity entity) { return entity.getBlockState().hasProperty(ShellBlocks.FORMED) && entity.getBlockState().getValue(ShellBlocks.FORMED); }
+    // The game does not say here which block is asked about, so it goes by the kind.
+    @Override public boolean shouldRenderOffScreen() { return kind == Kind.CRYOSTAT; }
+    @Override public int getViewDistance() { return kind == Kind.CRYOSTAT ? 256 : BlockEntityRenderer.super.getViewDistance(); }
+    /** NeoForge calls this by its name, as in {@link WholeRenderer}. */
+    public AABB getRenderBoundingBox(BlockEntity entity) {
+        AABB own = new AABB(entity.getBlockPos());
+        return formed(entity) ? own.inflate(1, 0, 1).expandTowards(0, 2, 0) : own;
     }
 
     private static void renderLithography(PoseStack pose, SubmitNodeCollector out, int light, float t, boolean active) {

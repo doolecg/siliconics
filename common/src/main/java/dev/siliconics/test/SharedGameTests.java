@@ -15,8 +15,8 @@ public final class SharedGameTests {
     /** 32 x 16 x 32 blocks of air over a stone floor. */
     public static final String PLATFORM = "platform";
 
-    /** @param alone whether it runs with no other test beside it, because it changes what all of them share */
-    public record Test(Identifier id, ResourceKey<Consumer<GameTestHelper>> function, String structure, int ticks, boolean alone) {}
+    /** @param environment tests of one environment run side by side: {@code default}, {@code alone} or {@code quiet} */
+    public record Test(Identifier id, ResourceKey<Consumer<GameTestHelper>> function, String structure, int ticks, String environment) {}
 
     private static final List<Test> ALL = new ArrayList<>();
 
@@ -81,6 +81,7 @@ public final class SharedGameTests {
         RackTests.register();
         WifiTests.register();
         PolishTests.register();
+        LooksTests.register();
         PracticeTests.register();
         StationsTests.register();
         EnergyTests.register();
@@ -91,15 +92,18 @@ public final class SharedGameTests {
         PadTests.register();
         SensorTests.register();
         ApiTests.register();
+        PlayTests.register();
     }
 
-    public static void add(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, false); }
+    public static void add(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, "default"); }
     /** A test that changes settings or limits of the whole mod. It gets a batch to itself. */
-    public static void alone(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, true); }
+    public static void alone(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, "alone"); }
+    /** A test that counts what any other test can set off, even one of those that are alone. Keep it the only one. */
+    public static void quiet(String name, int ticks, Consumer<GameTestHelper> test) { add(name, ticks, test, "quiet"); }
 
-    private static void add(String name, int ticks, Consumer<GameTestHelper> test, boolean alone) {
+    private static void add(String name, int ticks, Consumer<GameTestHelper> test, String environment) {
         String path = name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
         Reg.add(Registries.TEST_FUNCTION, path, () -> test);
-        ALL.add(new Test(Siliconics.id(path), ResourceKey.create(Registries.TEST_FUNCTION, Siliconics.id(path)), PLATFORM, ticks, alone));
+        ALL.add(new Test(Siliconics.id(path), ResourceKey.create(Registries.TEST_FUNCTION, Siliconics.id(path)), PLATFORM, ticks, environment));
     }
 }
